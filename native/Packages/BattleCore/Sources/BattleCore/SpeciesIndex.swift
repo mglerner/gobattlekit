@@ -2,7 +2,8 @@ import Foundation
 
 /// Base stats by display name, read from a PvPoke gamemaster. Nil if the data cannot be decoded.
 ///
-/// Display names are not unique (Lanturn, Cradily and Golisopod each appear twice); the last entry wins.
+/// Display names are not unique; the last entry wins. This is the Python app's index. Prefer `SpeciesTable`,
+/// which also knows ids.
 public func speciesIndex(gamemaster: Data) -> [String: BaseStats]? {
     struct Gamemaster: Decodable {
         struct Pokemon: Decodable {
