@@ -18,7 +18,7 @@
 # explicit KEEP-regardless picks from that triage are encoded in keep_names.
 #
 # Rankings are read from pvpoke's rankings-1500.json (list order == rank,
-# matched on speciesName). If that file is missing the exporter degrades
+# matched on speciesId). If that file is missing the exporter degrades
 # gracefully: it keeps everything and logs a warning.
 
 # Opponents within this rank are always kept (1-indexed; top 50 => 50).
