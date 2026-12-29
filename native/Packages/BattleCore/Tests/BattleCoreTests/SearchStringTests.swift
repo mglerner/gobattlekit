@@ -56,7 +56,7 @@ func inGameSearch(_ text: String, finds ivs: IVs, name: String) -> Bool {
         #expect(expected.searches.count > 70)
         for c in expected.searches {
             let label: Comment = "\(c.species) \(c.league) \(c.targets) \(c.max_level)"
-            let targets = try #require(OrderedJSON(c.targets)?.members).compactMap { Target(stored: $0.value) }
+            let targets = try #require(RawJSON(c.targets)?.members).compactMap { Target(stored: $0.value) }
             let id = try #require(table.id(named: c.species), label)
             let checker = try TargetChecker.python(table, c.league, maxLevel: c.max_level)
             #expect(checker.searchString(for: id, targets: targets, dex: dex).map(GoldenSearch.init) == c.result, label)
@@ -69,7 +69,7 @@ func inGameSearch(_ text: String, finds ivs: IVs, name: String) -> Bool {
         #expect(expected.links.count > 50)
         for c in expected.links {
             let label: Comment = "\(c.species) \(c.league) \(c.target)"
-            let target = try #require(OrderedJSON(c.target).flatMap { Target(stored: $0) }, label)
+            let target = try #require(RawJSON(c.target).flatMap { Target(stored: $0) }, label)
             let species = try #require(table.id(named: c.species).flatMap { table[$0] }, label)
             let link = PvPIVsLink(species: species, league: try #require(League(rawValue: c.league)), target: target,
                                   shadowDefense: .legacyFiveSixths)

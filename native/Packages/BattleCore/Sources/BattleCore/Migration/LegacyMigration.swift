@@ -26,19 +26,15 @@ public struct LegacyMigration: Sendable {
 
     private let documents: URL
     private let evolutionLines: [String: [String]]
-    private let problem: @Sendable (RawJSON) -> String?
     private let files: any FileAccess
 
     /// - Parameters:
     ///   - documents: The app's Documents folder.
     ///   - evolutionLines: Final forms and their lines, by display name, as `SpeciesTable.evolutionLineNames`.
-    ///   - problem: Why a target's spec cannot be used. Nil if it can.
-    public init(documents: URL, evolutionLines: [String: [String]], files: any FileAccess = DiskFiles(),
-                problem: @escaping @Sendable (RawJSON) -> String?) {
+    public init(documents: URL, evolutionLines: [String: [String]], files: any FileAccess = DiskFiles()) {
         self.documents = documents
         self.evolutionLines = evolutionLines
         self.files = files
-        self.problem = problem
     }
 
     // MARK: What the app calls
@@ -209,7 +205,7 @@ public struct LegacyMigration: Sendable {
         if entry.league == nil { return "The species has no leagues." }
         if entry.name == nil { return "The league has no targets." }
         if entry.place == nil { return "There is no such league." }
-        return problem(entry.value)
+        return Target.problem(in: entry.value)
     }
 
     /// The entries that the old app removes at launch: a target of a pre-evolution that equals its final form's

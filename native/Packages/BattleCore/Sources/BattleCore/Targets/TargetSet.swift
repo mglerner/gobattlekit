@@ -12,18 +12,18 @@ public struct TargetSet: Sendable {
 
     public struct Item: Hashable, Sendable {
         public let name: String
-        public let json: OrderedJSON
+        public let json: RawJSON
         /// Nil if it cannot be read.
         public let target: Target?
 
-        init(_ member: OrderedJSON.Member) {
+        init(_ member: RawJSON.Member) {
             name = member.key
             json = member.value
             target = Target(stored: json)
         }
 
         /// Known even for a target that cannot be read otherwise.
-        fileprivate var targetClass: TargetClass? { json["class"]?.stringValue.flatMap(TargetClass.init) }
+        fileprivate var targetClass: TargetClass? { json["class"]?.string.flatMap(TargetClass.init) }
 
         /// The declared class if it is a known one.
         public func provenance(in origin: Origin) -> Provenance {
@@ -41,10 +41,10 @@ public struct TargetSet: Sendable {
         /// Nil if the gamemaster has no such species, for instance because PvPoke renamed it. Worth
         /// telling the user: these targets match nothing.
         public let id: SpeciesID?
-        public let json: OrderedJSON
+        public let json: RawJSON
         private let leagues: [League: [Item]]
 
-        init(key: String, id: SpeciesID?, json: OrderedJSON) {
+        init(key: String, id: SpeciesID?, json: RawJSON) {
             self.key = key
             self.id = id
             self.json = json
@@ -56,7 +56,7 @@ public struct TargetSet: Sendable {
         }
 
         /// Credit for all the targets of the species.
-        public var sources: String? { json["sources"]?.stringValue }
+        public var sources: String? { json["sources"]?.string }
 
         /// Nil if the species has no such league, or something unreadable in its place.
         public func items(in league: League) -> [Item]? { leagues[league] }
@@ -74,14 +74,14 @@ public struct TargetSet: Sendable {
     /// Reads the user's targets: `{species: {"Great": {name: target}}}`, with species as display names.
     /// Nil if the text is not a JSON object.
     public init?(stored text: String, species: SpeciesTable) {
-        guard let members = OrderedJSON(text)?.members else { return nil }
+        guard let members = RawJSON(text)?.members else { return nil }
         self.init(members.map { Entry(key: $0.key, id: species.id(named: $0.key), json: $0.value) })
     }
 
     public subscript(id: SpeciesID) -> Entry? { positions[id].map { entries[$0] } }
 
     /// What `init(stored:species:)` reads.
-    public var json: OrderedJSON { .object(entries.map { .init(key: $0.key, value: $0.json) }) }
+    public var json: RawJSON { .object(entries.map { .init(key: $0.key, value: $0.json) }) }
 
     public var hasGenerated: Bool {
         entries.contains { entry in
@@ -99,7 +99,7 @@ public struct TargetSet: Sendable {
     public func droppingGenerated() -> TargetSet {
         TargetSet(entries.compactMap { entry in
             guard let members = entry.json.members else { return nil }
-            let kept = members.compactMap { league -> OrderedJSON.Member? in
+            let kept = members.compactMap { league -> RawJSON.Member? in
                 guard let targets = league.value.members else { return league }
                 let kept = targets.filter { Item($0).targetClass != .generated }
                 return kept.isEmpty ? nil : .init(key: league.key, value: .object(kept))
@@ -140,7 +140,7 @@ public struct BundledTargets: Sendable {
     public init?(species: SpeciesTable) {
         guard let url = Bundle.module.url(forResource: "bundled_targets", withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              let members = OrderedJSON(String(decoding: data, as: UTF8.self))?["targets"]?.members,
+              let members = RawJSON(String(decoding: data, as: UTF8.self))?["targets"]?.members,
               let vintages = try? JSONDecoder().decode(Header.self, from: data).vintage else { return nil }
         targets = TargetSet(members.map { member in
             let known = species[SpeciesID(rawValue: member.key)]

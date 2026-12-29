@@ -64,7 +64,7 @@ final class Container: Sendable {
     }
 
     func migration(_ files: any FileAccess = DiskFiles()) -> LegacyMigration {
-        LegacyMigration(documents: documents, evolutionLines: evolutionLines, files: files, problem: pythonProblem)
+        LegacyMigration(documents: documents, evolutionLines: evolutionLines, files: files)
     }
 
     /// Path, date and contents of everything in Documents.
@@ -95,32 +95,6 @@ struct Content: Equatable {
         manual = data.manual.map(\.pokemon.canonical)
         preferences = data.preferences
     }
-}
-
-/// The rules of `_validate_spec` in user_thresholds.py.
-@Sendable func pythonProblem(_ spec: RawJSON) -> String? {
-    guard let members = spec.members else { return "not an object" }
-    for member in members {
-        switch member.key {
-        case "attack", "defense", "stamina", "onlytop":
-            guard let value = member.value.double, value.isFinite, value >= 0 else { return member.key }
-        case "ivs":
-            guard case .array(let spreads) = member.value, !spreads.isEmpty else { return "ivs" }
-            for spread in spreads {
-                guard case .array(let ivs) = spread, ivs.count == 3,
-                      ivs.allSatisfy({ $0.double.map { (0...15).contains($0) } ?? false }) else { return "ivs" }
-            }
-        case "class":
-            guard ["\"expert\"", "\"generated\"", "null"].contains(member.value.text) else { return "class" }
-        case "source", "desc":
-            switch member.value {
-            case .string, .null: break
-            default: return member.key
-            }
-        default: return "unknown key"
-        }
-    }
-    return nil
 }
 
 /// The disk, except that one operation fails.

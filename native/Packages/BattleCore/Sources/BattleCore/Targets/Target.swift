@@ -53,7 +53,7 @@ public struct Target: Hashable, Sendable {
     public var conditions: String {
         var parts: [String] = []
         for (floor, letter) in [(attack, "A"), (defense, "D"), (stamina, "S")] where floor != 0 {
-            parts.append(OrderedJSON.numberText(floor) + letter)
+            parts.append(RawJSON.numberText(floor) + letter)
         }
         if let onlyTop, onlyTop != 0 { parts.append("top\(onlyTop)") }
         if let ivs, !ivs.isEmpty { parts.append("\(ivs.count) IV spread\(ivs.count == 1 ? "" : "s")") }
@@ -67,16 +67,16 @@ extension Target {
     ///
     /// Two cases are stricter than in Python: `true` is not the number 1, and one bad spread in `ivs` makes
     /// the whole target unreadable.
-    public init?(stored json: OrderedJSON) {
+    public init?(stored json: RawJSON) {
         guard json.members != nil else { return nil }
-        func floor(_ key: String) -> Double? { json[key].map(\.doubleValue) ?? 0 }
+        func floor(_ key: String) -> Double? { json[key].map(\.double) ?? 0 }
         guard let attack = floor("attack"), let defense = floor("defense"), let stamina = floor("stamina")
         else { return nil }
         self.init(attack: attack, defense: defense, stamina: stamina,
-                  targetClass: json["class"]?.stringValue.flatMap(TargetClass.init),
-                  source: json["source"]?.stringValue, summary: json["desc"]?.stringValue)
+                  targetClass: json["class"]?.string.flatMap(TargetClass.init),
+                  source: json["source"]?.string, summary: json["desc"]?.string)
         if let top = json["onlytop"] {
-            guard let value = top.doubleValue, !value.isNaN else { return nil }
+            guard let value = top.double, !value.isNaN else { return nil }
             onlyTop = Self.clamped(value.rounded(.down))
         }
         if let list = json["ivs"] {
@@ -84,7 +84,7 @@ extension Target {
             var ivs: [IVs] = []
             for spread in spreads {
                 guard case .array(let values) = spread, values.count == 3 else { return nil }
-                let numbers = values.compactMap { $0.doubleValue.flatMap(Int.init(exactly:)) }
+                let numbers = values.compactMap { $0.double.flatMap(Int.init(exactly:)) }
                 guard numbers.count == 3, let spread = IVs(numbers[0], numbers[1], numbers[2]) else { return nil }
                 ivs.append(spread)
             }
@@ -93,8 +93,8 @@ extension Target {
     }
 
     /// The form that is stored and shared.
-    public var json: OrderedJSON {
-        var members: [OrderedJSON.Member] = [
+    public var json: RawJSON {
+        var members: [RawJSON.Member] = [
             .init(key: "attack", value: .number(attack)),
             .init(key: "defense", value: .number(defense)),
             .init(key: "stamina", value: .number(stamina)),
@@ -107,7 +107,7 @@ extension Target {
         return .object(members)
     }
 
-    static func json(_ ivs: [IVs]) -> OrderedJSON {
+    static func json(_ ivs: [IVs]) -> RawJSON {
         .array(ivs.map { spread in
             .array([spread.attack, spread.defense, spread.stamina].map { .number(String($0)) })
         })

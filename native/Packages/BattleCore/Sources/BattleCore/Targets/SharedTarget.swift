@@ -38,12 +38,12 @@ public struct SharedTarget: Hashable, Sendable {
             "Species: \(species)",
             "League: \(league.label)",
             "Name: \(name)",
-            "Attack: \(OrderedJSON.numberText(target.attack))",
-            "Defense: \(OrderedJSON.numberText(target.defense))",
-            "Stamina: \(OrderedJSON.numberText(target.stamina))",
+            "Attack: \(RawJSON.numberText(target.attack))",
+            "Defense: \(RawJSON.numberText(target.defense))",
+            "Stamina: \(RawJSON.numberText(target.stamina))",
             "OnlyTop: \(target.onlyTop ?? 0)",
         ]
-        if let ivs = target.ivs, !ivs.isEmpty { lines.append("Ivs: \(Target.json(ivs).text)") }
+        if let ivs = target.ivs, !ivs.isEmpty { lines.append("Ivs: \(Target.json(ivs).spacedText)") }
         if let targetClass = target.targetClass { lines.append("Class: \(targetClass.rawValue)") }
         if let source = target.source, !source.isEmpty { lines.append("Source: \(source)") }
         return lines.joined(separator: "\n")
@@ -79,14 +79,14 @@ public struct SharedTarget: Hashable, Sendable {
         else { throw TargetImportError("Invalid stat values.") }
 
         // Checked by the same rules as the JSON format, as in Python.
-        var members: [OrderedJSON.Member] = [
+        var members: [RawJSON.Member] = [
             .init(key: "attack", value: .number(attack)),
             .init(key: "defense", value: .number(defense)),
             .init(key: "stamina", value: .number(stamina.rounded(.towardZero))),
             .init(key: "onlytop", value: .number(onlyTop.rounded(.towardZero))),
         ]
         if let text = fields["Ivs"] {
-            guard let ivs = OrderedJSON(text) else { throw TargetImportError("Invalid Ivs list.") }
+            guard let ivs = RawJSON(text) else { throw TargetImportError("Invalid Ivs list.") }
             members.append(.init(key: "ivs", value: ivs))
         }
         for (field, key) in [("Class", "class"), ("Source", "source")] {
@@ -98,7 +98,7 @@ public struct SharedTarget: Hashable, Sendable {
 
     /// Reads `{species: {League: {name: target}}}`, in order. One bad target rejects them all.
     public static func parse(json text: String) throws(TargetImportError) -> [SharedTarget] {
-        guard let json = OrderedJSON(text) else { throw TargetImportError("Not valid JSON.") }
+        guard let json = RawJSON(text) else { throw TargetImportError("Not valid JSON.") }
         guard let speciesMembers = json.members, !speciesMembers.isEmpty else {
             throw TargetImportError("Expected {species: {League: {name: target}}}.")
         }
@@ -134,8 +134,19 @@ public struct SharedTarget: Hashable, Sendable {
 extension Target {
     private static let keys: Set = ["attack", "defense", "stamina", "ivs", "onlytop", "class", "source", "desc"]
 
+    /// Why a stored target cannot be trusted, by the strict rules for shared ones: an unknown key could be a
+    /// misspelled condition. Nil if it is fine.
+    static func problem(in json: RawJSON) -> String? {
+        do {
+            _ = try Target(shared: json, at: "This target")
+            return nil
+        } catch {
+            return error.message
+        }
+    }
+
     /// Reads a target strictly. `place` starts the message of any error.
-    init(shared json: OrderedJSON, at place: String) throws(TargetImportError) {
+    init(shared json: RawJSON, at place: String) throws(TargetImportError) {
         guard let members = json.members else { throw TargetImportError("\(place): target must be an object.") }
         let unknown = members.map(\.key).filter { !Self.keys.contains($0) }
         guard unknown.isEmpty else {
@@ -144,7 +155,7 @@ extension Target {
         }
         func number(_ key: String, _ kind: String) throws(TargetImportError) -> Double {
             guard let value = json[key] else { return 0 }
-            guard let number = value.doubleValue, number.isFinite, number >= 0 else {
+            guard let number = value.double, number.isFinite, number >= 0 else {
                 throw TargetImportError("\(place): '\(key)' must be a non-negative \(kind).")
             }
             return number
@@ -163,14 +174,14 @@ extension Target {
             ivs = spreads
         }
         if let value = json["class"], value != .null {
-            guard let known = value.stringValue.flatMap(TargetClass.init) else {
+            guard let known = value.string.flatMap(TargetClass.init) else {
                 throw TargetImportError("\(place): 'class' must be one of expert, generated.")
             }
             targetClass = known
         }
         func text(_ key: String) throws(TargetImportError) -> String? {
             guard let value = json[key], value != .null else { return nil }
-            guard let text = value.stringValue else {
+            guard let text = value.string else {
                 throw TargetImportError("\(place): '\(key)' must be a string.")
             }
             return pythonStrip(text).isEmpty ? nil : text
@@ -180,11 +191,11 @@ extension Target {
     }
 
     /// Nil unless every spread is three whole numbers from 0 to 15, written without a decimal point.
-    private static func spreads(_ json: OrderedJSON) -> [IVs]? {
+    private static func spreads(_ json: RawJSON) -> [IVs]? {
         guard case .array(let list) = json else { return nil }
         let spreads = list.compactMap { item -> IVs? in
             guard case .array(let values) = item, values.count == 3 else { return nil }
-            let numbers = values.compactMap(\.intValue)
+            let numbers = values.compactMap(\.int)
             return numbers.count == 3 ? IVs(numbers[0], numbers[1], numbers[2]) : nil
         }
         return spreads.count == list.count ? spreads : nil

@@ -41,6 +41,13 @@ public indirect enum RawJSON: Sendable {
         self.init(data, replacedCharacters: &ignored)
     }
 
+    public init?(_ text: String) { self.init(Data(text.utf8)) }
+
+    /// Integral values get no decimal point.
+    static func number(_ value: Double) -> RawJSON { .number(numberText(value)) }
+
+    static func numberText(_ value: Double) -> String { Int(exactly: value).map(String.init) ?? "\(value)" }
+
     public var members: [Member]? { if case .object(let members) = self { members } else { nil } }
 
     public subscript(key: String) -> RawJSON? {
@@ -58,11 +65,28 @@ public indirect enum RawJSON: Sendable {
         }
     }
 
+    /// The value of a whole number. Nil also for one written with a decimal point or an exponent.
+    var int: Int? { if case .number(let literal) = self { Int(literal) } else { nil } }
+
+    var string: String? { if case .string(let value) = self { value } else { nil } }
+
     /// Compact ASCII text, members in order.
     public var text: String { write(sorted: false) }
 
     /// Compact ASCII text, members sorted by key. Two values are the same JSON if this is equal.
     public var canonical: String { write(sorted: true) }
+
+    /// One line, spaced like Python's `json.dumps`, with characters beyond ASCII as they are. For people.
+    var spacedText: String {
+        switch self {
+        case .null, .bool, .number: text
+        case .string(let value): Self.quoted(value, escapesNonASCII: false)
+        case .array(let values): "[" + values.map(\.spacedText).joined(separator: ", ") + "]"
+        case .object(let members):
+            "{" + members.map { "\(Self.quoted($0.key, escapesNonASCII: false)): \($0.value.spacedText)" }
+                .joined(separator: ", ") + "}"
+        }
+    }
 
     private func write(sorted: Bool) -> String {
         switch self {
@@ -78,8 +102,14 @@ public indirect enum RawJSON: Sendable {
         }
     }
 
-    /// As Python's json.dumps writes a string: everything outside printable ASCII is escaped.
-    private static func quoted(_ text: String) -> String {
+    /// As Python's json.dumps writes a string, with ensure_ascii or without.
+    private static func quoted(_ text: String, escapesNonASCII: Bool = true) -> String {
+        if !escapesNonASCII {
+            // Runs of plain characters stay; only quotes, backslashes and control characters are escaped.
+            return "\"" + text.unicodeScalars.map { scalar in
+                scalar.value >= 0x7F ? String(scalar) : String(quoted(String(scalar)).dropFirst().dropLast())
+            }.joined() + "\""
+        }
         var result = "\""
         for unit in text.utf16 {
             switch unit {

@@ -32,8 +32,8 @@ import Testing
     /// Unreadable targets, unknown keys, leagues and species, order and number spellings all survive.
     @Test func storedTextSurvives() throws {
         let set = try #require(TargetSet(stored: messy, species: gopvpsimSpecies()))
-        #expect(set.json == OrderedJSON(messy))
-        #expect(set.json.text == messy.replacing("\n", with: " "))
+        #expect(set.json == RawJSON(messy))
+        #expect(set.json.spacedText == messy.replacing("\n", with: " "))
     }
 
     @Test func notAnObjectIsNil() throws {
@@ -52,7 +52,7 @@ import Testing
         #expect(set.hasGenerated)
         let kept = set.droppingGenerated()
         #expect(!kept.hasGenerated)
-        #expect(kept.json == OrderedJSON(#"""
+        #expect(kept.json == RawJSON(#"""
             {"Medicham": {"sources": "s", "Great": {"b": {}}},
             "Tinkaton": {"Great": {"e": {"class": "expert"}, "u": {"class": "user"}, "text": "t"}}}
             """#))
@@ -81,23 +81,23 @@ import Testing
     @Test func unreadableTargets() throws {
         for text in [#"{"attack": true}"#, #"{"ivs": [[1, 2, 3], [1, 2]]}"#, #"{"ivs": [[16, 0, 0]]}"#,
                      #"{"ivs": [[1.5, 0, 0]]}"#, #"{"onlytop": NaN}"#, #"{"attack": null}"#, "[]", "5"] {
-            #expect(Target(stored: try #require(OrderedJSON(text))) == nil, "\(text)")
+            #expect(Target(stored: try #require(RawJSON(text))) == nil, "\(text)")
         }
-        let odd = try #require(OrderedJSON(#"{"onlytop": 1e99, "ivs": [[1.0, 2, 3]]}"#))
+        let odd = try #require(RawJSON(#"{"onlytop": 1e99, "ivs": [[1.0, 2, 3]]}"#))
         #expect(Target(stored: odd) == Target(ivs: [IVs([1, 2, 3])], onlyTop: .max))
     }
 
-    @Test func orderedJSON() {
+    @Test func spacedJSON() {
         for text in [#"{"b": 1.50, "a": -0, "": [NaN, -Infinity, 1E+5, true, null]}"#, #""\u0001\"\\\n""#, "[]",
                      "{}"] {
-            #expect(OrderedJSON(text)?.text == text)
+            #expect(RawJSON(text)?.spacedText == text)
         }
-        #expect(OrderedJSON(#"{"a": 1, "b": 2, "a": 3}"#)?.text == #"{"a": 3, "b": 2}"#)
-        #expect(OrderedJSON(#""\ud83d\ude00\u00e9\ud800x\/""#) == .string("\u{1F600}\u{E9}\u{FFFD}x/"))
+        #expect(RawJSON(#"{"a": 1, "b": 2, "a": 3}"#)?.spacedText == #"{"a": 3, "b": 2}"#)
+        #expect(RawJSON(#""\ud83d\ude00\u00e9\ud800x\/""#) == .string("\u{1F600}\u{E9}\u{FFFD}x/"))
         for text in ["01", "1.", ".5", "+1", "-", "1e", "nul", "[1,]", "{\"a\"}", "{a: 1}", "\"\t\"", "\"\\x\"",
                      "\"\\u12\"", "\"\\u+123\"", "\"open", "[1", "1 2", "'a'"] {
-            #expect(OrderedJSON(text) == nil, "\(text)")
+            #expect(RawJSON(text) == nil, "\(text)")
         }
-        #expect(OrderedJSON(String(repeating: "[", count: 1_000_000)) == nil)
+        #expect(RawJSON(String(repeating: "[", count: 1_000_000)) == nil)
     }
 }
