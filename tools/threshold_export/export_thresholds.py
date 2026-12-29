@@ -144,17 +144,6 @@ class StatGrid:
              else bisect.bisect_left(vals, threshold))
         return vals[i] if i < len(vals) else None
 
-    def shown(self, stat: str, floor: float) -> float:
-        """`floor` cut to 2 decimals, or to 4 if 2 would let in a lower
-        achievable stat (Azumarill: 137.8251 passes 137.82, not 137.8298)."""
-        vals = self.defs if stat == "def" else self.atks
-        i = bisect.bisect_left(vals, floor)
-        cut = trunc2(floor)
-        if i and vals[i - 1] >= cut:
-            cut = math.floor(floor * 10000) / 10000
-            assert vals[i - 1] < cut, f"{floor} not separable at 4 decimals"
-        return cut
-
     def in_range(self, stat: str, threshold: float) -> bool:
         vals = self.defs if stat == "def" else self.atks
         return vals[0] <= threshold < vals[-1]
@@ -316,7 +305,7 @@ def generated_targets(resolved_anchors, grid: StatGrid, n_slots: int) -> list[di
             "class": "generated",
             "source": "deep-dive resolved anchors (replay blob)",
             "desc": describe("def", members),
-            "attack": 0.0, "defense": grid.shown("def", floor), "stamina": 0.0,
+            "attack": 0.0, "defense": trunc2(floor), "stamina": 0.0,
         })
     if atk_clusters and len(out) < n_slots:
         floor, members = atk_clusters[0]
@@ -325,7 +314,7 @@ def generated_targets(resolved_anchors, grid: StatGrid, n_slots: int) -> list[di
             "class": "generated",
             "source": "deep-dive resolved anchors (replay blob)",
             "desc": describe("atk", members),
-            "attack": grid.shown("atk", floor), "defense": 0.0, "stamina": 0.0,
+            "attack": trunc2(floor), "defense": 0.0, "stamina": 0.0,
         })
     return out[:n_slots]
 
@@ -352,9 +341,9 @@ def emit_toml(path: Path, species: str, league: str, sources: str,
             ivs = ", ".join(f"[{a}, {d}, {s}]" for a, d, s in t["ivs"])
             lines.append(f"ivs = [{ivs}]")
         else:
-            lines.append(f'attack = {t["attack"]:.10g}')
-            lines.append(f'defense = {t["defense"]:.10g}')
-            lines.append(f'stamina = {t["stamina"]:.10g}')
+            lines.append(f'attack = {t["attack"]:g}')
+            lines.append(f'defense = {t["defense"]:g}')
+            lines.append(f'stamina = {t["stamina"]:g}')
         lines.append("")
     path.write_text("\n".join(lines))
 
