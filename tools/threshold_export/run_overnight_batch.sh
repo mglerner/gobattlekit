@@ -9,6 +9,11 @@
 # Resumable: each completed dive drops a .done marker under the batch
 # dir; re-running skips completed dives. Engine/scripts must not change
 # mid-batch (cache coherence — see pogo-simulator cache notes).
+#
+# KNOWN BROKEN (2026-12-29): the export step at the end of run_dive picks
+# blobs by a loose name glob (a base form can get its Mega/regional form's
+# blob) and passes the stale thresholds/*.toml. Export with
+# export_only_from_blobs.py instead; see README.md.
 set -u
 
 # Sibling gopvpsim checkout — SINGLE SOURCE OF TRUTH in ./sibling_path (edit

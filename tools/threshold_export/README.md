@@ -81,41 +81,46 @@ post-rebalance re-derivation (see `out/tinkaton_great_verification.md`);
 the 2026-06-11 and 2026-06-12 blobs resolve to identical anchor sets, i.e.
 the June 2026 move rebalance did not move any Tinkaton Great anchor.
 
-## Re-bundle runbook (run when the pogo-simulator redive lands)
+## Re-bundle runbook (export-only, from existing blobs)
 
-The pipeline is GL-only: it only rewrites each fresh species' **Great** league.
-Ultra/Master targets and any species without a fresh export are preserved
-verbatim (`bundle_into_app.py` Rule 1/2), and the bundler refuses to write
-unless the emitted TOML round-trips. So a re-bundle is safe and mechanical
-*except* the two judgment/maintenance points called out below.
+The pipeline is Great League (GL) only. Ultra/Master targets are
+hand-maintained and the bundler keeps them verbatim. It refuses to write
+unless the emitted TOML round-trips.
 
-1. **(pogo-simulator side, owned there)** Regenerate the replay blobs and
-   `thresholds/*.toml` from the redive.
-2. **Re-evaluate curation (judgment).** The redive can shift the GL meta, so
-   review `curation.toml` before exporting: `rank_threshold` (top-N opponents
-   that always spawn a tier) and `keep_names` (out-of-meta opponents you keep
-   anyway). This is the "which spreads do we push" call — not mechanical.
-3. **Export** with the pogo-simulator interpreter (gobattlekit's venv has no
-   numpy/gopvpsim). Easiest is the batch (it wires `--curation`):
-   `./run_overnight_batch.sh`, or per blob:
-   `PYENV_VERSION=3.13.12 pyenv exec python export_thresholds.py <blob> \
-    --thresholds <authored.toml> --curation curation.toml --out out/export`.
-4. **Bundle** (stdlib only, runs in the gobattlekit venv):
-   `python bundle_into_app.py --export-dir out/export`. Read the printed audit
-   (updated / added / preserved / dropped_empty) and skim the per-species
-   `*_verification.md` for any `DIVERGED` expert claims.
-5. **Tests.** `python -m pytest tests/test_bundled_thresholds.py
-   tests/test_parity_vectors.py tests/test_provenance.py -q`. Structural checks
-   (round-trip, no `onlytop`, int/float/ivs integrity, Florges UL/ML preserved)
-   should pass as-is. **Update the data-pinned assertion** in
-   `test_bundled_thresholds.py::test_species_count_grew_to_47` (the
-   `len(DEFAULT_THRESHOLDS) == 47` count and any specific species-presence
-   pins) to the new species set. Check `test_provenance.py` for similar pins.
-6. **Ship.** Commit the merged `default_thresholds.toml` (+ test updates) as its
-   own commit, bump `build` in `pyproject.toml`, rebuild, and on-device re-check
-   the IV Checker: new/changed species, the `[SIM]` tag on generated targets,
-   and the 👑/🏆 badges on a few hits.
+1. **Blobs (gopvpsim side, owned there).** The dives must postdate PvPoke's
+   last move change. Nothing here runs a dive.
+2. **Curation (judgment).** Review `curation.toml`: `rank_threshold` (top-N
+   opponents that always spawn a tier) and `keep_names` (opponents kept
+   whatever their rank). Rankings are PvPoke's OPEN Great League.
+3. **Preflight, then export**, from the repo root:
 
-**Coordination:** the bundler writes into this repo. Run it when the working
-tree is clean (no other uncommitted pre-release edits) so the data merge is an
-isolated, revertible commit.
+   ```sh
+   PY=/Users/mglerner/coding/gopvpsim/.venv/bin/python
+   $PY tools/threshold_export/export_only_from_blobs.py --preflight-only
+   $PY tools/threshold_export/export_only_from_blobs.py
+   ```
+
+   The roster is read live from gopvpsim's dive registry. The preflight
+   hard-fails (nothing written) on a missing, wrong-form, cup, ambiguous or
+   out-of-date blob; the script's docstring lists every check. Output is a new
+   `out/<run time>/` folder (gitignored) with a `manifest.json`.
+4. **Bundle** (stdlib only, gobattlekit venv):
+   `python tools/threshold_export/bundle_into_app.py --export-dir
+   tools/threshold_export/out/<run time> --replace-great`. With
+   `--replace-great` the export IS the Great league: species that left the
+   roster lose their Great targets. It refuses an export that does not match
+   its manifest. Without the flag they are kept, old numbers and all.
+5. **Tests.** `python -m pytest -q`. Structural checks should pass as-is;
+   update the data pins (species count, named targets) in
+   `tests/test_bundled_thresholds.py`.
+6. **Ship.** Commit the TOML and test updates together, bump `build` in
+   `pyproject.toml`, rebuild, and re-check the IV Checker on a device.
+
+Authored `thresholds/*.toml` are not used: gopvpsim marked them all stale on
+2026-12-05. So every Great target is `class = "generated"`; there are no
+`"expert"` ones until fresh files exist and `--thresholds` is passed.
+
+**Known broken: the export step inside `run_overnight_batch.sh`.** It still
+picks blobs by a loose name glob (a base form can get its Mega or regional
+form's blob), passes the stale TOMLs, uses a 2026-09-22 roster, and writes
+under gopvpsim's `userdata/`. Use the script above for exports.
