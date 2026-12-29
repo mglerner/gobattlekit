@@ -2,11 +2,11 @@
 
 DEFAULT_THRESHOLDS loads from the bundled default_thresholds.toml via
 load_bundled_thresholds(). That file is now produced by the threshold
-re-dive pipeline (tools/threshold_export/bundle_into_app.py) merging fresh
-per-species exports into the prior file — 6 hand-curated species grew to 46
-(most carrying pipeline-"generated" targets that light up the SIM toggle),
-while Florges' Ultra/Master and the no-fresh-export Annihilape were kept
-verbatim.
+re-dive pipeline (tools/threshold_export/bundle_into_app.py). Since the
+2026-12-29 refresh every Great target is pipeline-"generated" from the
+2026-12-19 gopvpsim dives (the authored spreads behind the old "expert" ones
+predate several move updates and were retired), while the hand-maintained
+Ultra/Master targets of Florges and Baxcalibur are kept verbatim.
 
 These tests keep the original intent across that growth:
   * lossless round-trip — the file decodes to a dict that re-emits to the
@@ -68,13 +68,16 @@ class TestLosslessRoundTrip:
         re_emitted = emit_app_toml(DEFAULT_THRESHOLDS, header=APP_HEADER)
         assert tomllib.loads(re_emitted) == DEFAULT_THRESHOLDS
 
-    def test_species_count_grew_to_47(self):
-        # 6 hand-curated species + 41 added from the re-dive, minus the
-        # targetless Aegislash (Shield) stub the bundler prunes = 46,
-        # plus Baxcalibur (Frigibax CD, hand+export GL/UL/ML) = 47.
-        assert len(DEFAULT_THRESHOLDS) == 47
-        assert 'Aegislash (Shield)' not in DEFAULT_THRESHOLDS  # pruned (no targets)
-        assert 'Aegislash (Blade)' in DEFAULT_THRESHOLDS
+    def test_species_count(self):
+        # 68 Great species (gopvpsim's 2026-12-19 GL registry, minus its
+        # synthetic 'Minior (Core only)') + Baxcalibur, which has only
+        # hand-maintained Ultra/Master targets = 69.
+        great = [s for s, b in DEFAULT_THRESHOLDS.items() if b.get('Great')]
+        assert len(great) == 68
+        assert set(DEFAULT_THRESHOLDS) - set(great) == {'Baxcalibur'}
+        # Left the registry, so their legacy-era targets must be gone.
+        for gone in ('Sylveon', 'Drapion (Shadow)', 'Spidops'):
+            assert gone not in DEFAULT_THRESHOLDS
 
     def test_no_onlytop_in_bundled_default(self):
         # onlytop lives in SENTIMENTAL, not DEFAULT; the export pipeline never
@@ -138,43 +141,44 @@ class TestPreservedSpecies:
         basic = florges['Master']['Basic']
         assert all(type(v) is int for v in basic.values())
 
-    def test_florges_great_was_replaced_by_export(self):
-        # The export's Great targets (not the old 'SWak 9/6/14'/'Inadequance')
-        # now back Great, and at least one is pipeline-generated.
-        great = DEFAULT_THRESHOLDS['Florges']['Great']
-        assert 'swak' in great
-        assert any(target_class(s, 'default') == 'generated' for s in great.values())
+    def test_baxcalibur_keeps_only_ultra_and_master(self):
+        bax = DEFAULT_THRESHOLDS['Baxcalibur']
+        assert set(k for k in bax if isinstance(bax[k], dict)) == {
+            'Ultra', 'Master'}
+        assert bax['Ultra']['Bulk / R1 (1/15/15)']['ivs'] == [[1, 15, 15]]
+        assert bax['Ultra']['General Bulk (def >= 120)']['defense'] == 120
+        assert bax['Master']['Hundo (15/15/15)']['ivs'] == [[15, 15, 15]]
 
-    def test_annihilape_preserved_verbatim(self):
-        # Annihilape was NOT in the re-dive batch, so its 27-entry ivs target
-        # must survive untouched, Great-only, with no provenance keys.
-        ann = DEFAULT_THRESHOLDS['Annihilape']
-        assert set(k for k in ann if isinstance(ann[k], dict)) == {'Great'}
-        assert set(ann['Great']) == {'Ape Slayer'}
-        ivs = ann['Great']['Ape Slayer']['ivs']
-        assert len(ivs) == 27
-        assert ivs[0] == [11, 10, 2]
-        assert ivs[-1] == [15, 12, 0]
-        assert all(type(x) is int for triple in ivs for x in triple)
-        assert 'class' not in ann['Great']['Ape Slayer']
+    def test_every_great_target_is_generated(self):
+        # No authored (stale) spread may ride along in the Great league.
+        for species, leagues in DEFAULT_THRESHOLDS.items():
+            for name, spec in leagues.get('Great', {}).items():
+                assert spec['class'] == 'generated', f'{species}/{name}'
+
+    def test_species_with_other_leagues_keep_their_credit(self):
+        assert 'Inadequance' in DEFAULT_THRESHOLDS['Florges']['sources']
+        assert 'DragapultSim' in DEFAULT_THRESHOLDS['Baxcalibur']['sources']
 
 
 class TestRepresentativeValues:
-    def test_tinkaton_gh_great_expert_and_generated_coexist(self):
-        great = DEFAULT_THRESHOLDS['Tinkaton']['Great']
-        gh = great['GH Great']
-        assert gh['attack'] == 0 and type(gh['attack']) is int
-        assert gh['defense'] == 143.03 and type(gh['defense']) is float
-        assert gh['stamina'] == 138 and type(gh['stamina']) is int
-        assert target_class(gh, 'default') == 'expert'
-        # at least one generated target on the same species
-        assert any(target_class(s, 'default') == 'generated'
-                   for s in great.values())
+    def test_tinkaton_generated_floor(self):
+        spec = DEFAULT_THRESHOLDS['Tinkaton']['Great']['Gen bulk 143.72']
+        assert spec['defense'] == 143.72 and type(spec['defense']) is float
+        assert spec['attack'] == 0 and type(spec['attack']) is int
+        assert spec['stamina'] == 0 and type(spec['stamina']) is int
+
+    def test_mega_and_regional_forms_differ_from_the_base_form(self):
+        # The old blob glob fed the Mega / Galarian blob to the base form.
+        for base, form in (('Sableye', 'Sableye (Mega)'),
+                           ('Malamar', 'Malamar (Mega)'),
+                           ('Stunfisk', 'Stunfisk (Galarian)')):
+            assert (DEFAULT_THRESHOLDS[base]['Great']
+                    != DEFAULT_THRESHOLDS[form]['Great'])
 
     def test_shadow_species_keyed_with_suffix(self):
         # Shadow exports carry the base name in-file; the bundler keys them
         # with the ' (Shadow)' suffix the app expects.
-        assert 'Drapion (Shadow)' in DEFAULT_THRESHOLDS
+        assert 'Quagsire (Shadow)' in DEFAULT_THRESHOLDS
         assert 'Altaria (Shadow)' in DEFAULT_THRESHOLDS
         assert 'Altaria' in DEFAULT_THRESHOLDS  # base form distinct
 
@@ -193,14 +197,15 @@ class TestProvenanceHelpers:
                        for s in targets.values()):
                     n += 1
                     break
-        assert n >= 20  # in practice 40
+        assert n >= 20  # in practice 68
 
     def test_drop_generated_removes_only_generated(self):
         filtered = drop_generated_targets(DEFAULT_THRESHOLDS)
         # No generated targets survive.
         assert has_generated_targets(filtered) is False
-        # Expert targets (e.g. Tinkaton GH Great) do survive.
-        assert 'GH Great' in filtered['Tinkaton']['Great']
+        # Only the hand-maintained expert targets are left.
+        assert set(filtered) == {'Florges', 'Baxcalibur'}
+        assert filtered['Baxcalibur']['Ultra'] == DEFAULT_THRESHOLDS['Baxcalibur']['Ultra']
         # Florges keeps its preserved Ultra/Master (no generated targets there).
         assert filtered['Florges']['Ultra'] == DEFAULT_THRESHOLDS['Florges']['Ultra']
         assert filtered['Florges']['Master'] == DEFAULT_THRESHOLDS['Florges']['Master']

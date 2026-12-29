@@ -190,7 +190,7 @@ class TestBuildSearchString:
 
 class TestPvpivsUrl:
     def test_stat_floor_target(self):
-        target = DEFAULT_THRESHOLDS['Tinkaton']['Great']['GH Good']
+        target = {'attack': 0, 'defense': 141.66, 'stamina': 138}
         link = build_pvpivs_url('Tinkaton', 'great', target)
         assert link['shadow'] is False
         url = link['url']

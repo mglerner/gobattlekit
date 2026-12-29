@@ -44,10 +44,10 @@ Threshold-pipeline UI (0.0.29–1.0.0, never device-verified):
       tests/test_bundled_thresholds.py::TestProvenanceHelpers; per-hit rank by
       tests/test_iv_checker.py::TestCheckThresholds. Residual risk is iOS
       rendering only.
-- [ ] The expanded species set (~47) loads and the Edit Targets species
+- [ ] The expanded species set (69) loads and the Edit Targets species
       picker is complete.
       NOTE (2026-08-05): logic verified by
-      tests/test_bundled_thresholds.py::TestLosslessRoundTrip::test_species_count_grew_to_47
+      tests/test_bundled_thresholds.py::TestLosslessRoundTrip::test_species_count
       and tests/test_threshold_species_parity.py (every bundled species
       resolves against the real gamemaster); residual risk is the on-device
       picker rendering only.
