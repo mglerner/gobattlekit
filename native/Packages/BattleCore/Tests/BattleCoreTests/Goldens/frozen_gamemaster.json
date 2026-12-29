@@ -1,0 +1,27 @@
+{
+ "timestamp": "2026-07-30 21:39:36",
+ "note": "Frozen subset of the PvPoke gamemaster for BattleCore goldens. Entries copied verbatim (fields trimmed); do not refresh casually.",
+ "pokemon": [
+  {"dex": 38, "speciesName": "Ninetales (Shadow)", "speciesId": "ninetales_shadow", "baseStats": {"atk": 169, "def": 190, "hp": 177}},
+  {"dex": 129, "speciesName": "Magikarp", "speciesId": "magikarp", "baseStats": {"atk": 29, "def": 85, "hp": 85}},
+  {"dex": 150, "speciesName": "Mewtwo", "speciesId": "mewtwo", "baseStats": {"atk": 300, "def": 182, "hp": 214}},
+  {"dex": 171, "speciesName": "Lanturn", "speciesId": "lanturn", "baseStats": {"atk": 146, "def": 137, "hp": 268}},
+  {"dex": 171, "speciesName": "Lanturn", "speciesId": "lanturnw", "baseStats": {"atk": 146, "def": 137, "hp": 268}},
+  {"dex": 184, "speciesName": "Azumarill", "speciesId": "azumarill", "baseStats": {"atk": 112, "def": 152, "hp": 225}},
+  {"dex": 213, "speciesName": "Shuckle", "speciesId": "shuckle", "baseStats": {"atk": 17, "def": 396, "hp": 85}},
+  {"dex": 242, "speciesName": "Blissey", "speciesId": "blissey", "baseStats": {"atk": 129, "def": 169, "hp": 496}},
+  {"dex": 260, "speciesName": "Swampert (Shadow)", "speciesId": "swampert_shadow", "baseStats": {"atk": 208, "def": 175, "hp": 225}},
+  {"dex": 289, "speciesName": "Slaking", "speciesId": "slaking", "baseStats": {"atk": 290, "def": 166, "hp": 284}},
+  {"dex": 292, "speciesName": "Shedinja", "speciesId": "shedinja", "baseStats": {"atk": 153, "def": 73, "hp": 1}},
+  {"dex": 308, "speciesName": "Medicham", "speciesId": "medicham", "baseStats": {"atk": 121, "def": 152, "hp": 155}},
+  {"dex": 346, "speciesName": "Cradily", "speciesId": "cradily", "baseStats": {"atk": 152, "def": 194, "hp": 200}},
+  {"dex": 346, "speciesName": "Cradily", "speciesId": "cradily_b", "baseStats": {"atk": 152, "def": 194, "hp": 200}},
+  {"dex": 671, "speciesName": "Florges", "speciesId": "florges", "baseStats": {"atk": 212, "def": 244, "hp": 186}},
+  {"dex": 681, "speciesName": "Aegislash (Blade)", "speciesId": "aegislash_blade", "baseStats": {"atk": 272, "def": 97, "hp": 155}},
+  {"dex": 681, "speciesName": "Aegislash (Shield)", "speciesId": "aegislash_shield", "baseStats": {"atk": 97, "def": 272, "hp": 155}},
+  {"dex": 700, "speciesName": "Sylveon", "speciesId": "sylveon", "baseStats": {"atk": 203, "def": 205, "hp": 216}},
+  {"dex": 768, "speciesName": "Golisopod", "speciesId": "golisopod", "baseStats": {"atk": 218, "def": 226, "hp": 181}},
+  {"dex": 768, "speciesName": "Golisopod", "speciesId": "golisopodsh", "baseStats": {"atk": 218, "def": 226, "hp": 181}},
+  {"dex": 959, "speciesName": "Tinkaton", "speciesId": "tinkaton", "baseStats": {"atk": 155, "def": 196, "hp": 198}}
+ ]
+}
