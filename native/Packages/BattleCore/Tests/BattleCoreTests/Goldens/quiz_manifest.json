@@ -1,0 +1,22 @@
+{
+ "note": "PvPoke files as cached by gopvpsim, trimmed to the fields the quizzes read. Hashes are of the untrimmed files.",
+ "gamemaster_timestamp": "2026-12-13 21:54:36",
+ "files": {
+  "gamemaster": {
+   "cached_on": "2026-12-20",
+   "sha256": "367383ef3fcd14669b74deebbb0693e9350e8d2d646deb2d7b877786c555f172"
+  },
+  "great": {
+   "cached_on": "2026-12-19",
+   "sha256": "a861d9a1a7bdfb3b932f4b3b3c89134d047ac1b57d2344e8ffe5f0c9f74c30ae"
+  },
+  "ultra": {
+   "cached_on": "2026-12-19",
+   "sha256": "daa6c8f4768bae8aaf675bb1870c5885dc9f1f0770e28bca600a54446ba4f853"
+  },
+  "master": {
+   "cached_on": "2026-12-19",
+   "sha256": "0965d3f2b3562427db1a46cc4d70227fa252b00593dc23ae2b164aa0d3146843"
+  }
+ }
+}
