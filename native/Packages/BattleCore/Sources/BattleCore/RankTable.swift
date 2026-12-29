@@ -7,9 +7,11 @@ public struct RankTable: Sendable {
     /// Indexed like `IVs.all`.
     private let ranks: [Int?]
 
-    public init(species: String, _ base: BaseStats, maxLevel: Double = IVMath.maxLevel, maxCP: Int, shadow: Bool) {
+    public init(species: SpeciesID, _ base: BaseStats, maxLevel: Double, maxCP: Int, shadow: Bool,
+                shadowDefense: ShadowDefense = .game) {
         let entries = IVs.all.compactMap { ivs in
-            IVMath.comparisonStats(species: species, base, ivs, maxLevel: maxLevel, maxCP: maxCP, shadow: shadow)
+            IVMath.comparisonStats(species: species, base, ivs, maxLevel: maxLevel, maxCP: maxCP, shadow: shadow,
+                                   shadowDefense: shadowDefense)
                 .map { (product: $0.stats.product, sum: ivs.sum, index: ivs.index) }
         }
         let sorted = entries.sorted {

@@ -1,6 +1,9 @@
 import BattleCore
 import Testing
 
+// Parity with the Python app, which is behind gopvpsim on two points. They are passed explicitly here: the
+// level cap is always 51, and shadow defense is `.legacyFiveSixths`. GopvpsimTests covers today's rules.
+//
 // Every float here is compared with ==. The Swift does the same IEEE operations in the same order as
 // the Python, and the goldens hold round-trip decimals, so no tolerance is needed.
 
@@ -50,7 +53,7 @@ import Testing
         for g in groups {
             let stats = g.ivs.map {
                 IVMath.stats(BaseStats(g.base), IVs($0), from: g.start_level, maxLevel: g.max_level,
-                             maxCP: g.max_cp, shadow: g.shadow)
+                             maxCP: g.max_cp, shadow: g.shadow, shadowDefense: .legacyFiveSixths)
             }
             let label: Comment = "\(g.species) cap \(g.max_cp) from \(g.start_level) to \(g.max_level)"
             #expect(stats.map { $0?.level } == g.level, label)
@@ -80,10 +83,12 @@ import Testing
         #expect(tables.count == 13)
         for t in tables {
             let base = BaseStats(t.base)
-            let table = RankTable(species: t.species, base, maxLevel: t.max_level, maxCP: t.max_cp, shadow: t.shadow)
+            let species = try pythonID(t.species)
+            let table = RankTable(species: species, base, maxLevel: t.max_level, maxCP: t.max_cp, shadow: t.shadow,
+                                  shadowDefense: .legacyFiveSixths)
             let products = IVs.all.map {
-                IVMath.comparisonStats(species: t.species, base, $0, maxLevel: t.max_level, maxCP: t.max_cp,
-                                       shadow: t.shadow)?.stats.product
+                IVMath.comparisonStats(species: species, base, $0, maxLevel: t.max_level, maxCP: t.max_cp,
+                                       shadow: t.shadow, shadowDefense: .legacyFiveSixths)?.stats.product
             }
             let wrongRanks = zip(IVs.all, t.rank).filter { table.rank(of: $0) != $1 }.count
             let wrongProducts = zip(products, t.product).filter { $0 != $1 }.count
@@ -103,8 +108,8 @@ import Testing
         #expect(BaseStats(attack: -1, defense: 1, stamina: 1) == nil)
         #expect(BaseStats(attack: 1, defense: .max, stamina: 1) == nil)
         for level in [Double.nan, .infinity, -.infinity, -1, 0, 20.3, 1e300] {
-            #expect(IVMath.stats(BaseStats([112, 152, 225]), IVs([0, 15, 15]), from: level, maxCP: 1500,
-                                 shadow: false) == nil)
+            #expect(IVMath.stats(BaseStats([112, 152, 225]), IVs([0, 15, 15]), from: level, maxLevel: 51,
+                                 maxCP: 1500, shadow: false) == nil)
         }
     }
 }

@@ -38,13 +38,16 @@ import Testing
         #expect(cases.count == 12)
         for c in cases {
             let base = BaseStats(c.base)
-            let universe = IVMath.allStats(species: c.species, base, maxLevel: c.max_level, maxCP: c.max_cp,
-                                           shadow: c.shadow)
+            let species = try pythonID(c.species)
+            let universe = IVMath.allStats(species: species, base, maxLevel: c.max_level, maxCP: c.max_cp,
+                                           shadow: c.shadow, shadowDefense: .legacyFiveSixths)
             let hits = c.owned.map { owned in
                 (c.rounded
-                    ? IVMath.comparisonStats(species: c.species, base, IVs(owned), maxLevel: c.max_level,
-                                             maxCP: c.max_cp, shadow: c.shadow)
-                    : IVMath.stats(base, IVs(owned), maxLevel: c.max_level, maxCP: c.max_cp, shadow: c.shadow)
+                    ? IVMath.comparisonStats(species: species, base, IVs(owned), maxLevel: c.max_level,
+                                             maxCP: c.max_cp, shadow: c.shadow,
+                                             shadowDefense: .legacyFiveSixths)
+                    : IVMath.stats(base, IVs(owned), maxLevel: c.max_level, maxCP: c.max_cp, shadow: c.shadow,
+                                   shadowDefense: .legacyFiveSixths)
                 )!.stats
             }
             let badges = paretoBadges(hits: hits, universe: universe)

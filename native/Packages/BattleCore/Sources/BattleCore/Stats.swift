@@ -82,16 +82,37 @@ public enum League: String, CaseIterable, Sendable {
         case .master: 10000
         }
     }
+
+    /// The highest level a Pokemon that is not a best buddy is built to.
+    ///
+    /// Same table as gopvpsim's `LEAGUES`: Master counts the best buddy level in, because without a
+    /// CP cap everyone uses it.
+    public var maxLevel: Double {
+        switch self {
+        case .great, .ultra: 50
+        case .master: 51
+        }
+    }
+
+    /// The highest level of a best buddy, in any league.
+    public static let bestBuddyMaxLevel = 51.0
 }
 
-/// The IV maths, ported from src/gobattlekit/data/iv_checker.py. The order of floating-point
-/// operations is the Python's, so results are the same doubles. Do not reorder.
-public enum IVMath {
-    /// Level 50 plus best buddy.
-    public static let maxLevel = 51.0
+/// What a shadow's defense is multiplied by.
+public enum ShadowDefense: Double, Sendable {
+    /// 5/6 as the 32-bit float the game stores. Same constant as gopvpsim's `SHADOW_DEF_MULT`.
+    case game = 0.8333333134651184
+    /// 5/6 as a double, which the Python app uses. Only for comparing with it.
+    case legacyFiveSixths = 0.8333333333333334
+}
 
+/// The IV maths, ported from src/gobattlekit/data/iv_checker.py; gopvpsim's is the same but for the
+/// level caps and `ShadowDefense`. The order of floating-point operations is the Python's, so results
+/// are the same doubles. Do not reorder.
+///
+/// `maxLevel` never has a default: pass `League.maxLevel`, or `League.bestBuddyMaxLevel` for a best buddy.
+public enum IVMath {
     private static let shadowAttack = 6.0 / 5.0
-    private static let shadowDefense = 5.0 / 6.0
 
     /// CP at one level; never below 10.
     public static func cp(_ base: BaseStats, _ ivs: IVs, at cpm: CPMultiplier) -> Int {
@@ -119,7 +140,8 @@ public enum IVMath {
     /// Shadow scales attack and defense but not CP. Whole-level species are NOT rounded down here;
     /// see `comparisonStats`.
     public static func stats(_ base: BaseStats, _ ivs: IVs, from startLevel: Double = 1,
-                             maxLevel: Double = IVMath.maxLevel, maxCP: Int, shadow: Bool) -> LeveledStats? {
+                             maxLevel: Double, maxCP: Int, shadow: Bool,
+                             shadowDefense: ShadowDefense = .game) -> LeveledStats? {
         guard let start = CPMultiplier.index(of: startLevel) else { return nil }
         var best: (cpm: CPMultiplier, cp: Int)?
         for cpm in CPMultiplier.table[start...] {
@@ -133,25 +155,42 @@ public enum IVMath {
             level: cpm.level, cp: cp,
             stats: StatTriple(
                 attack: Double(base.attack + ivs.attack) * cpm.value * (shadow ? shadowAttack : 1),
-                defense: Double(base.defense + ivs.defense) * cpm.value * (shadow ? shadowDefense : 1),
+                defense: Double(base.defense + ivs.defense) * cpm.value * (shadow ? shadowDefense.rawValue : 1),
                 stamina: Int((Double(base.stamina + ivs.stamina) * cpm.value).rounded(.down))))
     }
 
-    /// Stats as ranks and badges compare them: powered up from level 1, and for Aegislash (Blade)
-    /// rounded down to a whole level. Nil if the spread is over the cap even at level 1.
-    public static func comparisonStats(species: String, _ base: BaseStats, _ ivs: IVs,
-                                       maxLevel: Double = IVMath.maxLevel, maxCP: Int,
-                                       shadow: Bool) -> LeveledStats? {
-        guard let best = stats(base, ivs, maxLevel: maxLevel, maxCP: maxCP, shadow: shadow) else { return nil }
-        guard species == "Aegislash (Blade)", best.level != best.level.rounded(.down) else { return best }
-        return stats(base, ivs, maxLevel: best.level - 0.5, maxCP: maxCP, shadow: shadow)
+    /// Stats as ranks and badges compare them: powered up from level 1, and Aegislash (Blade) by
+    /// `legacyBladeWholeLevelStats`. Nil if the spread is over the cap even at level 1.
+    public static func comparisonStats(species: SpeciesID, _ base: BaseStats, _ ivs: IVs, maxLevel: Double,
+                                       maxCP: Int, shadow: Bool,
+                                       shadowDefense: ShadowDefense = .game) -> LeveledStats? {
+        if species == .aegislashBlade {
+            return legacyBladeWholeLevelStats(base, ivs, maxLevel: maxLevel, maxCP: maxCP, shadow: shadow,
+                                              shadowDefense: shadowDefense)
+        }
+        return stats(base, ivs, maxLevel: maxLevel, maxCP: maxCP, shadow: shadow, shadowDefense: shadowDefense)
+    }
+
+    /// Aegislash (Blade) powered up on its own, then rounded down to a whole level.
+    ///
+    /// Both the Python app and gopvpsim's `iv_rank` rank Blade this way. In battle, though, Blade is what
+    /// Aegislash (Shield) turns into, at a level derived from the Shield's: see `_aegislash_alt_level` in
+    /// gopvpsim's src/gopvpsim/formchange.py. How the app should treat Aegislash is undecided.
+    public static func legacyBladeWholeLevelStats(_ base: BaseStats, _ ivs: IVs, maxLevel: Double, maxCP: Int,
+                                                  shadow: Bool,
+                                                  shadowDefense: ShadowDefense = .game) -> LeveledStats? {
+        let best = stats(base, ivs, maxLevel: maxLevel, maxCP: maxCP, shadow: shadow, shadowDefense: shadowDefense)
+        guard let best, best.level != best.level.rounded(.down) else { return best }
+        return stats(base, ivs, maxLevel: best.level - 0.5, maxCP: maxCP, shadow: shadow,
+                     shadowDefense: shadowDefense)
     }
 
     /// Comparison stats of every spread that fits under the cap. `paretoBadges` takes this as its universe.
-    public static func allStats(species: String, _ base: BaseStats, maxLevel: Double = IVMath.maxLevel,
-                                maxCP: Int, shadow: Bool) -> [StatTriple] {
+    public static func allStats(species: SpeciesID, _ base: BaseStats, maxLevel: Double, maxCP: Int, shadow: Bool,
+                                shadowDefense: ShadowDefense = .game) -> [StatTriple] {
         IVs.all.compactMap {
-            comparisonStats(species: species, base, $0, maxLevel: maxLevel, maxCP: maxCP, shadow: shadow)?.stats
+            comparisonStats(species: species, base, $0, maxLevel: maxLevel, maxCP: maxCP, shadow: shadow,
+                            shadowDefense: shadowDefense)?.stats
         }
     }
 }

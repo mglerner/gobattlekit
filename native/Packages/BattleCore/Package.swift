@@ -10,7 +10,7 @@ let package = Package(
     targets: [
         // All logic. Foundation only: no UIKit, SwiftUI or SwiftData.
         .target(name: "BattleCore"),
-        // Goldens are written by tools/golden/generate_goldens.py from the Python app.
+        // Goldens are written by tools/golden: gopvpsim_* from gopvpsim, the rest from the Python app.
         .testTarget(name: "BattleCoreTests", dependencies: ["BattleCore"], resources: [.copy("Goldens")]),
     ]
 )
