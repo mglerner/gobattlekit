@@ -1,0 +1,2315 @@
+{
+ "vintage": {
+  "great": {
+   "blob_date": "2026-12-19",
+   "gamemaster_hash": "03e5a8ab48f4",
+   "engine_hash": "3aacd3306fd3",
+   "level_cap": 50
+  }
+ },
+ "targets": {
+  "tinkaton": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 145.10": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, annihilape, annihilape shadow, araquanid +40 more.",
+     "attack": 0,
+     "defense": 145.1,
+     "stamina": 0
+    },
+    "Gen bulk 143.72": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, araquanid shadow, azumarill, dondozo +2 more.",
+     "attack": 0,
+     "defense": 143.72,
+     "stamina": 0
+    },
+    "Gen attack 113.54": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, annihilape shadow, azumarill, charjabug +34 more.",
+     "attack": 113.54,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "corviknight": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 135.46": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +43 more.",
+     "attack": 0,
+     "defense": 135.46,
+     "stamina": 0
+    },
+    "Gen bulk 134.04": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug, quagsire, stunfisk.",
+     "attack": 0,
+     "defense": 134.04,
+     "stamina": 0
+    },
+    "Gen attack 113.39": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +34 more.",
+     "attack": 113.39,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "florges": {
+   "sources": "Inadequance 'A Deep Dive into Chilling Water Florges!' YouTube video (KXLWLcOw3G4), numbers as shipped in GoBattleKit DEFAULT_THRESHOLDS; opponent selection from opponent_pools/gl_top50_plus_cs.txt (2026-06-10)",
+   "Great": {
+    "Gen bulk 146.78": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, annihilape shadow, araquanid, araquanid shadow +34 more.",
+     "attack": 0,
+     "defense": 146.78,
+     "stamina": 0
+    },
+    "Gen bulk 145.65": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, charjabug, charjabug shadow, corviknight +5 more.",
+     "attack": 0,
+     "defense": 145.65,
+     "stamina": 0
+    },
+    "Gen bulk 144.52": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, dunsparce, vigoroth.",
+     "attack": 0,
+     "defense": 144.52,
+     "stamina": 0
+    },
+    "Gen attack 125.73": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +33 more.",
+     "attack": 125.73,
+     "defense": 0,
+     "stamina": 0
+    }
+   },
+   "Ultra": {
+    "Inadequance": {
+     "ivs": [
+      [
+       0,
+       14,
+       15
+      ],
+      [
+       0,
+       15,
+       3
+      ],
+      [
+       5,
+       11,
+       5
+      ]
+     ]
+    }
+   },
+   "Master": {
+    "Basic": {
+     "attack": 190,
+     "defense": 217,
+     "stamina": 167
+    },
+    "Inadequance": {
+     "ivs": [
+      [
+       15,
+       15,
+       15
+      ],
+      [
+       15,
+       15,
+       14
+      ],
+      [
+       15,
+       15,
+       13
+      ],
+      [
+       15,
+       15,
+       12
+      ]
+     ]
+    }
+   }
+  },
+  "annihilape": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 107.85": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +42 more.",
+     "attack": 0,
+     "defense": 107.85,
+     "stamina": 0
+    },
+    "Gen bulk 106.73": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce, stunfisk, umbreon, vigoroth.",
+     "attack": 0,
+     "defense": 106.73,
+     "stamina": 0
+    },
+    "Gen attack 129.43": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +22 more.",
+     "attack": 129.43,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "aegislash_blade": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 71.75": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +46 more.",
+     "attack": 0,
+     "defense": 71.75,
+     "stamina": 0
+    },
+    "Gen attack 186.51": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 186.51,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "altaria": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 158.04": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +29 more.",
+     "attack": 0,
+     "defense": 158.04,
+     "stamina": 0
+    },
+    "Gen bulk 157.23": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs azumarill, charjabug, charjabug shadow, corsola galarian +10 more.",
+     "attack": 0,
+     "defense": 157.23,
+     "stamina": 0
+    },
+    "Gen bulk 155.66": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce, stunfisk.",
+     "attack": 0,
+     "defense": 155.66,
+     "stamina": 0
+    },
+    "Gen attack 110.27": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, araquanid +24 more.",
+     "attack": 110.27,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "altaria_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 131.70": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 0,
+     "defense": 131.7,
+     "stamina": 0
+    },
+    "Gen bulk 130.60": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid shadow, charjabug, clodsire, cramorant +1 more.",
+     "attack": 0,
+     "defense": 130.6,
+     "stamina": 0
+    },
+    "Gen attack 132.32": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, charjabug shadow +24 more.",
+     "attack": 132.32,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "azumarill": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 138.66": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape shadow, araquanid shadow, charjabug, clefable +25 more.",
+     "attack": 0,
+     "defense": 138.66,
+     "stamina": 0
+    },
+    "Gen bulk 137.82": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, azumarill +13 more.",
+     "attack": 0,
+     "defense": 137.82,
+     "stamina": 0
+    },
+    "Gen bulk 136.99": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs corviknight, dunsparce, jellicent.",
+     "attack": 0,
+     "defense": 136.99,
+     "stamina": 0
+    },
+    "Gen attack 101.32": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +31 more.",
+     "attack": 101.32,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "clodsire": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 122.97": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid +41 more.",
+     "attack": 0,
+     "defense": 122.97,
+     "stamina": 0
+    },
+    "Gen bulk 121.96": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, deoxys defense, dunsparce, guzzlord +1 more.",
+     "attack": 0,
+     "defense": 121.96,
+     "stamina": 0
+    },
+    "Gen attack 101.43": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 101.43,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "corsola_galarian": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 165.53": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +31 more.",
+     "attack": 0,
+     "defense": 165.53,
+     "stamina": 0
+    },
+    "Gen bulk 164.69": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs azumarill, charjabug shadow, deoxys defense, dunsparce +7 more.",
+     "attack": 0,
+     "defense": 164.69,
+     "stamina": 0
+    },
+    "Gen bulk 163.85": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs electrode hisuian, tinkaton, umbreon.",
+     "attack": 0,
+     "defense": 163.85,
+     "stamina": 0
+    },
+    "Gen attack 108.11": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape shadow, charjabug shadow, clefable +21 more.",
+     "attack": 108.11,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "empoleon": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 120.07": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 0,
+     "defense": 120.07,
+     "stamina": 0
+    },
+    "Gen bulk 118.88": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid, azumarill, corsola galarian, jellicent +1 more.",
+     "attack": 0,
+     "defense": 118.88,
+     "stamina": 0
+    },
+    "Gen attack 132.72": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape shadow, charjabug, clodsire +33 more.",
+     "attack": 132.72,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "empoleon_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 100.06": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +44 more.",
+     "attack": 0,
+     "defense": 100.06,
+     "stamina": 0
+    },
+    "Gen bulk 99.06": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs clefable, corsola galarian.",
+     "attack": 0,
+     "defense": 99.06,
+     "stamina": 0
+    },
+    "Gen attack 159.26": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, azumarill +36 more.",
+     "attack": 159.26,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "fearow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 107.38": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +42 more.",
+     "attack": 0,
+     "defense": 107.38,
+     "stamina": 0
+    },
+    "Gen bulk 106.47": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug shadow, clodsire, dunsparce, rillaboom.",
+     "attack": 0,
+     "defense": 106.47,
+     "stamina": 0
+    },
+    "Gen attack 141.00": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, annihilape shadow, araquanid, azumarill +30 more.",
+     "attack": 141,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "feraligatr": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 122.17": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, annihilape, annihilape shadow, araquanid +35 more.",
+     "attack": 0,
+     "defense": 122.17,
+     "stamina": 0
+    },
+    "Gen bulk 121.27": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, charjabug shadow, corviknight shadow, dondozo +6 more.",
+     "attack": 0,
+     "defense": 121.27,
+     "stamina": 0
+    },
+    "Gen bulk 119.48": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce.",
+     "attack": 0,
+     "defense": 119.48,
+     "stamina": 0
+    },
+    "Gen attack 129.77": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +39 more.",
+     "attack": 129.77,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "furret": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 109.05": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +42 more.",
+     "attack": 0,
+     "defense": 109.05,
+     "stamina": 0
+    },
+    "Gen bulk 108.24": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug shadow, corsola galarian, deoxys defense, vigoroth.",
+     "attack": 0,
+     "defense": 108.24,
+     "stamina": 0
+    },
+    "Gen attack 124.61": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, annihilape shadow, azumarill, corviknight shadow +16 more.",
+     "attack": 124.61,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "guzzlord": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 67.50": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +46 more.",
+     "attack": 0,
+     "defense": 67.5,
+     "stamina": 0
+    },
+    "Gen attack 120.07": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +31 more.",
+     "attack": 120.07,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "jellicent": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 128.91": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +42 more.",
+     "attack": 0,
+     "defense": 128.91,
+     "stamina": 0
+    },
+    "Gen bulk 127.57": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dondozo, vigoroth shadow.",
+     "attack": 0,
+     "defense": 127.57,
+     "stamina": 0
+    },
+    "Gen bulk 126.82": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid shadow, stunfisk.",
+     "attack": 0,
+     "defense": 126.82,
+     "stamina": 0
+    },
+    "Gen attack 113.87": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, araquanid shadow +33 more.",
+     "attack": 113.87,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "kingdra": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 130.95": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +37 more.",
+     "attack": 0,
+     "defense": 130.95,
+     "stamina": 0
+    },
+    "Gen bulk 129.89": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs feraligatr, melmetal, stunfisk, tinkaton +2 more.",
+     "attack": 0,
+     "defense": 129.89,
+     "stamina": 0
+    },
+    "Gen bulk 129.07": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid, deoxys defense, dunsparce.",
+     "attack": 0,
+     "defense": 129.07,
+     "stamina": 0
+    },
+    "Gen attack 128.83": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, araquanid +24 more.",
+     "attack": 128.83,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "kingdra_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 109.12": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +44 more.",
+     "attack": 0,
+     "defense": 109.12,
+     "stamina": 0
+    },
+    "Gen bulk 108.08": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs deoxys defense, vigoroth.",
+     "attack": 0,
+     "defense": 108.08,
+     "stamina": 0
+    },
+    "Gen attack 154.60": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape shadow, araquanid shadow, azumarill +28 more.",
+     "attack": 154.6,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "lapras": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 118.42": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, azumarill +43 more.",
+     "attack": 0,
+     "defense": 118.42,
+     "stamina": 0
+    },
+    "Gen bulk 117.16": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, araquanid, araquanid shadow.",
+     "attack": 0,
+     "defense": 117.16,
+     "stamina": 0
+    },
+    "Gen attack 110.25": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +40 more.",
+     "attack": 110.25,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "malamar": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 120.22": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape shadow, araquanid +43 more.",
+     "attack": 0,
+     "defense": 120.22,
+     "stamina": 0
+    },
+    "Gen bulk 118.89": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, deoxys defense, stunfisk.",
+     "attack": 0,
+     "defense": 118.89,
+     "stamina": 0
+    },
+    "Gen attack 125.65": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, azumarill +37 more.",
+     "attack": 125.65,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "mantine": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 171.87": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +31 more.",
+     "attack": 0,
+     "defense": 171.87,
+     "stamina": 0
+    },
+    "Gen bulk 170.35": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid, charjabug, charjabug shadow, corsola galarian +10 more.",
+     "attack": 0,
+     "defense": 170.35,
+     "stamina": 0
+    },
+    "Gen bulk 168.94": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid shadow.",
+     "attack": 0,
+     "defense": 168.94,
+     "stamina": 0
+    },
+    "Gen attack 112.45": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape shadow, araquanid, araquanid shadow, charjabug +27 more.",
+     "attack": 112.45,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "medicham": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 140.33": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +37 more.",
+     "attack": 0,
+     "defense": 140.33,
+     "stamina": 0
+    },
+    "Gen bulk 139.48": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug, clodsire, corviknight, jellicent +4 more.",
+     "attack": 0,
+     "defense": 139.48,
+     "stamina": 0
+    },
+    "Gen bulk 138.23": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs stunfisk.",
+     "attack": 0,
+     "defense": 138.23,
+     "stamina": 0
+    },
+    "Gen attack 114.28": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, araquanid, charjabug +29 more.",
+     "attack": 114.28,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "ninetales": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 139.63": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +45 more.",
+     "attack": 0,
+     "defense": 139.63,
+     "stamina": 0
+    },
+    "Gen bulk 138.27": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs stunfisk.",
+     "attack": 0,
+     "defense": 138.27,
+     "stamina": 0
+    },
+    "Gen attack 122.23": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, araquanid +38 more.",
+     "attack": 122.23,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "ninetales_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 116.36": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +46 more.",
+     "attack": 0,
+     "defense": 116.36,
+     "stamina": 0
+    },
+    "Gen attack 146.67": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, annihilape shadow, clefable, corsola galarian +24 more.",
+     "attack": 146.67,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "quagsire": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 114.87": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +42 more.",
+     "attack": 0,
+     "defense": 114.87,
+     "stamina": 0
+    },
+    "Gen bulk 113.91": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs clefable, deoxys defense, jellicent, sableye shadow.",
+     "attack": 0,
+     "defense": 113.91,
+     "stamina": 0
+    },
+    "Gen attack 119.09": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape shadow, araquanid, araquanid shadow +37 more.",
+     "attack": 119.09,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "quagsire_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 95.73": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +44 more.",
+     "attack": 0,
+     "defense": 95.73,
+     "stamina": 0
+    },
+    "Gen bulk 94.92": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs sableye, stunfisk.",
+     "attack": 0,
+     "defense": 94.92,
+     "stamina": 0
+    },
+    "Gen attack 142.91": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, araquanid +28 more.",
+     "attack": 142.91,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "sableye_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 105.73": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 0,
+     "defense": 105.73,
+     "stamina": 0
+    },
+    "Gen bulk 104.79": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug, corviknight, malamar, vigoroth.",
+     "attack": 0,
+     "defense": 104.79,
+     "stamina": 0
+    },
+    "Gen bulk 103.63": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce.",
+     "attack": 0,
+     "defense": 103.63,
+     "stamina": 0
+    },
+    "Gen attack 156.83": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs cmp vs cohort, corsola galarian, corviknight shadow, cramorant +16 more.",
+     "attack": 156.83,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "stunfisk_galarian": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 130.30": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 0,
+     "defense": 130.3,
+     "stamina": 0
+    },
+    "Gen bulk 129.11": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug shadow, deoxys defense, rillaboom, toxapex.",
+     "attack": 0,
+     "defense": 129.11,
+     "stamina": 0
+    },
+    "Gen bulk 128.19": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs umbreon.",
+     "attack": 0,
+     "defense": 128.19,
+     "stamina": 0
+    },
+    "Gen attack 108.30": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +42 more.",
+     "attack": 108.3,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "baxcalibur": {
+   "sources": "DragapultSim (@DragapultSim) GL breakpoint-guarantee spreads, June 2026 Frigibax CD; gopvpsim deep dives 2026-06-20.",
+   "Ultra": {
+    "Bulk / R1 (1/15/15)": {
+     "class": "expert",
+     "source": "gopvpsim deep dive 2026-06-20",
+     "desc": "Rank-1 stat product (173.7 atk, 124.7 def, 166 hp). Highest total-wins UL spread; bulk beats attack-weighting here too (max-atk 15/0/0 loses ~15 matchups vs this).",
+     "ivs": [
+      [
+       1,
+       15,
+       15
+      ]
+     ]
+    },
+    "General Bulk (def >= 120)": {
+     "class": "expert",
+     "source": "gopvpsim deep dive 2026-06-20",
+     "desc": "Practical UL catch floor: prioritize defense/HP. Same bulk-over-attack finding as GL.",
+     "attack": 0,
+     "defense": 120,
+     "stamina": 0
+    }
+   },
+   "Master": {
+    "Hundo (15/15/15)": {
+     "class": "expert",
+     "source": "gopvpsim deep dive 2026-06-20",
+     "desc": "No CP cap, so rank-1 stat product is the hundo (227.4 atk, 154.7 def, 206 hp). Master is Baxcalibur's strongest league; attack-weighting is free here (no cap) but does not change the catch \u2014 take the highest IVs.",
+     "ivs": [
+      [
+       15,
+       15,
+       15
+      ]
+     ]
+    }
+   }
+  },
+  "aegislash_shield": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 241.16": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, annihilape shadow, azumarill, corsola galarian +17 more.",
+     "attack": 0,
+     "defense": 241.16,
+     "stamina": 0
+    },
+    "Gen bulk 240.32": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid shadow, empoleon, guzzlord, hydreigon shadow +7 more.",
+     "attack": 0,
+     "defense": 240.32,
+     "stamina": 0
+    },
+    "Gen bulk 239.48": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, charjabug, charjabug shadow +3 more.",
+     "attack": 0,
+     "defense": 239.48,
+     "stamina": 0
+    },
+    "Gen attack 90.47": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +30 more.",
+     "attack": 90.47,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "annihilape_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 89.87": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +44 more.",
+     "attack": 0,
+     "defense": 89.87,
+     "stamina": 0
+    },
+    "Gen bulk 88.94": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce, stunfisk.",
+     "attack": 0,
+     "defense": 88.94,
+     "stamina": 0
+    },
+    "Gen attack 155.32": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +29 more.",
+     "attack": 155.32,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "araquanid": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 180.92": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, annihilape shadow, corsola galarian, corviknight shadow +12 more.",
+     "attack": 0,
+     "defense": 180.92,
+     "stamina": 0
+    },
+    "Gen bulk 180.15": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs azumarill, charjabug, clodsire, empoleon shadow +9 more.",
+     "attack": 0,
+     "defense": 180.15,
+     "stamina": 0
+    },
+    "Gen bulk 179.37": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, araquanid shadow, charjabug shadow +8 more.",
+     "attack": 0,
+     "defense": 179.37,
+     "stamina": 0
+    },
+    "Gen attack 104.87": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, araquanid shadow, azumarill, charjabug shadow +28 more.",
+     "attack": 104.87,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "araquanid_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 150.77": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid shadow +32 more.",
+     "attack": 0,
+     "defense": 150.77,
+     "stamina": 0
+    },
+    "Gen bulk 149.64": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, araquanid, azumarill, charjabug +5 more.",
+     "attack": 0,
+     "defense": 149.64,
+     "stamina": 0
+    },
+    "Gen bulk 148.50": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs feraligatr, stunfisk, stunfisk galarian, umbreon +1 more.",
+     "attack": 0,
+     "defense": 148.5,
+     "stamina": 0
+    },
+    "Gen attack 125.84": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, annihilape shadow, araquanid, araquanid shadow +25 more.",
+     "attack": 125.84,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "blastoise": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 145.28": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 0,
+     "defense": 145.28,
+     "stamina": 0
+    },
+    "Gen bulk 143.97": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid, charjabug shadow, clefable, deoxys defense +1 more.",
+     "attack": 0,
+     "defense": 143.97,
+     "stamina": 0
+    },
+    "Gen attack 118.52": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +38 more.",
+     "attack": 118.52,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "charjabug": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 140.41": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, araquanid +32 more.",
+     "attack": 0,
+     "defense": 140.41,
+     "stamina": 0
+    },
+    "Gen bulk 139.61": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs clodsire, corsola galarian, corviknight, deoxys defense +7 more.",
+     "attack": 0,
+     "defense": 139.61,
+     "stamina": 0
+    },
+    "Gen bulk 138.81": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape shadow, jellicent, stunfisk.",
+     "attack": 0,
+     "defense": 138.81,
+     "stamina": 0
+    },
+    "Gen attack 124.17": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape shadow, araquanid +27 more.",
+     "attack": 124.17,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "charjabug_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 117.01": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape shadow, araquanid +42 more.",
+     "attack": 0,
+     "defense": 117.01,
+     "stamina": 0
+    },
+    "Gen bulk 116.04": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, electrode hisuian, stunfisk galarian, umbreon.",
+     "attack": 0,
+     "defense": 116.04,
+     "stamina": 0
+    },
+    "Gen attack 149.00": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape, araquanid shadow, azumarill +23 more.",
+     "attack": 149,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "clefable": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 115.83": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid +43 more.",
+     "attack": 0,
+     "defense": 115.83,
+     "stamina": 0
+    },
+    "Gen bulk 114.52": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, charjabug.",
+     "attack": 0,
+     "defense": 114.52,
+     "stamina": 0
+    },
+    "Gen bulk 113.72": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce.",
+     "attack": 0,
+     "defense": 113.72,
+     "stamina": 0
+    },
+    "Gen attack 123.68": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +39 more.",
+     "attack": 123.68,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "corviknight_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 112.89": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +44 more.",
+     "attack": 0,
+     "defense": 112.89,
+     "stamina": 0
+    },
+    "Gen bulk 111.70": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce, vigoroth shadow.",
+     "attack": 0,
+     "defense": 111.7,
+     "stamina": 0
+    },
+    "Gen attack 136.07": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape shadow, araquanid shadow, azumarill +22 more.",
+     "attack": 136.07,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "cradily": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 145.07": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, annihilape, annihilape shadow, araquanid +40 more.",
+     "attack": 0,
+     "defense": 145.07,
+     "stamina": 0
+    },
+    "Gen bulk 143.68": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, azumarill, charjabug shadow, deoxys defense +2 more.",
+     "attack": 0,
+     "defense": 143.68,
+     "stamina": 0
+    },
+    "Gen attack 112.65": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, annihilape shadow, azumarill, charjabug +28 more.",
+     "attack": 112.65,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "cramorant": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 124.69": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid shadow +39 more.",
+     "attack": 0,
+     "defense": 124.69,
+     "stamina": 0
+    },
+    "Gen bulk 123.70": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, corsola galarian, corviknight, marowak +2 more.",
+     "attack": 0,
+     "defense": 123.7,
+     "stamina": 0
+    },
+    "Gen bulk 122.59": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid.",
+     "attack": 0,
+     "defense": 122.59,
+     "stamina": 0
+    },
+    "Gen attack 129.28": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape shadow, araquanid, azumarill +25 more.",
+     "attack": 129.28,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "deoxys_defense": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 237.25": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape shadow, azumarill, charjabug shadow, clefable +19 more.",
+     "attack": 0,
+     "defense": 237.25,
+     "stamina": 0
+    },
+    "Gen bulk 236.00": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, araquanid shadow, dondozo +10 more.",
+     "attack": 0,
+     "defense": 236,
+     "stamina": 0
+    },
+    "Gen bulk 235.18": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug, corsola galarian, electrode hisuian, jellicent +2 more.",
+     "attack": 0,
+     "defense": 235.18,
+     "stamina": 0
+    },
+    "Gen attack 105.53": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +32 more.",
+     "attack": 105.53,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "dondozo": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 113.25": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid +41 more.",
+     "attack": 0,
+     "defense": 113.25,
+     "stamina": 0
+    },
+    "Gen bulk 112.37": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, mantine, stunfisk, vigoroth shadow.",
+     "attack": 0,
+     "defense": 112.37,
+     "stamina": 0
+    },
+    "Gen bulk 110.89": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce.",
+     "attack": 0,
+     "defense": 110.89,
+     "stamina": 0
+    },
+    "Gen attack 109.74": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, araquanid +35 more.",
+     "attack": 109.74,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "dunsparce": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 114.08": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 0,
+     "defense": 114.08,
+     "stamina": 0
+    },
+    "Gen bulk 113.28": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs electrode hisuian, stunfisk galarian, umbreon.",
+     "attack": 0,
+     "defense": 113.28,
+     "stamina": 0
+    },
+    "Gen bulk 112.04": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs corsola galarian, stunfisk.",
+     "attack": 0,
+     "defense": 112.04,
+     "stamina": 0
+    },
+    "Gen attack 113.30": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, charjabug +20 more.",
+     "attack": 113.3,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "electrode_hisuian": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 133.80": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +39 more.",
+     "attack": 0,
+     "defense": 133.8,
+     "stamina": 0
+    },
+    "Gen bulk 132.58": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs azumarill, clefable, dunsparce, sableye +2 more.",
+     "attack": 0,
+     "defense": 132.58,
+     "stamina": 0
+    },
+    "Gen bulk 131.34": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs deoxys defense.",
+     "attack": 0,
+     "defense": 131.34,
+     "stamina": 0
+    },
+    "Gen attack 131.34": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape, annihilape shadow, araquanid +33 more.",
+     "attack": 131.34,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "hippowdon": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 118.36": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid shadow +41 more.",
+     "attack": 0,
+     "defense": 118.36,
+     "stamina": 0
+    },
+    "Gen bulk 117.21": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, araquanid, dunsparce.",
+     "attack": 0,
+     "defense": 117.21,
+     "stamina": 0
+    },
+    "Gen bulk 116.45": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug, stunfisk.",
+     "attack": 0,
+     "defense": 116.45,
+     "stamina": 0
+    },
+    "Gen attack 122.41": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +38 more.",
+     "attack": 122.41,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "hydreigon": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 106.76": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +44 more.",
+     "attack": 0,
+     "defense": 106.76,
+     "stamina": 0
+    },
+    "Gen bulk 105.71": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs deoxys defense, electrode hisuian.",
+     "attack": 0,
+     "defense": 105.71,
+     "stamina": 0
+    },
+    "Gen attack 142.53": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, araquanid +31 more.",
+     "attack": 142.53,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "hydreigon_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 88.97": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +45 more.",
+     "attack": 0,
+     "defense": 88.97,
+     "stamina": 0
+    },
+    "Gen bulk 88.09": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs umbreon.",
+     "attack": 0,
+     "defense": 88.09,
+     "stamina": 0
+    },
+    "Gen attack 171.03": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +41 more.",
+     "attack": 171.03,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "lopunny": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 150.35": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid shadow +34 more.",
+     "attack": 0,
+     "defense": 150.35,
+     "stamina": 0
+    },
+    "Gen bulk 149.05": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid, corsola galarian, deoxys defense, dunsparce +3 more.",
+     "attack": 0,
+     "defense": 149.05,
+     "stamina": 0
+    },
+    "Gen bulk 148.19": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, umbreon, vigoroth, vigoroth shadow.",
+     "attack": 0,
+     "defense": 148.19,
+     "stamina": 0
+    },
+    "Gen attack 119.79": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape shadow, araquanid shadow, clodsire +22 more.",
+     "attack": 119.79,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "machamp_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 83.45": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +45 more.",
+     "attack": 0,
+     "defense": 83.45,
+     "stamina": 0
+    },
+    "Gen bulk 82.48": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs stunfisk.",
+     "attack": 0,
+     "defense": 82.48,
+     "stamina": 0
+    },
+    "Gen attack 171.68": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, araquanid shadow, azumarill, charjabug +28 more.",
+     "attack": 171.68,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "malamar_mega": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 136.17": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid +42 more.",
+     "attack": 0,
+     "defense": 136.17,
+     "stamina": 0
+    },
+    "Gen bulk 135.02": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, florges, mantine.",
+     "attack": 0,
+     "defense": 135.02,
+     "stamina": 0
+    },
+    "Gen bulk 132.44": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce.",
+     "attack": 0,
+     "defense": 132.44,
+     "stamina": 0
+    },
+    "Gen attack 125.25": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, azumarill +34 more.",
+     "attack": 125.25,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "malamar_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 100.19": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +45 more.",
+     "attack": 0,
+     "defense": 100.19,
+     "stamina": 0
+    },
+    "Gen bulk 99.07": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs stunfisk.",
+     "attack": 0,
+     "defense": 99.07,
+     "stamina": 0
+    },
+    "Gen attack 150.78": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape shadow, charjabug shadow, corsola galarian +20 more.",
+     "attack": 150.78,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "marowak": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 154.24": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, annihilape shadow, araquanid shadow, charjabug +32 more.",
+     "attack": 0,
+     "defense": 154.24,
+     "stamina": 0
+    },
+    "Gen bulk 153.47": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, araquanid, azumarill, clodsire +6 more.",
+     "attack": 0,
+     "defense": 153.47,
+     "stamina": 0
+    },
+    "Gen bulk 152.51": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs umbreon.",
+     "attack": 0,
+     "defense": 152.51,
+     "stamina": 0
+    },
+    "Gen attack 118.26": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, araquanid shadow +32 more.",
+     "attack": 118.26,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "marowak_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 128.53": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid +37 more.",
+     "attack": 0,
+     "defense": 128.53,
+     "stamina": 0
+    },
+    "Gen bulk 127.74": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, corsola galarian, lopunny, quagsire +4 more.",
+     "attack": 0,
+     "defense": 127.74,
+     "stamina": 0
+    },
+    "Gen bulk 125.45": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs dunsparce.",
+     "attack": 0,
+     "defense": 125.45,
+     "stamina": 0
+    },
+    "Gen attack 141.91": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape shadow, araquanid, araquanid shadow +29 more.",
+     "attack": 141.91,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "melmetal": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 109.00": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +45 more.",
+     "attack": 0,
+     "defense": 109,
+     "stamina": 0
+    },
+    "Gen bulk 107.81": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs deoxys defense.",
+     "attack": 0,
+     "defense": 107.81,
+     "stamina": 0
+    },
+    "Gen attack 126.75": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape shadow, charjabug, charjabug shadow, clefable +26 more.",
+     "attack": 126.75,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "mimikyu": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 147.16": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, annihilape shadow, araquanid, araquanid shadow +34 more.",
+     "attack": 0,
+     "defense": 147.16,
+     "stamina": 0
+    },
+    "Gen bulk 145.76": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, azumarill, charjabug, charjabug shadow +7 more.",
+     "attack": 0,
+     "defense": 145.76,
+     "stamina": 0
+    },
+    "Gen bulk 144.36": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria.",
+     "attack": 0,
+     "defense": 144.36,
+     "stamina": 0
+    },
+    "Gen attack 129.51": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, annihilape shadow, araquanid, araquanid shadow +26 more.",
+     "attack": 129.51,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "minior_core": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 98.48": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +46 more.",
+     "attack": 0,
+     "defense": 98.48,
+     "stamina": 0
+    },
+    "Gen attack 155.82": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +34 more.",
+     "attack": 155.82,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "muk_alolan": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 114.47": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +45 more.",
+     "attack": 0,
+     "defense": 114.47,
+     "stamina": 0
+    },
+    "Gen bulk 113.24": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs electrode hisuian.",
+     "attack": 0,
+     "defense": 113.24,
+     "stamina": 0
+    },
+    "Gen attack 123.38": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, araquanid +25 more.",
+     "attack": 123.38,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "pyukumuku": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 200.83": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, annihilape shadow, araquanid, charjabug +19 more.",
+     "attack": 0,
+     "defense": 200.83,
+     "stamina": 0
+    },
+    "Gen bulk 199.99": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs clefable, clodsire, deoxys defense, guzzlord +8 more.",
+     "attack": 0,
+     "defense": 199.99,
+     "stamina": 0
+    },
+    "Gen bulk 199.15": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, azumarill, cramorant, dunsparce +5 more.",
+     "attack": 0,
+     "defense": 199.15,
+     "stamina": 0
+    },
+    "Gen attack 94.11": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape shadow, azumarill +12 more.",
+     "attack": 94.11,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "rillaboom": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 100.79": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid +41 more.",
+     "attack": 0,
+     "defense": 100.79,
+     "stamina": 0
+    },
+    "Gen bulk 100.03": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, clefable, deoxys defense, dunsparce +1 more.",
+     "attack": 0,
+     "defense": 100.03,
+     "stamina": 0
+    },
+    "Gen attack 139.90": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape, annihilape shadow, araquanid shadow +32 more.",
+     "attack": 139.9,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "sableye": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 126.88": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, annihilape, annihilape shadow, araquanid +35 more.",
+     "attack": 0,
+     "defense": 126.88,
+     "stamina": 0
+    },
+    "Gen bulk 126.13": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, charjabug shadow, corviknight shadow, deoxys defense +5 more.",
+     "attack": 0,
+     "defense": 126.13,
+     "stamina": 0
+    },
+    "Gen bulk 125.20": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs malamar shadow, umbreon.",
+     "attack": 0,
+     "defense": 125.2,
+     "stamina": 0
+    },
+    "Gen attack 130.69": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs araquanid, charjabug, corsola galarian, corviknight +16 more.",
+     "attack": 130.69,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "sableye_mega": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 172.50": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, annihilape shadow, araquanid shadow, azumarill +31 more.",
+     "attack": 0,
+     "defense": 172.5,
+     "stamina": 0
+    },
+    "Gen bulk 171.07": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria shadow, charjabug shadow, dondozo, fearow +4 more.",
+     "attack": 0,
+     "defense": 171.07,
+     "stamina": 0
+    },
+    "Gen bulk 170.26": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, corviknight, deoxys defense, dunsparce +2 more.",
+     "attack": 0,
+     "defense": 170.26,
+     "stamina": 0
+    },
+    "Gen attack 119.71": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape shadow, azumarill, charjabug, charjabug shadow +22 more.",
+     "attack": 119.71,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "stunfisk": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 130.30": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +44 more.",
+     "attack": 0,
+     "defense": 130.3,
+     "stamina": 0
+    },
+    "Gen bulk 128.89": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs deoxys defense, mimikyu.",
+     "attack": 0,
+     "defense": 128.89,
+     "stamina": 0
+    },
+    "Gen attack 108.30": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs annihilape, annihilape shadow, araquanid shadow, azumarill +33 more.",
+     "attack": 108.3,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "thievul": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 125.39": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +42 more.",
+     "attack": 0,
+     "defense": 125.39,
+     "stamina": 0
+    },
+    "Gen bulk 124.41": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs stunfisk, umbreon.",
+     "attack": 0,
+     "defense": 124.41,
+     "stamina": 0
+    },
+    "Gen bulk 123.55": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs vigoroth.",
+     "attack": 0,
+     "defense": 123.55,
+     "stamina": 0
+    },
+    "Gen attack 128.59": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape shadow, araquanid +19 more.",
+     "attack": 128.59,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "toxapex": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 234.08": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape, araquanid shadow, clodsire, corviknight +15 more.",
+     "attack": 0,
+     "defense": 234.08,
+     "stamina": 0
+    },
+    "Gen bulk 233.27": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, annihilape shadow, clefable, deoxys defense +10 more.",
+     "attack": 0,
+     "defense": 233.27,
+     "stamina": 0
+    },
+    "Gen bulk 232.46": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug, charjabug shadow, corsola galarian, empoleon shadow +4 more.",
+     "attack": 0,
+     "defense": 232.46,
+     "stamina": 0
+    },
+    "Gen attack 99.74": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, annihilape shadow, araquanid, araquanid shadow +32 more.",
+     "attack": 99.74,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "umbreon": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 180.43": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs annihilape shadow, araquanid shadow, charjabug shadow, clodsire +18 more.",
+     "attack": 0,
+     "defense": 180.43,
+     "stamina": 0
+    },
+    "Gen bulk 179.54": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, araquanid +19 more.",
+     "attack": 0,
+     "defense": 179.54,
+     "stamina": 0
+    },
+    "Gen bulk 178.63": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs guzzlord, ninetales shadow, vigoroth.",
+     "attack": 0,
+     "defense": 178.63,
+     "stamina": 0
+    },
+    "Gen attack 96.04": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +34 more.",
+     "attack": 96.04,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "vigoroth": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 117.55": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +43 more.",
+     "attack": 0,
+     "defense": 117.55,
+     "stamina": 0
+    },
+    "Gen bulk 116.56": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug shadow, dunsparce, stunfisk.",
+     "attack": 0,
+     "defense": 116.56,
+     "stamina": 0
+    },
+    "Gen attack 125.17": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria shadow, annihilape, annihilape shadow, araquanid +27 more.",
+     "attack": 125.17,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "vigoroth_shadow": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 97.96": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +43 more.",
+     "attack": 0,
+     "defense": 97.96,
+     "stamina": 0
+    },
+    "Gen bulk 97.13": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug, guzzlord, mantine.",
+     "attack": 0,
+     "defense": 97.13,
+     "stamina": 0
+    },
+    "Gen attack 150.21": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, araquanid shadow, charjabug +21 more.",
+     "attack": 150.21,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  },
+  "wartortle": {
+   "sources": "replay blob (no authored TOML)",
+   "Great": {
+    "Gen bulk 142.85": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs altaria, altaria shadow, annihilape, annihilape shadow +32 more.",
+     "attack": 0,
+     "defense": 142.85,
+     "stamina": 0
+    },
+    "Gen bulk 142.00": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs charjabug, clodsire, corviknight shadow, guzzlord +7 more.",
+     "attack": 0,
+     "defense": 142,
+     "stamina": 0
+    },
+    "Gen bulk 140.74": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range bulkpoints vs araquanid, dunsparce, vigoroth.",
+     "attack": 0,
+     "defense": 140.74,
+     "stamina": 0
+    },
+    "Gen attack 117.07": {
+     "class": "generated",
+     "source": "deep-dive resolved anchors (replay blob)",
+     "desc": "Clears strongest in-range breakpoints/CMP vs altaria, altaria shadow, annihilape, annihilape shadow +27 more.",
+     "attack": 117.07,
+     "defense": 0,
+     "stamina": 0
+    }
+   }
+  }
+ }
+}
