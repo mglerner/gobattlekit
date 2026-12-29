@@ -1,0 +1,41 @@
+{
+ "gopvpsim_commit": "1bc3a11979ace57213c8278fd423e7a8b2e6a543",
+ "gopvpsim_commit_date": "2026-12-21T12:48:54-05:00",
+ "gamemaster_timestamp": "2026-12-13 21:54:36",
+ "gamemaster_hash": "03e5a8ab48f4",
+ "snapshot_sha256": "3e653ea4ab2f24285893defcb6a3fcd1aa5a0566089800eac4a7aebb6e5680af",
+ "pgdx_files": [
+  {
+   "file": "Azumarill_great.m0.core.8b5d459d.pgdx",
+   "sha256": "8b5d459d543db378ea35126af6900aafd290f200845e52cf8fe1505675ef7425"
+  },
+  {
+   "file": "Azumarill_great.m0.l51.core.c6871d72.pgdx",
+   "sha256": "c6871d7252e5f536fa3e4c083132d80fc02fd8514f01ee29af3c6bd7220887aa"
+  },
+  {
+   "file": "Medicham_great.m0.core.a9879b77.pgdx",
+   "sha256": "a9879b773de1208582bb792f2f278fe5feb060abd60fc64ba1c29f9b319131ce"
+  },
+  {
+   "file": "Medicham_great.m0.l51.core.25caf009.pgdx",
+   "sha256": "25caf00983c375a98eb0c3918e92401c7f6b23aca775d4deca45bf0b78f23296"
+  },
+  {
+   "file": "Altaria_great_shadow.m0.core.651fdd8c.pgdx",
+   "sha256": "651fdd8ca7667dbb349a355cd4fe46ce9ba861aced7ac6af38da34a67cfc1869"
+  },
+  {
+   "file": "Corsola_Galarian_great.m0.l51.core.8488f77c.pgdx",
+   "sha256": "8488f77c01c3b928aeb38f276aec9efb4e75434859a42516216aa85908beebc5"
+  },
+  {
+   "file": "Tinkaton_ultra.m0.core.8b65b850.pgdx",
+   "sha256": "8b65b85029dcf03341497b5addefbf3116b3f95d3010350e019a69a62b1b632c"
+  },
+  {
+   "file": "Corviknight_ultra_shadow.m0.l51.core.4787623a.pgdx",
+   "sha256": "4787623aafe99f1f6fbdef3aadf5e7be6e7ca620169d3c564c0ef8420d882055"
+  }
+ ]
+}
