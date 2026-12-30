@@ -216,13 +216,26 @@ import Testing
                 #expect(answer.isOverruled == !isBest)
                 if isBest { #expect(answer.title == page.answer.headline) }
                 else if let order = facts["order"] {
-                    #expect(answer.title == nil && answer.facts.first == order && answer.facts.first!.sentence.hasPrefix("The app's own order is "))
-                } else { #expect(answer.facts.first!.id == "headline") }
+                    #expect(answer.title == page.answer.headline && answer.facts.first == order && order.sentence.hasPrefix("The app's own order is "))
+                } else { #expect(answer.title == page.answer.headline) }
             }
         }
         // Nor by leaving out that there is an order.
         let quiet = try #require(try Self.azumarill().ask("Which one should I build?", AskSelection(.explain, ["12/10/9.cost"])))
         #expect(quiet.facts.map(\.id) == ["12/10/9.cost", "order"])
+    }
+
+    @Test func bothSidesOfAComparisonAreTold() throws {
+        for (one, both) in [("matchups.better", ["matchups.better", "matchups.worse"]), ("matchups.worse", ["matchups.worse", "matchups.better"])] {
+            #expect(try Self.azumarill().ask("0/15/15 against 12/10/9", AskSelection(.explain, [one]))?.facts.map(\.id) == both)
+        }
+    }
+
+    /// Also if it is far down the order.
+    @Test func theCheapestCopyIsSetAgainstTheFirst() throws {
+        let copies = ["0/15/15@20", "0/14/15@20", "0/15/14@20", "0/13/15@20", "0/15/13@20", "15/0/14@30"]
+        let page = try Self.page("azumarill", copies: copies), answer = page.ask("Which is best if I'm short on stardust?")
+        #expect(!page.facts().copies.contains("15/0/14") && answer.facts.contains { $0.id.hasPrefix("pair.") && $0.id.hasSuffix(">15/0/14") }, "\(answer.text)")
     }
 
     @Test func comparisonsSayWhichIsAhead() throws {
@@ -301,7 +314,7 @@ import Testing
         ("Which one should I power up first?", ["0/15/15.level", "0/15/15.build", "0/15/15.standing", "pair.0/15/15>1/14/11"]),
         ("which should I power up first if I'm short on stardust?", ["0/15/15.cost", "least", "pair.0/15/15>12/10/9", "12/10/9.targets"]),
         ("How much candy does 12/10/9 need?", ["12/10/9.cost", "12/10/9.level"]),
-        ("why is 0/15/15 ahead of 12/10/9?", ["pair.0/15/15>12/10/9", "matchups", "matchups.better", "matchups.worse", "0/15/15.standing"]),
+        ("why is 0/15/15 ahead of 12/10/9?", ["pair.0/15/15>12/10/9", "matchups", "matchups.better", "matchups.worse"]),
         ("What changes with 0/15/15 instead of 12/10/9?", ["pair.0/15/15>12/10/9", "matchups", "matchups.better", "matchups.worse"]),
         ("is any of these worth a best buddy?", ["buddies"]),
         ("Which targets do they meet?", ["0/15/15.targets", "1/14/11.targets", "8/15/15.targets", "5/5/5.targets", "12/10/9.targets"]),

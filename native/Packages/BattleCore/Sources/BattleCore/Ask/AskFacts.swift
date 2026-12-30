@@ -116,11 +116,14 @@ public struct AskFacts: Sendable {
     /// - Parameter matchups: Of at least the two copies of `AskInput.pair(for:)`. Nil if there are none.
     public init(_ input: AskInput, question: String, matchups: AskInput.Matchups? = nil) {
         let maker = Maker(input, matchups)
-        let chosen = input.copies(for: question), names = input.names, all = input.recommendation.verdicts
+        maker.addGlobal()
+        var chosen = input.copies(for: question)
+        // An answer about cost names it, so it needs the other facts as well.
+        if AskWords.topics(of: question).first == .cost, let id = maker.cheapest, !chosen.contains(id) { chosen.append(id) }
+        let names = input.names, all = input.recommendation.verdicts
         let verdicts = all.filter { chosen.contains($0.id) }
         let pair = input.pair(for: question)
 
-        maker.addGlobal()
         for verdict in verdicts { maker.add(verdict, isClose: pair.map { $0 == verdict.id || $1 == verdict.id } ?? true) }
         let placed = verdicts.filter { $0.place != nil }
         for (index, first) in placed.enumerated() { for second in placed.dropFirst(index + 1) { maker.addPair(first, second) } }
@@ -134,7 +137,7 @@ public struct AskFacts: Sendable {
         self.question = question
         self.pair = pair.map { (names[$0]!, names[$1]!) }
         self.all = maker.facts
-        cheapest = maker.cheapest
+        cheapest = maker.cheapest.map { names[$0]! }
         copies = verdicts.map { names[$0.id]! }
         best = input.recommendation.best.map { names[$0.id]! }
         named = asked.compactMap { ivs in verdicts.first { $0.copy.ivs == ivs }.map { names[$0.id]! } }
@@ -144,6 +147,7 @@ public struct AskFacts: Sendable {
 /// Makes the sentences, from the templates of the page wherever there is one.
 private final class Maker {
     private(set) var facts: [AskFact] = []
+    /// The id of the copy that takes the least stardust.
     private(set) var cheapest: String?
     private let input: AskInput
     private let matchups: AskInput.Matchups?
@@ -219,11 +223,11 @@ private final class Maker {
         let costs = placed.compactMap { verdict in cost(verdict).map { (verdict: verdict, cost: $0) } }
         if costs.count > 1, let least = costs.min(by: { $0.cost.stardust < $1.cost.stardust }) {
             let which = costs.count == all.count ? "Of your \(all.count) copies" : "Of the \(costs.count) copies whose cost is known"
-            cheapest = names[least.verdict.id]!
+            cheapest = least.verdict.id
             let same = costs.count { $0.cost.stardust == least.cost.stardust }
             add("least", .cost, "\(which), \(names[least.verdict.id]!) takes the least stardust to its level for \(league.label) League: "
                 + "\(PowerUpCost.grouped(least.cost.stardust))\(same > 1 ? ", as \(same - 1 == 1 ? "does one other" : "do \(same - 1) others")" : "").",
-                costNotes(least.verdict))
+                costNotes(least.verdict) + costs.map { luckyNote($0.verdict) })
         }
 
         let built = placed.filter { !evolvesFirst($0) }
@@ -304,17 +308,21 @@ private final class Maker {
                            isLucky: input.checks[verdict.id]?.copy.pokemon.isLucky == true)
     }
 
+    private func luckyNote(_ verdict: BuildRecommendation.Verdict) -> String? {
+        guard input.typedIn.contains(verdict.id), !species.isShadow else { return nil }
+        return caveat("caveat.lucky", "A lucky one costs half the stardust. The app does not know whether one that was typed in is lucky.")
+    }
+
     private func costNotes(_ verdict: BuildRecommendation.Verdict) -> [String?] {
         guard cost(verdict)?.isNothing == false else { return [] }
-        let isTypedIn = input.typedIn.contains(verdict.id), check = input.checks[verdict.id]
         return [
             caveat("caveat.cost", species.isShadow
                 ? "One that is your best buddy now costs more than this. The app does not know whether it is."
                 : "A purified one costs about a tenth less than this, and one that is your best buddy now costs more. The app knows neither."),
-            isTypedIn && !species.isShadow ? caveat("caveat.lucky", "A lucky one costs half the stardust. The app does not know whether one that was typed in is lucky.") : nil,
+            luckyNote(verdict),
             verdict.built!.level > PowerUpCost.maxLevel
                 ? caveat("caveat.lastlevel", "The last level, to \(levelText(verdict.built!.level)), cannot be paid for: only your best buddy gets it.") : nil,
-            check?.evolvesFrom.map { caveat("caveat.evolving.\($0)", "Evolving from \($0) costs candy too, which is not counted.") },
+            input.checks[verdict.id]?.evolvesFrom.map { caveat("caveat.evolving.\($0)", "Evolving from \($0) costs candy too, which is not counted.") },
         ]
     }
 

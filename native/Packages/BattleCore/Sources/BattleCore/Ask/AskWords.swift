@@ -95,7 +95,7 @@ extension AskFacts {
         case .why, .matchups:
             guard let pair, named.count != 1 || copies.count > 1 else { return known(.explain, about("standing") + about("build")) }
             let battles = ["matchups", "matchups.better", "matchups.worse"]
-            return known(.compare(pair.0, pair.1), topic == .matchups ? battles + [pairID] : [pairID] + battles + ["\(pair.0).standing", "\(pair.1).standing"])
+            return known(.compare(pair.0, pair.1), topic == .matchups ? battles + [pairID] : [pairID] + (self["matchups"] != nil ? battles : ["\(pair.0).standing", "\(pair.1).standing"]))
         case .targets:
             return known(.explain, named.count == 1 ? about("targets") + all.map(\.id).filter { $0.hasPrefix("\(first).target.") } : about("targets"))
         case .wins:

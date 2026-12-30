@@ -40,19 +40,24 @@ public struct AskAnswer: Hashable, Sendable {
             if ids.isEmpty { return nil }
         case .recommend(let copy):
             isOverruled = !known.best.contains(copy)
-            lead(isOverruled ? ["order", "headline"] : ["headline"])
+            lead(isOverruled ? ["headline", "order"] : ["headline"])
         case .compare(let a, let b):
             if ids.isEmpty { return nil }
             if let pair = ["pair.\(a)>\(b)", "pair.\(b)>\(a)"].first(where: { known[$0] != nil }) { lead([pair]) }
         case .explain:
             if ids.isEmpty { return nil }
         }
+        // What a copy does better is never told without what it does worse, nor the other way around.
+        let sides = ["matchups.better", "matchups.worse"]
+        if let index = ids.firstIndex(where: sides.contains), let other = sides.first(where: { !ids.contains($0) && known[$0] != nil }) {
+            ids.insert(other, at: index + 1)
+        }
         // A question for a choice is never left with facts about just any copy.
         if !ids.isEmpty, AskWords.asksForChoice(known.question), !ids.contains("headline"), !ids.contains("order") {
             ids.append(known["order"] != nil ? "order" : "headline")
         }
         // The headline is the answer in one sentence.
-        if !isOverruled, ids.first == "headline" { (title, ids) = (known["headline"]?.sentence, ids) }
+        if ids.first == "headline" { title = known["headline"]?.sentence }
 
         let picked = ids.compactMap { known[$0] }
         facts = title == nil || picked.isEmpty ? picked : Array(picked.dropFirst())
