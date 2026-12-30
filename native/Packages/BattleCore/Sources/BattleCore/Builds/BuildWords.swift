@@ -47,6 +47,17 @@ extension BuildPlacement {
 }
 
 extension BuildRegion {
+    /// `rule` in pieces of a few characters: "Atk 107.90+". Nil if it is not made of bounds.
+    public var pills: [String]? {
+        let parts = rule.replacing(" (bulk box)", with: "").replacing(/\ \+ Def\/HP staircase \(\d+ steps?\)/, with: " and staircase").split(separator: " and ")
+        let pills = parts.map { part -> String? in
+            if part == "staircase" { return "Def by HP, in steps" }
+            guard let match = part.wholeMatch(of: /(Atk|Def|HP) (>=|<=) ([\d.]+)/) else { return nil }
+            return match.2 == ">=" ? "\(match.1) \(match.3)+" : "\(match.1) up to \(match.3)"
+        }
+        return pills.contains(nil) ? nil : pills.compactMap(\.self)
+    }
+
     /// `rule` in the app's words: "Defense 130.20 or more; HP 186 or more". What it does not know stays as it is.
     public var plainRule: String {
         if let match = rule.firstMatch(of: /^no two- or three-stat rule fits; (\d+) spreads by list$/) { return "No simple rule: a list of \(match.1) spreads" }

@@ -39,7 +39,7 @@ struct QuizSummary<Question: QuizFace>: View {
         VStack(spacing: Spacing.m) {
             Ring(Double(run.score.percent ?? 0) / 100, tint: .gold, line: 16) {
                 VStack(spacing: 0) {
-                    Text("\(run.score.percent ?? 0)%").font(.system(size: 46, weight: .heavy, design: .rounded))
+                    CountUp(run.score.percent ?? 0) { "\($0)%" }.font(.system(size: 46, weight: .heavy, design: .rounded))
                     Text("\(run.score.points) of \(run.score.maxPoints) points").font(.system(size: 14, weight: .semibold, design: .rounded))
                 }
             }
@@ -49,6 +49,12 @@ struct QuizSummary<Question: QuizFace>: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("quiz.summary.score")
             VStack(spacing: Spacing.xs) {
+                if isBest, before?.best != nil {
+                    Label("New best", systemImage: "trophy.fill").typeRole(.chip).foregroundStyle(.onGold)
+                        .padding(.horizontal, Spacing.m).padding(.vertical, 6)
+                        .background(.gold, in: .capsule)
+                        .accessibilityIdentifier("quiz.summary.best")
+                }
                 if let cheer = run.score.cheer { Text(cheer).typeRole(.hero) }
                 if let comparison { Text(comparison).typeRole(.body) }
                 if !isSaved { Text("This round could not be saved, so it will not be in your history.").typeRole(.body) }

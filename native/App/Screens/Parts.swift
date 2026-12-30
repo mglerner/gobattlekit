@@ -12,6 +12,24 @@ var hasMotion: Bool {
     #endif
 }
 
+/// Counts up to a number when it appears. At once with Reduce Motion.
+struct CountUp: View {
+    let value: Int
+    let text: (Int) -> String
+    @State private var shown: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(_ value: Int, text: @escaping (Int) -> String) { (self.value, self.text) = (value, text) }
+
+    var body: some View {
+        let isStill = reduceMotion || !hasMotion
+        Text(text(isStill ? value : shown ?? 0))
+            .contentTransition(.numericText(value: Double(shown ?? 0)))
+            .onAppear { if !isStill { withAnimation(.easeOut(duration: 0.6)) { shown = value } } }
+            .onChange(of: value) { withAnimation(isStill ? nil : Motion.settle) { shown = value } }
+    }
+}
+
 /// "Ready to build (12)" over a group of rows, and what that means.
 struct GroupHeader: View {
     let title: String

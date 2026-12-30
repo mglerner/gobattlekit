@@ -30,6 +30,11 @@ public struct VerdictMark: View {
             self = met > 0 && met >= total ? .met : met > 0 ? .some(Double(met) / Double(total)) : possible > 0 || total == 0 ? .unchecked : .missed
         }
 
+        /// Beside `CopyVerdict.headline`, of a copy whose species has targets.
+        public init(_ copy: CopyVerdict) {
+            self = copy.rank == nil || copy.targets.isEmpty ? .unchecked : .init(met: copy.metCount, possible: copy.possibleCount, of: copy.targets.count)
+        }
+
         /// Beside `SpeciesVerdict.headline`.
         public init(_ reach: TargetReach) {
             self = switch reach {
@@ -178,6 +183,54 @@ public struct TypeTile: View {
         return LinearGradient(stops: [.init(color: first.color, location: 0), .init(color: first.color, location: 0.7),
                                       .init(color: last.color, location: 0.7), .init(color: last.color, location: 1)],
                               startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+/// Bounds such as "Def 132.70+", each in a pill. They wrap.
+public struct StatPills: View {
+    let texts: [String]
+    /// What VoiceOver says instead.
+    let spoken: String
+
+    public init(_ texts: [String], spoken: String) { (self.texts, self.spoken) = (texts, spoken) }
+
+    public var body: some View {
+        Flow(spacing: 6) {
+            ForEach(texts, id: \.self) { text in
+                Text(text).typeRole(.chip).monospacedDigit().foregroundStyle(.ink)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(.well, in: .capsule)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+}
+
+/// From left to right, and on the next line what does not fit.
+struct Flow: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = frames(proposal.width ?? .infinity, subviews)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, frame) in zip(subviews, frames(bounds.width, subviews)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func frames(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
+        var x = 0.0, y = 0.0, height = 0.0
+        return subviews.map { view in
+            var size = view.sizeThatFits(.unspecified)
+            if size.width > width { size = view.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+            if x > 0, x + size.width > width + 0.5 { (x, y, height) = (0, y + height + spacing, 0) }
+            defer { (x, height) = (x + size.width + spacing, max(height, size.height)) }
+            return CGRect(origin: CGPoint(x: x, y: y), size: size)
+        }
     }
 }
 

@@ -30,8 +30,10 @@ struct StrictFloorsSection: View {
     var body: some View {
         let library = model.targetLibrary
         PageSection("Targets") {
-            Text("Each asks for certain stats, IVs or a rank. Often only a few spreads reach a strict stat floor. A copy meets a target or it does not; being in a build changes nothing here.")
-                .typeRole(.body).foregroundStyle(.ink)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Often only a few spreads reach a strict stat floor. Being in a build changes nothing here.").typeRole(.body).foregroundStyle(.ink)
+                Disclosure("What is a target?") { Text("It asks for certain stats, IVs or a rank. A copy meets it or does not.") }
+            }
             if let note = model.outdatedTargetsNote(for: verdict.species.id, among: verdict.targets, in: verdict.league) {
                 Text(note).typeRole(.detail).foregroundStyle(.inkSoft).accessibilityIdentifier("pokemon.outdated")
             }
@@ -58,7 +60,7 @@ struct StrictFloorsSection: View {
         return HStack(spacing: Spacing.s) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(target.name).typeRole(.rowName).foregroundStyle(.ink)
-                Text(target.asks).typeRole(.body).foregroundStyle(.ink)
+                if let pills = target.pills { StatPills(pills, spoken: target.asks) } else { Text(target.asks).typeRole(.body).foregroundStyle(.ink) }
                 Text(verdict.rarity(of: target)).typeRole(.detail).foregroundStyle(.inkSoft)
                 if !tally.met.isEmpty {
                     line(VerdictMark(.met, size: 16), "Met by \(tally.met.map(\.ivText).joined(separator: ", "))")

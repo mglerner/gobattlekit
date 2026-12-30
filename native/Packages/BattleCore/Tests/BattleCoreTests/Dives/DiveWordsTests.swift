@@ -58,6 +58,12 @@ import Testing
             #expect(groups.map(\.isGain) == groups.map(\.isGain).sorted { $0 && !$1 })
             #expect(Set(groups.map(\.id)).count == groups.count)
             for group in groups { #expect(Set(group.rows.map(\.id)).count == group.rows.count) }
+            // By opponent: each once, and nothing lost.
+            let opponents = OpponentChange.all(groups)
+            #expect(Set(opponents.map(\.id)).count == opponents.count)
+            #expect(opponents.map(\.count).reduce(0, +) == counted.count)
+            #expect(opponents.flatMap(\.lines).count == groups.flatMap(\.rows).count)
+            #expect(opponents.allSatisfy { change in change.lines.allSatisfy { change.spoken.contains($0.robustness) } })
             for (copy, result) in zip(copies, comparison.copies) {
                 #expect(result.record(preset: preset) == BuildRecommendation.record(of: copy.ivs, in: dive, preset))
             }

@@ -107,6 +107,7 @@ private struct ComparePage: View {
     @State private var mine: Int
     @State private var other: Side
     @State private var showsAll = false
+    @Environment(\.dynamicTypeSize) private var type
     private static let firstCount = 12
 
     init(facts: CompareFacts, choices: BuildChoices) {
@@ -117,19 +118,36 @@ private struct ComparePage: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xl) {
-            VStack(alignment: .leading, spacing: Spacing.m) {
-                PresetPicker(choices: choices)
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    ForEach(facts.copies.indices, id: \.self) { CompareCard(facts: facts, index: $0, preset: choices.preset) }
-                }
+        VStack(alignment: .leading, spacing: Spacing.l) {
+            HStack(spacing: Spacing.m) {
+                if !type.isAccessibilitySize { TypeTile(facts.species.types) }
+                Text(facts.species.name).typeRole(.hero).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
             }
+            PresetPicker(choices: choices)
             differences
+            assumptions
             AskButton(request: AskRequest(species: facts.species.id, copies: facts.copies.map(\.id.uuidString)))
             SiteLink(league: facts.league, species: facts.species, builds: facts.builds, opponents: linkOpponents,
                      copies: facts.copies.map(\.ivs), play: facts.play)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var table: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            if !CopyRow.isStacked(type) {
+                HStack(spacing: Spacing.s) {
+                    Text("Your copies").frame(maxWidth: .infinity, alignment: .leading)
+                    StatCells(texts: Stat.allCases.map(\.shortLabel))
+                }
+                .typeRole(.chip).foregroundStyle(.inkSoft).accessibilityHidden(true)
+            }
+            ForEach(facts.copies.indices, id: \.self) { index in
+                if index > 0 { Divider() }
+                CopyRow(facts: facts, index: index, preset: choices.preset)
+            }
+        }
+        .card()
     }
 
     // MARK: Differences
@@ -152,15 +170,13 @@ private struct ComparePage: View {
         }
     }
 
-    private var differences: some View {
-        VStack(alignment: .leading, spacing: Spacing.m) {
-            Text("What changes").typeRole(.section).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
-            sides.padding(.vertical, -Spacing.s)
-            switch result {
-            case .success(let differences): list(differences)
-            case .failure, nil:
-                Text("There are no results for one of the two, so nothing can be compared.").typeRole(.body).foregroundStyle(.ink)
-            }
+    @ViewBuilder private var differences: some View {
+        sides.padding(.vertical, -Spacing.s)
+        switch result {
+        case .success(let differences): list(differences)
+        case .failure, nil:
+            Text("There are no results for one of the two, so nothing can be compared.").typeRole(.body).foregroundStyle(.ink)
+            table
         }
     }
 
@@ -198,42 +214,31 @@ private struct ComparePage: View {
     }
 
     @ViewBuilder private func list(_ differences: DiveDifferences) -> some View {
-        let groups = ChangeGroup.groups(differences, preset: choices.preset)
-        let better = Self.count(groups.filter(\.isGain)), worse = Self.count(groups.filter { !$0.isGain }), count = better + worse
+        let changes = OpponentChange.all(ChangeGroup.groups(differences, preset: choices.preset))
+        let gains = changes.filter(\.isGain), losses = changes.filter { !$0.isGain }
+        let better = gains.reduce(0) { $0 + $1.count }, worse = losses.reduce(0) { $0 + $1.count }, count = better + worse
         let total = facts.comparison.copies[mine].record(preset: choices.preset)?.total ?? 0
-        let rows = groups.reduce(0) { $0 + $1.rows.count }, isCut = !showsAll && rows > Self.firstCount + 2
+        // As many of better as of worse, so that the short list does not flatter.
+        let isCut = !showsAll && changes.count > Self.firstCount + 2
         if count > 0 { Score(better: better, worse: worse) }
         VStack(alignment: .leading, spacing: 2) {
-            Text(count == 0 ? "Nothing: all \(total) simulated matchups end the same way."
+            Text(count == 0 ? "Nothing changes: all \(total) simulated matchups end the same way."
                  : "\(count) of \(total) simulated matchups \(count == 1 ? "ends" : "end") differently.")
                 .typeRole(.rowName).foregroundStyle(.ink)
                 .accessibilityIdentifier("compare.summary")
             Text("Simulated, with set moves and IVs. Details below.").typeRole(.detail).foregroundStyle(.inkSoft)
         }
-        ForEach(isCut ? cut(groups) : groups) { ChangeCard(group: $0) }
+        table
+        if !gains.isEmpty { ChangeCard(changes: isCut ? Array(gains.prefix(Self.firstCount / 2)) : gains, isGain: true, of: gains.count) }
+        if !losses.isEmpty { ChangeCard(changes: isCut ? Array(losses.prefix(Self.firstCount / 2)) : losses, isGain: false, of: losses.count) }
         if isCut {
-            Button("Show all \(rows) differences") { showsAll = true }
+            Button("Show all \(count) differences") { showsAll = true }
                 .buttonStyle(.inline)
                 .accessibilityIdentifier("compare.all")
         }
         if !differences.notCompared.isEmpty {
             Text("Not compared, because only one of the two has results: \(differences.notCompared.joined(separator: ", ")).")
                 .typeRole(.detail).foregroundStyle(.ink)
-        }
-        assumptions
-    }
-
-    private static func count(_ groups: [ChangeGroup]) -> Int { groups.flatMap(\.rows).reduce(0) { $0 + $1.shields.count } }
-
-    /// The first rows of better and of worse alike, so that the short list does not flatter.
-    private func cut(_ groups: [ChangeGroup]) -> [ChangeGroup] {
-        [true, false].flatMap { isGain in
-            var left = Self.firstCount / 2
-            return groups.filter { $0.isGain == isGain }.compactMap { group in
-                let rows = Array(group.rows.prefix(left))
-                left -= rows.count
-                return rows.isEmpty ? nil : ChangeGroup(isGain: isGain, robustness: group.robustness, rows: rows)
-            }
         }
     }
 
@@ -259,40 +264,57 @@ private struct ComparePage: View {
     }
 }
 
+/// Three columns of the same width in every row.
+private struct StatCells: View {
+    let texts: [String]
+    @ScaledMetric private var width = 62.0
+
+    var body: some View {
+        HStack(spacing: 0) { ForEach(texts.indices, id: \.self) { Text(texts[$0]).lineLimit(1).frame(width: $0 == 2 ? width * 0.72 : width, alignment: .trailing) } }
+    }
+}
+
 /// One copy: stats as built, rank, build and results.
-private struct CompareCard: View {
+private struct CopyRow: View {
     let facts: CompareFacts
     let index: Int
     let preset: BuildPreset
+    @Environment(\.dynamicTypeSize) private var type
+
+    /// Where the columns do not fit.
+    static func isStacked(_ type: DynamicTypeSize) -> Bool { type >= .xxLarge }
 
     var body: some View {
-        let copy = facts.copies[index], result = facts.comparison.copies[index]
+        let copy = facts.copies[index], result = facts.comparison.copies[index], record = result.record(preset: preset), spread = result.spread
+        let placement = result.settings.isEmpty ? nil : facts.builds?.presets[preset]?.placement(of: copy.ivs)
+        let wins = record.map { "\($0.wins) wins, \($0.ties) \($0.ties == 1 ? "tie" : "ties"), \($0.losses) losses" }
+        let tooHigh = "Too high for \(facts.league.label) League, so there are no results."
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.m) { heading(copy) }
-                VStack(alignment: .leading, spacing: Spacing.xs) { heading(copy) }
-            }
-            if let record = result.record(preset: preset) {
-                Text("\(record.wins) wins, \(record.ties) \(record.ties == 1 ? "tie" : "ties"), \(record.losses) losses")
-                    .typeRole(.number).foregroundStyle(.ink)
-                if let spread = result.spread {
-                    Text(verbatim: "Rank \(spread.rank). \(stats(spread.stats))").typeRole(.detail).foregroundStyle(.inkSoft)
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                Text(copy.ivText).typeRole(.figure).foregroundStyle(.ink).frame(maxWidth: .infinity, alignment: .leading)
+                if let spread, record != nil, !Self.isStacked(type) {
+                    StatCells(texts: Stat.allCases.map { $0.text($0.value(in: spread.stats)) }).typeRole(.number).foregroundStyle(.ink)
                 }
-            } else {
-                Text("Too high for \(facts.league.label) League, so there are no results.").typeRole(.detail).foregroundStyle(.ink)
+            }
+            Text(wins ?? tooHigh).typeRole(.rowName).foregroundStyle(.ink)
+            if let spread, record != nil {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.s) { detail(spread.rank, placement) }
+                    VStack(alignment: .leading, spacing: Spacing.xs) { detail(spread.rank, placement) }
+                }
+                if Self.isStacked(type) { Text(verbatim: statsText(spread.stats)).typeRole(.detail).foregroundStyle(.inkSoft) }
             }
         }
-        .card(padding: Spacing.m)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([copy.ivText, placement?.chip, wins ?? tooHigh, record == nil ? nil : spread.map { "Rank \($0.rank). \(statsText($0.stats))" }]
+            .compactMap(\.self).joined(separator: ". "))
         .accessibilityIdentifier("compare.copy.\(copy.ivText)")
     }
 
-    @ViewBuilder private func heading(_ copy: CopyVerdict) -> some View {
-        Text(copy.ivText).typeRole(.figure).foregroundStyle(.ink)
-        if !facts.comparison.copies[index].settings.isEmpty, let placement = facts.builds?.presets[preset]?.placement(of: copy.ivs) { BuildChip(placement: placement) }
+    @ViewBuilder private func detail(_ rank: Int, _ placement: BuildPlacement?) -> some View {
+        if let placement { BuildChip(placement: placement) }
+        Text(verbatim: "Rank \(rank)").typeRole(.detail).foregroundStyle(.inkSoft)
     }
-
-    private func stats(_ stats: StatTriple) -> String { statsText(stats) }
 }
 
 /// "Attack 92.40, Defense 137.90, HP 193"
@@ -349,36 +371,45 @@ private struct Score: View {
     }
 }
 
-/// What ends better, or worse, and rests on the same assumptions.
+/// What ends better, or worse, by opponent. How sure that is stands over the list if it is the same for all, else with each.
 private struct ChangeCard: View {
-    let group: ChangeGroup
+    let changes: [OpponentChange]
+    let isGain: Bool
+    /// How many opponents there are in all.
+    let count: Int
     @Environment(\.dynamicTypeSize) private var type
 
+    init(changes: [OpponentChange], isGain: Bool, of count: Int) { (self.changes, self.isGain, self.count) = (changes, isGain, count) }
+
     var body: some View {
+        let kinds = Set(changes.flatMap(\.lines).map(\.robustness)), shared = kinds.count == 1 ? kinds.first : nil
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Image(systemName: group.isGain ? "arrowtriangle.up.fill" : "arrowtriangle.down").imageScale(.small).accessibilityHidden(true)
-                    Text(group.isGain ? "Better" : "Worse")
+                    Image(systemName: isGain ? "arrowtriangle.up.fill" : "arrowtriangle.down").imageScale(.small).accessibilityHidden(true)
+                    Text("\(isGain ? "Better" : "Worse") against \(changes.count < count ? "\(changes.count) of " : "")\(count) \(count == 1 ? "opponent" : "opponents")")
                 }
-                .typeRole(.rowName).foregroundStyle(group.isGain ? .gain : .loss)
-                Text(group.robustness.uppercasedFirst).typeRole(.detail).foregroundStyle(.inkSoft)
+                .typeRole(.rowName).foregroundStyle(isGain ? .gain : .loss)
+                if let shared { Text(shared).typeRole(.detail).foregroundStyle(.inkSoft) }
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            ForEach(group.rows) { row in
-                VStack(alignment: .leading, spacing: 2) {
-                    let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
-                    layout {
-                        Text(row.opponent).typeRole(.rowName).foregroundStyle(.ink)
-                        if !type.isAccessibilitySize { Spacer(minLength: Spacing.s) }
-                        Text(row.notation).typeRole(.number).foregroundStyle(.ink)
+            ForEach(changes) { change in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(change.opponent).typeRole(.rowName).foregroundStyle(.ink)
+                    ForEach(change.lines, id: \.self) { line in
+                        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                        layout {
+                            Text(line.sentence).typeRole(.detail).foregroundStyle(.ink)
+                            if !type.isAccessibilitySize { Spacer(minLength: Spacing.s) }
+                            Text(line.notation).typeRole(.number).foregroundStyle(.ink).multilineTextAlignment(type.isAccessibilitySize ? .leading : .trailing)
+                        }
+                        if shared == nil { Text(line.robustness).typeRole(.note).foregroundStyle(.inkSoft) }
                     }
-                    Text(row.sentence).typeRole(.detail).foregroundStyle(.inkSoft)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(row.spoken) \(group.robustness.uppercasedFirst).")
-                .accessibilityIdentifier("compare.opponent.\(row.opponent)")
+                .accessibilityLabel(change.spoken)
+                .accessibilityIdentifier("compare.opponent.\(change.opponent)")
             }
         }
         .card()

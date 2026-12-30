@@ -14,8 +14,10 @@ struct BuildsSection: View {
 
     var body: some View {
         PageSection("Reachable builds") {
-            Text("A build is a group of IV spreads that all win a certain set of matchups; in the others they can differ. Being in one does not mean that a copy meets a target.")
-                .typeRole(.body).foregroundStyle(.ink)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Being in a build does not mean that a copy meets a target.").typeRole(.body).foregroundStyle(.ink)
+                Disclosure("What is a build?") { Text("A group of IV spreads that all win a certain set of matchups. In the others they can differ.") }
+            }
             if let shown = builds.presets[preset] {
                 ForEach(shown.builds, id: \.role) { build in
                     RegionCard(region: build.region, build: build, copies: copies)
@@ -48,7 +50,7 @@ private struct RegionCard: View {
                 Text(members.isEmpty ? "None of your copies is in it."
                      : "Yours in it: \(members.map(\.copy.ivs.text).joined(separator: ", "))")
                     .typeRole(.body).foregroundStyle(members.isEmpty ? .inkSoft : .ink)
-                Text(region.plainRule).typeRole(.detail).foregroundStyle(.ink)
+                if let pills = region.pills { StatPills(pills, spoken: region.plainRule) } else { Text(region.plainRule).typeRole(.detail).foregroundStyle(.ink) }
                 if let caveat = region.ruleCaveat {
                     Text("That rule is not exact: it covers \(caveat).").typeRole(.detail).foregroundStyle(.ink)
                 }

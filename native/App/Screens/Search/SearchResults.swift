@@ -16,6 +16,9 @@ struct SearchResults: Sendable {
         /// The page to open. Nil if the game data does not know the Pokemon.
         let page: SpeciesID?
         let detail: String
+        /// Nil if there are no targets, or it is not in the game data.
+        let verdict: CopyVerdict?
+        let types: [PokemonType]?
         var id: String { "\(copy.uid)/\(page?.rawValue ?? "")" }
         var ivText: String { "\(copy.pokemon.ivs.attack)/\(copy.pokemon.ivs.defense)/\(copy.pokemon.ivs.stamina)" }
     }
@@ -72,13 +75,14 @@ struct SearchResults: Sendable {
         }
         .flatMap { copy -> [CopyHit] in
             let pages = engine.builds(of: copy.pokemon)
-            guard !pages.isEmpty else { return [CopyHit(copy: copy, position: 0, page: nil, detail: "Not in the game data, so not checked.")] }
+            guard !pages.isEmpty else { return [CopyHit(copy: copy, position: 0, page: nil, detail: "Not in the game data, so not checked.", verdict: nil, types: nil)] }
             return pages.map { page in
                 let found = verdict(page), facts = copy.pokemon.cpText + ". "
                 let position = found?.copies.firstIndex { $0.id == copy.id } ?? 0
-                let checked = found.map { $0.noTargets ?? $0.copies[position].shortSentence }
+                let checked = found.map { $0.noTargets ?? $0.copies[position].notedHeadline }
                 let becomes = found.map { $0.species.name == copy.pokemon.species ? "" : "As \($0.species.name): " } ?? ""
-                return CopyHit(copy: copy, position: position, page: page, detail: facts + becomes + (checked ?? "No targets in \(league) League."))
+                return CopyHit(copy: copy, position: position, page: page, detail: facts + becomes + (checked ?? "No targets in \(league) League."),
+                               verdict: found.flatMap { $0.noTargets == nil ? $0.copies[position] : nil }, types: engine.checker.species[page]?.types)
             }
         }
         .sorted { ($0.page?.rawValue ?? "", $0.position, $0.copy.pokemon.species) < ($1.page?.rawValue ?? "", $1.position, $1.copy.pokemon.species) }

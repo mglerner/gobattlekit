@@ -23,9 +23,25 @@ struct CreditsPage: View {
     var body: some View {
         SettingsForm("Credits", id: "settings.credits") {
             Section {
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    Text("Thank you").typeRole(.hero).accessibilityAddTraits(.isHeader)
+                    Text("This app stands on the work of people who gave theirs away.").typeRole(.body)
+                }
+                .heroCard(.hero(model.league), symbol: "heart.fill")
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            }
+            Section {
+                Text("IV research by Ryan Swag, JRE47, DragapultSim and HomeSliceHenry, through GamePress and Pokemon GO Hub.")
+                WebLink("Ryan Swag on YouTube", "https://www.youtube.com/@SwagTips")
+                WebLink("XehrFelrose's Discord", "https://discord.gg/UkCdztFf2n")
+                WebLink("Efficient IVs, by orgodemir", "https://www.reddit.com/r/TheSilphArena/comments/yxzg7f/")
+            } header: { FormHeader("Community") }
+            Section {
                 Text("Species, moves and rankings are from PvPoke, by EmpoleonDynamite.")
                 WebLink("pvpoke.com", "https://pvpoke.com")
-                Text(Notices.unwrapped(Notices.pvpoke)).typeRole(.note).textSelection(.enabled).accessibilityIdentifier("settings.credits.mit")
+                Disclosure("PvPoke's license (MIT)") {
+                    Text(Notices.unwrapped(Notices.pvpoke)).typeRole(.note).textSelection(.enabled).accessibilityIdentifier("settings.credits.mit")
+                }
             } header: { FormHeader("PvPoke") }
             Section {
                 Text("Simulated targets and battle results are from pogodives.com, made with gopvpsim, a Python port of PvPoke's simulator by the author of this app.")
@@ -41,12 +57,6 @@ struct CreditsPage: View {
                 }
                 WebLink("Florges video", "https://www.youtube.com/watch?v=KXLWLcOw3G4")
             } header: { FormHeader("Sources of targets") }
-            Section {
-                Text("IV research by Ryan Swag, JRE47, DragapultSim and HomeSliceHenry, through GamePress and Pokemon GO Hub.")
-                WebLink("Ryan Swag on YouTube", "https://www.youtube.com/@SwagTips")
-                WebLink("XehrFelrose's Discord", "https://discord.gg/UkCdztFf2n")
-                WebLink("Efficient IVs, by orgodemir", "https://www.reddit.com/r/TheSilphArena/comments/yxzg7f/")
-            } header: { FormHeader("Community") }
         }
         .foregroundStyle(.ink)
     }
@@ -69,6 +79,7 @@ struct LegalPage: View {
 }
 
 struct AboutPage: View {
+    @Environment(AppModel.self) private var model
     static let support = "https://mglerner.com/gobattlekit/support.html"
 
     private var version: String {
@@ -79,10 +90,19 @@ struct AboutPage: View {
     var body: some View {
         SettingsForm("About", id: "settings.about") {
             Section {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(appName).typeRole(.section)
-                    Text("A companion for Pokemon GO player battles").typeRole(.detail).foregroundStyle(.inkSoft)
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    Image("IconArt").resizable().frame(width: 84, height: 84)
+                        .clipShape(.rect(cornerRadius: 19, style: .continuous)).shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(appName).typeRole(.hero).accessibilityAddTraits(.isHeader)
+                        Text("A companion for Pokemon GO player battles").typeRole(.body)
+                    }
                 }
+                .heroCard(.hero(model.league), symbol: "chevron.up.2")
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            }
+            Section {
                 LabeledContent("Version") { Text(version).foregroundStyle(.inkSoft) }
                     .accessibilityElement(children: .combine).accessibilityIdentifier("settings.about.version")
             }

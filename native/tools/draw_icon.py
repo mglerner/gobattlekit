@@ -44,6 +44,7 @@ def icon(background, colors):
     return image.resize((SIZE, SIZE), Image.LANCZOS)
 
 
+# App/Assets.xcassets/IconArt.imageset has light.png and dark.png at 252 pixels, for the About page.
 OUT.mkdir(parents=True, exist_ok=True)
 GOLD = gradient((255, 224, 60), (255, 178, 0))
 icon(gradient((0, 200, 220), (14, 60, 132)), [(72, 178, 214), (232, 248, 252), GOLD]).save(OUT / "light.png")

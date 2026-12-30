@@ -47,6 +47,37 @@ import Testing
         #expect(person.rarity == "3 of 4096 IV spreads qualify." && person.label?.dated == "2026-06 or earlier")
     }
 
+    /// The short forms say what the sentences say.
+    @Test func pills() throws {
+        let library = library([own("Medicham", "All", #"{"attack": 100, "defense": 130.5, "stamina": 138, "onlytop": 20}"#), own("Medicham", "Listed", #"{"ivs": [[7,15,13],[6,15,14]]}"#),
+                               own("Medicham", "Any", "{}"), own("Medicham", "Bad", #"{"attack": "x"}"#)])
+        let mine = Dictionary(uniqueKeysWithValues: library.targets(in: .great).filter(\.isMine).map { ($0.storedName, $0.checked.pills) })
+        #expect(mine["All"] == ["Atk 100.00+", "Def 130.50+", "HP 138+", "Rank 20 or better"])
+        #expect(mine["Listed"] == ["7/15/13", "6/15/14"] && mine["Any"] == ["Any IVs"] && mine["Bad"] == .some(nil))
+        for target in library.targets(in: .ultra) + library.targets(in: .great) { #expect(target.checked.pills?.isEmpty != true) }
+    }
+
+    /// Over the list: how many targets a copy meets, never of those that nothing can be checked against.
+    @Test func targetsMet() throws {
+        let own = [own("Azumarill", "Any", #"{"attack": 1}"#), own("Azumarill", "Never", #"{"attack": 999}"#), own("Azumarill", "Bad", #"{"attack": "x"}"#),
+                   own("Gyarados", "Not owned", #"{"attack": 1}"#), own("Nobody", "Unknown", #"{"attack": 1}"#)]
+        let library = library(own) { $0.showGeneratedTargets = false }
+        func met(_ copies: [OwnedCopy]) -> TargetsMet {
+            let engine = VerdictEngine(species: table, dex: Self.dex, league: .great, bestBuddy: false, sources: [TargetSource(user: own, species: table)])
+            return TargetsMet(library.targets(in: .great), in: engine.box(copies))
+        }
+        func copy(_ ivs: IVs, level: Double = 20, cp: Int = 500) -> OwnedCopy { 
+            OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(species: "Azumarill", cp: cp, ivs: ivs, level: level, gender: nil))
+        }
+        let one = met([copy(IVs(0, 15, 15)!)])
+        #expect(one.figure == "1 of 3" && one.text == "targets met by a Pokemon of yours" && one.doubt == nil)
+        #expect(one.sentence(.mine(own[0].uid)) == "Met by 0/15/15" && one.sentence(.mine(own[1].uid)) == nil)
+        #expect(met([]).figure == "0 of 3")
+        #expect(met((0..<5).map { copy(IVs(0, 15, $0)!) }).sentence(.mine(own[0].uid))?.hasSuffix(" and 3 more") == true)
+        let unsure = met([copy(IVs(0, 15, 15)!, level: .nan, cp: 0)])
+        #expect(unsure.met == 0 && unsure.doubt == "1 more if a copy is under the cap")
+    }
+
     /// The labels count at level 50, so they must not be used at 51.
     @Test func countsFollowTheLevelCap() throws {
         let library = library { $0.bestBuddy = true }

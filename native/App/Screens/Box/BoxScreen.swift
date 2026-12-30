@@ -49,6 +49,7 @@ private struct BoxList: View {
     }
 
     var body: some View {
+        let ready = Set((standings?.groups ?? []).filter { $0.standing == .inBuild }.flatMap(\.species).map(\.id))
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.s) {
                 summary
@@ -63,7 +64,7 @@ private struct BoxList: View {
                     switch row {
                     case .group(let standing, let count): GroupHeader(standing.title, count: count, note: standing.note)
                     case .species(let verdict):
-                        RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict, preset: preset) }
+                        RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict, preset: preset, isReady: ready.contains(verdict.id)) }
                             .buttonStyle(.row)
                             .accessibilityIdentifier("box.row.\(verdict.id.rawValue)")
                     }
@@ -142,7 +143,7 @@ private struct BoxSummary: View {
                     .frame(width: 78, height: 78)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(standings?.figure ?? hits).typeRole(.hero)
+                figure.typeRole(.hero)
                 Text(standings?.figureText ?? hitsText).typeRole(.rowName)
                 // At the largest sizes they go under the button, which should be on the first screen.
                 if !type.isAccessibilitySize { ForEach(notes, id: \.self) { Text($0).typeRole(.detail) } }
@@ -153,6 +154,10 @@ private struct BoxSummary: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel((["\(standings?.figure ?? hits) \(standings?.figureText ?? hitsText)"] + notes).map { $0 + "." }.joined(separator: " "))
         .accessibilityIdentifier("box.summary")
+    }
+
+    @ViewBuilder private var figure: some View {
+        if let standings, hasBuilds { CountUp(standings.inBuild) { "\($0) of your \(standings.withBuilds)" } } else { Text(hits) }
     }
 
     private var hasBuilds: Bool { standings?.figure != nil }
@@ -178,6 +183,8 @@ struct SpeciesRow: View {
     @Environment(AppModel.self) private var model
     let verdict: SpeciesVerdict
     let preset: BuildPreset
+    /// A golden edge, for those under "Ready to build". The words say it too.
+    var isReady = false
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -204,6 +211,7 @@ struct SpeciesRow: View {
         }
         .multilineTextAlignment(.leading)
         .card(padding: Spacing.m)
+        .overlay { if isReady { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(.gold, lineWidth: 1.5) } }
         .accessibilityElement(children: .combine)
         .task(id: Request(preset: preset, question: AnyHashable(model.questionKey))) { await BoxAnswers.shared.load(verdict.id, preset, model) }
         .holdsReadiness(while: answer == nil)

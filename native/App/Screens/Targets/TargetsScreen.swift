@@ -79,7 +79,7 @@ private struct TargetList: View {
         let found = search.isEmpty ? ofFilter : ofFilter.filter {
             $0.speciesName.localizedStandardContains(search) || $0.checked.name.localizedStandardContains(search)
         }
-        let groups = groups(found), owned = groups.filter { $0.copies > 0 }, others = groups.filter { $0.copies == 0 }
+        let groups = groups(found), met = met(ofFilter), owned = groups.filter { $0.copies > 0 }, others = groups.filter { $0.copies == 0 }
         List {
             Rows {
                 Section {
@@ -88,11 +88,13 @@ private struct TargetList: View {
                 .listRowSeparator(.hidden)
                 Section {
                     if ofFilter.isEmpty { empty } else { summary(ofFilter) }
-                    if isSimulatedOff || filter == .simulated { simulatedSwitch }
+                } footer: {
+                    if let reach = reach(ofFilter) { Text(reach).typeRole(.note).foregroundStyle(.inkSoft).accessibilityIdentifier("targets.reach") }
                 }
                 .listRowSeparator(.hidden)
-                sections(owned, title: "In your Box")
-                sections(others, title: owned.isEmpty ? nil : "Others")
+                if isSimulatedOff || filter == .simulated { Section { simulatedSwitch }.listRowSeparator(.hidden) }
+                sections(owned, met, title: "In your Box")
+                sections(others, met, title: owned.isEmpty ? nil : "Others")
                 if found.isEmpty && !ofFilter.isEmpty {
                     Text("No target here matches \"\(search)\".").typeRole(.body).foregroundStyle(.ink)
                         .listRowSeparator(.hidden)
@@ -106,11 +108,11 @@ private struct TargetList: View {
     }
 
     /// - Parameter title: Over the first of them.
-    private func sections(_ groups: [Group], title: String?) -> some View {
+    private func sections(_ groups: [Group], _ met: TargetsMet?, title: String?) -> some View {
         ForEach(groups) { group in
             Section {
                 ForEach(group.targets) { target in
-                    RouteLink(route: .target(target.ref)) { TargetRow(target: target) }
+                    RouteLink(route: .target(target.ref)) { TargetRow(target: target, met: met?.sentence(target.ref), saysOrigin: filter == .all) }
                         .accessibilityIdentifier("targets.row.\(group.species).\(target.checked.name)")
                         .swipeActions { if case .mine(let uid) = target.ref { ownActions(uid) } }
                         .contextMenu { TargetActions(target: target) }
@@ -156,13 +158,31 @@ private struct TargetList: View {
     }
 
     private func summary(_ targets: [LibraryTarget]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("\(targets.count) \(targets.count == 1 ? "target" : "targets") for \(Set(targets.map(\.speciesName)).count) Pokemon in \(league.label) League")
-                .typeRole(.rowName).foregroundStyle(.ink)
-            if let reach = reach(targets) { Text(reach).typeRole(.detail).foregroundStyle(.inkSoft) }
+        let count = "\(targets.count) \(targets.count == 1 ? "target" : "targets") for \(Set(targets.map(\.speciesName)).count) Pokemon in \(league.label) League"
+        let met = met(targets), notes = [met == nil ? nil : count, met?.doubt].compactMap(\.self)
+        return HStack(spacing: Spacing.l) {
+            if let met, !type.isAccessibilitySize {
+                Ring(met.share, tint: .gold, line: 9) { Image(systemName: "scope").font(.system(size: 26, weight: .bold)) }
+                    .frame(width: 78, height: 78)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(met?.figure ?? "\(targets.count)").typeRole(.hero)
+                Text(met?.text ?? String(count.drop { $0 != " " }.dropFirst())).typeRole(.rowName)
+                ForEach(notes, id: \.self) { Text($0).typeRole(.detail) }
+            }
         }
-        .accessibilityElement(children: .combine)
+        .heroCard(.hero(league), symbol: met == nil ? "scope" : nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(([met.map { "\($0.figure) \($0.text)" } ?? count] + notes).map { $0 + "." }.joined(separator: " "))
         .accessibilityIdentifier("targets.summary")
+        .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+    }
+
+    /// Nil without a Pokemon to check.
+    private func met(_ targets: [LibraryTarget]) -> TargetsMet? {
+        guard let box = model.results?.box, box.league == league, box.copyCount > 0 else { return nil }
+        let met = TargetsMet(targets, in: box)
+        return met.checkable == 0 ? nil : met
     }
 
     /// How far out of reach the simulated ones are, counted from the same numbers as in the rows.
@@ -171,8 +191,8 @@ private struct TargetList: View {
         guard filter != .mine, !counts.isEmpty else { return nil }
         let few = counts.count { $0 <= 10 }
         let date = targets.lazy.compactMap { $0.checked.provenance == .generated ? $0.checked.vintage?.blobDate : nil }.first
-        return (date.map { "Simulated \(dateText($0)). " } ?? "")
-            + "\(few) of the \(counts.count) strict stat floors are met by 10 or fewer of the 4096 IV spreads. Expect most of your copies to miss them."
+        return "\(few) of the \(counts.count) strict stat floors are met by 10 or fewer of the 4096 IV spreads. Expect most of your copies to miss them."
+            + (date.map { " Simulated \(dateText($0))\(model.outdatedTargets(in: league) == nil ? "" : ", from older game data than the app now uses")." } ?? "")
     }
 
     private var simulatedSwitch: some View {
@@ -188,36 +208,42 @@ private struct TargetList: View {
         }
     }
 
-    @ViewBuilder private var empty: some View {
+    private var empty: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            switch filter {
-            case .mine:
-                Text("No targets of your own in \(league.label) League").typeRole(.section).foregroundStyle(.ink)
-                if let elsewhere { Text(elsewhere).typeRole(.body).foregroundStyle(.ink) }
-                Text("A target says what a Pokemon needs, such as Defense 137.50 or more. Your copies are then checked against it, next to the targets that come with the app.")
-                    .typeRole(.body).foregroundStyle(.ink)
-                Text("Write one yourself, or import one: \"Copy for IV scanner\" on pogodives.com copies targets, and so does Share in this app. To start from a target that is here already, open it and copy it to your own.")
-                    .typeRole(.body).foregroundStyle(.inkSoft)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.m) { emptyButtons }
-                    VStack(alignment: .leading, spacing: Spacing.m) { emptyButtons }
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                switch filter {
+                case .mine:
+                    emptyTitle("What must your Pokemon have?")
+                    Text("You have no targets of your own in \(league.label) League. \(elsewhere ?? "")").typeRole(.body)
+                case .simulated where isSimulatedOff: emptyTitle("Simulated targets are off")
+                case .simulated:
+                    emptyTitle("No simulated targets in \(league.label) League")
+                    Text("The simulations that come with this app are for Great League.").typeRole(.body)
+                case .handwritten:
+                    emptyTitle("No hand-picked targets in \(league.label) League")
+                    Text("Those that come with the app are for Ultra and Master League.").typeRole(.body)
+                case .all: emptyTitle("No targets in \(league.label) League")
                 }
-            case .simulated where isSimulatedOff:
-                Text("Simulated targets are off").typeRole(.section).foregroundStyle(.ink)
-            case .simulated:
-                Text("No simulated targets in \(league.label) League").typeRole(.section).foregroundStyle(.ink)
-                Text("The simulations that come with this app are for Great League.").typeRole(.body).foregroundStyle(.ink)
-            case .handwritten:
-                Text("No hand-picked targets in \(league.label) League").typeRole(.section).foregroundStyle(.ink)
-                Text("Those that come with the app are for Ultra and Master League.").typeRole(.body).foregroundStyle(.ink)
-            case .all:
-                Text("No targets in \(league.label) League").typeRole(.section).foregroundStyle(.ink)
+            }
+            .heroCard(.hero(league), symbol: "scope")
+            if filter == .mine {
+                VStack(alignment: .leading, spacing: Spacing.m) { emptyButtons }
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    Text("A target says what a Pokemon needs, such as Defense 137.50 or more. Your copies are then checked against it, next to the targets that come with the app.")
+                        .foregroundStyle(.ink)
+                    Text("To import: \"Copy for IV scanner\" on pogodives.com copies targets, and so does Share in this app. To start from a target that is here already, open it and copy it to your own.")
+                        .foregroundStyle(.inkSoft)
+                }
+                .typeRole(.body)
+                .card()
             }
         }
-        .padding(.vertical, Spacing.s)
+        .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("targets.empty.\(filter.rawValue)")
     }
+
+    private func emptyTitle(_ text: String) -> some View { Text(text).typeRole(.hero).accessibilityAddTraits(.isHeader) }
 
     /// "You have 1 in Ultra League."
     private var elsewhere: String? {
@@ -258,36 +284,49 @@ private struct TargetList: View {
 
 private struct TargetRow: View {
     let target: LibraryTarget
+    /// Which of the user's copies meet it, if any does.
+    let met: String?
+    /// Not where the filter says it.
+    let saysOrigin: Bool
 
     private var name: some View { Text(target.checked.name).typeRole(.rowName).foregroundStyle(.ink) }
 
     /// The date of the simulated ones is over the list and on their pages.
-    private var origin: some View {
-        let text = switch target.checked.provenance {
+    private var origin: String {
+        switch target.checked.provenance {
         case .generated: "Simulated"
         case .expert: "Hand-picked"
         case .user: "Your own"
         }
-        return Text(text).typeRole(.note).foregroundStyle(.inkSoft).fixedSize()
-            .padding(.horizontal, Spacing.s).padding(.vertical, 2)
-            .background(.well, in: .capsule)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.s) {
-                    name
-                    Spacer(minLength: 0)
-                    origin
+        VStack(alignment: .leading, spacing: 4) {
+            if let pills = target.checked.pills {
+                let pills = StatPills(pills, spoken: target.checked.asks)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.s) {
+                        name
+                        Spacer(minLength: 0)
+                        pills
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        name
+                        pills
+                    }
                 }
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    name
-                    origin
+            } else {
+                name
+                Text(target.checked.asks).typeRole(.detail).foregroundStyle(.ink)
+            }
+            let facts = [saysOrigin ? origin + "." : nil, target.rarity].compactMap(\.self)
+            if !facts.isEmpty { Text(facts.joined(separator: " ")).typeRole(.note).foregroundStyle(.inkSoft) }
+            if let met {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    VerdictMark(.met, size: 14).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                    Text(met).typeRole(.detail).foregroundStyle(.ink)
                 }
             }
-            if target.checked.target != nil { Text(target.checked.asks).typeRole(.detail).foregroundStyle(.ink) }
-            if let rarity = target.rarity { Text(rarity).typeRole(.detail).foregroundStyle(.inkSoft) }
             if let disuse = target.disuse { Text(disuse).typeRole(.detail).foregroundStyle(.ink) }
             if let warning = target.warning { Text(warning).typeRole(.note).foregroundStyle(.inkSoft) }
         }

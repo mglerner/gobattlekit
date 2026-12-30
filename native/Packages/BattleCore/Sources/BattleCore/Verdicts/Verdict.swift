@@ -12,6 +12,15 @@ public enum Stat: CaseIterable, Hashable, Sendable {
         }
     }
 
+    /// Where there is little room.
+    public var shortLabel: String {
+        switch self {
+        case .attack: "Atk"
+        case .defense: "Def"
+        case .hp: "HP"
+        }
+    }
+
     /// As it stands in a sentence.
     var noun: String { self == .hp ? "HP" : label.lowercased() }
 
@@ -69,6 +78,15 @@ public struct CheckedTarget: Hashable, Sendable, Identifiable {
     func rarity(_ qualifying: Int, maxLevel: Double) -> String {
         let count = LibraryTarget.rarity(qualifying, maxLevel: maxLevel)
         return label?.tier == .strict ? "Strict stat floor: \(count.prefix(1).lowercased())\(count.dropFirst())" : count
+    }
+
+    /// `asks` in pieces of a few characters: "Def 145.10+". Nil if it cannot be read. A long list of IVs is only counted.
+    public var pills: [String]? {
+        guard let target else { return nil }
+        var parts = Stat.allCases.filter { $0.floor(in: target) != 0 }.map { "\($0.shortLabel) \($0.text($0.floor(in: target)))+" }
+        if let top = target.onlyTop { parts.append("Rank \(top) or better") }
+        if let ivs = target.ivs { parts += ivs.count <= 3 ? ivs.map(\.text) : ["\(ivs.count) listed IV spreads"] }
+        return parts.isEmpty ? ["Any IVs"] : parts
     }
 
     /// "Defense 145.10 or more."
@@ -239,6 +257,9 @@ public struct CopyVerdict: Sendable, Identifiable {
 
     /// "Meets Bulk 138.66. Closest miss: Attack 101.32, by 0.42 attack."
     public var sentence: String { noted(longVerdict) }
+
+    /// `headline` with every reservation. For lists.
+    public var notedHeadline: String { noted(headline) }
 
     /// The answer in a few words: "Meets 1 of 4 targets." `sentence` says which.
     public var headline: String {

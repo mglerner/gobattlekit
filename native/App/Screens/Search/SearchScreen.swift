@@ -24,11 +24,11 @@ struct SearchScreen: View {
         @Bindable var router = model.router
         Group {
             if query.isEmpty {
-                RecentList(recent: recent, glow: model.league.accent, search: { router.searchText = $0 }, clear: { keep([]) })
+                RecentList(recent: recent, league: model.league, search: { router.searchText = $0 }, clear: { keep([]) })
             } else if let found {
                 if found.results.isEmpty {
-                    Message(title: "Nothing found", id: "search.none",
-                            text: "No Pokemon, no copy of yours and no target in \(model.league.label) League matches \"\(router.searchText)\".")
+                    Message(title: "Nothing found", id: "search.none", symbol: "questionmark", league: model.league,
+                            text: "No Pokemon, no copy of yours and no target in \(model.league.label) League matches \"\(router.searchText)\". Try part of a name, or IVs such as 7/15.") { router.searchText = "" }
                 } else {
                     ResultList(results: found.results, league: model.league, library: model.targetLibrary).id(found.query)
                 }
@@ -85,7 +85,7 @@ private struct ResultList: View {
                     .accessibilityIdentifier("search.species.\(hit.id.rawValue)")
             }
             group("Your copies", "copies", results.copies, first: 5) { hit in
-                let row = ResultRow(title: "\(hit.copy.pokemon.species) \(hit.ivText)", detail: hit.detail)
+                let row = ResultRow(title: "\(hit.copy.pokemon.species) \(hit.ivText)", detail: hit.detail, types: hit.types ?? [.normal], mark: hit.verdict.map(VerdictMark.Kind.init))
                 if let page = hit.page {
                     RouteLink(route: .pokemon(page), section: hit.id) { row }
                         .accessibilityIdentifier("search.copy.\(page.rawValue).\(hit.ivText)")
@@ -141,6 +141,7 @@ private struct ResultRow: View {
     let detail: String
     var note: String?
     var types: [PokemonType]?
+    var mark: VerdictMark.Kind?
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -148,7 +149,10 @@ private struct ResultRow: View {
             if let types, !type.isAccessibilitySize { TypeTile(types, size: 38) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).typeRole(.rowName).foregroundStyle(.ink)
-                Text(detail).typeRole(.detail).foregroundStyle(.inkSoft)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    if let mark { VerdictMark(mark, size: 14).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 } }
+                    Text(detail).typeRole(.detail).foregroundStyle(.inkSoft)
+                }
                 if let note { Text(note).typeRole(.note).foregroundStyle(.inkSoft) }
             }
         }
@@ -161,14 +165,14 @@ private struct ResultRow: View {
 /// Before anything is typed.
 private struct RecentList: View {
     let recent: [String]
-    let glow: Color
+    let league: League
     @Environment(\.dynamicTypeSize) private var type
     let search: (String) -> Void
     let clear: () -> Void
 
     var body: some View {
         if recent.isEmpty {
-            Message(title: "What you can find", id: "search.empty",
+            Message(title: "What you can find", id: "search.empty", symbol: "magnifyingglass", league: league,
                     text: "Any Pokemon by name, with or without copies of your own. Your copies, also by IVs such as 7/15/13. Targets by name.")
         } else {
             List { Rows {
@@ -192,7 +196,7 @@ private struct RecentList: View {
                     FormHeader("Recent")
                 }
             } }
-            .groupedLook(glow)
+            .groupedLook(league.accent)
             .accessibilityIdentifier("search.recent")
         }
     }
@@ -201,18 +205,25 @@ private struct RecentList: View {
 private struct Message: View {
     let title: String
     let id: String
+    let symbol: String
+    let league: League
     let text: String
+    /// Nil if there is nothing to clear.
+    var clear: (() -> Void)?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                Text(title).typeRole(.section).foregroundStyle(.ink)
-                Text(text).typeRole(.body).foregroundStyle(.inkSoft)
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    Text(title).typeRole(.hero).accessibilityAddTraits(.isHeader)
+                    Text(text).typeRole(.body)
+                }
+                .heroCard(.hero(league), symbol: symbol)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(id)
+                if let clear { Button("Clear the search", action: clear).buttonStyle(.outlined).accessibilityIdentifier("search.none.clear") }
             }
-            .card()
             .padding(Spacing.l)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier(id)
         }
     }
 }

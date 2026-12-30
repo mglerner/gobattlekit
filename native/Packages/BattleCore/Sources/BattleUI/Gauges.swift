@@ -16,7 +16,7 @@ public struct Ring<Center: View>: View {
 
     public var body: some View {
         ZStack {
-            Circle().stroke(tint.opacity(0.2), lineWidth: line)
+            Circle().stroke(.white.opacity(0.25), lineWidth: line)  // on a hero card, also a golden one
             Circle().trim(from: 0, to: reduceMotion ? share : shown).stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             center

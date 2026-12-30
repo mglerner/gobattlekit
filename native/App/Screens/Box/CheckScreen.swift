@@ -413,9 +413,6 @@ private struct CheckView: View {
 
     /// Nil without targets.
     private var mark: VerdictMark.Kind? {
-        let copy = check.copy
-        if copy.rank == nil { return .unchecked }
-        if copy.targets.isEmpty { return nil }
-        return .init(met: copy.metCount, possible: copy.possibleCount, of: copy.targets.count)
+        check.copy.rank != nil && check.copy.targets.isEmpty ? nil : .init(check.copy)
     }
 }

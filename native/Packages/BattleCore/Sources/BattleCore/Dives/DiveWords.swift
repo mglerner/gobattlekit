@@ -79,6 +79,45 @@ public struct ChangeGroup: Hashable, Sendable, Identifiable {
     public static let key = "1v0 means that you have 1 shield and they have none."
 }
 
+/// Everything that gets better, or worse, against one opponent.
+public struct OpponentChange: Hashable, Sendable, Identifiable {
+    public struct Line: Hashable, Sendable {
+        /// "1v0, 2v1"
+        public let notation: String
+        /// "Wins instead of losing"
+        public let sentence: String
+        public let robustness: String
+        let spoken: String
+    }
+
+    public let opponent: String
+    public let isGain: Bool
+    public let lines: [Line]
+    /// How many matchups.
+    public let count: Int
+    public var id: String { "\(isGain) \(opponent)" }
+    /// For VoiceOver.
+    public var spoken: String { "\(opponent). " + lines.map(\.spoken).joined(separator: " ") }
+
+    /// Better before worse, each in the order of `groups`: what holds in every setting first.
+    public static func all(_ groups: [ChangeGroup]) -> [OpponentChange] {
+        [true, false].flatMap { isGain in
+            var order: [String] = [], lines: [String: [Line]] = [:], counts: [String: Int] = [:]
+            for group in groups where group.isGain == isGain {
+                for row in group.rows {
+                    if lines[row.opponent] == nil { order.append(row.opponent) }
+                    let robustness = group.robustness.prefix(1).uppercased() + group.robustness.dropFirst()
+                    lines[row.opponent, default: []].append(Line(
+                        notation: row.notation, sentence: row.sentence, robustness: robustness,
+                        spoken: "\(row.sentence): \(row.shields.map(\.words).joined(separator: "; ")). \(robustness)."))
+                    counts[row.opponent, default: 0] += row.shields.count
+                }
+            }
+            return order.map { OpponentChange(opponent: $0, isGain: isGain, lines: lines[$0]!, count: counts[$0]!) }
+        }
+    }
+}
+
 extension DiveCopyResult {
     /// As `record(in:)`, counting only the shield scenarios of the preset.
     public func record(in setting: DiveSetting = .standard, preset: BuildPreset) -> DiveRecord? {

@@ -346,6 +346,8 @@ import Testing
             for preset in page.builds.presets.values {
                 for region in preset.builds.map(\.region) + preset.families {
                     #expect(!region.plainRule.contains(/Atk|Def |>=|<=|\*/), "\(region.rule)")
+                    // The short form has as many bounds, or there is none.
+                    if let pills = region.pills { #expect(pills.count == region.plainRule.split(separator: "; ").count && !pills.contains { $0.contains(/[<>*]/) }) }
                 }
             }
         }
