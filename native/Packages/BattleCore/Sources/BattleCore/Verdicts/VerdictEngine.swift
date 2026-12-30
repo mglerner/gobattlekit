@@ -1,0 +1,202 @@
+/// A set of targets to check against, and where it comes from.
+public struct TargetSource: Sendable {
+    public let set: TargetSet
+    public let origin: TargetSet.Origin
+    /// By league, for the generated ones.
+    public let vintages: [League: BundledTargets.Vintage]
+
+    public init(_ bundled: BundledTargets) { (set, origin, vintages) = (bundled.targets, .bundled, bundled.vintages) }
+
+    public init(user targets: [UserTarget], species: SpeciesTable) {
+        set = TargetSet(targets, species: species)
+        (origin, vintages) = (.user, [:])
+    }
+
+    private init(_ set: TargetSet, _ origin: TargetSet.Origin, _ vintages: [League: BundledTargets.Vintage]) {
+        (self.set, self.origin, self.vintages) = (set, origin, vintages)
+    }
+
+    public func droppingGenerated() -> TargetSource { TargetSource(set.droppingGenerated(), origin, vintages) }
+}
+
+/// The only maker of verdicts: one league, one level cap, one choice of targets.
+///
+/// Which species a copy is checked as, and what meets a target, is `TargetChecker`'s rule, applied to each
+/// source of targets apart; a copy is then a hit if it is one in any source.
+public struct VerdictEngine: Sendable {
+    public let checker: TargetChecker
+    private let sources: [(source: TargetSource, evolutions: [SpeciesID: [SpeciesID]])]
+    private let dex: DexNumbers
+
+    /// - Parameter bestBuddy: Power up to level 51 also where the league's normal cap is 50.
+    public init(species: SpeciesTable, dex: DexNumbers, league: League, bestBuddy: Bool, sources: [TargetSource]) {
+        checker = TargetChecker(species: species, league: league,
+                                maxLevel: bestBuddy ? League.bestBuddyMaxLevel : league.maxLevel)
+        self.dex = dex
+        let checker = checker
+        self.sources = sources.map { ($0, checker.evolutions(with: $0.set)) }
+    }
+
+    public var league: League { checker.league }
+
+    /// Every species with a target in this league.
+    public var speciesWithTargets: Set<SpeciesID> {
+        Set(sources.flatMap { source, _ in
+            source.set.entries.compactMap { entry in entry.items(in: league)?.isEmpty == false ? entry.id : nil }
+        })
+    }
+
+    public func targets(for id: SpeciesID) -> [CheckedTarget] {
+        sources.flatMap { source, _ in
+            (source.set[id]?.items(in: league) ?? []).map { item in
+                let provenance = item.provenance(in: source.origin)
+                return CheckedTarget(
+                    id: "\(source.origin).\(item.name)",
+                    name: provenance == .generated ? Self.shownName(item.name) : item.name,
+                    target: item.target, provenance: provenance,
+                    source: item.target?.source ?? source.set[id]?.sources,
+                    vintage: provenance == .generated ? source.vintages[league] : nil)
+            }
+        }
+    }
+
+    /// The whole box, with every copy in at least one place.
+    public func box(_ copies: [OwnedCopy]) -> BoxVerdict {
+        var groups: [SpeciesID: [OwnedCopy]] = [:]
+        var unrecognized: [OwnedCopy] = []
+        for copy in copies {
+            let places = builds(of: copy.pokemon)
+            if places.isEmpty { unrecognized.append(copy) }
+            for id in places { groups[id, default: []].append(copy) }
+        }
+        let verdicts = groups.compactMap { verdict(for: $0.key, copies: $0.value) }
+            .sorted { ($0.species.name, $0.id.rawValue) < ($1.species.name, $1.id.rawValue) }
+        return BoxVerdict(
+            league: league,
+            hits: verdicts.filter { $0.hitCount > 0 },
+            misses: verdicts.filter { !$0.targets.isEmpty && $0.hitCount == 0 },
+            withoutTargets: verdicts.filter { $0.targets.isEmpty },
+            unrecognized: unrecognized,
+            copyCount: copies.count,
+            hitCopyCount: Set(verdicts.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).count)
+    }
+
+    /// The species a copy is shown under: what it is checked as, or itself if there is nothing to check.
+    /// Empty if the gamemaster does not know it.
+    public func builds(of pokemon: OwnedPokemon) -> [SpeciesID] {
+        guard let current = checker.species.id(named: pokemon.species) else { return [] }
+        var builds: [SpeciesID] = []
+        for (source, evolutions) in sources {
+            for id in checker.candidates(for: pokemon, current, targets: source.set, evolutions: evolutions)
+            where !builds.contains(id) && source.set[id]?.items(in: league)?.isEmpty == false { builds.append(id) }
+        }
+        return builds.isEmpty ? [current] : builds
+    }
+
+    /// - Parameter copies: Copies of the species, or of what evolves into it: see `builds(of:)`.
+    public func verdict(for id: SpeciesID, copies: [OwnedCopy]) -> SpeciesVerdict? {
+        guard let species = checker.species[id], let ranks = checker.rankTable(of: id) else { return nil }
+        let targets = targets(for: id)
+        return SpeciesVerdict(
+            species: species, league: league, maxLevel: checker.maxLevel, targets: targets,
+            copies: copies.map { verdict(on: $0, as: species, targets, ranks) }.sorted(by: Self.precedes),
+            lines: lines(for: id, targets),
+            caveat: Self.caveat(for: id))
+    }
+
+    /// For copies that would meet at least one of the targets.
+    public func search(for id: SpeciesID, targets: [CheckedTarget]) -> SearchVerdict {
+        let qualifying = checker.qualifying(anyOf: targets.compactMap(\.target), for: id)
+        guard !qualifying.isEmpty, let species = checker.species[id] else { return .nothingQualifies }
+        return SearchString(species: species, dex: dex[id], qualifying: qualifying).map(SearchVerdict.found) ?? .notSearchable
+    }
+
+    // MARK: -
+
+    private func verdict(on copy: OwnedCopy, as species: Species, _ targets: [CheckedTarget],
+                         _ ranks: RankTable) -> CopyVerdict {
+        let pokemon = copy.pokemon
+        let build = build(pokemon, as: species, ranks)
+        var results: [TargetVerdict] = []
+        if case .fits(let stats, let rank) = build {
+            results = targets.map { TargetVerdict(target: $0, outcome: outcome(of: $0.target, stats.stats, pokemon.ivs, rank)) }
+        }
+        let current = checker.species.id(named: pokemon.species)
+        return CopyVerdict(copy: copy, evolvesFrom: current == species.id ? nil : pokemon.species, build: build,
+                           targets: results, builtAs: species.name, league: league, maxLevel: checker.maxLevel)
+    }
+
+    private func build(_ pokemon: OwnedPokemon, as species: Species, _ ranks: RankTable) -> CopyVerdict.Build {
+        guard let level = CPMultiplier.table.first(where: { $0.level == pokemon.level }) else { return .unknownLevel }
+        if level.level > checker.maxLevel { return .overLevel(level.level) }
+        guard let stats = checker.stats(of: species.id, pokemon.ivs, from: level.level),
+              let rank = ranks.rank(of: pokemon.ivs)
+        else { return .overCP(IVMath.cp(species.base, pokemon.ivs, at: level)) }
+        return .fits(stats, rank: rank)
+    }
+
+    /// Agrees with `Target.matches`, which has the last word.
+    private func outcome(of target: Target?, _ stats: StatTriple, _ ivs: IVs, _ rank: Int) -> TargetVerdict.Outcome {
+        guard let target else { return .unreadable }
+        if target.matches(stats, ivs, rank: rank) { return .met }
+        var shortfalls: [Shortfall] = Stat.allCases.compactMap { stat in
+            let gap = stat.floor(in: target) - stat.value(in: stats)
+            return gap > 0 ? .below(stat, by: gap) : nil
+        }
+        if let allowed = target.ivs, !allowed.contains(ivs) { shortfalls.append(.notListed(count: allowed.count)) }
+        if let top = target.onlyTop, rank > top { shortfalls.append(.rank(rank, needed: top)) }
+        // Not empty: `matches` checks these same conditions, except for a floor of NaN, which nothing meets.
+        return shortfalls.isEmpty ? .unreadable : .missed(shortfalls)
+    }
+
+    private func lines(for id: SpeciesID, _ targets: [CheckedTarget]) -> [StatLine] {
+        let all = IVs.all.compactMap { checker.stats(of: id, $0)?.stats }
+        return Stat.allCases.compactMap { stat in
+            let ticks = targets.compactMap { target -> StatLine.Tick? in
+                guard let floor = target.target.map(stat.floor), floor > 0, floor.isFinite else { return nil }
+                return .init(id: target.id, name: target.name, value: floor)
+            }.sorted { $0.value < $1.value }
+            let values = all.map(stat.value) + ticks.map(\.value)
+            guard let low = values.min(), let high = values.max() else { return nil }
+            return StatLine(stat: stat, range: low...high, ticks: ticks)
+        }
+    }
+
+    /// The first differs in how much it can do, then in rank; unchecked copies go last, in their given order.
+    private static func precedes(_ a: CopyVerdict, _ b: CopyVerdict) -> Bool {
+        if a.metCount != b.metCount { return a.metCount > b.metCount }
+        return (a.rank ?? .max) < (b.rank ?? .max)
+    }
+
+    /// "Gen bulk 145.10" from the threshold pipeline is "Bulk 145.10".
+    private static func shownName(_ name: String) -> String {
+        guard name.hasPrefix("Gen ") else { return name }
+        let rest = name.dropFirst(4)
+        return rest.prefix(1).uppercased() + rest.dropFirst()
+    }
+
+    private static func caveat(for id: SpeciesID) -> String? {
+        id == .aegislashBlade
+            ? "Aegislash (Blade) is what the Shield form turns into in battle. These numbers treat Blade as powered up on its own, so its level and rank are not what you would see in a match."
+            : nil
+    }
+}
+
+extension TargetSet {
+    /// The user's targets in the form that the checker reads.
+    init(_ targets: [UserTarget], species: SpeciesTable) {
+        var names: [String] = []
+        var bySpecies: [String: [UserTarget]] = [:]
+        for target in targets {
+            if bySpecies[target.species] == nil { names.append(target.species) }
+            bySpecies[target.species, default: []].append(target)
+        }
+        self.init(names.map { name in
+            let leagues = League.allCases.compactMap { league -> RawJSON.Member? in
+                let own = bySpecies[name]!.filter { $0.league == league }
+                return own.isEmpty ? nil : .init(key: league.label, value: .object(own.map { .init(key: $0.name, value: $0.spec) }))
+            }
+            return Entry(key: name, id: species.id(named: name), json: .object(leagues))
+        })
+    }
+}

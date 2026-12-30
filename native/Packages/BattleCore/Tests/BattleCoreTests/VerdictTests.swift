@@ -1,0 +1,159 @@
+@testable import BattleCore
+import Foundation
+import Testing
+
+@Suite struct VerdictTests {
+    private let species: SpeciesTable
+    private let bundled: BundledTargets
+
+    init() throws {
+        species = try gopvpsimSpecies()
+        bundled = try #require(BundledTargets(species: species))
+    }
+
+    private func engine(_ league: League = .great, bestBuddy: Bool = false, user: [UserTarget] = [],
+                        bundled useBundled: Bool = true) throws -> VerdictEngine {
+        let dex = try #require(DexNumbers(gamemaster: goldenData("gopvpsim_gamemaster"), species: species))
+        return VerdictEngine(species: species, dex: dex, league: league, bestBuddy: bestBuddy,
+                             sources: (useBundled ? [TargetSource(bundled)] : []) + [TargetSource(user: user, species: species)])
+    }
+
+    private func copy(_ name: String, _ ivs: [Int], level: Double = 15, cp: Int = 500,
+                      gender: OwnedPokemon.Gender? = nil) -> OwnedCopy {
+        OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(species: name, cp: cp, ivs: IVs(ivs), level: level, gender: gender))
+    }
+
+    private func target(_ species: String, _ name: String, league: League = .great, _ json: String) -> UserTarget {
+        UserTarget(updatedAt: .distantPast, species: species, league: league, name: name, spec: RawJSON(json)!)
+    }
+
+    /// Every species with targets and some without, pre-evolutions, high levels and bad ones.
+    private var manyCopies: [OwnedCopy] {
+        var state: UInt64 = 7
+        func next(_ limit: Int) -> Int {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int(state >> 33) % limit
+        }
+        let lines = bundled.targets.entries.compactMap(\.id).flatMap { species.evolution.lines[$0] ?? [$0] }
+        return (0..<400).map { _ in
+            let id = lines[next(lines.count)]
+            let level = [1, 8.5, 15, 20, 24.5, 30, 40, 50, 50.5, 51, 15.25, .nan][next(12)]
+            return copy(species[id]!.name, [next(16), next(16), next(16)], level: level,
+                        gender: [nil, .male, .female][next(3)])
+        }
+    }
+
+    /// The explanations may not disagree with the matcher that the Python goldens check.
+    @Test(arguments: League.allCases, [false, true]) func agreesWithTheChecker(league: League, bestBuddy: Bool) throws {
+        let engine = try engine(league, bestBuddy: bestBuddy)
+        let copies = manyCopies
+        let hits = engine.checker.hits(for: copies.map(\.pokemon), targets: bundled.targets)
+        let box = engine.box(copies)
+        #expect(Set(box.hits.map(\.id)) == Set(hits.keys))
+        for verdict in box.hits {
+            let expected = hits[verdict.id]!
+            let found = verdict.copies.filter { $0.metCount > 0 }
+            #expect(found.count == expected.count)
+            for hit in expected {
+                let copy = try #require(found.first { $0.copy.pokemon == hit.pokemon })
+                #expect(copy.stats == hit.stats)
+                #expect(copy.targets.filter(\.isMet).map { $0.id.split(separator: ".", maxSplits: 1).last.map(String.init) } == hit.matched)
+            }
+        }
+    }
+
+    @Test func everyCopyHasAPlace() throws {
+        let copies = manyCopies + [copy("Missingno", [1, 2, 3])]
+        let box = try engine().box(copies)
+        let shown = (box.hits + box.misses + box.withoutTargets).flatMap(\.copies).map(\.id) + box.unrecognized.map(\.id)
+        #expect(Set(shown) == Set(copies.map(\.id)))
+        #expect(box.unrecognized.count == 1 && box.copyCount == copies.count)
+        for verdict in box.hits + box.misses {
+            for copy in verdict.copies where copy.stats != nil {
+                for target in copy.targets {
+                    // Every miss of these targets is explained.
+                    if case .missed(let reasons) = target.outcome { #expect(!reasons.isEmpty) }
+                    #expect(target.outcome != .unreadable)
+                }
+            }
+        }
+    }
+
+    @Test func sentences() throws {
+        let engine = try engine(user: [
+            target("Medicham", "Listed", #"{"ivs": [[5, 15, 15]]}"#),
+            target("Medicham", "Top", #"{"onlytop": 5}"#),
+        ], bundled: false)
+        func sentence(_ ivs: [Int], level: Double = 15) throws -> String {
+            try #require(engine.verdict(for: SpeciesID(rawValue: "medicham"), copies: [copy("Medicham", ivs, level: level)])).copies[0].sentence
+        }
+        #expect(try sentence([5, 15, 15]) == "Meets all 2 targets.")
+        #expect(try sentence([15, 0, 0]).hasPrefix("Meets none of 2 targets. "))
+        #expect(try sentence([5, 15, 15], level: 50.5)
+            == "Level 50.5 is above the level 50 cap; only a best buddy gets there. Not checked.")
+        #expect(try sentence([5, 15, 15], level: .nan) == "Its level could not be read. Not checked.")
+
+        let azumarill = try self.engine(bundled: true)
+        let box = azumarill.box([copy("Azumarill", [0, 15, 15]), copy("Marill", [15, 0, 0])])
+        let verdict = try #require(box[SpeciesID(rawValue: "azumarill")])
+        #expect(verdict.copies.map(\.sentence) == [
+            "Meets Attack 101.32. Closest miss: Bulk 136.99, by 15.72 defense.",
+            "Meets none of 4 targets. Closest miss: Bulk 136.99, by 0.42 defense.",
+        ])
+        #expect(verdict.copies.contains { $0.evolvesFrom == "Marill" })
+        #expect(verdict.headline == "\(verdict.hitCount) of 2 copies \(verdict.hitCount == 1 ? "meets" : "meet") a target")
+    }
+
+    @Test func gaps() {
+        #expect(Shortfall.below(.defense, by: 0.4249).text == "0.42 defense")
+        #expect(Shortfall.below(.attack, by: 0.00421).text == "0.0042 attack")
+        #expect(Shortfall.below(.attack, by: 0.00001).text == "less than 0.0001 attack")
+        #expect(Shortfall.below(.hp, by: 3).text == "3 HP")
+        #expect(Shortfall.notListed(count: 1).text == "not the one listed IV spread")
+    }
+
+    /// A user's own target, and a bundled one for its evolution, both count.
+    @Test func sourcesAreCheckedApart() throws {
+        let engine = try engine(user: [target("Marill", "Mine", #"{"stamina": 1}"#)])
+        let box = engine.box([copy("Marill", [15, 0, 0])])
+        #expect(Set(box.hits.map(\.id.rawValue)) == ["marill", "azumarill"])
+        #expect(box.hitCopyCount == 1)
+    }
+
+    @Test func overTheCapIsShown() throws {
+        let verdict = try #require(engine().verdict(for: SpeciesID(rawValue: "azumarill"),
+                                                    copies: [copy("Azumarill", [15, 15, 15], level: 50)]))
+        guard case .overCP(let cp) = verdict.copies[0].build else { Issue.record("\(verdict.copies[0].build)"); return }
+        #expect(cp > 1500)
+        #expect(verdict.copies[0].sentence == "Already \(cp) CP as Azumarill, above 1500. Not checked.")
+        #expect(verdict.copies[0].targets.isEmpty)
+    }
+
+    @Test func bestBuddyLevels() throws {
+        let copies = [copy("Medicham", [0, 14, 14], level: 51)], own = [target("Medicham", "Mine", #"{"stamina": 1}"#)]
+        #expect(try engine(user: own).box(copies).hits.isEmpty)
+        #expect(try engine(bestBuddy: true, user: own).box(copies).hits.count == 1)
+    }
+
+    @Test func coverage() throws {
+        #expect(try League.allCases.map { try engine($0).speciesWithTargets.count } == [68, 2, 2])
+    }
+
+    @Test func search() throws {
+        let engine = try engine()
+        let id = SpeciesID(rawValue: "azumarill"), targets = engine.targets(for: id)
+        guard case .found(let all) = engine.search(for: id, targets: targets),
+              case .found(let one) = engine.search(for: id, targets: [targets[0]]) else { Issue.record("no string"); return }
+        #expect(all.qualifyingCount >= one.qualifyingCount)
+        #expect(SearchVerdict.honesty(one) == "\(one.qualifyingCount) of the \(one.matchedCount) IV spreads this string matches would qualify.")
+        #expect(engine.search(for: id, targets: []) == .nothingQualifies)
+    }
+
+    @Test func rulerLines() throws {
+        let verdict = try #require(engine().verdict(for: SpeciesID(rawValue: "azumarill"), copies: []))
+        #expect(verdict.lines.map(\.stat) == [.attack, .defense, .hp])
+        #expect(verdict.lines[1].ticks.map(\.value) == [136.99, 137.82, 138.66])
+        #expect(verdict.lines[2].ticks.isEmpty)
+        #expect(verdict.lines[1].position(verdict.lines[1].range.upperBound) == 1)
+    }
+}

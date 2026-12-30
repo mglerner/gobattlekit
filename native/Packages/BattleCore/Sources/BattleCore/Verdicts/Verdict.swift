@@ -1,0 +1,280 @@
+import Foundation
+
+/// One of the three stats that targets have floors for.
+public enum Stat: CaseIterable, Hashable, Sendable {
+    case attack, defense, hp
+
+    public var label: String {
+        switch self {
+        case .attack: "Attack"
+        case .defense: "Defense"
+        case .hp: "HP"
+        }
+    }
+
+    /// As it stands in a sentence.
+    var noun: String { self == .hp ? "HP" : label.lowercased() }
+
+    public func value(in stats: StatTriple) -> Double {
+        switch self {
+        case .attack: stats.attack
+        case .defense: stats.defense
+        case .hp: Double(stats.stamina)
+        }
+    }
+
+    func floor(in target: Target) -> Double {
+        switch self {
+        case .attack: target.attack
+        case .defense: target.defense
+        case .hp: target.stamina
+        }
+    }
+
+    /// Two decimals, or a whole number of HP.
+    public func text(_ value: Double) -> String {
+        self == .hp && value == value.rounded() ? "\(Int(value))" : value.formatted(.number.precision(.fractionLength(2)).grouping(.never))
+    }
+}
+
+/// A target as the screens show it, with where it comes from.
+public struct CheckedTarget: Hashable, Sendable, Identifiable {
+    /// Unique within a species and league.
+    public let id: String
+    /// "Bulk 145.10" where the file has "Gen bulk 145.10": that it is simulated is said separately.
+    public let name: String
+    /// Nil if the stored target cannot be read.
+    public let target: Target?
+    public let provenance: TargetSet.Provenance
+    /// Credit, if any was given.
+    public let source: String?
+    /// The simulations behind it. Nil for a target written by a person, whose date is unknown.
+    public let vintage: BundledTargets.Vintage?
+}
+
+/// What keeps a copy from meeting a target.
+public enum Shortfall: Hashable, Sendable {
+    /// It is this much under the floor.
+    case below(Stat, by: Double)
+    /// The target names the spreads that will do, and this is not one.
+    case notListed(count: Int)
+    case rank(Int, needed: Int)
+
+    /// "0.42 defense", after "misses ... by"; or a phrase of its own.
+    public var text: String {
+        switch self {
+        case .below(let stat, let by): "\(Self.amount(by, of: stat)) \(stat.noun)"
+        case .notListed(let count): count == 1 ? "not the one listed IV spread" : "not one of the \(count) listed IV spreads"
+        case .rank(let rank, let needed): "rank \(rank), needs \(needed) or better"
+        }
+    }
+
+    /// Two decimals; more for a gap that they would show as 0.00 or 0.01, because rounding alone can cause it.
+    static func amount(_ gap: Double, of stat: Stat) -> String {
+        if stat == .hp && gap == gap.rounded() { return "\(Int(gap))" }
+        if gap < 0.0001 { return "less than 0.0001" }
+        return gap.formatted(.number.precision(.fractionLength(gap < 0.01 ? 4 : 2)).grouping(.never))
+    }
+}
+
+public struct TargetVerdict: Hashable, Sendable, Identifiable {
+    public enum Outcome: Hashable, Sendable {
+        case met
+        /// Every condition that fails, never empty.
+        case missed([Shortfall])
+        /// The target cannot be read, so nothing meets it.
+        case unreadable
+    }
+
+    public let target: CheckedTarget
+    public let outcome: Outcome
+
+    public var id: String { target.id }
+    public var isMet: Bool { outcome == .met }
+
+    /// "Meets it", or the gap: "Misses by 0.42 defense".
+    public var sentence: String {
+        switch outcome {
+        case .met: "Met"
+        case .unreadable: "This target cannot be read, so it was not checked"
+        case .missed(let shortfalls): Self.capitalized(Self.miss(shortfalls))
+        }
+    }
+
+    /// "misses by 0.42 defense and 3 HP", "misses: rank 80, needs 20 or better".
+    fileprivate static func miss(_ shortfalls: [Shortfall]) -> String {
+        let gaps = shortfalls.filter { if case .below = $0 { true } else { false } }.map(\.text)
+        let others = shortfalls.filter { if case .below = $0 { false } else { true } }.map(\.text)
+        let by = gaps.isEmpty ? [] : ["by " + gaps.joined(separator: " and ")]
+        return gaps.isEmpty ? "misses: " + others.joined(separator: "; ") : "misses " + (by + others).joined(separator: "; ")
+    }
+
+    fileprivate static func capitalized(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
+    /// How far off it is, to find the closest miss: the largest gap as a share of its floor. Nil if met or
+    /// not a matter of distance.
+    fileprivate var distance: Double? {
+        guard case .missed(let shortfalls) = outcome, let target = target.target else { return nil }
+        var largest = 0.0
+        for shortfall in shortfalls {
+            guard case .below(let stat, let by) = shortfall else { return nil }
+            largest = max(largest, by / stat.floor(in: target))
+        }
+        return largest
+    }
+}
+
+/// One of the player's copies, checked against every target of what it would be built as.
+///
+/// Made only by `VerdictEngine`. Screens show it and work out nothing themselves.
+public struct CopyVerdict: Sendable, Identifiable {
+    public enum Build: Hashable, Sendable {
+        /// Powered up as far as the league allows, with its stat product rank among all spreads.
+        case fits(LeveledStats, rank: Int)
+        /// Its CP in this league's form is over the cap already. No target was checked.
+        case overCP(Int)
+        /// It is above the level cap, as only a best buddy can be. No target was checked.
+        case overLevel(Double)
+        /// The file has no usable level.
+        case unknownLevel
+    }
+
+    public let copy: OwnedCopy
+    /// Its name now, if it still has to evolve.
+    public let evolvesFrom: String?
+    public let build: Build
+    /// In the order of the target file. Empty if nothing was checked.
+    public let targets: [TargetVerdict]
+    let builtAs: String
+    let league: League
+    let maxLevel: Double
+
+    public var id: UUID { copy.uid }
+    public var ivs: IVs { copy.pokemon.ivs }
+    public var ivText: String { "\(ivs.attack)/\(ivs.defense)/\(ivs.stamina)" }
+    public var metCount: Int { targets.count(where: \.isMet) }
+    public var stats: LeveledStats? { if case .fits(let stats, _) = build { stats } else { nil } }
+    public var rank: Int? { if case .fits(_, let rank) = build { rank } else { nil } }
+
+    public var closestMiss: TargetVerdict? {
+        targets.filter { $0.distance != nil }.min { $0.distance! < $1.distance! }
+    }
+
+    /// "Meets Bulk 138.66. Closest miss: Attack 101.32, by 0.42 attack."
+    public var sentence: String {
+        switch build {
+        case .overCP(let cp):
+            return "Already \(cp) CP as \(builtAs), above \(league.maxCP). Not checked."
+        case .overLevel(let level):
+            return "Level \(levelText(level)) is above the level \(levelText(maxLevel)) cap; only a best buddy gets there. Not checked."
+        case .unknownLevel:
+            return "Its level could not be read. Not checked."
+        case .fits:
+            break
+        }
+        guard !targets.isEmpty else { return "No targets for \(builtAs) in this league." }
+        let met = targets.filter(\.isMet).map(\.target.name)
+        let missed = targets.filter { !$0.isMet }
+        if missed.isEmpty { return met.count == 1 ? "Meets \(met[0])." : "Meets all \(met.count) targets." }
+        let start = met.isEmpty ? "" : "Meets " + met.formatted(.list(type: .and).locale(Locale(identifier: "en_US"))) + ". "
+        if missed.count == 1 {
+            guard case .missed(let shortfalls) = missed[0].outcome else { return start + "\(missed[0].target.name) cannot be read." }
+            return start + "Misses \(missed[0].target.name)" + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
+        }
+        let count = met.isEmpty ? "Meets none of \(targets.count) targets. " : start
+        guard let closest = closestMiss, case .missed(let shortfalls) = closest.outcome else {
+            return count + (met.isEmpty ? "" : "Misses the other \(missed.count).")
+        }
+        return count + "Closest miss: \(closest.target.name)," + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
+    }
+}
+
+/// 43.5, or 50 without a decimal.
+public func levelText(_ level: Double) -> String { level.formatted(.number.precision(.fractionLength(0...1)).grouping(.never)) }
+
+/// The reach of one stat in a league, with the floors that targets put on it: one line of the ruler.
+public struct StatLine: Hashable, Sendable, Identifiable {
+    public struct Tick: Hashable, Sendable, Identifiable {
+        public let id: String
+        public let name: String
+        public let value: Double
+    }
+
+    public let stat: Stat
+    /// From the lowest to the highest that any spread has at its level for this league, widened if a floor is
+    /// outside that.
+    public let range: ClosedRange<Double>
+    /// Ascending.
+    public let ticks: [Tick]
+
+    public var id: Stat { stat }
+
+    /// 0 at the left end, 1 at the right.
+    public func position(_ value: Double) -> Double {
+        let width = range.upperBound - range.lowerBound
+        return width > 0 ? min(max((value - range.lowerBound) / width, 0), 1) : 0.5
+    }
+}
+
+/// Everything there is to say about one species in one league: its targets and the player's copies.
+public struct SpeciesVerdict: Sendable, Identifiable {
+    public let species: Species
+    public let league: League
+    public let maxLevel: Double
+    public let targets: [CheckedTarget]
+    /// Most targets met first, then by rank. Those that could not be checked come last.
+    public let copies: [CopyVerdict]
+    /// Attack, defense, HP.
+    public let lines: [StatLine]
+    /// Something about this species that the numbers leave out.
+    public let caveat: String?
+
+    public var id: SpeciesID { species.id }
+    public var hitCount: Int { copies.count { $0.metCount > 0 } }
+
+    /// "2 of 5 copies meet a target".
+    public var headline: String {
+        let copyWord = copies.count == 1 ? "copy" : "copies"
+        if targets.isEmpty { return "\(copies.count) \(copyWord)" }
+        return "\(hitCount) of \(copies.count) \(copyWord) \(hitCount == 1 ? "meets" : "meet") a target"
+    }
+}
+
+/// The player's whole box in one league.
+public struct BoxVerdict: Sendable {
+    public let league: League
+    /// Species with at least one copy that meets a target, by name.
+    public let hits: [SpeciesVerdict]
+    /// Species with targets that no copy meets, by name.
+    public let misses: [SpeciesVerdict]
+    /// Species without targets in this league, by name.
+    public let withoutTargets: [SpeciesVerdict]
+    /// Copies whose species the gamemaster does not have. Never dropped silently.
+    public let unrecognized: [OwnedCopy]
+    public let copyCount: Int
+    /// Copies that meet a target. One that could evolve into two species with targets counts once.
+    public let hitCopyCount: Int
+
+    public subscript(id: SpeciesID) -> SpeciesVerdict? {
+        (hits + misses + withoutTargets).first { $0.id == id }
+    }
+}
+
+/// The answer to "what do I type into the game to find more of these".
+public enum SearchVerdict: Hashable, Sendable {
+    case found(SearchString)
+    /// Not one of the 4096 spreads meets the target at this level cap.
+    case nothingQualifies
+    /// The game cannot search for the species, and its number is not known either.
+    case notSearchable
+
+    /// The share of what the string finds that would qualify, in words. ALWAYS shown with the string.
+    public static func honesty(_ search: SearchString) -> String {
+        "\(search.qualifyingCount) of the \(search.matchedCount) IV spreads this string matches would qualify."
+    }
+
+    /// Under one in twenty.
+    public static func isMostlyNoise(_ search: SearchString) -> Bool {
+        search.qualifyingCount * 20 < search.matchedCount
+    }
+}

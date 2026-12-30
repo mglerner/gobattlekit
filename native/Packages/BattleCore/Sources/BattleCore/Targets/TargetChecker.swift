@@ -52,8 +52,7 @@ public struct TargetChecker: Sendable {
         var hits: [SpeciesID: [TargetHit]] = [:]
         for pokemon in owned {
             guard let current = species.id(named: pokemon.species) else { continue }
-            let candidates = targets[current] != nil ? [current] : evolutions[current] ?? []
-            for id in candidates where allowsGender(of: pokemon, as: id) {
+            for id in candidates(for: pokemon, current, targets: targets, evolutions: evolutions) {
                 guard let items = targets[id]?.items(in: league),
                       let stats = stats(of: id, pokemon.ivs, from: pokemon.level) else { continue }
                 if ranks[id] == nil, items.contains(where: { $0.target?.onlyTop != nil }) {
@@ -101,13 +100,19 @@ public struct TargetChecker: Sendable {
         }
     }
 
-    private func stats(of id: SpeciesID, _ ivs: IVs, from level: Double = 1) -> LeveledStats? {
+    /// The species a Pokemon is checked as; see `hits(for:targets:)`. `evolutions` is `evolutions(with:)`.
+    func candidates(for pokemon: OwnedPokemon, _ current: SpeciesID, targets: TargetSet,
+                    evolutions: [SpeciesID: [SpeciesID]]) -> [SpeciesID] {
+        (targets[current] != nil ? [current] : evolutions[current] ?? []).filter { allowsGender(of: pokemon, as: $0) }
+    }
+
+    func stats(of id: SpeciesID, _ ivs: IVs, from level: Double = 1) -> LeveledStats? {
         guard let entry = species[id] else { return nil }
         return IVMath.stats(entry.base, ivs, from: level, maxLevel: maxLevel, maxCP: league.maxCP,
                             shadow: entry.isShadow, shadowDefense: shadowDefense)
     }
 
-    private func rankTable(of id: SpeciesID) -> RankTable? {
+    func rankTable(of id: SpeciesID) -> RankTable? {
         guard let entry = species[id] else { return nil }
         return RankTable(species: id, entry.base, maxLevel: maxLevel, maxCP: league.maxCP, shadow: entry.isShadow,
                          shadowDefense: shadowDefense)
@@ -117,7 +122,7 @@ public struct TargetChecker: Sendable {
     ///
     /// Known to be wrong for Burmy, as in Python: its three cloaks share the line of Mothim, so an earlier
     /// cloak is also checked against targets of a later one.
-    private func evolutions(with targets: TargetSet) -> [SpeciesID: [SpeciesID]] {
+    func evolutions(with targets: TargetSet) -> [SpeciesID: [SpeciesID]] {
         var evolutions: [SpeciesID: Set<SpeciesID>] = [:]
         for line in species.evolution.lines.values {
             for (position, id) in line.enumerated() where targets[id] != nil {
