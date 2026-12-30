@@ -48,6 +48,7 @@ shot pokemon-targets-AX -fixture box -route pokemon:medicham -scroll 12500 -text
 # Over the CP cap, not evolved yet, nothing met, no targets, no copies, one with a caveat, a long name.
 shot pokemon-overcap  -fixture box -route pokemon:gyarados -scroll 400
 shot pokemon-misses   -fixture box -route pokemon:altaria
+shot pokemon-misses-AX -fixture box -route pokemon:altaria -textSize AX5
 shot pokemon-untargeted -fixture box -route pokemon:gyarados
 shot pokemon-none     -fixture empty -route pokemon:tinkaton
 shot pokemon-caveat   -fixture empty -route pokemon:aegislash_blade
@@ -132,6 +133,7 @@ shot import-typing    -fixture box -route check:azumarill,4/14/11 -share box
 shot import-typing-AX -fixture box -route check:azumarill,4/14/11 -share box -textSize AX5
 shot import-damaged-sheet -fixture box -route settings -import damaged
 shot import-quiz      -fixture box -import box -quizRunning -seed 9
+shot import-quiz-AX   -fixture box -import box -quizRunning -seed 9 -textSize AX5
 both receipt          -fixture legacy
 shot receipt-merge-import -fixture legacy -import box
 shot receipt-AX       -fixture legacy-damaged -route receipt -textSize AX5

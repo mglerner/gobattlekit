@@ -162,14 +162,25 @@ private struct NoticeHost: ViewModifier {
     let layer: Layer
 
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
-            ZStack {
-                if model.router.top == layer, let notice = model.intake.notice {
-                    NoticeBar(notice: notice).padding(.horizontal, Spacing.m).padding(.vertical, notice.isPending ? Spacing.xs : Spacing.m)
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                }
+        // In the layout, not over it: a notice that waits must not hide what the screen says. Not in the tabs, whose notices go by
+        // themselves: in a stack, their large titles collapse when the league changes.
+        if layer == .tabs {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                ZStack { bar }.animation(Motion.open, value: model.intake.notice?.id)
+            }
+        } else {
+            VStack(spacing: 0) {
+                content.frame(maxHeight: .infinity)
+                bar.background { Color.canvas.ignoresSafeArea() }
             }
             .animation(Motion.open, value: model.intake.notice?.id)
+        }
+    }
+
+    @ViewBuilder private var bar: some View {
+        if model.router.top == layer, let notice = model.intake.notice {
+            NoticeBar(notice: notice).padding(.horizontal, Spacing.m).padding(.vertical, notice.isPending ? Spacing.xs : Spacing.m)
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
     }
 }
