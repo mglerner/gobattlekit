@@ -18,6 +18,8 @@ final class AppModel {
     let router = Router()
     /// Imports, and the data of the Python app; see Screens/Box.
     let intake = Intake()
+    /// What rounds against a team leave behind until the app is closed.
+    let practice = TeamMemory()
     /// Downloads of game data and dives; see `Model/Data`.
     let updates: DataUpdates
     private(set) var phase = Phase.opening

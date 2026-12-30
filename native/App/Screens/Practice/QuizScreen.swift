@@ -2,9 +2,22 @@ import BattleCore
 import BattleUI
 import SwiftUI
 
-/// Loads the questions and plays the quiz asked for, over the whole screen.
+/// What the router opens over the whole screen.
 struct QuizCover: View {
     let request: QuizRequest
+
+    var body: some View {
+        switch request {
+        case .drill(let quiz, let isReview): DrillCover(quiz: quiz, isReview: isReview)
+        case .team: TeamCover()
+        }
+    }
+}
+
+/// Loads the questions and plays the quiz asked for.
+private struct DrillCover: View {
+    let quiz: PracticeQuiz
+    let isReview: Bool
     @Environment(AppModel.self) private var model
     @State private var quizzes: Quizzes?
     @State private var failure: String?
@@ -12,16 +25,16 @@ struct QuizCover: View {
     var body: some View {
         NavigationStack {
             if let quizzes {
-                let missed = request.isReview ? quizzes.missed(request.quiz, in: model.data.practiceHistory) : []
-                switch request.quiz {
+                let missed = isReview ? quizzes.missed(quiz, in: model.data.practiceHistory) : []
+                switch quiz {
                 case .moveCountGreat, .moveCountUltra, .moveCountMaster:
-                    if let quiz = quizzes.moveCounts[request.quiz.league!] {
-                        QuizFlow(quiz, request.quiz, missed: missed)
+                    if let counts = quizzes.moveCounts[quiz.league!] {
+                        QuizFlow(counts, quiz, missed: missed)
                     } else {
                         QuizFailure(reason: "The rankings of this league have no moves to ask about.")
                     }
-                case .timing: QuizFlow(quizzes.timing, request.quiz, missed: missed)
-                case .types: QuizFlow(quizzes.types, request.quiz, missed: missed)
+                case .timing: QuizFlow(quizzes.timing, quiz, missed: missed)
+                case .types: QuizFlow(quizzes.types, quiz, missed: missed)
                 }
             } else if let failure {
                 QuizFailure(reason: failure)
@@ -37,7 +50,7 @@ struct QuizCover: View {
     }
 }
 
-private struct QuizFailure: View {
+struct QuizFailure: View {
     let reason: String
     @Environment(\.dismiss) private var dismiss
 

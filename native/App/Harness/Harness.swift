@@ -11,7 +11,10 @@ import SwiftUI
 ///     -textSize AX5        XS S M L XL XXL XXXL AX1 to AX5
 ///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings or a quiz
 ///     -seed NUMBER         the same quiz questions every time
-///     -play right,next,... plays a quiz: right, wrong, next or end
+///     -play right,next,... plays a quiz: right, wrong, next or end. Against a team also show, few, many, early, late, flood
+///                          (a right call while its color fills the screen), and in the still form move and ready
+///     -laneTurn 3.5        holds a live question at so many turns
+///     -stillCalls          live questions in their form without motion
 ///     -import NAME         share a file with the app before it is open; see `ImportFixture`
 ///     -share NAME          the same file, but once the first screen is up
 ///     -quizRunning         start in a quiz, before anything else arrives
@@ -79,7 +82,7 @@ enum Harness {
     static func run(_ model: AppModel) async {
         applyTraits()
         if arguments.contains("-noAnimations") { UIView.setAnimationsEnabled(false) }
-        if arguments.contains("-quizRunning") { model.router.quiz = QuizRequest(quiz: .types) }
+        if arguments.contains("-quizRunning") { model.router.quiz = .drill(.types) }
         if let name = value("-import") {
             if let file = ImportFixture(rawValue: name) { model.receive(file.write(in: model.environment.documents())) }
             else { complaints.append("unknown import \(name)") }
@@ -132,9 +135,16 @@ enum Harness {
         return UInt64(text)
     }
 
+    /// Under `-play` a live question stands still at its start.
+    static var laneTurn: Double? {
+        guard let text = value("-laneTurn") else { return value("-play") == nil ? nil : 0 }
+        if Double(text) == nil { complaints.append("unknown turn \(text)") }
+        return Double(text)
+    }
+
     static var quizSteps: [String] {
         let steps = value("-play")?.split(separator: ",").map(String.init) ?? []
-        for step in steps where !["right", "wrong", "next", "end"].contains(step) { complaints.append("unknown step \(step)") }
+        for step in steps where !["right", "wrong", "next", "end", "show", "few", "many", "early", "late", "flood", "move", "ready"].contains(step) { complaints.append("unknown step \(step)") }
         return steps
     }
 

@@ -2,10 +2,11 @@ import BattleCore
 import Foundation
 
 /// A quiz to open. The router shows it over everything else.
-struct QuizRequest: Hashable, Identifiable {
-    let quiz: PracticeQuiz
-    /// Only the questions missed before.
-    var isReview = false
+enum QuizRequest: Hashable, Identifiable {
+    /// One kind of question, without an end; or only those missed before.
+    case drill(PracticeQuiz, isReview: Bool = false)
+    /// Rounds against teams of three. It grows out of the card that opened it.
+    case team(from: ZoomSource? = nil)
 
     var id: Self { self }
 }
@@ -23,7 +24,8 @@ extension AppModel {
             guard let list = await self.rankings(league) else { throw GameData.Unreadable(file: PvPokeFile(rankings: league).name) }
             rankings[league] = list
         }
-        return try await Quizzes.make(rankings: rankings, moves: moves)
+        guard let species = game?.species else { throw GameData.Unreadable(file: PvPokeFile.gamemaster.name) }
+        return try await Quizzes.make(rankings: rankings, moves: moves, species: species)
     }
 
     /// Changes with the data that `quizzes()` reads.
@@ -47,11 +49,15 @@ struct Quizzes: Sendable {
     let moveCounts: [League: MoveCountQuiz]
     let timing: TimingQuiz
     let types = TypeQuiz()
+    /// Without a league that has no three Pokemon to ask about.
+    let teams: [League: Roster]
 
-    static func make(rankings: [League: Rankings], moves: Moves) async throws -> Quizzes {
+    static func make(rankings: [League: Rankings], moves: Moves, species: SpeciesTable) async throws -> Quizzes {
         try await Task.detached {
             guard let timing = TimingQuiz(rankings: League.allCases.compactMap { rankings[$0] }, moves: moves) else { throw NoQuestions() }
-            return Quizzes(moveCounts: rankings.compactMapValues { MoveCountQuiz(rankings: $0, moves: moves) }, timing: timing)
+            var teams: [League: Roster] = [:]
+            for (league, list) in rankings { teams[league] = Roster(list, moves: moves, species: species, league: league) }
+            return Quizzes(moveCounts: rankings.compactMapValues { MoveCountQuiz(rankings: $0, moves: moves) }, timing: timing, teams: teams)
         }.value
     }
 

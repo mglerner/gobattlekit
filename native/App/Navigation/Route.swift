@@ -58,8 +58,12 @@ enum Destination: Hashable {
             self = .push(.box, [.pokemon(request.species), .compare(request)])
         case ("settings", nil): self = .sheet(.settings(nil))
         case ("quiz", let name?):
-            guard let quiz = PracticeQuiz(rawValue: name) else { return nil }
-            self = .quiz(QuizRequest(quiz: quiz))
+            if name == "team" {
+                self = .quiz(.team())
+            } else {
+                guard let quiz = PracticeQuiz(rawValue: name) else { return nil }
+                self = .quiz(.drill(quiz))
+            }
         case ("entries", nil): self = .push(.box, [.entries])
         case ("check", let pin): self = .sheet(.check(CheckRequest(pin ?? "")))
         case ("import", nil): self = .sheet(.importSummary)

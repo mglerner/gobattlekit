@@ -11,10 +11,12 @@ struct PracticeScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.m) {
+                NextTeamCard(roster: quizzes?.teams[model.league])
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Move counts").typeRole(.section).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
                     Text("How many fast moves until a charged move is ready.").typeRole(.detail).foregroundStyle(.inkSoft)
                 }
+                .padding(.top, Spacing.m)
                 ForEach([model.league] + League.allCases.filter { $0 != model.league }, id: \.self) { league in
                     card(.moveCount(league), league.label + " League")
                 }
@@ -33,13 +35,14 @@ struct PracticeScreen: View {
         .holdsReadiness(while: quizzes == nil)
         .task(id: model.quizDataVersion) {
             quizzes = try? await model.quizzes()  // a quiz that is opened says why not
+            model.practice.quizzes = quizzes
         }
         .accessibilityIdentifier("practice")
     }
 
     @ViewBuilder private func card(_ quiz: PracticeQuiz, _ name: String, _ about: String? = nil) -> some View {
         let missed = quizzes?.missed(quiz, in: model.data.practiceHistory).count ?? 0
-        Button { model.router.quiz = QuizRequest(quiz: quiz) } label: {
+        Button { model.router.quiz = .drill(quiz) } label: {
             QuizCard(quiz: quiz, name: name, about: about, record: model.data.practiceHistory?[quiz])
         }
         .buttonStyle(.row)
@@ -49,7 +52,7 @@ struct PracticeScreen: View {
         .accessibilityHint("Starts the quiz")
         .accessibilityIdentifier("practice.quiz.\(quiz.rawValue)")
         if missed > 0 {
-            Button { model.router.quiz = QuizRequest(quiz: quiz, isReview: true) } label: {
+            Button { model.router.quiz = .drill(quiz, isReview: true) } label: {
                 Label("Practice \(missed) missed", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity)
             }
             .buttonStyle(.outlined)

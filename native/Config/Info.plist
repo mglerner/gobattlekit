@@ -3,6 +3,9 @@
 <plist version="1.0">
 <dict>
 	<!-- Only what build settings cannot say; Xcode adds the rest. -->
+	<!-- Live questions in Practice run at 120 Hz on phones that can. -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

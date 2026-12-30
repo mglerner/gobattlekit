@@ -186,6 +186,14 @@ private struct NoticeHost: ViewModifier {
     }
 }
 
+/// The notice for a screen that has its own place for it.
+struct NoticeStrip: View {
+    @Environment(AppModel.self) private var model
+    let layer: Layer
+
+    var body: some View { if model.router.top == layer, let notice = model.intake.notice { NoticeBar(notice: notice) } }
+}
+
 private struct NoticeBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver

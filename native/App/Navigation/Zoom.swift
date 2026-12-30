@@ -42,6 +42,19 @@ private struct ZoomDestination: ViewModifier {
     }
 }
 
+/// A round grows out of its card. It must not be pulled away by a swipe: only its own buttons close it.
+struct QuizZoom: ViewModifier {
+    let request: QuizRequest
+
+    func body(content: Content) -> some View {
+        if case .team(let source?) = request {
+            content.zoomDestination(from: source).interactiveDismissDisabled()
+        } else {
+            content
+        }
+    }
+}
+
 extension View {
     func zoomScope() -> some View { modifier(ZoomScope()) }
     func zoomDestination(from source: ZoomSource?) -> some View { modifier(ZoomDestination(source: source)) }

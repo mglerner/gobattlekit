@@ -81,6 +81,7 @@ private struct MainView: View {
         // On dismissal, not when `quiz` becomes nil: nothing can be shown before the cover is gone.
         .fullScreenCover(item: $router.quiz, onDismiss: uncovered) { request in
             QuizCover(request: request).onAppear { router.isCovered = true }
+                .modifier(QuizZoom(request: request))
         }
     }
 
