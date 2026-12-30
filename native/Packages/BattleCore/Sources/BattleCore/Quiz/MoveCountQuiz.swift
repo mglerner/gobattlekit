@@ -23,6 +23,7 @@ public struct MoveCountQuestion: QuizQuestion {
     public let kind: QuizKind
     public let options: [MoveCountAnswer]
     public let correctAnswer: MoveCountAnswer
+    public var item: PracticeItem { PracticeItem(kind, [species.id.rawValue, fast.id, charged.id]) }
 
     /// `sequence` is `charged.fastMovesNeeded(with: fast)`.
     fileprivate init(species: RankedSpecies, fast: FastMove, charged: ChargedMove, sequence: [Int], kind: QuizKind) {
@@ -79,6 +80,16 @@ public struct MoveCountQuiz: QuestionSource {
         let (charged, sequence) = random.pick(entry.charged)
         return MoveCountQuestion(species: entry.species, fast: entry.fast, charged: charged, sequence: sequence,
                                  kind: nextKind(using: &random))
+    }
+
+    public func question(for item: PracticeItem) -> MoveCountQuestion? {
+        guard [.firstCharge, .chargeSequence].contains(item.kind) else { return nil }
+        for entry in entries {
+            for (charged, sequence) in entry.charged where [entry.species.id.rawValue, entry.fast.id, charged.id] == item.ids {
+                return MoveCountQuestion(species: entry.species, fast: entry.fast, charged: charged, sequence: sequence, kind: item.kind)
+            }
+        }
+        return nil
     }
 
     private mutating func nextKind(using random: inout some QuizRandomness) -> QuizKind {

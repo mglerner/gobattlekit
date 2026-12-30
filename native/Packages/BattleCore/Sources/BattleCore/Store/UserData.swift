@@ -22,8 +22,21 @@ public struct UserData: Codable, Equatable, Sendable {
     public var preferences = Preferences()
     /// What was taken from the old app's files. Nil until that was done.
     public var migration: MigrationRecord?
+    /// Nil until a quiz was finished; new in schema version 2.
+    public private(set) var practiceHistory: PracticeHistory?
 
     public init() {}
+
+    // MARK: Practice
+
+    /// Adds a finished quiz to the history. Does nothing without a finished question.
+    public mutating func recordPractice(_ quiz: PracticeQuiz, score: QuizScore, results: [PracticeResult],
+                                        isReview: Bool, at date: Date = Date()) {
+        guard !results.isEmpty else { return }
+        var history = practiceHistory ?? PracticeHistory()
+        history.record(quiz, score: score, results: results, isReview: isReview, at: date)
+        practiceHistory = history
+    }
 
     // MARK: Targets
 

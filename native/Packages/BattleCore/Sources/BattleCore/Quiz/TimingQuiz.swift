@@ -8,6 +8,8 @@ public struct TimingQuestion: QuizQuestion {
     public var options: [ChargeTiming] { ChargeTiming.all }
     public var correctAnswer: ChargeTiming { .best(yourTurns: yours.turns, theirTurns: theirs.turns) }
 
+    public var item: PracticeItem { PracticeItem(kind, [yours.id, theirs.id]) }
+
     /// The matchup, the same from either side.
     var turnPair: [Int] { [yours.turns, theirs.turns].sorted() }
 }
@@ -43,5 +45,11 @@ public struct TimingQuiz: QuestionSource {
                                           || question.turnPair == previousPair)
         previousPair = question.turnPair
         return question
+    }
+
+    public func question(for item: PracticeItem) -> TimingQuestion? {
+        guard item.kind == .timing, item.ids.count == 2, let yours = moves.first(where: { $0.id == item.ids[0] }),
+              let theirs = moves.first(where: { $0.id == item.ids[1] }) else { return nil }
+        return TimingQuestion(yours: yours, theirs: theirs)
     }
 }

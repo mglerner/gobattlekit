@@ -1,4 +1,5 @@
-public enum QuizKind: Hashable, Sendable {
+/// The raw values are in the saved practice history.
+public enum QuizKind: String, Codable, Hashable, Sendable {
     case firstCharge, chargeSequence, timing, typeEffectiveness
 }
 
@@ -10,12 +11,16 @@ public protocol QuizQuestion: Sendable {
     /// The answers to offer, in display order. Always includes the right one.
     var options: [Answer] { get }
     var correctAnswer: Answer { get }
+    /// What the question is about, for the practice history.
+    var item: PracticeItem { get }
 }
 
 /// Makes the questions of one quiz, remembering what it must to avoid repetition.
-public protocol QuestionSource: Sendable {
+public protocol QuestionSource<Question>: Sendable {
     associatedtype Question: QuizQuestion
     mutating func nextQuestion(using random: inout some QuizRandomness) -> Question
+    /// The question about an item. Nil if this quiz no longer asks it, as after an update of the rankings.
+    func question(for item: PracticeItem) -> Question?
 }
 
 public struct QuizScore: Hashable, Sendable {
@@ -46,6 +51,8 @@ public struct QuizSession<Source: QuestionSource>: Sendable {
     public private(set) var score = QuizScore()
     /// The current question was answered right or is out of attempts.
     public private(set) var isQuestionOver = false
+    /// The wrong answers given to the current question, in order.
+    public private(set) var wrongAnswers: [Source.Question.Answer] = []
     private var attempts = 0
     private var source: Source
 
@@ -73,7 +80,10 @@ public struct QuizSession<Source: QuestionSource>: Sendable {
             score.maxPoints += points[0]
             score.tallies[question.kind, default: .init()].total += 1
         }
-        guard isCorrect else { return .wrong(attemptsLeft: attemptsLeft) }
+        guard isCorrect else {
+            wrongAnswers.append(answer)
+            return .wrong(attemptsLeft: attemptsLeft)
+        }
         score.points += points[attempts - 1]
         score.tallies[question.kind, default: .init()].correct += 1
         return .correct(points: points[attempts - 1])
@@ -84,6 +94,7 @@ public struct QuizSession<Source: QuestionSource>: Sendable {
         guard isQuestionOver else { return }
         question = source.nextQuestion(using: &random)
         attempts = 0
+        wrongAnswers = []
         isQuestionOver = false
     }
 }
