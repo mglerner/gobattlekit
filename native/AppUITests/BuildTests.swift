@@ -112,9 +112,9 @@ final class BuildTests: XCTestCase {
         app = launch("-fixture", "builds", "-route", "pokemon:florges", "-league", "ultra")
         let high = expect("pokemon.copy.15/15/15", in: app)
         XCTAssertTrue(high.label.contains("Over 2500 CP"), high.label)
-        // Published for Ultra League only, and for this species not even there.
+        // A species without a dive in this league.
         app = launch("-fixture", "builds", "-route", "pokemon:baxcalibur", "-league", "ultra")
-        expect("pokemon.wins.missing", contains: "No simulated matchups are published for Baxcalibur in Ultra League.", in: app)
+        expect("pokemon.answer", contains: "The app has no builds for Baxcalibur in Ultra League.", in: app)
         app = launch("-fixture", "builds", "-route", "check:talonflame,13/13/13", "-league", "ultra")
         expect("check.place.talonflame", contains: "of your", in: app)
     }
