@@ -182,6 +182,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         #expect(again.charge.moves == 3 && again.countText == "after 3 more")
         again.isAfterMiss = true
         #expect(DrillQuestion.call(again).setting == "As if thrown on time: 7 energy left.")
+        #expect(again.leftOverText == "1 left over")
         #expect(great.sourceText == "Three from PvPoke's Great League top 100, with PvPoke's moves.")
     }
 
@@ -357,6 +358,12 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             #expect(round.right == 8 - missed.count && round.missed.count == missed.count && round.answered == 8)
             #expect(round.slots.count { $0.outcome == .recovered } == (pattern % 3 > 0 ? returns.count : 0))
             #expect(round.isFlawless == (pattern == 0))
+            for slot in round.missed where pattern % 2 == 1 {
+                switch slot.question {
+                case .read, .count: #expect(slot.answerText == "You said \(slot.answer!.text.lowercased()).")
+                case .call(let call): #expect(slot.answerText.contains("early: \(call.charge.start) of \(call.charge.cost)."))
+                }
+            }
         }
     }
 
@@ -382,6 +389,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             round.advance()
         }
         round.end()
+        #expect(round.missed.map(\.answerText) == ["You asked to be shown."])
         #expect(round.isOver && round.scoreText == "5 of 6" && round.stoppedText == "You stopped after 6." && !round.isFlawless)
     }
 

@@ -5,6 +5,8 @@
 public struct Round: Sendable {
     /// What each opponent is asked. The full round will have ten questions: more formats go in here.
     static let plan: [[DrillFormat]] = [[.read, .count], [.read, .count], [.read, .count, .call, .callAgain]]
+    /// Questions in a round, without those that come back.
+    public static var length: Int { plan.joined().count }
     /// Missed questions that come back in one round.
     static let mostReturns = 2
 

@@ -147,6 +147,18 @@ private func numberWord(_ number: Int) -> String {
     return words.indices.contains(number - 1) ? words[number - 1] : "\(number)"
 }
 
+extension Round.Slot {
+    /// What the player did, for the list of what was missed.
+    public var answerText: String {
+        switch answer {
+        case nil: "You asked to be shown."
+        case .read(let read): "You said \(read.text.lowercased())."
+        case .count(let count): "You said \(count)."
+        case .call: question.verdict(on: answer).headline
+        }
+    }
+}
+
 extension Round {
     /// "8 of 10 right the first time". Only the questions that were answered count.
     public var scoreText: String { "\(right) of \(answered)" + (isComplete ? " right the first time" : "") }
@@ -160,4 +172,9 @@ extension Round {
 extension Roster {
     /// Once, over the first question of a round.
     public var sourceText: String { "Three from PvPoke's \(league.label) League top \(Rankings.topCount), with PvPoke's moves." }
+}
+
+extension CallQuestion {
+    /// Under the rail once the move was thrown.
+    public var leftOverText: String { charge.leftOver == 0 ? "Nothing left over" : "\(charge.leftOver) left over" }
 }
