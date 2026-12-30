@@ -218,7 +218,7 @@ private struct TargetList: View {
                 case .simulated where isSimulatedOff: emptyTitle("Simulated targets are off")
                 case .simulated:
                     emptyTitle("No simulated targets in \(league.label) League")
-                    Text("The simulations that come with this app are for Great League.").typeRole(.body)
+                    Text("The simulated targets that come with this app are for Great League.").typeRole(.body)
                 case .handwritten:
                     emptyTitle("No hand-picked targets in \(league.label) League")
                     Text("Those that come with the app are for Ultra and Master League.").typeRole(.body)

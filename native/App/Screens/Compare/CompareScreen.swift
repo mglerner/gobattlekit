@@ -207,6 +207,7 @@ private struct ComparePage: View {
                 Text(lead).typeRole(.body).foregroundStyle(.inkSoft).fixedSize()
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                     Text(value).typeRole(.figure).foregroundStyle(.ink).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: !value.contains(" "), vertical: true)  // IVs never break across lines
                     if sides.count > 1 { Image(systemName: "chevron.up.chevron.down").imageScale(.small).foregroundStyle(.quietMark) }
                 }
             }

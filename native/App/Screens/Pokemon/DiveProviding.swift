@@ -21,7 +21,7 @@ protocol DiveProviding: Sendable {
     func dive(for id: SpeciesID, in league: League, builds: SpeciesBuilds?) -> AsyncStream<DiveState>
 }
 
-/// The files that ship in the app: every Great League dive; see tools/bundle_dives.py. No network.
+/// The files that ship in the app: every Great and Ultra League dive; see tools/bundle_dives.py. No network.
 struct BundledDives: DiveProviding {
     private static let manifest = Bundle.main.url(forResource: "dives_manifest", withExtension: "json")
         .flatMap { try? Data(contentsOf: $0) }.flatMap { try? DiveManifest($0) }

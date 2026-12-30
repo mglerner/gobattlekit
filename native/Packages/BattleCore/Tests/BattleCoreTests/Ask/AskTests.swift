@@ -76,6 +76,7 @@ import Testing
              page("quagsire_shadow", missing: .notOnPhone, copies: ["0/15/15@10", "3/3/3@12"]),
              page("florges", .master, missing: .notPublished, copies: ["15/15/15@30", "10/12/13@35"]),
              page("baxcalibur", .ultra, missing: .notPublished, copies: ["1/15/15@20", "8/12/3@20"]),
+             page("talonflame_shadow", .ultra, dive: dive(Fixture.talonflame), copies: ["12/13/13@25", "2/14/15@30", "11/6/8@25"]),
              page("wooper", missing: .notPublished, copies: ["12/1/8@23", "0/15/15@22"]),
              page("aegislash_blade", missing: .notOnPhone, copies: ["0/15/15@10"]),
              page("azumarill", copies: ["15/15/15@50"])]
@@ -190,6 +191,23 @@ import Testing
         #expect(try !Self.page("wooper", missing: .notPublished, copies: ["0/15/15@22"]).facts().all.contains { $0.category == .buddy })
         let master = try Self.page("florges", .master, copies: ["15/15/15@30"]).facts()
         #expect(master["15/15/15.buddy"]!.sentence.contains("Only as your best buddy does it reach level 51") && master["buddies"] == nil)
+    }
+
+    /// Limits and counts are those of Ultra League, whatever is asked.
+    @Test func ultra() throws {
+        let page = try Self.page("talonflame_shadow", .ultra, dive: dive(Fixture.talonflame), copies: ["12/13/13@25", "2/14/15@30", "11/6/8@25"])
+        let high = try Self.page("florges", .ultra, copies: ["0/14/14@20", "15/15/15@50"])
+        for question in Self.questions {
+            for fact in page.facts(question).all + high.facts(question).all {
+                #expect(!fact.sentence.contains("1500") && !fact.sentence.contains("Great League"), "\(fact.sentence)")
+            }
+        }
+        #expect(page.facts()["12/13/13.standing"]!.sentence.contains(" of 684 simulated battles"))
+        #expect(page.facts()["least"]!.sentence.contains("for Ultra League"))
+        // Shadow Talonflame stops at level 50 and not at the limit, Florges at the limit.
+        #expect(page.facts()["buddies"]!.sentence.hasPrefix("A best buddy's extra level would let "))
+        #expect(high.facts()["15/15/15.level"]!.sentence.hasSuffix(" CP. The limit is 2500."))
+        #expect(high.facts()["buddies"]!.sentence == "A best buddy's extra level is of no use to your one copy that fits: the limit of 2500 CP comes first.")
     }
 
     // MARK: What a pick can do

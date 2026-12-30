@@ -129,7 +129,9 @@ import Testing
         let library = library(server, bundle: native.appending(path: "App/Resources/Dives"))
         let answer = await library.dive(azumarill, in: species)
         if case .bundled(let core) = answer { #expect(core.species == "Azumarill") } else { Issue.record("\(answer)") }
-        // The app's list has nothing about Ultra League. That does not mean that nothing is published.
-        #expect(problem(await library.dive(talonflame, in: species)) == .noConnection)
+        let ultra = await library.dive(talonflame, in: species)
+        if case .bundled(let core) = ultra { #expect(core.species == "Talonflame" && core.isShadow && core.league == .ultra) } else { Issue.record("\(ultra)") }
+        // The app's list has nothing about it. That does not mean that nothing is published.
+        #expect(problem(await library.dive(DiveRequest(species: SpeciesID(rawValue: "gyarados"), league: .ultra), in: species)) == .noConnection)
     }
 }

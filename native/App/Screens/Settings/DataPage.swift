@@ -63,10 +63,12 @@ struct DataPage: View {
             }
 
             Section {
-                row("On this phone", dives).accessibilityIdentifier("settings.data.dives")
+                row("Downloaded", dives).accessibilityIdentifier("settings.data.dives")
                 if let problem = updates.diveProblem { Text(problem.text("PoGoDives")).foregroundStyle(.ink) }
             } header: {
                 FormHeader("Battle results from PoGoDives")
+            } footer: {
+                FormNote("Those for Great and Ultra League come with the app. None are published for Master League.")
             }
 
             Section {

@@ -10,7 +10,7 @@ The SwiftUI rewrite of the app. iOS 27, iPhone only. The Python app in `../src` 
 - `App`: `Model` (the state), `Navigation` (routes and tabs), `Screens`, `Harness` (debug launch arguments and fixtures, which are made-up data), `Resources` (the PvPoke snapshot).
 - `App/Model/Data`: everything that is downloaded, through one `Transport`. PvPoke's files and pogodives.com's dives; screens use `AppModel+Data.swift`.
 - `AppTests`: tests of `Model/Data`, the Inbox, the texts for data that does not open, and the search index. They are compiled into the test bundle and start no app.
-- `App/Resources/Dives`: the simulated matchups (.pgdx files) of every Great League dive, written by `tools/bundle_dives.py`. They must be from the same simulations as the bundled builds; the script and a test refuse others.
+- `App/Resources/Dives`: the simulated matchups (.pgdx files) of every Great and Ultra League dive that has bundled builds, written by `tools/bundle_dives.py`. In each league they must be from the same simulations as the builds and go with them one to one; the script and a test refuse others. The builds come from `../tools/golden/extract_builds.py`. Master League has neither. The bundled simulated targets are for Great League only.
 - `AppUITests`: a few walks through the app.
 - `GoBattleKit.xcodeproj` is generated from `project.yml` by XcodeGen. Do not edit or commit it.
 

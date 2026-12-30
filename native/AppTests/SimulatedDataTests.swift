@@ -41,11 +41,29 @@ import Testing
         #expect(try dives().allSatisfy { $0.stamps == builds.vintage.stamps })
     }
 
+    /// In every league by itself: each page of builds has the file of its own dive, and there are no others.
+    @Test(arguments: League.allCases) func divesGoWithTheBuilds(league: League) throws {
+        struct Dive: Hashable {
+            let species: String
+            let isShadow: Bool
+            let moveset: DiveMoveset
+        }
+        let all = try dives().filter { $0.league == league }
+        #expect(all.allSatisfy { $0.cup == nil && $0.levelCap == .standard && $0.stamps == builds.vintage.stamps })
+        let found = all.map { Dive(species: $0.species, isShadow: $0.isShadow, moveset: $0.moveset) }
+        let pages = builds.species(in: league).flatMap { builds.all(for: $0, in: league) }
+        #expect(Set(found) == Set(pages.map { Dive(species: $0.diveSpecies, isShadow: $0.isShadow, moveset: $0.moveset) }))
+        #expect(found.count == pages.count && found.count == [.great: 69, .ultra: 78, .master: 0][league])
+        for page in pages {
+            #expect(all.first { $0.species == page.diveSpecies && $0.isShadow == page.isShadow }?.opponents.count == page.opponents, "\(page.page)")
+        }
+    }
+
     /// All names are found, and a change elsewhere withholds nothing.
     @Test func changesElsewhereWithholdNothing() throws {
         let data = try data(#""speciesId":"pidgey","speciesName":"Pidgey""#, #""speciesId":"pidgey","speciesName":"Pidgeon""#)
         let dives = try dives()
-        #expect(dives.count > 60)
+        #expect(dives.count == 147)
         for core in dives { #expect(!withheld(core, data), "\(core.species)") }
         for league in League.allCases {
             for id in builds.species(in: league) {

@@ -19,8 +19,8 @@ import Testing
             species: species.name, cp: known.map { IVMath.cp(species.base, ivs, at: $0) } ?? 0, ivs: ivs, level: level ?? .nan))
     }
 
-    private func spread(_ tier: BuildTier, of id: String, skip: Int = 0) throws -> IVs {
-        let builds = try #require(bundledBuilds.builds(for: SpeciesID(rawValue: id), in: .great)?.presets[.allShields])
+    private func spread(_ tier: BuildTier, of id: String, _ league: League = .great, skip: Int = 0) throws -> IVs {
+        let builds = try #require(bundledBuilds.builds(for: SpeciesID(rawValue: id), in: league)?.presets[.allShields])
         return try #require(IVs.all.lazy.filter { builds.placement(of: $0).tier == tier }.dropFirst(skip).first)
     }
 
@@ -42,6 +42,22 @@ import Testing
 
         let tooHigh = try standings([copy("medicham", try spread(.primary, of: "medicham"), level: 51)])
         #expect(tooHigh[.noneFits].map(\.id.rawValue) == ["medicham"] && tooHigh.figure == "0 of 1")
+    }
+
+    /// The same groups by the builds of Ultra League, where Medicham and Azumarill have none.
+    @Test func groupsInUltra() throws {
+        let copies = [copy("talonflame", try spread(.primary, of: "talonflame", .ultra)), copy("virizion", try spread(.wide, of: "virizion", .ultra)),
+                      copy("cresselia", IVs(15, 15, 15)!, level: 50), copy("medicham", try spread(.primary, of: "medicham"))]
+        let all = try standings(copies, .ultra)
+        #expect(all[.inBuild].map(\.id.rawValue) == ["talonflame"] && all[.notInBuild].map(\.id.rawValue) == ["virizion"])
+        #expect(all[.noneFits].map(\.id.rawValue) == ["cresselia"] && all[.nothing].map(\.id.rawValue) == ["medicham"])
+        #expect(all.figure == "1 of 3" && all.figureText == "species has a copy in a build" && all.restText == "1 more species has no builds")
+        // The build of one league is not the build of the other.
+        #expect(try standings([copies[3]], .great)[.inBuild].count == 1)
+        for standing in BuildStanding.allCases {
+            let note = standing.note(in: .ultra, isFirst: true)
+            #expect(!note.contains("1500") && !note.contains("Great"))
+        }
     }
 
     @Test func words() throws {
