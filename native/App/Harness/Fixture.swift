@@ -22,6 +22,8 @@ enum Fixture: String {
     case legacyLost = "legacy-lost"
     /// `box`, and more targets of the user's own: see TargetsFixture.swift.
     case targets
+    /// The states of the Pokemon page; see `buildsFixture`.
+    case builds
 
     var environment: AppEnvironment {
         let folder = FileManager.default.temporaryDirectory.appending(path: "fixture-\(rawValue)")
@@ -81,6 +83,7 @@ enum Fixture: String {
         case .targets:
             try await Fixture.box.fill(store, folder)
             try await store.update { $0.targets += try targetsFixture() }
+        case .builds: try await fillBuilds(store, at: date)
         case .big:
             let species = try GameData.load().species
             var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"

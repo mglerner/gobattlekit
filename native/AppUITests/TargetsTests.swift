@@ -27,7 +27,7 @@ final class TargetsTests: XCTestCase {
     /// For what a list only makes once it is near.
     private func scroll(to id: String, in app: XCUIApplication, line: UInt = #line) -> XCUIElement {
         let found = element(id, in: app)
-        for _ in 0..<12 where !found.waitForExistence(timeout: 1) || found.frame.maxY > app.frame.maxY - 100 { app.swipeUp(velocity: .slow) }
+        for _ in 0..<30 where !found.waitForExistence(timeout: 1) || found.frame.maxY > app.frame.maxY - 100 { app.swipeUp(velocity: .slow) }
         return expect(id, in: app, line: line)
     }
 

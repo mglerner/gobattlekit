@@ -1,0 +1,106 @@
+import XCTest
+
+/// Which copy to build and why, on the Pokemon and Compare screens.
+@MainActor
+final class BuildTests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    private func launch(_ arguments: String...) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = arguments
+        app.launch()
+        return app
+    }
+
+    private func element(_ id: String, in app: XCUIApplication) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    @discardableResult
+    private func expect(_ id: String, contains text: String = "", in app: XCUIApplication, line: UInt = #line) -> XCUIElement {
+        let found = element(id, in: app)
+        XCTAssertTrue(found.waitForExistence(timeout: 20), "\(id) is not on screen", line: line)
+        if !text.isEmpty { XCTAssertTrue(found.label.contains(text), "\(id): \(found.label)", line: line) }
+        return found
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, line: UInt = #line) {
+        for _ in 0..<20 where !element.exists || !element.isHittable || element.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(element.isHittable, line: line)
+    }
+
+    private func keep(_ name: String, of app: XCUIApplication) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    /// Box, species, the recommendation, another preset, and why one copy beats the next.
+    func testRecommendsAndExplains() {
+        let app = launch("-fixture", "builds")
+        let row = expect("box.row.quagsire", in: app)
+        reveal(row, in: app)
+        row.tap()
+        let answer = expect("pokemon.answer", contains: "Build ", in: app)
+        XCTAssertTrue(answer.label.contains("simulated matchups"), answer.label)
+        let all = answer.label
+
+        let even = app.buttons["Even shields"].firstMatch
+        reveal(even, in: app)
+        even.tap()
+        XCTAssertNotEqual(element("pokemon.answer", in: app).label, all)
+        XCTAssertTrue(element("pokemon.answer", in: app).label.contains("201 simulated matchups"), element("pokemon.answer", in: app).label)
+
+        let compare = expect("pokemon.compare", contains: "Compare", in: app)
+        reveal(compare, in: app)
+        compare.tap()
+        expect("compare.summary", contains: "simulated matchups", in: app)
+        XCTAssertTrue(expect("compare.assumptions", in: app).label.contains("no switching"))
+        let difference = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'compare.opponent.'")).firstMatch
+        reveal(difference, in: app)
+        XCTAssertTrue(difference.label.contains("instead of"), difference.label)
+        XCTAssertTrue(difference.label.contains("IVs"), difference.label)
+        keep("a named difference", of: app)
+    }
+
+    func testPicksCopiesToCompare() {
+        let app = launch("-fixture", "builds", "-route", "pokemon:quagsire")
+        expect("pokemon.answer", in: app)
+        let choose = expect("pokemon.compare.choose", in: app)
+        reveal(choose, in: app)
+        choose.tap()
+        expect("pokemon.pick.hint", contains: "Pick 2 to 6 copies", in: app)
+        for copy in ["0/14/6", "0/13/0"] {
+            let row = expect("pokemon.copy.\(copy)", in: app)
+            for _ in 0..<10 where !row.isHittable { app.swipeDown(velocity: .slow) }
+            row.tap()
+            XCTAssertEqual(row.value as? String, "Picked")
+        }
+        keep("two copies picked", of: app)
+        expect("pokemon.pick.compare", contains: "Compare 2 copies", in: app).tap()
+        expect("compare.copy.0/14/6", contains: "wins", in: app)
+        expect("compare.copy.0/13/0", contains: "Build 1 wide only", in: app)
+    }
+
+    /// Every state says what it is and never fills in for what is missing.
+    func testStates() {
+        var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "offline")
+        XCTAssertFalse(expect("pokemon.answer", contains: "Build ", in: app).label.contains("wins"))
+        expect("pokemon.wins.missing", contains: "not available offline", in: app)
+        XCTAssertFalse(element("pokemon.compare", in: app).exists)
+
+        app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "arriving")
+        expect("pokemon.wins.missing", contains: "being downloaded", in: app)
+        XCTAssertTrue(element("pokemon.wins.missing", in: app).waitForNonExistence(timeout: 20))
+        expect("pokemon.answer", contains: "simulated matchups", in: app)
+
+        app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-gameDataChanged")
+        expect("pokemon.wins.missing", contains: "withheld", in: app)
+        XCTAssertFalse(element("pokemon.answer", in: app).label.contains("Build 1"))
+
+        app = launch("-fixture", "builds", "-route", "pokemon:clodsire")
+        expect("pokemon.answer", contains: "None of your 3 copies is in a build.", in: app)
+
+        app = launch("-fixture", "builds", "-route", "pokemon:florges", "-league", "master")
+        expect("pokemon.wins.missing", contains: "No simulated matchups are published for Master League.", in: app)
+    }
+}

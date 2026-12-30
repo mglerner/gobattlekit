@@ -112,6 +112,13 @@ public struct DiveCopyResult: Sendable {
         }
     }
 
+    /// The outcomes in the shield scenarios that the preset counts. Nil if there are no results.
+    func counted(_ setting: DiveSetting, _ preset: BuildPreset) -> [DiveOutcome]? {
+        outcomes[setting].map { outcomes in
+            outcomes.enumerated().filter { preset.counts(shields[$0.offset % shields.count]) }.map(\.element)
+        }
+    }
+
     /// Every matchup that ends differently for `other`, by opponent name and then shields.
     ///
     /// The two can be from different files, such as a standard and a best buddy one, if those are from the

@@ -2,66 +2,165 @@ import BattleCore
 import BattleUI
 import SwiftUI
 
-/// The hub: the player's copies of one species, what each meets or misses, and how to find a better one.
+/// The hub: which of the player's copies of one species to build and why, what there is to build, and how to
+/// find a better one.
 struct PokemonScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dives) private var dives
     let id: SpeciesID
-    @State private var verdict: SpeciesVerdict?
+    @State private var facts: PokemonFacts?
+    @State private var picked: [String]?
     @State private var scroll = ScrollPosition()
 
     var body: some View {
         ScrollView {
-            if let verdict { PokemonPage(verdict: verdict).padding(Spacing.l) }
+            if let facts { PokemonPage(facts: facts, choices: .shared, picked: $picked).padding(Spacing.l) }
         }
         .scrollPosition($scroll)
-        .navigationTitle(verdict?.species.name ?? "")
+        .accessibilityIdentifier("pokemon")  // before the bar, whose identifiers it would replace
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let picked { PickBar(species: id, picked: picked) { self.picked = nil } } }
+        .navigationTitle(model.game?.species[id]?.name ?? "")
         .navigationBarTitleDisplayMode(.large)
-        .holdsReadiness(while: verdict == nil || verdict?.league != model.league)
-        // Again after any change to the data, the league or the settings, an import, or newer game data.
-        .task(id: model.results?.id) {
-            verdict = await model.verdict(for: id)
-            #if DEBUG
-            Harness.scroll($scroll)
-            #endif
+        .holdsReadiness(while: facts == nil || facts?.verdict.league != model.league)
+        // Again after any change to the data, the league or the settings.
+        .task(id: model.questionKey) { await load() }
+    }
+
+    private func load() async {
+        guard let question = model.question(about: id) else { return }
+        let builds = await BuildDesk.shared.builds(for: id, in: question.league)
+        for await state in dives.dive(for: id, in: question.league, builds: builds) {
+            let facts = await BuildDesk.shared.facts(question, state)
+            guard !Task.isCancelled else { return }
+            if facts?.verdict.league != self.facts?.verdict.league { picked = nil }
+            self.facts = facts
         }
-        .accessibilityIdentifier("pokemon")
+        #if DEBUG
+        Harness.scroll($scroll)
+        #endif
     }
 }
 
 private struct PokemonPage: View {
-    let verdict: SpeciesVerdict
+    let facts: PokemonFacts
+    let choices: BuildChoices
+    @Binding var picked: [String]?
+
+    private var verdict: SpeciesVerdict { facts.verdict }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.l) { types }
-                    VStack(alignment: .leading, spacing: Spacing.xs) { types }
-                }
-                Text("\(verdict.league.label) League: \(verdict.league.capText(maxLevel: verdict.maxLevel))")
-                    .typeRole(.detail).foregroundStyle(.inkSoft)
-                if let caveat = verdict.caveat {
-                    Text(caveat).typeRole(.detail).foregroundStyle(.ink)
-                        .padding(.leading, Spacing.m)
-                        .overlay(alignment: .leading) { Rectangle().fill(.quietMark).frame(width: 2) }
-                        .padding(.top, Spacing.xs)
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                heading
+                if let recommendation = facts.recommendations[choices.preset] {
+                    WhichToBuildSection(facts: facts, recommendation: recommendation, choices: choices, picked: $picked)
+                        .accessibilitySortPriority(1)  // the answer is what the page is for
                 }
             }
-            CopiesSection(verdict: verdict)
-            if verdict.targets.isEmpty {
-                PageSection("Targets") {
-                    Text("Nobody has written or simulated a target for \(verdict.species.name) in \(verdict.league.label) League.")
-                        .typeRole(.body).foregroundStyle(.ink)
+            .accessibilityElement(children: .contain)
+            if picked == nil {
+                if let builds = facts.builds, let vintage = facts.vintage {
+                    BuildsSection(builds: builds, vintage: vintage, preset: choices.preset, copies: ordered.filter { $0.place != nil })
+                } else if facts.missing == .gameDataChanged {
+                    PageSection("Reachable builds") {
+                        Hatch().stroke(.quietMark, lineWidth: 1).frame(height: 10).clipped().accessibilityHidden(true)
+                        Text("Withheld, because the game data changed since they were computed.").typeRole(.body).foregroundStyle(.ink)
+                    }
                 }
-            } else {
-                SearchSection(verdict: verdict)
-                TargetsSection(verdict: verdict)
+                if verdict.targets.isEmpty {
+                    PageSection("Strict stat floors") {
+                        Text("Nobody has written or simulated one for \(verdict.species.name) in \(verdict.league.label) League.")
+                            .typeRole(.body).foregroundStyle(.ink)
+                    }
+                } else {
+                    StrictFloorsSection(verdict: verdict, copies: ordered.compactMap { facts.checks[$0.id] })
+                    SearchSection(verdict: verdict)
+                }
+                if !facts.opponents.isEmpty {
+                    SiteLink(league: verdict.league, species: verdict.species, builds: facts.builds, opponents: facts.opponents,
+                             copies: ordered.filter { $0.place != nil }.map(\.copy.ivs))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var ordered: [BuildRecommendation.Verdict] { facts.recommendations[choices.preset]?.verdicts ?? [] }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.l) { types }
+                VStack(alignment: .leading, spacing: Spacing.xs) { types }
+            }
+            if let caveat = verdict.caveat {
+                Text(caveat).typeRole(.detail).foregroundStyle(.ink)
+                    .padding(.leading, Spacing.m)
+                    .overlay(alignment: .leading) { Rectangle().fill(.quietMark).frame(width: 2) }
+                    .padding(.vertical, Spacing.xs)
+            }
+        }
+    }
+
     private var types: some View { ForEach(verdict.species.types, id: \.self) { TypeChip($0) } }
+}
+
+/// While the player picks copies: go on, or stop.
+private struct PickBar: View {
+    let species: SpeciesID
+    let picked: [String]
+    let cancel: () -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.m) { buttons }
+            VStack(spacing: Spacing.s) { buttons }
+        }
+        .padding(Spacing.m)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button("Cancel", action: cancel).buttonStyle(.outlined).accessibilityIdentifier("pokemon.pick.cancel")
+        if picked.count < 2 {
+            Text(picked.isEmpty ? "Pick 2 to 6 copies" : "Pick another copy").typeRole(.body).foregroundStyle(.ink)
+                .accessibilityIdentifier("pokemon.pick.hint")
+        } else {
+            RouteLink(route: .compare(CompareRequest(species: species, copies: picked)), section: "pick") {
+                Text("Compare \(picked.count) copies").typeRole(.rowName)
+            }
+            .buttonStyle(.outlined)
+            .accessibilityIdentifier("pokemon.pick.compare")
+        }
+    }
+}
+
+/// To the site's Meta Explorer, on the player's own copies.
+struct SiteLink: View {
+    let league: League
+    let species: Species
+    let builds: SpeciesBuilds?
+    let opponents: [MetaExplorerLink.Pokemon]
+    let copies: [IVs]
+    var play: DivePlay?
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        let link = MetaExplorerLink(
+            league: league,
+            pokemon: .init(species: builds?.diveSpecies ?? species.unshadowedName, isShadow: species.isShadow),
+            opponents: opponents, copies: copies, play: play)
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            Button { openURL(link.url) } label: {
+                Label("Open on pogodives.com", systemImage: "arrow.up.right").typeRole(.rowName)
+            }
+            .buttonStyle(.outlined)
+            .accessibilityIdentifier("pokemon.site")
+            Text("Its Meta Explorer opens in your browser with \(link.copyCount == 0 ? "this Pokemon" : link.copyCount == 1 ? "this copy" : "\(link.copyCount) of your copies") and \(link.opponentCount) opponents.")
+                .typeRole(.note).foregroundStyle(.inkSoft)
+        }
+    }
 }
 
 /// A part of a page under a heading.

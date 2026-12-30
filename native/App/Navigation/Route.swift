@@ -8,6 +8,7 @@ enum Route: Hashable {
     /// What is in the box and where it came from.
     case entries
     case target(TargetRef)
+    case compare(CompareRequest)
 }
 
 /// One at a time, over whatever tab is showing.
@@ -43,6 +44,9 @@ enum Destination: Hashable {
         let parts = text.split(separator: ":", maxSplits: 1).map(String.init)
         switch (parts.first, parts.count > 1 ? parts[1] : nil) {
         case ("pokemon", let id?): self = .push(.box, [.pokemon(SpeciesID(rawValue: id))])
+        case ("compare", let copies?):
+            guard let request = CompareRequest(copies) else { return nil }
+            self = .push(.box, [.pokemon(request.species), .compare(request)])
         case ("settings", nil): self = .sheet(.settings)
         case ("quiz", let name?):
             guard let quiz = PracticeQuiz(rawValue: name) else { return nil }

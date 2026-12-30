@@ -79,6 +79,7 @@ private struct TabStack<Root: View>: View {
                         case .pokemon(let id): PokemonScreen(id: id)
                         case .entries: EntriesScreen()
                         case .target(let ref): TargetScreen(ref: ref)
+                        case .compare(let request): CompareScreen(request: request)
                         }
                     }
                     .noticeHost()

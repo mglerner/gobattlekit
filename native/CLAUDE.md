@@ -9,6 +9,7 @@ The SwiftUI rewrite of the app. iOS 27, iPhone only. The Python app in `../src` 
 - `App`: `Model` (the state), `Navigation` (routes and tabs), `Screens`, `Harness` (debug launch arguments and fixtures, which are made-up data), `Resources` (the PvPoke snapshot).
 - `App/Model/Data`: everything that is downloaded, through one `Transport`. PvPoke's files and pogodives.com's dives; screens use `AppModel+Data.swift`.
 - `AppTests`: tests of `Model/Data` and the search index. They are compiled into the test bundle and start no app.
+- `App/Resources/Dives`: the simulated matchups (.pgdx files) of every Great League dive, written by `tools/bundle_dives.py`. They must be from the same simulations as the bundled builds; the script and a test refuse others.
 - `AppUITests`: a few walks through the app.
 - `GoBattleKit.xcodeproj` is generated from `project.yml` by XcodeGen. Do not edit or commit it.
 
@@ -29,6 +30,7 @@ Run as `make -C native <target>`.
 - Lock: every `xcodebuild` and `simctl` call goes through `/Users/mglerner/coding/cocktail/tools/xc-lock.sh`, at that path. It is one lock for the whole machine and picks the simulator (`$SIM`). Never copy it, never name a simulator or say `booted`, never erase one: slot 1 holds a real library of the cocktail app.
 - Bundle id (the name iOS knows an app by): `com.mglerner.gobattlekit.dev`. Never `com.mglerner.gobattlekit`: that is the live app, and a build with its id would replace it and touch its data.
 - `VerdictEngine` is the only place that decides whether a copy meets a target and what the gap is. Screens show its values and compute none.
+- Builds (`BuildWords`, `BuildPlacement`) and strict stat floors (`VerdictEngine`) are two facts. Never blend them, and never say "meets" of a build. Sentences about them are templates in BattleCore, with tests.
 - Level cap: 50 in Great and Ultra, 51 in Master. 51 in the others is the "Best buddy levels" setting, and always for a copy that is above 50 already, whose verdict says so.
 - Color marks a difference you can act on. `gain` is a filled shape, `loss` a hollow one, and the tint is the text color. No gradients, emoji, sprites or haptics.
 - A running quiz (`model.isQuizActive`, the only flag for it) is never interrupted: check it before `router.go`. A shared file waits for it in `Intake`. The quiz rules and texts are in `BattleCore/Quiz`.
@@ -37,14 +39,15 @@ Run as `make -C native <target>`.
 
 ## Launch arguments (debug builds)
 
-- `-fixture`: `empty`, `box` (63 Pokemon and one user target), `big` (3000 Pokemon), `practice` (quizzes played before), `targets` (`box` and six more user targets). With files of the Python app: `legacy`, `legacy-damaged`, `legacy-changed`, `legacy-lost`.
+- `-fixture`: `empty`, `box` (63 Pokemon and one user target), `big` (3000 Pokemon), `practice` (quizzes played before), `targets` (`box` and six more user targets), `builds` (one species for each state of the Pokemon page). With files of the Python app: `legacy`, `legacy-damaged`, `legacy-changed`, `legacy-lost`.
 - `-import box|damaged|empty`: a Poke Genie file arrives as if shared. `-quizRunning`: starts in a quiz, before that file arrives.
-- `-route`: `box`, `targets`, `practice`, `search`, `search:TEXT`, `settings`, `settings:PAGE` (`data`, `backup`, `help`, `help.start` and the other topics, `credits`, `legal`, `about`), `pokemon:ID` with a PvPoke species id, `quiz:NAME` with a raw value of `PracticeQuiz`, `entries`, `check[:ID[,A/D/S[,CP]]]`, `import` (after an import), and with a `legacy` fixture `receipt`, `unreadable`, `oldapp`.
+- `-route`: `box`, `targets`, `practice`, `search`, `search:TEXT`, `settings`, `settings:PAGE` (`data`, `backup`, `help`, `help.start` and the other topics, `credits`, `legal`, `about`), `pokemon:ID` with a PvPoke species id, `compare:ID:7/15/13,9/15/10` with the IVs of one to six copies, `quiz:NAME` with a raw value of `PracticeQuiz`, `entries`, `check[:ID[,A/D/S[,CP]]]`, `import` (after an import), and with a `legacy` fixture `receipt`, `unreadable`, `oldapp`.
   - Targets: `targets:all|mine|simulated|handwritten`, `target:great/medicham/Gen bulk 140.33` or `target:mine/UID`, `target-new[:SPECIES NAME]`, `target-edit:UID`, `target-copy:` with what `target:` takes, `target-import[:TEXT]`.
 - `-league great|ultra|master`, `-appearance light|dark`, `-textSize` (`AX5` is the largest accessibility size), `-scroll POINTS` (Pokemon page) or `-scroll end` (settings, a quiz), `-noAnimations`, `-ready FILE` (written when the screen is done).
 - `-seed NUMBER` (the same quiz questions every time), `-play right,wrong,next,end` (steps to play in a quiz, any order).
 - `-network`: `ok` (what a fixture gets by itself), `offline`, `stale`, `notFound`, `newer` (a later gamemaster), `updating` (never answers).
 - `-backupFile NAME`: export and import use this file in the app's tmp folder instead of the system's file screens.
+- Pokemon page: `-preset flat|even|one_one`, `-matchupPlay pvpoke|pogodives`, `-dive downloading|arriving|offline|notPublished|notOnPhone|unreadable`, `-gameDataChanged`, `-timings` (writes tmp/timings.txt).
 
 An unknown fixture or route is an error on screen and in the shot command.
 
