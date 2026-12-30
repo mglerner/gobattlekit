@@ -22,6 +22,8 @@ final class Router {
     /// Covers everything until the user closes it. `go` leaves it alone.
     var quiz: QuizRequest?
     let targets = TargetsState()
+    /// What is typed in the search tab.
+    var searchText = ""
 
     func path(_ tab: AppTab) -> Binding<[PathEntry]> {
         Binding { self.paths[tab, default: []] } set: { new in
@@ -46,6 +48,7 @@ final class Router {
         case .targets(let filter):
             tab = .targets
             targets.filter = filter
+        case .search(let text): (tab, searchText) = (.search, text)
         }
     }
 }

@@ -20,6 +20,8 @@ import Testing
         data.preferences.setSkipsIntro("iv_checker", true)
         data.preferences.selectedLeague = .master
         data.preferences.bestBuddy = true
+        data.preferences.offlineOnly = true
+        data.preferences.play = .pvpoke
         data.migration = MigrationRecord()
         data.recordPractice(.timing, score: playedScore(), results: [PracticeResult(PracticeItem(.timing, ["A", "B"]), isFirstTry: false)],
                             isReview: false)
@@ -32,18 +34,23 @@ import Testing
         return session.score
     }
 
-    /// Version 1 had neither the count of skipped rows nor the practice history. During development there were
-    /// also files of version 2 with only one of them.
-    @Test(arguments: [(1, ["skippedRows", "practiceHistory"]), (2, ["skippedRows"]), (2, ["practiceHistory"])])
+    private static let newFields = ["skippedRows", "practiceHistory", "isOfflineOnly", "playName"]
+
+    /// Version 1 had none of `newFields`. During development there were also files of it with the last two, and of
+    /// version 2 with one of the first two.
+    @Test(arguments: [(1, newFields), (1, Array(newFields[..<2])), (2, newFields.filter { $0 != "skippedRows" }),
+                      (2, newFields.filter { $0 != "practiceHistory" })])
     func olderFilesAreRead(_ version: Int, _ missing: [String]) async throws {
         let container = try Container()
         try await container.store().update { fill(&$0) }
         let data = try await container.store().load()
         let bytes = try Data(contentsOf: container.storeFile)
         guard var document = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
-              var fields = document["data"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
+              var fields = document["data"] as? [String: Any],
+              var preferences = fields["preferences"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
         #expect(document["schemaVersion"] as? Int == 2)
-        for field in missing { #expect(fields.removeValue(forKey: field) != nil) }
+        for field in missing { #expect((fields.removeValue(forKey: field) ?? preferences.removeValue(forKey: field)) != nil, "\(field)") }
+        fields["preferences"] = preferences
         document["schemaVersion"] = version
         document["data"] = fields
         try JSONSerialization.data(withJSONObject: document).write(to: container.storeFile)
@@ -54,7 +61,10 @@ import Testing
         #expect(old.skippedRows == (missing.contains("skippedRows") ? nil : 3))
         #expect(old.practiceHistory == (missing.contains("practiceHistory") ? nil : data.practiceHistory))
         #expect(old.targets == data.targets && old.imported == data.imported && old.manual == data.manual)
-        #expect(old.importedAt == data.importedAt && old.preferences == data.preferences && old.migration == data.migration)
+        #expect(old.importedAt == data.importedAt && old.migration == data.migration)
+        var expected = data.preferences
+        if missing.contains("isOfflineOnly") { (expected.offlineOnly, expected.play) = (false, .pogodives) }
+        #expect(old.preferences == expected)
         try await store.update { data in
             data.recordPractice(.types, score: playedScore(), results: [PracticeResult(PracticeItem(.typeEffectiveness, ["fire", "ice"]), isFirstTry: true)], isReview: false)
             data.addManual(mon("New"))

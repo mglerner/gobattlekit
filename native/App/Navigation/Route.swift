@@ -19,6 +19,7 @@ enum Sheet: Hashable, Identifiable {
     case targetEditor(TargetEditorStart)
     /// With text to read, if there is some already.
     case targetImport(String)
+    case settingsPage(SettingsPage)
 
     var id: Self { self }
 }
@@ -31,6 +32,7 @@ enum Destination: Hashable {
     case quiz(QuizRequest)
     /// The targets tab with a filter.
     case targets(TargetFilter)
+    case search(String)
 
     /// "name" or "name:argument"; nil if it is not one of them. The list is in native/CLAUDE.md.
     init?(_ text: String) {
@@ -51,6 +53,10 @@ enum Destination: Hashable {
         case ("receipt", nil): self = .sheet(.oldApp(.receipt))
         case ("unreadable", nil): self = .sheet(.oldApp(.unreadable))
         case ("oldapp", nil): self = .sheet(.oldApp(.question))
+        case ("settings", let page?):
+            guard let page = SettingsPage(page) else { return nil }
+            self = .sheet(.settingsPage(page))
+        case ("search", let text?): self = .search(text)
         case (let name?, nil):
             guard let tab = AppTab(rawValue: name) else { return nil }
             self = .tab(tab)

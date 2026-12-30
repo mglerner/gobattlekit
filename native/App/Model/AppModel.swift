@@ -28,6 +28,8 @@ final class AppModel {
     let router = Router()
     /// Imports, and the data of the Python app; see Screens/Box.
     let intake = Intake()
+    /// Downloads of game data and dives; see `Model/Data`.
+    let updates: DataUpdates
     private(set) var phase = Phase.opening
     private(set) var game: GameData?
     /// As last read from the store.
@@ -43,7 +45,10 @@ final class AppModel {
     @ObservationIgnored private(set) var store: UserDataStore?
     @ObservationIgnored private var generation = 0
 
-    init(environment: AppEnvironment) { self.environment = environment }
+    init(environment: AppEnvironment) {
+        self.environment = environment
+        updates = DataUpdates(environment.downloads)
+    }
 
     var league: League { data.preferences.selectedLeague }
 
@@ -52,7 +57,7 @@ final class AppModel {
         guard store == nil else { return }
         phase = .opening
         do {
-            let game = try await Task.detached { try GameData.load() }.value
+            let game = try await updates.open()
             let store = UserDataStore(folder: environment.folder())
             try await environment.prepare(store)
             await bringOverOldApp(store, game)
@@ -61,6 +66,7 @@ final class AppModel {
             self.store = store
             await refresh()
             phase = .ready
+            Task { await refreshGameData() }
         } catch {
             phase = .failed("\(error)")
         }
@@ -81,6 +87,26 @@ final class AppModel {
         }
     }
 
+    /// Works with other game data from now on.
+    func use(_ game: GameData) async {
+        self.game = game
+        await refresh()
+    }
+
+    /// All the user's data as a file for `importBackup`.
+    func exportBackup() async throws -> Data {
+        guard let store else { throw UserDataStore.StoreError.notABackup }
+        return try await store.exportBackup()
+    }
+
+    /// Replaces all the user's data. Throws, with nothing changed, if it is not a backup that this version can read.
+    func importBackup(_ backup: Data) async throws {
+        guard let store else { throw UserDataStore.StoreError.notABackup }
+        try await store.importBackup(backup)
+        data = try await store.load()
+        await refresh()
+    }
+
     /// A species that is not in the box's list gets a verdict too, with any copies that could become it.
     func verdict(for id: SpeciesID) async -> SpeciesVerdict? {
         guard let results else { return nil }
@@ -92,6 +118,7 @@ final class AppModel {
     }
 
     private func refresh() async {
+        updates.setOfflineOnly(data.preferences.offlineOnly)
         guard let game else { return }
         generation += 1
         let mine = generation, data = data

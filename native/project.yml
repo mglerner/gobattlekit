@@ -30,6 +30,24 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         MARKETING_VERSION: "2.0.0"
         CURRENT_PROJECT_VERSION: "1"
+  # The parts of the app that need no app to run: compiled into the test, so nothing starts and nothing is downloaded.
+  AppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppTests
+      - path: App/Model/Data
+        includes: [Transport.swift, FileCache.swift, GamemasterStamp.swift, PvPokeLibrary.swift, DiveLibrary.swift]
+      - path: App/Screens/Search/SearchIndex.swift
+      - path: App/Screens/Settings/Notices.swift
+    dependencies:
+      - package: BattleCore
+        product: BattleCore
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.mglerner.gobattlekit.dev.tests
   AppUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -46,9 +64,10 @@ schemes:
     build:
       targets:
         GoBattleKit: all
+        AppTests: [test]
         AppUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
-      targets: [AppUITests]
+      targets: [AppTests, AppUITests]

@@ -9,9 +9,10 @@ struct AppEnvironment: Sendable {
     var documents: @Sendable () -> URL = { .documentsDirectory }
     /// Runs once, before the data is first read.
     var prepare: @Sendable (UserDataStore) async throws -> Void
+    var downloads = DownloadEnvironment.none
 
     static let live = AppEnvironment(folder: { URL.applicationSupportDirectory.appending(path: "GoBattleKit") },
-                                     prepare: { _ in })
+                                     prepare: { _ in }, downloads: .live)
 }
 
 /// The app's name as the user sees it. It comes from Config/App.xcconfig: never write it out.

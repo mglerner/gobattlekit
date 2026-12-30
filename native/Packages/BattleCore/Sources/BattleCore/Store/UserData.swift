@@ -227,8 +227,24 @@ public struct Preferences: Codable, Equatable, Sendable {
     /// The features whose intro the user turned off, by the old app's names for them (`introFeatures`).
     public private(set) var skippedIntros: [String] = []
     public var selectedLeague = League.great
-    /// Whether to count on best buddy levels. Not used by anything yet.
+    /// Whether to count on best buddy levels in Great and Ultra League.
     public var bestBuddy = false
+
+    // Not in schema version 1. Nil for the default.
+    private var isOfflineOnly: Bool?
+    private var playName: String?
+
+    /// Never download anything.
+    public var offlineOnly: Bool {
+        get { isOfflineOnly ?? false }
+        set { isOfflineOnly = newValue ? true : nil }
+    }
+
+    /// How both sides play in the simulated battles that matchups are read from.
+    public var play: DivePlay {
+        get { playName.map(DivePlay.init) ?? .pogodives }
+        set { playName = newValue == .pogodives ? nil : newValue.rawValue }
+    }
 
     /// The features that had an intro in the old app.
     public static let introFeatures = ["move_count_quiz", "timing_quiz", "type_quiz", "iv_checker", "user_iv_checker"]

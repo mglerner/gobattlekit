@@ -48,6 +48,7 @@ private struct MainView: View {
                 case .oldApp(let page): OldAppScreen(page: page)
                 case .targetEditor(let start): TargetEditor(start: start)
                 case .targetImport(let text): TargetImportScreen(text: text)
+                case .settingsPage(let page): SettingsScreen(page: page)
                 }
             }
         }
