@@ -9,16 +9,33 @@ import SwiftUI
 ///     -league NAME         great, ultra or master
 ///     -appearance dark     or light
 ///     -textSize AX5        XS S M L XL XXL XXXL AX1 to AX5
+///     -preset even         flat or one_one: the shields that count on a Pokemon page; see `BuildPreset`
+///     -play pvpoke         or pogodives
+///     -dive STATE          downloading, arriving, offline, notPublished, notOnPhone, unreadable; see `StubbedDives`
+///     -gameDataChanged     as if the game data changed since the builds were computed
+///     -timings             write how long the Pokemon page's work took to tmp/timings.txt
 ///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings
 ///     -noAnimations        for pictures
 ///     -ready TOKEN         write tmp/ready-TOKEN once everything is on screen
 @MainActor
 enum Harness {
-    private static let arguments = ProcessInfo.processInfo.arguments
+    private nonisolated static let arguments = ProcessInfo.processInfo.arguments
 
-    private static func value(_ name: String) -> String? {
+    nonisolated static func value(_ name: String) -> String? {
         guard let i = arguments.firstIndex(of: name), arguments.indices.contains(i + 1) else { return nil }
         return arguments[i + 1]
+    }
+
+    nonisolated static func isSet(_ name: String) -> Bool { arguments.contains(name) }
+
+    static func complain(_ problem: String) { complaints.append(problem) }
+
+    /// With `-timings`, adds a line to tmp/timings.txt.
+    nonisolated static func time(_ what: String, since start: ContinuousClock.Instant) {
+        guard isSet("-timings") else { return }
+        let line = "\(what): \(start.duration(to: .now).formatted(.units(allowed: [.milliseconds], fractionalPart: .show(length: 1))))\n"
+        let url = FileManager.default.temporaryDirectory.appending(path: "timings.txt")
+        try? (((try? Data(contentsOf: url)) ?? Data()) + Data(line.utf8)).write(to: url)
     }
 
     /// Problems with the arguments themselves. `make shot` fails with these rather than show a wrong picture.
@@ -101,6 +118,7 @@ enum Harness {
         return routes.allSatisfy { route in
             switch route {
             case .pokemon(let id): model.game?.species[id] != nil
+            case .compare(let request): model.game?.species[request.species] != nil
             }
         }
     }

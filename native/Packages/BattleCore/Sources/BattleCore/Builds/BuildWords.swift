@@ -96,9 +96,11 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
 /// "Meets" and "misses" are only ever said about strict stat floors, and only as `VerdictEngine` found.
 public struct BuildAnswer: Hashable, Sendable {
     public let headline: String
+    /// What to do in the game: "Power it up from level 20 to 29.5, for 1493 CP." Nil if there is nothing to do.
+    public let action: String?
     public let details: [String]
     /// For VoiceOver.
-    public var spoken: String { ([headline] + details).joined(separator: " ") }
+    public var spoken: String { ([headline] + [action].compactMap(\.self) + details).joined(separator: " ") }
 
     /// Nil without copies.
     ///
@@ -117,6 +119,7 @@ public struct BuildAnswer: Hashable, Sendable {
                 headline = "None of your \(all.count) copies fits \(league.label) League."
             }
             let reasons = all.compactMap { words.text(.tooHighForLeague, about: $0) }
+            action = nil
             details = Set(reasons).count == 1 ? [reasons[0]] : ["Each is already over the CP or level cap."]
             return
         }
@@ -148,7 +151,6 @@ public struct BuildAnswer: Hashable, Sendable {
             details.append(contentsOf: words.shared(by: best, saysPlacement: first.placement != nil, isWithheld: isWithheld))
         } else {
             let reasons = Set(first.reasons)
-            if reasons.contains(.needsPowerUp) { details += [words.text(.needsPowerUp, about: first)].compactMap(\.self) }
             for reason in [BuildReason.inBuild, .inWideBuildOnly, .inFamilyOnly, .noBuildsKnown] where reasons.contains(reason) {
                 if reason == .noBuildsKnown && isWithheld { continue }
                 details += [words.text(reason, about: first)].compactMap(\.self)
@@ -159,7 +161,9 @@ public struct BuildAnswer: Hashable, Sendable {
             for reason in [BuildReason.aheadByBuild, .aheadByWins, .aheadByStatProduct] where reasons.contains(reason) {
                 details += [words.text(reason, about: first)].compactMap(\.self)
             }
+            details += [words.closestToItsLevel(than: first)].compactMap(\.self)
         }
+        action = isTie ? nil : words.text(.needsPowerUp, about: first)
         self.details = details
 
         func first(_ verdicts: [BuildRecommendation.Verdict]) -> String { verdicts[0].copy.ivs.text }
@@ -184,13 +188,13 @@ public struct BuildWords: Sendable {
         return check.metCount > 0 ? .meetsStrictTarget : .missesEveryStrictTarget
     }
 
-    /// For a row beside the build: "Meets 1 of 4 stat floors". Nil if there is nothing to say.
+    /// For a row beside the build: "Meets 1 of 4 floors". Nil if there is nothing to say.
     public func strictShort(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard let check = checks[verdict.id], !check.targets.isEmpty else { return nil }
         let count = check.targets.count
         switch strictReason(verdict) {
-        case .meetsStrictTarget: return count == 1 ? "Meets the stat floor" : "Meets \(check.metCount) of \(count) stat floors"
-        case .missesEveryStrictTarget: return count == 1 ? "Misses the stat floor" : "Misses all \(count) stat floors"
+        case .meetsStrictTarget: return count == 1 ? "Meets the one floor" : "Meets \(check.metCount) of \(count) floors"
+        case .missesEveryStrictTarget: return count == 1 ? "Misses the one floor" : "Misses all \(count) floors"
         default: return nil
         }
     }
@@ -203,7 +207,7 @@ public struct BuildWords: Sendable {
         let aside = recommendation.preset.aside, check = checks[verdict.id], region = verdict.placement?.region?.shortName ?? ""
         switch reason {
         case .inBuild: return "It is in \(region) (\(aside))."
-        case .inWideBuildOnly: return "It is in \(region) (\(aside)), the larger group around Build 1, and not in Build 1 itself."
+        case .inWideBuildOnly: return "It is in \(region) (\(aside)), but not in Build 1 itself."
         case .inFamilyOnly:
             return "It is in no build, but in the \(region.prefix(1).lowercased() + region.dropFirst()) (\(aside)): similar spreads that are not a build."
         case .inNoBuild: return "It is in no build (\(aside))."
@@ -213,7 +217,7 @@ public struct BuildWords: Sendable {
             guard let check else { return nil }
             let names = check.targets.filter(\.isMet).map(\.target.name).formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
             return check.targets.count == 1 ? "It meets the one strict stat floor, \(names)."
-                : "It meets \(check.metCount) of \(check.targets.count) strict stat floors: \(names)."
+                : "It meets \(check.metCount) of \(check.targets.count) strict stat floors\(check.metCount == 1 ? ", \(names)" : "")."
         case .missesEveryStrictTarget:
             guard let check else { return nil }
             guard let closest = check.closestMiss else { return "It misses every strict stat floor." }
@@ -257,6 +261,25 @@ public struct BuildWords: Sendable {
         let rank = verdict.rank.map { "rank \($0) of 4096 by stat product" }
         guard let record = verdict.record else { return rank.map { "It is \($0)." } ?? "It has no rank." }
         return "It \(Self.wins(record))" + (rank.map { " and is \($0)." } ?? ".")
+    }
+
+    /// Another copy that needs far fewer level steps, because that can matter more than a few wins. Facts only:
+    /// "7/15/13 needs the least power-up, level 47 to 49: in no build, 5 fewer wins."
+    func closestToItsLevel(than first: BuildRecommendation.Verdict) -> String? {
+        func levels(_ verdict: BuildRecommendation.Verdict) -> Double? {
+            guard verdict.place != nil, let level = verdict.copy.level, let built = verdict.built else { return nil }
+            return built.level - level
+        }
+        guard let mine = levels(first), let closest = recommendation.verdicts.filter({ levels($0) != nil })
+            .min(by: { levels($0)! < levels($1)! }), closest.id != first.id, let its = levels(closest), mine - its >= 10,
+            let from = closest.copy.level, let to = closest.built?.level else { return nil }
+        var facts: [String] = []
+        if closest.placement != nil { facts.append(Self.place(closest.placement)) }
+        if let a = first.record?.wins, let b = closest.record?.wins {
+            facts.append(a == b ? "as many wins" : "\(abs(a - b)) \(b < a ? "fewer" : "more") \(abs(a - b) == 1 ? "win" : "wins")")
+        }
+        if let rank = closest.rank { facts.append("rank \(rank)") }
+        return "\(closest.copy.ivs.text) needs the least power-up\(its == 0 ? ", none" : ", level \(levelText(from)) to \(levelText(to))"): \(facts.joined(separator: ", "))."
     }
 
     static func wins(_ record: DiveRecord) -> String {

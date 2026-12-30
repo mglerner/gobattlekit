@@ -1,0 +1,125 @@
+import BattleCore
+import Foundation
+import SwiftUI
+
+/// The simulated matchups of one species, not decoded yet.
+struct ProvidedDive: Sendable {
+    /// Another one whenever the content is another: the file's name.
+    let id: String
+    let load: @Sendable () async throws -> DiveCore
+}
+
+enum DiveState: Sendable {
+    case ready(ProvidedDive)
+    case missing(MissingWins)
+}
+
+/// Where simulated matchups come from. The page shows each state as it comes, so the first one must not wait for
+/// the network: give `.missing(.downloading)` and then `.ready` or a reason.
+protocol DiveProviding: Sendable {
+    /// - Parameter builds: The page of builds that the matchups must go with. Nil if there is none.
+    func dive(for id: SpeciesID, in league: League, builds: SpeciesBuilds?) -> AsyncStream<DiveState>
+}
+
+/// The files that ship in the app: every Great League dive; see tools/bundle_dives.py.
+struct BundledDives: DiveProviding {
+    private static let manifest = Bundle.main.url(forResource: "dives_manifest", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }.flatMap { try? DiveManifest($0) }
+
+    func dive(for id: SpeciesID, in league: League, builds: SpeciesBuilds?) -> AsyncStream<DiveState> {
+        AsyncStream { continuation in
+            continuation.yield(Self.state(in: league, builds))
+            continuation.finish()
+        }
+    }
+
+    static func state(in league: League, _ builds: SpeciesBuilds?) -> DiveState {
+        guard let builds else { return .missing(.notPublished) }
+        guard let file = manifest?.file(league: league, species: builds.diveSpecies, isShadow: builds.isShadow) else { return .missing(.notOnPhone) }
+        return .ready(ProvidedDive(id: file.name) {
+            guard let url = Bundle.main.url(forResource: file.name, withExtension: nil) else { throw CocoaError(.fileNoSuchFile) }
+            return try await DiveCore.decode(Data(contentsOf: url), publishedAs: file)
+        })
+    }
+}
+
+extension EnvironmentValues {
+    /// The integrator puts the downloader here, above the whole app.
+    @Entry var dives: any DiveProviding = {
+        #if DEBUG
+        if let stub = StubbedDives() { return stub }
+        #endif
+        return BundledDives()
+    }()
+}
+
+extension AppModel {
+    /// The play that the player wants matchups shown for. Builds are only published for `.pogodives`.
+    ///
+    /// Stands in for the setting `matchupPlay`, which another change adds to `Preferences`.
+    var matchupPlay: DivePlay {
+        #if DEBUG
+        if let name = Harness.value("-play") { return DivePlay(rawValue: name) }
+        #endif
+        return .pogodives
+    }
+
+    /// Whether PvPoke's data changed since the builds and matchups were simulated. They are then withheld.
+    ///
+    /// Stands in for the flag of the same name that the data update will set.
+    var gameDataChangedSinceBuilds: Bool {
+        #if DEBUG
+        if Harness.isSet("-gameDataChanged") { return true }
+        #endif
+        return false
+    }
+}
+
+/// What the player looks at on every Pokemon page until the app is closed.
+@MainActor @Observable
+final class BuildChoices {
+    static let shared = BuildChoices()
+    var preset = BuildPreset.allShields
+
+    private init() {
+        #if DEBUG
+        if let name = Harness.value("-preset") {
+            if let preset = BuildPreset(rawValue: name) { self.preset = preset } else { Harness.complain("unknown preset \(name)") }
+        }
+        #endif
+    }
+}
+
+#if DEBUG
+/// `-dive STATE`: a state that the bundled files never show.
+struct StubbedDives: DiveProviding {
+    private enum Kind: String { case downloading, arriving, offline, notPublished, notOnPhone, unreadable }
+    private let kind: Kind
+
+    init?() {
+        guard let name = Harness.value("-dive") else { return nil }
+        if let kind = Kind(rawValue: name) { self.kind = kind } else {
+            Task { @MainActor in Harness.complain("unknown dive state \(name)") }
+            return nil
+        }
+    }
+
+    func dive(for id: SpeciesID, in league: League, builds: SpeciesBuilds?) -> AsyncStream<DiveState> {
+        AsyncStream { continuation in
+            switch kind {
+            case .downloading, .arriving: continuation.yield(.missing(.downloading))
+            case .offline: continuation.yield(.missing(.offline))
+            case .notPublished: continuation.yield(.missing(.notPublished))
+            case .notOnPhone: continuation.yield(.missing(.notOnPhone))
+            case .unreadable: continuation.yield(.ready(ProvidedDive(id: "broken") { try DiveCore(Data("broken".utf8)) }))
+            }
+            guard kind == .arriving else { return continuation.finish() }
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                continuation.yield(BundledDives.state(in: league, builds))
+                continuation.finish()
+            }
+        }
+    }
+}
+#endif

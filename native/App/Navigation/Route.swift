@@ -5,6 +5,7 @@ enum AppTab: String, Hashable, CaseIterable { case box, targets, practice, searc
 /// Screens pushed on a tab's stack. Any of them can be pushed on any tab.
 enum Route: Hashable {
     case pokemon(SpeciesID)
+    case compare(CompareRequest)
 }
 
 /// One at a time, over whatever tab is showing.
@@ -25,6 +26,9 @@ enum Destination: Hashable {
         let parts = text.split(separator: ":", maxSplits: 1).map(String.init)
         switch (parts.first, parts.count > 1 ? parts[1] : nil) {
         case ("pokemon", let id?): self = .push(.box, [.pokemon(SpeciesID(rawValue: id))])
+        case ("compare", let copies?):
+            guard let request = CompareRequest(copies) else { return nil }
+            self = .push(.box, [.pokemon(request.species), .compare(request)])
         case ("settings", nil): self = .sheet(.settings)
         case (let name?, nil):
             guard let tab = AppTab(rawValue: name) else { return nil }

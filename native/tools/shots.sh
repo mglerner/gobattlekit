@@ -39,17 +39,44 @@ shot box-ultra        -fixture box -route box -league ultra
 shot box-big          -fixture big -route box
 both pokemon          -fixture box -route pokemon:medicham
 shot pokemon-AX       -fixture box -route pokemon:medicham -textSize AX5
-both pokemon-targets  -fixture box -route pokemon:medicham -scroll 1550
-shot pokemon-targets-AX -fixture box -route pokemon:medicham -scroll 6000 -textSize AX5
-shot pokemon-end      -fixture box -route pokemon:medicham -scroll 9000
-# Over the CP cap, not evolved yet, nothing met, no targets, no copies, one with a caveat, a long name.
-shot pokemon-overcap  -fixture box -route pokemon:gyarados -scroll 400
-shot pokemon-misses   -fixture box -route pokemon:altaria
-shot pokemon-untargeted -fixture box -route pokemon:gyarados
-shot pokemon-none     -fixture empty -route pokemon:tinkaton
-shot pokemon-caveat   -fixture empty -route pokemon:aegislash_blade
-shot pokemon-long     -fixture box -route pokemon:corsola_galarian -textSize XXXL
-shot pokemon-listed   -fixture box -route pokemon:florges -league master
+# One species for each state of the page: see BuildsFixture.swift.
+both pokemon-builds     -fixture builds -route pokemon:quagsire
+shot pokemon-builds-AX  -fixture builds -route pokemon:quagsire -textSize AX5
+shot pokemon-builds-even -fixture builds -route pokemon:quagsire -preset even
+both pokemon-reachable  -fixture builds -route pokemon:quagsire -scroll 1150
+shot pokemon-reachable-AX -fixture builds -route pokemon:quagsire -scroll 6500 -textSize AX5
+both pokemon-floors     -fixture builds -route pokemon:quagsire -scroll 2050
+shot pokemon-floors-AX  -fixture builds -route pokemon:quagsire -scroll 9500 -textSize AX5
+shot pokemon-end        -fixture builds -route pokemon:quagsire -scroll 9000
+shot pokemon-tie        -fixture builds -route pokemon:azumarill
+shot pokemon-one        -fixture builds -route pokemon:lapras
+shot pokemon-nobuild    -fixture builds -route pokemon:clodsire
+shot pokemon-allhigh    -fixture builds -route pokemon:corviknight
+shot pokemon-somehigh   -fixture builds -route pokemon:stunfisk_galarian
+shot pokemon-bestbuddy  -fixture builds -route pokemon:sableye
+shot pokemon-nolevel    -fixture builds -route pokemon:jellicent
+shot pokemon-neither    -fixture builds -route pokemon:gyarados
+shot pokemon-floorsonly -fixture builds -route pokemon:baxcalibur -league ultra
+shot pokemon-ultra      -fixture builds -route pokemon:talonflame -league ultra
+shot pokemon-master     -fixture builds -route pokemon:florges -league master
+shot pokemon-evolves    -fixture builds -route pokemon:wooper
+both pokemon-downloading -fixture builds -route pokemon:quagsire -dive downloading
+both pokemon-offline    -fixture builds -route pokemon:quagsire -dive offline
+shot pokemon-unreadable -fixture builds -route pokemon:quagsire -dive unreadable
+both pokemon-withheld   -fixture builds -route pokemon:quagsire -gameDataChanged
+shot pokemon-none       -fixture empty -route pokemon:tinkaton
+shot pokemon-caveat     -fixture empty -route pokemon:aegislash_blade
+shot pokemon-big        -fixture big -route pokemon:medicham
+both compare            -fixture box -route compare:medicham:7/15/13,9/15/10
+shot compare-AX         -fixture box -route compare:medicham:7/15/13,9/15/10 -textSize AX5
+both compare-list       -fixture box -route compare:medicham:7/15/13,9/15/10 -scroll 560
+shot compare-list-AX    -fixture box -route compare:medicham:7/15/13,9/15/10 -textSize AX5 -scroll 3000
+shot compare-rankone    -fixture builds -route compare:lapras:0/10/11
+shot compare-six        -fixture builds -route compare:quagsire:0/14/6,1/15/8,0/13/0,5/5/13,15/1/0,12/1/8
+shot compare-same       -fixture builds -route compare:azumarill:1/14/11,1/14/12
+shot compare-high       -fixture builds -route compare:stunfisk_galarian:0/15/11,12/7/10
+shot compare-pvpoke     -fixture box -route compare:medicham:7/15/13,9/15/10 -play pvpoke
+shot compare-offline    -fixture box -route compare:medicham:7/15/13,9/15/10 -dive offline
 both targets          -fixture box -route targets
 both practice         -fixture box -route practice
 both search           -fixture box -route search

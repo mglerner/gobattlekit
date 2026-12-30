@@ -10,6 +10,8 @@ enum Fixture: String {
     case box
     /// 3000 imported Pokemon of several hundred species.
     case big
+    /// The states of the Pokemon page; see `buildsFixture`.
+    case builds
 
     var environment: AppEnvironment {
         let folder = FileManager.default.temporaryDirectory.appending(path: "fixture-\(rawValue)")
@@ -33,6 +35,7 @@ enum Fixture: String {
                 data.setTarget(species: "Medicham", league: .great, name: "My bulky one",
                                spec: RawJSON(#"{"attack": 105, "defense": 137.5, "stamina": 0}"#)!, at: date)
             }
+        case .builds: try await fillBuilds(store, at: date)
         case .big:
             let species = try GameData.load().species
             var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"

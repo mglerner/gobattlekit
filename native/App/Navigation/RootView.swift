@@ -67,6 +67,7 @@ private struct TabStack<Root: View>: View {
                     Group {
                         switch entry.route {
                         case .pokemon(let id): PokemonScreen(id: id)
+                        case .compare(let request): CompareScreen(request: request)
                         }
                     }
                     .zoomScope()

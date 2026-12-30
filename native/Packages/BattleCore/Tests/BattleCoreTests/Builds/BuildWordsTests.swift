@@ -61,7 +61,7 @@ import Testing
         #expect(a.words.text(.inBuild, about: a[primary]) == "It is in Build 1 (all shields).")
         #expect(a.words.text(.inBuild, about: a[bulk]) == "It is in Build 3 (all shields).")
         #expect(a.words.text(.inWideBuildOnly, about: a[wide])
-                == "It is in Build 1 wide (all shields), the larger group around Build 1, and not in Build 1 itself.")
+                == "It is in Build 1 wide (all shields), but not in Build 1 itself.")
         #expect(a.words.text(.inNoBuild, about: a[outside]) == "It is in no build (all shields).")
         #expect(a.words.text(.inBuild, about: a[outside]) == nil)  // never what is not so
         #expect([primary, wide, bulk, outside].map { a[$0].placement!.chip }
@@ -153,12 +153,22 @@ import Testing
     @Test func strictFloors() throws {
         let a = try make("medicham", copies: ["15/0/0", "0/15/15"])
         #expect(a.words.strictReason(a["0/15/15"]) == .meetsStrictTarget)
-        #expect(a.words.text(.meetsStrictTarget, about: a["0/15/15"])!.hasPrefix("It meets 3 of 4 strict stat floors: Bulk 140.33, "))
+        #expect(a.words.text(.meetsStrictTarget, about: a["0/15/15"])! == "It meets 3 of 4 strict stat floors.")
         let none = try make("gyarados", copies: ["0/15/15"])
         #expect(none.words.text(.noStrictTargets, about: none["0/15/15"]) == "There are no strict stat floors for Gyarados in Great League.")
         #expect(none.words.strictShort(none["0/15/15"]) == nil)
         let miss = try make("medicham", copies: ["8/8/8"])
         #expect(miss.words.text(.missesEveryStrictTarget, about: miss["8/8/8"])!.hasPrefix("It misses every strict stat floor. The closest is "))
+    }
+
+    /// A copy that is nearly finished is worth knowing about, with what it gives up.
+    @Test func leastPowerUp() throws {
+        let made = try make("azumarill", dive: dive(Fixture.azumarill), copies: ["0/15/15@15", "12/10/9@38"])
+        let record = { (ivs: String) in made[ivs].record!.wins }
+        let difference = record("0/15/15") - record("12/10/9")
+        #expect(made.answer!.action == "Power it up from level 15 to 45.5, for 1499 CP.")
+        #expect(made.answer!.details.last == "12/10/9 needs the least power-up, level 38 to 39.5: in no build, \(difference) fewer wins, rank \(made["12/10/9"].rank!).")
+        #expect(!(try make("azumarill", copies: ["0/15/15@35", "12/10/9@38"]).answer!.spoken.contains("least power-up")))
     }
 
     // MARK: Honesty

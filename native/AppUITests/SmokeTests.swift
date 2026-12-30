@@ -33,18 +33,18 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(row.label.contains("3 of 9 copies meet a target"), row.label)
         row.tap()
 
-        // The first copy is open; the second opens and closes.
-        let second = element("pokemon.copy.9/15/10", in: app)
-        XCTAssertTrue(second.waitForExistence(timeout: 20))
-        XCTAssertEqual(element("pokemon.copy.7/15/13", in: app).value as? String, "Open")
-        while !second.isHittable || second.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
-        XCTAssertEqual(second.value as? String, "Closed")
-        second.tap()
-        XCTAssertEqual(second.value as? String, "Open")
-        keep("second copy open", of: app)
+        // The answer comes first. A copy opens and closes.
+        XCTAssertTrue(element("pokemon.answer", in: app).waitForExistence(timeout: 20))
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'pokemon.copy.'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        while !first.isHittable || first.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(first.value as? String, "Closed")
+        first.tap()
+        XCTAssertEqual(first.value as? String, "Open")
+        keep("copy open", of: app)
 
         let copy = element("pokemon.search.copy", in: app)
-        for _ in 0..<10 where !copy.exists || copy.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
+        for _ in 0..<40 where !copy.exists || copy.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element("pokemon.search.honesty", in: app).label.contains("IV spreads this string matches would qualify."))
         copy.tap()
         XCTAssertTrue(copy.label.contains("Copied"), copy.label)
