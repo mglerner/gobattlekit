@@ -8,7 +8,7 @@ struct TargetResults: View {
     let verdict: SpeciesVerdict
 
     var body: some View {
-        ForEach(TargetGroup.groups(copy.targets, by: \.target)) { group in
+        ForEach(TargetGroup.groups(copy.closestFirst, by: \.target)) { group in
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text(group.title).typeRole(.note).foregroundStyle(.inkSoft)
                 ForEach(group.members) { result in
@@ -19,11 +19,11 @@ struct TargetResults: View {
                                 HStack(alignment: .firstTextBaseline) {
                                     Text(result.target.name).foregroundStyle(.ink)
                                     Spacer()
-                                    Text(result.sentence).foregroundStyle(result.isMet ? .ink : .inkSoft)
+                                    Text(result.short).foregroundStyle(result.isMet ? .ink : .inkSoft)
                                 }
                                 VStack(alignment: .leading) {
                                     Text(result.target.name).foregroundStyle(.ink)
-                                    Text(result.sentence).foregroundStyle(.inkSoft)
+                                    Text(result.short).foregroundStyle(.inkSoft)
                                 }
                             }
                             .typeRole(.detail)

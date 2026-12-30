@@ -10,12 +10,11 @@ struct RootView: View {
         Group {
             switch model.phase {
             case .ready: MainView()
-            case .opening: Color.surface.ignoresSafeArea().accessibilityLabel("Opening")
+            case .opening: Color.canvas.ignoresSafeArea().accessibilityLabel("Opening")
             case .failed(let reason): OpenFailure(reason: reason)
             }
         }
-        // Color is kept for verdicts, so controls are in the text color.
-        .tint(.ink)
+        .tint(.brand)
         .task { await model.open() }
         .onOpenURL { model.receive($0) }
         .alert("Not done", isPresented: Binding { model.problem != nil } set: { if !$0 { model.problem = nil } }) {
@@ -107,10 +106,12 @@ struct LeaguePicker: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
+                Circle().fill(model.league.accent).frame(width: 9, height: 9).accessibilityHidden(true)
                 Text(model.league.label).fontWeight(.semibold)
-                Image(systemName: "chevron.down").imageScale(.small)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
             }
+            .fontDesign(.rounded).foregroundStyle(.ink)
         }
         .accessibilityLabel("League")
         .accessibilityValue(model.league.label)

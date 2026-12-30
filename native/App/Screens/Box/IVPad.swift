@@ -77,7 +77,7 @@ struct IVPad: View {
         .padding(Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: 52)
         .overlay {
-            RoundedRectangle(cornerRadius: 8).strokeBorder(isSelected ? Color.ink : .hairline, lineWidth: isSelected ? 2 : 1)
+            RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).strokeBorder(isSelected ? Color.brand : .quietMark.opacity(0.4), lineWidth: isSelected ? 2.5 : 1)
         }
         .contentShape(.rect)
     }
@@ -97,10 +97,9 @@ struct IVPad: View {
         } label: {
             Text("\(value)").typeRole(.figure).foregroundStyle(.ink)
                 .frame(maxWidth: .infinity, minHeight: 46)
-                .background(.surfaceRaised, in: .rect(cornerRadius: 8))
-                .contentShape(.rect)
+                .background(.well, in: .rect(cornerRadius: Radius.tile, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.row)
         .accessibilityIdentifier("check.key.\(value)")
     }
 }

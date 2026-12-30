@@ -1,0 +1,117 @@
+import BattleUI
+import SwiftUI
+
+// What several screens are made of. The components without words are in BattleUI.
+
+/// "Meet a target (12)" over a group of rows.
+struct GroupHeader: View {
+    let title: String
+    let count: Int?
+
+    init(_ title: String, count: Int? = nil) { (self.title, self.count) = (title, count) }
+
+    var body: some View {
+        Text(title + (count.map { " (\($0.formatted(.count)))" } ?? "")).typeRole(.chip).foregroundStyle(.inkSoft)
+            .padding(.top, Spacing.l).padding(.horizontal, Spacing.xs)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A card that opens a page.
+struct LinkRow: View {
+    let title: String
+    var detail: String?
+    var symbol: String?
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            if let symbol, !type.isAccessibilitySize {
+                Image(systemName: symbol).foregroundStyle(.brand).frame(width: 28).accessibilityHidden(true)
+            }
+            LinkText(title: title, detail: detail)
+        }
+        .card(padding: Spacing.m)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct LinkText: View {
+    let title: String
+    var detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).typeRole(.rowName).foregroundStyle(.ink)
+            if let detail { Text(detail).typeRole(.detail).foregroundStyle(.inkSoft) }
+        }
+        .multilineTextAlignment(.leading)
+        Spacer(minLength: 0)
+        Chevron()
+    }
+}
+
+/// For a card that is a button as a whole.
+struct RowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.contentShape(.rect).modifier(Press(isPressed: configuration.isPressed))
+    }
+}
+
+extension ButtonStyle where Self == RowButtonStyle { static var row: RowButtonStyle { RowButtonStyle() } }
+
+extension FormatStyle where Self == CountStyle {
+    static var count: CountStyle { CountStyle() }
+}
+
+/// Digits are grouped only above 9999: "3000", "12,000".
+struct CountStyle: FormatStyle {
+    func format(_ value: Int) -> String {
+        value.formatted(.number.grouping(abs(value) > 9999 ? .automatic : .never).locale(Locale(identifier: "en_US")))
+    }
+}
+
+/// Says that something is missing, not zero.
+struct HatchBand: View {
+    var body: some View { Hatch().stroke(.quietMark, lineWidth: 1).frame(height: 10).clipped().accessibilityHidden(true) }
+}
+
+/// Opens in place what only some want to know.
+struct Disclosure<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+    @State private var isOpen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(_ title: String, @ViewBuilder content: () -> Content) { (self.title, self.content) = (title, content()) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Button {
+                withAnimation(reduceMotion ? nil : Motion.open) { isOpen.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(title)
+                    Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+            }
+            .buttonStyle(.inline)
+            .accessibilityValue(isOpen ? "Open" : "Closed")
+            if isOpen { VStack(alignment: .leading, spacing: Spacing.xs) { content }.typeRole(.detail).foregroundStyle(.inkSoft) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension View {
+    /// For the system's lists and forms: rounded groups on the app's background. Their contents go in `Rows`.
+    func groupedLook(_ glow: Color = .brand) -> some View {
+        listStyle(.insetGrouped).scrollContentBackground(.hidden).screenBackground(glow)
+    }
+}
+
+/// The contents of a list or form, on the color of a card.
+struct Rows<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View { Group { content }.listRowBackground(Color.card) }
+}

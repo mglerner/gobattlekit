@@ -16,6 +16,7 @@ struct PokemonScreen: View {
         ScrollView {
             if let facts { PokemonPage(facts: facts, choices: .shared, picked: $picked).padding(Spacing.l) }
         }
+        .screenBackground(model.game?.species[id]?.types.first?.fill ?? .brand)
         .scrollPosition($scroll)
         .accessibilityIdentifier("pokemon")  // before the bar, whose identifiers it would replace
         .safeAreaInset(edge: .bottom, spacing: 0) { if let picked { PickBar(species: id, picked: picked) { self.picked = nil } } }
@@ -34,6 +35,7 @@ struct PokemonScreen: View {
             guard !Task.isCancelled else { return }
             if facts?.verdict.league != self.facts?.verdict.league { picked = nil }
             self.facts = facts
+            if let facts { BoxAnswers.shared.add(facts, model) }
         }
         #if DEBUG
         Harness.scroll($scroll)
@@ -51,7 +53,7 @@ private struct PokemonPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                heading
+                caveat
                 if let recommendation = facts.recommendations[choices.preset] {
                     WhichToBuildSection(facts: facts, recommendation: recommendation, choices: choices, picked: $picked)
                         .accessibilitySortPriority(1)  // the answer is what the page is for
@@ -63,13 +65,16 @@ private struct PokemonPage: View {
                     BuildsSection(builds: builds, vintage: vintage, preset: choices.preset, copies: ordered.filter { $0.place != nil })
                 } else if facts.missing == .gameDataChanged {
                     PageSection("Reachable builds") {
-                        Hatch().stroke(.quietMark, lineWidth: 1).frame(height: 10).clipped().accessibilityHidden(true)
-                        Text("Withheld, because the game data changed since they were computed.").typeRole(.body).foregroundStyle(.ink)
+                        VStack(alignment: .leading, spacing: Spacing.s) {
+                            HatchBand()
+                            Text("Withheld, because the game data changed since they were computed.").typeRole(.body).foregroundStyle(.ink)
+                        }
+                        .card()
                     }
                 }
                 if let noTargets = verdict.noTargets {
                     PageSection("Targets") {
-                        Text(noTargets).typeRole(.body).foregroundStyle(.ink).accessibilityIdentifier("pokemon.notargets")
+                        Text(noTargets).typeRole(.body).foregroundStyle(.ink).card().accessibilityIdentifier("pokemon.notargets")
                     }
                 } else {
                     StrictFloorsSection(verdict: verdict, copies: ordered.compactMap { facts.checks[$0.id] })
@@ -86,22 +91,25 @@ private struct PokemonPage: View {
 
     private var ordered: [BuildRecommendation.Verdict] { facts.recommendations[choices.preset]?.verdicts ?? [] }
 
-    private var heading: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.l) { types }
-                VStack(alignment: .leading, spacing: Spacing.xs) { types }
-            }
-            if let caveat = verdict.caveat {
-                Text(caveat).typeRole(.detail).foregroundStyle(.ink)
-                    .padding(.leading, Spacing.m)
-                    .overlay(alignment: .leading) { Rectangle().fill(.quietMark).frame(width: 2) }
-                    .padding(.vertical, Spacing.xs)
-            }
+    @ViewBuilder private var caveat: some View {
+        if let caveat = verdict.caveat {
+            Label { Text(caveat).typeRole(.detail).foregroundStyle(.ink) } icon: { Image(systemName: "info.circle.fill").foregroundStyle(.brand) }
+                .card(padding: Spacing.m)
+        }
+    }
+}
+
+struct TypeChips: View {
+    let types: [PokemonType]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.s) { chips }
+            VStack(alignment: .leading, spacing: Spacing.xs) { chips }
         }
     }
 
-    private var types: some View { ForEach(verdict.species.types, id: \.self) { TypeChip($0) } }
+    private var chips: some View { ForEach(types, id: \.self) { TypeChip($0, isOnHero: true) } }
 }
 
 /// While the player picks copies: go on, or stop.
@@ -127,9 +135,9 @@ private struct PickBar: View {
                 .accessibilityIdentifier("pokemon.pick.hint")
         } else {
             RouteLink(route: .compare(CompareRequest(species: species, copies: picked)), section: "pick") {
-                Text("Compare \(picked.count) copies").typeRole(.rowName)
+                Text("Compare \(picked.count) copies")
             }
-            .buttonStyle(.outlined)
+            .buttonStyle(.solid)
             .accessibilityIdentifier("pokemon.pick.compare")
         }
     }
@@ -152,7 +160,7 @@ struct SiteLink: View {
             opponents: opponents, copies: copies, play: play)
         VStack(alignment: .leading, spacing: Spacing.s) {
             Button { openURL(link.url) } label: {
-                Label("Open on pogodives.com", systemImage: "arrow.up.right").typeRole(.rowName)
+                Label("Open on pogodives.com", systemImage: "arrow.up.right")
             }
             .buttonStyle(.outlined)
             .accessibilityIdentifier("pokemon.site")

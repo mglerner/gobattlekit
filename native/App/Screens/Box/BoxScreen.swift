@@ -9,9 +9,10 @@ struct BoxScreen: View {
     var body: some View {
         Group {
             if let box = model.results?.box {
-                if box.copyCount == 0 { EmptyBox() } else { BoxList(box: box) }
+                if box.copyCount == 0 { EmptyBox() } else { BoxList(box: box, preset: BuildChoices.shared.preset) }
             }
         }
+        .screenBackground(model.league.accent)
         .navigationTitle("Box")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -29,13 +30,15 @@ struct BoxScreen: View {
 private struct BoxList: View {
     @Environment(AppModel.self) private var model
     let box: BoxVerdict
+    let preset: BuildPreset
 
-    /// "Great League: 68 species with targets, simulated ones as of Dec 19, 2026."
+    /// "68 species with targets in Great League, simulated ones as of Dec 19, 2026."
     private var coverage: String {
-        let count = League.coverageText(model.results?.coverage[box.league] ?? 0).lowercasedFirst
+        let count = League.coverageText(model.results?.coverage[box.league] ?? 0)
         let date = model.data.preferences.showGeneratedTargets ? model.game?.bundled.vintages[box.league]?.blobDate : nil
-        return "\(box.league.label) League: \(count)" + (date.map { ", simulated ones as of \(dateText($0))" + (model.outdatedTargets(in: box.league) == nil ? "" : ", from older game data than the app now uses") } ?? "") + "."
+        return "\(count) in \(box.league.label) League" + (date.map { ", simulated ones as of \(dateText($0))" + (model.outdatedTargets(in: box.league) == nil ? "" : ", from older game data than the app now uses") } ?? "") + "."
             + (box.hasSwitchedOff ? " " + NoTargets.switchedOffNote : "")
+            + (preset == .allShields ? "" : " Builds here are for \(preset == .oneShield ? "1v1" : preset.label.lowercased()), as chosen on a Pokemon page.")
     }
 
     /// "60 imported, 3 typed in"
@@ -45,99 +48,130 @@ private struct BoxList: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text("\(box.hitCopyCount) of \(box.copyCount) Pokemon \(box.hitCopyCount == 1 ? "meets" : "meet") a target")
-                        .typeRole(.rowName).foregroundStyle(.ink)
-                    Text(coverage)
-                        .typeRole(.detail).foregroundStyle(.inkSoft)
-                    if !box.pastCap.isEmpty {
-                        Text("\(box.pastCap.count) already past the cap of this league, so not checked.")
-                            .typeRole(.detail).foregroundStyle(.inkSoft)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("box.summary")
-                .listRowSeparator(.hidden)
-                Button { model.router.sheet = .check(CheckRequest()) } label: {
-                    Text("Check a Pokemon").typeRole(.rowName).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .listRowSeparator(.hidden)
-                .accessibilityIdentifier("box.check")
-                RouteLink(route: .entries) {
-                    Text(origins).typeRole(.detail).foregroundStyle(.ink).frame(minHeight: minimumTouchSize)
-                }
-                .accessibilityIdentifier("box.entries")
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Spacing.s) {
+                summary
+                Button("Check a Pokemon") { model.router.sheet = .check(CheckRequest()) }
+                    .buttonStyle(.solid)
+                    .padding(.top, Spacing.xs)
+                    .accessibilityIdentifier("box.check")
+                species("Meet a target", box.hits)
+                species("May meet a target, CP not entered", box.possible)
+                species("Have targets, none met", box.misses)
+                species("Targets switched off", box.switchedOff)
+                species("No targets in this league", box.withoutTargets)
+                if !box.unrecognized.isEmpty { unrecognized }
+                footer
             }
-            species("Meet a target", box.hits)
-            species("May meet a target, CP not entered", box.possible)
-            species("Have targets, none met", box.misses)
-            species("Targets switched off", box.switchedOff)
-            species("No targets in this league", box.withoutTargets)
-            if !box.unrecognized.isEmpty {
-                Section {
-                    ForEach(box.unrecognized) { copy in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(copy.pokemon.species).typeRole(.rowName).foregroundStyle(.ink)
-                            Text(copy.pokemon.stateText).typeRole(.detail).foregroundStyle(.inkSoft)
-                        }
-                    }
-                } header: {
-                    header("Not recognized", box.unrecognized.count)
-                } footer: {
-                    Text("The game data in this app has no Pokemon by this name, so nothing was checked.")
-                        .typeRole(.note).foregroundStyle(.inkSoft)
-                }
-            }
+            .padding(Spacing.l)
         }
-        .listStyle(.plain)
+    }
+
+    private var summary: some View {
+        BoxSummary(share: Double(box.hitCopyCount) / Double(max(box.copyCount, 1)), hits: box.hitCopyCount, count: box.copyCount,
+                   pastCap: box.pastCap.count, league: box.league)
     }
 
     @ViewBuilder private func species(_ title: String, _ verdicts: [SpeciesVerdict]) -> some View {
         if !verdicts.isEmpty {
-            Section {
-                ForEach(verdicts) { verdict in
-                    RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict) }
-                        .accessibilityIdentifier("box.row.\(verdict.id.rawValue)")
-                }
-            } header: {
-                header(title, verdicts.count)
+            GroupHeader(title, count: verdicts.count)
+            ForEach(verdicts) { verdict in
+                RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict, preset: preset) }
+                    .buttonStyle(.row)
+                    .accessibilityIdentifier("box.row.\(verdict.id.rawValue)")
             }
         }
     }
 
-    private func header(_ title: String, _ count: Int) -> some View {
-        Text("\(title) (\(count))").typeRole(.detail).foregroundStyle(.inkSoft).textCase(nil)
+    @ViewBuilder private var unrecognized: some View {
+        GroupHeader("Not recognized", count: box.unrecognized.count)
+        Text("The game data in this app has no Pokemon by this name, so nothing was checked.").typeRole(.detail).foregroundStyle(.inkSoft)
+        ForEach(box.unrecognized) { copy in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(copy.pokemon.species).typeRole(.rowName).foregroundStyle(.ink)
+                Text(copy.pokemon.stateText).typeRole(.detail).foregroundStyle(.inkSoft)
+            }
+            .card()
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            RouteLink(route: .entries) { LinkRow(title: "What is in your Box", detail: origins, symbol: "archivebox.fill") }
+                .buttonStyle(.row)
+                .accessibilityIdentifier("box.entries")
+            Text(coverage).typeRole(.note).foregroundStyle(.inkSoft)
+                .accessibilityIdentifier("box.coverage")
+        }
+        .padding(.top, Spacing.l)
+    }
+}
+
+/// How much of the box is worth something in this league.
+private struct BoxSummary: View {
+    let share: Double
+    let hits, count, pastCap: Int
+    let league: League
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.m)) : AnyLayout(HStackLayout(spacing: Spacing.l))
+        layout {
+            if !type.isAccessibilitySize {
+                Ring(share, tint: .gold, line: 9) { Image(systemName: "scope").font(.system(size: 26, weight: .bold)) }.frame(width: 78, height: 78)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(hits.formatted(.count)) of \(count.formatted(.count))").typeRole(.hero)
+                Text("Pokemon \(hits == 1 ? "meets" : "meet") a target").typeRole(.rowName)
+                if pastCap > 0 { Text("\(pastCap.formatted(.count)) past the cap, not checked").typeRole(.detail) }
+            }
+        }
+        .heroCard(.hero(league))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(hits) of \(count) Pokemon \(hits == 1 ? "meets" : "meet") a target." + (pastCap > 0 ? " \(pastCap) past the cap, not checked." : ""))
+        .accessibilityIdentifier("box.summary")
     }
 }
 
 private struct SpeciesRow: View {
     @Environment(AppModel.self) private var model
     let verdict: SpeciesVerdict
+    let preset: BuildPreset
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        // At the largest sizes the mark goes above, to leave the text the whole width.
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.m))
+        let answer = BoxAnswers.shared.text(for: verdict.id, preset, model)
+        // At the largest sizes the tile goes above, to leave the text the whole width.
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.m))
         layout {
-            if !verdict.targets.isEmpty {
-                VerdictMark(verdict.hitCount > 0 ? .met : verdict.possibleCount > 0 ? .unchecked : .missed).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
-            }
-            VStack(alignment: .leading, spacing: 2) {
+            TypeTile(verdict.species.types)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(verdict.species.name).typeRole(.rowName).foregroundStyle(.ink)
-                Text(verdict.headline).typeRole(.detail).foregroundStyle(.ink)
-                if let first = verdict.copies.first, !verdict.targets.isEmpty {
-                    Text("\(first.ivText)\(model.data.manual.contains { $0.id == first.id } ? ", typed in" : ""): \(first.shortSentence)").typeRole(.detail).foregroundStyle(.inkSoft)
+                Text(answer ?? " ").typeRole(.detail).foregroundStyle(.ink)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    if !verdict.targets.isEmpty {
+                        VerdictMark(verdict.hitCount > 0 ? .met : verdict.possibleCount > 0 ? .unchecked : .missed, size: 14)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                    }
+                    Text(verdict.headline).typeRole(.note).foregroundStyle(.inkSoft)
                 }
             }
+            if !type.isAccessibilitySize {
+                Spacer(minLength: 0)
+                Chevron()
+            }
         }
-        .padding(.vertical, Spacing.xs)
-        .frame(minHeight: minimumTouchSize, alignment: .leading)
+        .multilineTextAlignment(.leading)
+        .card(padding: Spacing.m)
         .accessibilityElement(children: .combine)
+        .task(id: Request(preset: preset, question: AnyHashable(model.questionKey))) { await BoxAnswers.shared.load(verdict.id, preset, model) }
+        .holdsReadiness(while: answer == nil)
+    }
+
+    private struct Request: Hashable {
+        let preset: BuildPreset
+        let question: AnyHashable
     }
 }
 
@@ -147,39 +181,31 @@ private struct EmptyBox: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.xl) {
+            VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.m) {
-                    Text("No Pokemon yet").typeRole(.section).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
-                    Text("Your copies are checked here against IV targets, so that you know which one to build. There are three ways to get them in.")
-                        .typeRole(.body).foregroundStyle(.ink)
+                    Text("Which of your Pokemon should you power up?").typeRole(.hero).accessibilityAddTraits(.isHeader)
+                    Text("Three taps for the IVs, and you have the answer.").typeRole(.body)
                 }
-                way("Type one in", "Three taps for the IVs, and you have the answer. You need nothing else for this.") {
-                    button("Check a Pokemon", "box.empty.check") { model.router.sheet = .check(CheckRequest()) }
+                .heroCard(.hero(model.league), symbol: "chevron.up.2")
+                Button("Check a Pokemon") { model.router.sheet = .check(CheckRequest()) }
+                    .buttonStyle(.solid)
+                    .accessibilityIdentifier("box.empty.check")
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    Text("Bring them all from Poke Genie").typeRole(.rowName).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
+                    Text("Export your scans in Poke Genie and share the CSV file to \(appName), or choose the file here. The export needs Poke Genie's Scan Pro upgrade.")
+                        .typeRole(.body).foregroundStyle(.inkSoft)
+                    Button("Choose a Poke Genie file") { model.intake.isChoosingFile = true }
+                        .buttonStyle(.outlined)
+                        .accessibilityIdentifier("box.empty.choose")
                 }
-                way("Share from Poke Genie", "Export your scans in Poke Genie and share the CSV file to \(appName). The export needs Poke Genie's Scan Pro upgrade.") {}
-                way("Choose a file", "If the export is already in the Files app.") {
-                    button("Choose a Poke Genie file", "box.empty.choose") { model.intake.isChoosingFile = true }
-                }
+                .card()
+                Button("What are IVs?") { model.router.go(Destination("settings:help.start")!) }
+                    .buttonStyle(.inline)
+                    .accessibilityIdentifier("box.empty.help")
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.l)
         }
         .accessibilityIdentifier("box.empty")
-    }
-
-    private func way(_ title: String, _ text: String, @ViewBuilder button: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Text(title).typeRole(.rowName).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
-            Text(text).typeRole(.body).foregroundStyle(.inkSoft)
-            button()
-        }
-    }
-
-    private func button(_ title: String, _ id: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).typeRole(.rowName).multilineTextAlignment(.leading) }
-            .buttonStyle(.bordered).controlSize(.large)
-            .padding(.top, Spacing.xs)
-            .accessibilityIdentifier(id)
     }
 }
 

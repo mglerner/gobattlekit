@@ -58,7 +58,7 @@ struct SearchSection: View {
         Text(search.text).typeRole(.body).foregroundStyle(.ink).textSelection(.enabled)
             .padding(Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.surfaceRaised, in: .rect(cornerRadius: 8))
+            .background(.well, in: .rect(cornerRadius: Radius.tile))
             .accessibilityIdentifier("pokemon.search.text")
         Text(SearchVerdict.honesty(search)
             + (SearchVerdict.isMostlyNoise(search) ? " Expect to check many that do not." : ""))
@@ -69,7 +69,6 @@ struct SearchSection: View {
             isCopied = true
         } label: {
             Label(isCopied ? "Copied" : "Copy search string", systemImage: isCopied ? "checkmark" : "doc.on.doc")
-                .typeRole(.rowName)
         }
         .buttonStyle(.outlined)
         .accessibilityIdentifier("pokemon.search.copy")

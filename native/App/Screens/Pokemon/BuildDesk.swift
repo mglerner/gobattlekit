@@ -22,7 +22,23 @@ struct PokemonFacts: Sendable {
     /// The app works with newer game data than the simulations did, though nothing here changed as far as is known.
     let isOlder: Bool
 
+    /// The page's answer. Nil without copies.
+    func answer(_ preset: BuildPreset) -> BuildAnswer? {
+        recommendations[preset].flatMap {
+            BuildAnswer($0, species: verdict.species.name, league: verdict.league, checks: checks, advice: advice, isWithheld: missing == .gameDataChanged)
+        }
+    }
+
     var checks: [String: CopyVerdict] { Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) }) }
+}
+
+/// Where one copy stands on the page of a species it can be built as.
+struct PagePlace: Sendable {
+    let placement: BuildPlacement?
+    /// "Would be number 2 of your 13 on the Quagsire page." Nil if matchups that are not on this phone could change it.
+    let sentence: String?
+    /// The same once it is saved.
+    let savedSentence: String?
 }
 
 /// Two to six copies side by side, or one against the rank 1 spread.
@@ -77,7 +93,8 @@ actor BuildDesk {
     private var moves: Moves?
     /// The latest last.
     private var answers: [(key: Key, answer: Answer)] = []
-    private static let kept = 16
+    /// A box of 3000 Pokemon has some 300 species, and each answer takes a few kilobytes.
+    private static let kept = 400
 
     func builds(for id: SpeciesID, in league: League) -> SpeciesBuilds? { bundled?.builds(for: id, in: league) }
 
@@ -141,6 +158,18 @@ actor BuildDesk {
             evolvesInto: bundled?.buildable(from: id, in: league, species: question.species)
                 .filter { $0 != id }.compactMap { question.species[$0] } ?? [],
             changed: answer.changed, isOlder: question.simulated.currentHash != hash)
+    }
+
+    /// For Check, with the copy already in the question's box. Nil where the page would give it no place.
+    func place(of copy: OwnedCopy.ID, _ question: Question, _ state: DiveState, preset: BuildPreset) async -> PagePlace? {
+        guard let facts = await facts(question, state), let recommendation = facts.recommendations[preset],
+              let verdict = recommendation.verdicts.first(where: { $0.id == copy.uuidString }) else { return nil }
+        let words = BuildWords(recommendation, species: facts.verdict.species.name, league: question.league, checks: facts.checks, advice: facts.advice)
+        guard verdict.place != nil else { return nil }
+        let rivals = recommendation.verdicts.count { $0.place != nil && $0.placement?.tier == verdict.placement?.tier }
+        let isSure = facts.missing != .notOnPhone || rivals == 1
+        return PagePlace(placement: verdict.placement, sentence: isSure ? words.placeOnPage(verdict) : nil,
+                         savedSentence: isSure ? words.placeOnPage(verdict, isSaved: true) : nil)
     }
 
     /// Nil if a copy is gone or the dive cannot be used.
@@ -213,6 +242,42 @@ extension AppModel {
             let isSettled: Bool
         }
         return Key(results: results?.id, isSettled: isSettled)
+    }
+}
+
+/// The first line of a row in the Box: the headline of the species' page.
+///
+/// Worked out for the rows on screen only, by the same `BuildDesk` as the page. It never downloads: without matchups on
+/// the phone the row says less, until the page has been open.
+@MainActor @Observable
+final class BoxAnswers {
+    static let shared = BoxAnswers()
+    private struct Key: Hashable {
+        let id: SpeciesID
+        let preset: BuildPreset
+    }
+    private var rows: [Key: String] = [:]
+    /// The verdicts that `rows` go with.
+    private var results: UUID?
+
+    func text(for id: SpeciesID, _ preset: BuildPreset, _ model: AppModel) -> String? {
+        results == model.results?.id ? rows[Key(id: id, preset: preset)] : nil
+    }
+
+    func load(_ id: SpeciesID, _ preset: BuildPreset, _ model: AppModel) async {
+        guard text(for: id, preset, model) == nil, let question = model.question(about: id) else { return }
+        let builds = await BuildDesk.shared.builds(for: id, in: question.league)
+        guard let facts = await BuildDesk.shared.facts(question, BundledDives.state(in: question.league, builds)), !Task.isCancelled else { return }
+        add(facts, model)
+    }
+
+    /// Also from the page, which may know more by now.
+    func add(_ facts: PokemonFacts, _ model: AppModel) {
+        guard model.isSettled, facts.verdict.league == model.league else { return }
+        if results != model.results?.id { (rows, results) = ([:], model.results?.id) }
+        for (preset, recommendation) in facts.recommendations {
+            rows[Key(id: facts.verdict.id, preset: preset)] = facts.answer(preset)?.row(recommendation, missing: facts.missing)
+        }
     }
 }
 

@@ -10,7 +10,8 @@ struct WhichToBuildSection: View {
     /// The copies picked for comparing, by id. Nil while the player is not picking.
     @Binding var picked: [String]?
     @Environment(AppModel.self) private var model
-    @State private var open: Set<String> = []
+    /// Those whose row the player opened or closed. The first is open to begin with.
+    @State private var toggled: Set<String> = []
     @State private var showsAll = false
     private static let firstCount = 5
 
@@ -20,39 +21,23 @@ struct WhichToBuildSection: View {
     var body: some View {
         let checks = facts.checks
         let words = BuildWords(recommendation, species: species.name, league: league, checks: checks, advice: facts.advice)
-        let answer = BuildAnswer(recommendation, species: species.name, league: league, checks: checks, advice: facts.advice,
-                                 isWithheld: facts.missing == .gameDataChanged)
-        VStack(alignment: .leading, spacing: Spacing.l) {
-            if let answer {
-                AnswerText(answer: answer)
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    Text("You have no \(species.name) yet").typeRole(.section).foregroundStyle(.ink)
-                    Text("Nor anything that evolves into it." + (facts.builds == nil ? "" : " The builds below say what to look for."))
-                        .typeRole(.body).foregroundStyle(.ink)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("pokemon.answer")
-            }
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            AnswerCard(species: species, answer: facts.answer(recommendation.preset), hasBuilds: facts.builds != nil)
             missingWins
             ForEach(facts.evolvesInto, id: \.id) { later in
                 RouteLink(route: .pokemon(later.id)) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("It can become \(later.name), which has builds in this league").typeRole(.body).foregroundStyle(.ink)
-                            .multilineTextAlignment(.leading)
-                        Spacer(minLength: Spacing.s)
-                        Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(.quietMark).accessibilityHidden(true)
-                    }
-                    .frame(minHeight: minimumTouchSize)
+                    LinkRow(title: later.name, detail: "It can become this, which has builds in this league", symbol: "arrow.up.forward.circle.fill")
                 }
+                .buttonStyle(.row)
                 .accessibilityIdentifier("pokemon.evolves.\(later.id.rawValue)")
             }
             if !recommendation.verdicts.isEmpty { copies(words, checks) }
             if picked == nil {
+                let isEmpty = recommendation.verdicts.isEmpty
                 Button { model.router.sheet = .check(CheckRequest(species: species.id)) } label: {
-                    Text("Check \(recommendation.verdicts.isEmpty ? "one" : "another one")").typeRole(.rowName)
+                    Label("Check \(isEmpty ? "one" : "another one")", systemImage: "square.and.pencil").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.outlined)
+                .modifier(MainOrOther(isMain: isEmpty))
                 .accessibilityIdentifier("pokemon.check")
             }
         }
@@ -65,10 +50,11 @@ struct WhichToBuildSection: View {
         // Without builds the answer has said that nothing is published.
         if let missing = facts.missing, !(missing == .notPublished && facts.builds == nil && league != .master) {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Hatch().stroke(.quietMark, lineWidth: 1).frame(height: 10).clipped().accessibilityHidden(true)
+                HatchBand()
                 Text(missing.sentence(species: species.name, league: league)
                     + (facts.changed.isEmpty ? "" : " Changed: \(namesText(facts.changed)).")).typeRole(.detail).foregroundStyle(.ink)
             }
+            .card(padding: Spacing.m)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("pokemon.wins.missing")
         }
@@ -79,32 +65,36 @@ struct WhichToBuildSection: View {
     @ViewBuilder private func copies(_ words: BuildWords, _ checks: [String: CopyVerdict]) -> some View {
         let all = recommendation.verdicts, isPicking = picked != nil
         let isCut = !showsAll && !isPicking && all.count > Self.firstCount + 1
-        VStack(alignment: .leading, spacing: Spacing.m) {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            if !isPicking && canCompare { compareButtons }
+            GroupHeader("Your copies", count: all.count).padding(.top, -Spacing.s)
             if facts.builds != nil { PresetPicker(choices: choices) }
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(isCut ? Array(all.prefix(Self.firstCount)) : all) { verdict in
-                    Divider()
-                    CopyRow(verdict: verdict, check: checks[verdict.id], words: words, missing: facts.missing, page: facts.verdict,
-                            isOpen: open.contains(verdict.id), pick: pick(verdict)) {
-                        if isPicking { toggle(verdict) } else { open.formSymmetricDifference([verdict.id]) }
-                    }
-                    .contextMenu {
-                        if canCompare, verdict.place != nil, all.count > 1 {
-                            Button("Compare this copy", systemImage: "square.split.2x1") { picked = [verdict.id] }
-                        }
+            ForEach(isCut ? Array(all.prefix(Self.firstCount)) : all) { verdict in
+                CopyRow(verdict: verdict, check: checks[verdict.id], words: words, missing: facts.missing, page: facts.verdict,
+                        isOpen: toggled.contains(verdict.id) != (verdict.id == all.first?.id), pick: pick(verdict)) {
+                    if isPicking { toggle(verdict) } else { toggled.formSymmetricDifference([verdict.id]) }
+                }
+                .contextMenu {
+                    if canCompare, verdict.place != nil, all.count > 1 {
+                        Button("Compare this copy", systemImage: "square.split.2x1") { picked = [verdict.id] }
                     }
                 }
-                Divider()
             }
             if isCut {
                 Button("Show all \(all.count) copies") { showsAll = true }
-                    .typeRole(.detail).buttonStyle(.plain).foregroundStyle(.ink).underline()
-                    .frame(minHeight: minimumTouchSize)
+                    .buttonStyle(.inline)
                     .accessibilityIdentifier("pokemon.copies.all")
             }
-            if !isPicking && canCompare { compareButtons }
-            basis
+            basis.padding(.horizontal, Spacing.xs)
         }
+        #if DEBUG
+        .onAppear {
+            // Of a copy given by its IVs. The first is open anyway.
+            guard let name = Harness.value("-openCopy"), all.first?.copy.ivs.text != name else { return }
+            guard let copy = all.first(where: { $0.copy.ivs.text == name }) else { return Harness.complain("no copy \(name)") }
+            (toggled, showsAll) = ([copy.id], true)
+        }
+        #endif
     }
 
     private var canCompare: Bool { facts.missing == nil && recommendation.verdicts.contains { $0.place != nil } }
@@ -125,17 +115,16 @@ struct WhichToBuildSection: View {
 
     @ViewBuilder private var compareButtons: some View {
         let usable = recommendation.verdicts.filter { $0.place != nil }
-        VStack(alignment: .leading, spacing: Spacing.s) {
+        VStack(alignment: .leading, spacing: 0) {
             RouteLink(route: .compare(CompareRequest(species: species.id, copies: usable.prefix(2).map(\.id)))) {
                 Text(usable.count == 1 ? "Compare it with the rank 1 spread" : "Compare \(usable[0].copy.ivs.text) with \(usable[1].copy.ivs.text)")
-                    .typeRole(.rowName).multilineTextAlignment(.leading)
             }
-            .buttonStyle(.outlined)
+            .buttonStyle(.solid)
             .accessibilityIdentifier("pokemon.compare")
             if usable.count > 2 {
                 Button("Choose which copies to compare") { picked = [] }
-                    .typeRole(.detail).buttonStyle(.plain).foregroundStyle(.ink).underline()
-                    .frame(minHeight: minimumTouchSize)
+                    .buttonStyle(.inline)
+                    .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("pokemon.compare.choose")
             }
         }
@@ -167,36 +156,42 @@ struct WhichToBuildSection: View {
     }
 }
 
-/// A quiet button: an outline, so that it does not weigh more than the answer.
-struct OutlinedButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.foregroundStyle(.ink)
-            .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
-            .frame(minHeight: minimumTouchSize)
-            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.quietMark, lineWidth: 1) }
-            .contentShape(.rect)
-            .opacity(configuration.isPressed ? 0.6 : 1)
+/// The answer that the page is for, on the colors of the species.
+private struct AnswerCard: View {
+    let species: Species
+    let answer: BuildAnswer?
+    let hasBuilds: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            TypeChips(types: species.types)
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                Text(answer?.headline ?? "You have no \(species.name) yet").typeRole(.hero)
+                if let action = answer?.action {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                        Image(systemName: "chevron.up.2").foregroundStyle(.gold)
+                        Text(action)
+                    }
+                    .typeRole(.rowName)
+                }
+                let why = answer?.shown ?? ["Nor anything that evolves into it." + (hasBuilds ? " The builds below say what to look for." : "")]
+                if !why.isEmpty { Text(why.joined(separator: " ")).typeRole(.body) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(answer?.spoken ?? "You have no \(species.name) yet. Nor anything that evolves into it." + (hasBuilds ? " The builds below say what to look for." : ""))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("pokemon.answer")
+        }
+        .heroCard(.hero(species.types), symbol: species.types.first?.symbol)
     }
 }
 
-extension ButtonStyle where Self == OutlinedButtonStyle {
-    static var outlined: OutlinedButtonStyle { OutlinedButtonStyle() }
-}
-
-private struct AnswerText: View {
-    let answer: BuildAnswer
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Text(answer.headline).typeRole(.section).foregroundStyle(.ink)
-            if let action = answer.action { Text(action).typeRole(.rowName).foregroundStyle(.ink) }
-            Text(answer.details.joined(separator: " ")).typeRole(.body).foregroundStyle(.ink)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(answer.spoken)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("pokemon.answer")
+/// The solid button if it is the main action here, the outlined one if not.
+private struct MainOrOther: ViewModifier {
+    let isMain: Bool
+    func body(content: Content) -> some View {
+        if isMain { content.buttonStyle(.solid) } else { content.buttonStyle(.outlined) }
     }
 }
 
@@ -233,39 +228,33 @@ private struct CopyRow: View {
     let act: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
-    @ScaledMetric(relativeTo: .body) private var leading = 22.0
+    @ScaledMetric(relativeTo: .body) private var leading = 30.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Button {
                 withAnimation(reduceMotion ? nil : .snappy) { act() }
             } label: {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                    if !type.isAccessibilitySize || pick != .off { leadingMark.frame(minWidth: leading, alignment: .leading) }
+                HStack(alignment: .top, spacing: Spacing.m) {
+                    if !type.isAccessibilitySize || pick != .off { leadingMark }
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
-                                figure
-                                Spacer(minLength: 0)
-                                wins
-                            }
-                            VStack(alignment: .leading, spacing: 0) {
-                                figure
-                                wins
-                            }
+                            HStack(spacing: Spacing.s) { heading }
+                            VStack(alignment: .leading, spacing: Spacing.xs) { heading }
                         }
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: Spacing.m) { sideBySide }
-                            VStack(alignment: .leading, spacing: Spacing.xs) { sideBySide }
-                        }
+                        wins
+                        targets
                         Text(facts).typeRole(.detail).foregroundStyle(.inkSoft)
                     }
                     if pick == .off, check?.stats != nil {
-                        Image(systemName: "chevron.down").imageScale(.small).foregroundStyle(.quietMark)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(.quietMark)
                             .rotationEffect(.degrees(isOpen ? 180 : 0))
+                            .padding(.top, Spacing.s)
                             .accessibilityHidden(true)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(minHeight: minimumTouchSize, alignment: .leading)
                 .contentShape(.rect)
             }
@@ -278,7 +267,10 @@ private struct CopyRow: View {
 
             if pick == .off, isOpen, let check, let stats = check.stats { CopyDetails(check: check, stats: stats.stats, page: page) }
         }
-        .padding(.vertical, Spacing.m)
+        .card(padding: Spacing.m)
+        .overlay {
+            if pick == .picked { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(.brand, lineWidth: 2) }
+        }
     }
 
     private var spokenState: String {
@@ -293,19 +285,26 @@ private struct CopyRow: View {
     @ViewBuilder private var leadingMark: some View {
         switch pick {
         case .off:
-            Text(verdict.place.map { "\($0)" } ?? "-").typeRole(.number).foregroundStyle(.inkSoft)
+            Text(verdict.place.map { "\($0)" } ?? "-").typeRole(.number)
+                .foregroundStyle(verdict.place == 1 ? .onGold : .inkSoft)
+                .frame(minWidth: leading, minHeight: leading)
+                .background(verdict.place == 1 ? Color.gold : .well, in: .circle)
                 .accessibilityLabel(verdict.place.map { "Place \($0)" } ?? "No place")
-        case .open: Image(systemName: "circle").foregroundStyle(.quietMark).accessibilityHidden(true)
-        case .picked: Image(systemName: "checkmark.circle.fill").foregroundStyle(.ink).accessibilityHidden(true)
-        case .unavailable: Image(systemName: "circle.slash").foregroundStyle(.quietMark).accessibilityHidden(true)
+        case .open: Image(systemName: "circle").font(.title2).foregroundStyle(.quietMark).accessibilityHidden(true)
+        case .picked: Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.brand).accessibilityHidden(true)
+        case .unavailable: Image(systemName: "circle.slash").font(.title2).foregroundStyle(.quietMark).accessibilityHidden(true)
         }
     }
 
-    private var figure: some View { Text(verdict.copy.ivs.text).typeRole(.figure).foregroundStyle(.ink) }
+    /// The IVs, and where they sit among the builds.
+    @ViewBuilder private var heading: some View {
+        Text(verdict.copy.ivs.text).typeRole(.figure).foregroundStyle(.ink)
+        if verdict.place != nil, let placement = verdict.placement { BuildChip(placement: placement) }
+    }
 
     @ViewBuilder private var wins: some View {
         if let record = verdict.record {
-            Text("\(record.wins) of \(record.total) wins").typeRole(.number).foregroundStyle(.ink)
+            Text("\(record.wins) of \(record.total) wins" + (words.winsBesideFirst(verdict).map { ", \($0)" } ?? "")).typeRole(.number).foregroundStyle(.ink)
         } else if verdict.place == nil {
             Text(check?.isBestBuddy == true ? "Best buddy, not in this order" : "Too high for the league").typeRole(.detail).foregroundStyle(.inkSoft)
         } else if let missing, missing != .notPublished {
@@ -313,13 +312,12 @@ private struct CopyRow: View {
         }
     }
 
-    /// The build and the targets: two facts, never one.
-    @ViewBuilder private var sideBySide: some View {
-        if verdict.place != nil, let placement = verdict.placement { BuildChip(placement: placement) }
-        if let floors = words.strictShort(verdict) {
-            HStack(spacing: Spacing.xs) {
-                VerdictMark(floorsMark).scaleEffect(0.8, anchor: .leading)
-                Text(floors).typeRole(.detail).foregroundStyle(.ink)
+    /// Beside the build, never blended with it.
+    @ViewBuilder private var targets: some View {
+        if let text = words.strictShort(verdict) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                VerdictMark(floorsMark, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                Text(text).typeRole(.detail).foregroundStyle(.ink)
             }
         }
     }
@@ -348,15 +346,18 @@ private struct CopyRow: View {
     }
 }
 
-/// Where a spread sits among the builds. Quiet on purpose: it is not a target met.
+/// Where a spread sits among the builds: solid in one, outlined around one. No mark, because it is not a target met.
 struct BuildChip: View {
     let placement: BuildPlacement
 
     var body: some View {
-        let isIn = placement.tier != .outside
-        Text(placement.chip).typeRole(.detail).fixedSize(horizontal: false, vertical: true).foregroundStyle(isIn ? .ink : .inkSoft)
-            .padding(.horizontal, isIn ? Spacing.s : 0).padding(.vertical, isIn ? 2 : 0)
-            .background { if isIn { RoundedRectangle(cornerRadius: 6).strokeBorder(.quietMark, lineWidth: 1) } }
+        let isBuild = placement.tier.isBuild, isNear = !isBuild && placement.tier != .outside
+        Text(placement.chip).typeRole(.chip).fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(isBuild ? .onBrand : .inkSoft)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background {
+                if isBuild { Capsule().fill(.brand) } else if isNear { Capsule().strokeBorder(.quietMark, lineWidth: 1) } else { Capsule().fill(.well) }
+            }
     }
 }
 
@@ -370,14 +371,15 @@ private struct CopyDetails: View {
     var body: some View {
         let others = page.copies.filter { $0.id != check.id }.compactMap { $0.stats?.stats }
         VStack(alignment: .leading, spacing: Spacing.m) {
+            Divider()
             StatRuler(page.lines, stats: stats, others: others, outcomes: check.outcomes)
             if !check.targets.isEmpty { Text("Targets").typeRole(.rowName).foregroundStyle(.ink) }
             TargetResults(copy: check, verdict: page)
             if model.isTypedIn(check.copy) {
                 HStack(spacing: Spacing.m) {
-                    Button { model.router.sheet = .check(CheckRequest(editing: check.copy, in: model.game)) } label: { Text("Change").typeRole(.rowName) }
+                    Button("Change") { model.router.sheet = .check(CheckRequest(editing: check.copy, in: model.game)) }
                         .accessibilityIdentifier("pokemon.copy.edit")
-                    Button { Task { await model.deleteManual(check.copy) } } label: { Text("Delete").typeRole(.rowName) }
+                    Button("Delete") { Task { await model.deleteManual(check.copy) } }
                         .accessibilityIdentifier("pokemon.copy.delete")
                 }
                 .buttonStyle(.outlined)
@@ -387,7 +389,7 @@ private struct CopyDetails: View {
     }
 
     private func legend(hasOthers: Bool) -> String {
-        "Solid dot: this copy at its level for this league." + (hasOthers ? " Small dots: your other copies." : "")
+        "Large dot: this copy at its level for this league." + (hasOthers ? " Small dots: your other copies." : "")
             + (page.lines.contains { !$0.ticks.isEmpty } ? " Bars: what targets ask for, filled if this copy meets the whole target." : "")
     }
 }
