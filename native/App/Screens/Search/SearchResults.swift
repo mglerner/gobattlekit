@@ -56,13 +56,13 @@ struct SearchResults: Sendable {
             species = index.species(query.name).map { species in
                 let copies = copyCount(species.id), targets = engine.targets(for: species.id).count
                 return SpeciesHit(species: species, detail: Self.count(copies, "copy", "copies") + ", "
-                    + (targets == 0 && engine.switchedOffCount(for: species.id) > 0 ? "simulated targets switched off"
+                    + (targets == 0 && engine.switchedOffCount(for: species.id) > 0 ? "simulated targets off"
                         : Self.count(targets, "target", "targets").lowercased()) + " in \(league) League")
             }
             targets = engine.speciesWithTargets.flatMap { id -> [TargetHit] in
                 guard let species = engine.checker.species[id] else { return [] }
                 return engine.targets(for: id)
-                    .filter { SearchIndex.Name(species.name + " " + $0.name).score(query.name) != nil }
+                    .filter { SearchIndex.Name(species.name + " " + $0.searchName).score(query.name) != nil }
                     .map { TargetHit(target: $0, species: species) }
             }
             .sorted { ($0.species.name, $0.target.name) < ($1.species.name, $1.target.name) }

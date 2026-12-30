@@ -152,7 +152,7 @@ private struct TargetPage: View {
                     .card()
                 }
                 RouteLink(route: .pokemon(species.id)) {
-                    LinkRow(title: "Open \(species.name)", detail: "Which copy to build", symbol: species.types.first?.symbol)
+                    LinkRow(title: "Open \(species.name)", detail: "Which copy comes first", symbol: species.types.first?.symbol)
                 }
                 .buttonStyle(.row)
                 .accessibilityIdentifier("target.pokemon")
@@ -168,11 +168,11 @@ private struct TargetPage: View {
         return StatLine(stat: line.stat, range: line.range, ticks: line.ticks.filter { $0.id == id })
     }
 
-    /// "7/15/13, rank 12, now a Meditite"
+    /// "7/15/13, IV rank 12 of 4096, now a Meditite"
     private func copyText(_ copy: CopyVerdict) -> String {
-        [copy.ivText, copy.rank.map { "rank \($0) of 4096" }, copy.evolvesFrom.map { "still \($0)" },
+        [copy.ivText, copy.rank.map { "IV rank \($0) of 4096" }, copy.evolvesFrom.map { "still \($0)" },
          copy.outcome(of: target.checked.id) == .metIfUnderCap ? "CP not entered" : nil,
-         copy.isBestBuddy ? "a best buddy, checked up to level \(levelText(copy.maxLevel))" : nil].compactMap(\.self).joined(separator: ", ")
+         copy.isBestBuddy ? "a best buddy, counted up to level \(levelText(copy.maxLevel))" : nil].compactMap(\.self).joined(separator: ", ")
     }
 }
 
@@ -255,7 +255,7 @@ private struct SearchCard: View {
         }
         .buttonStyle(.solid)
         .accessibilityIdentifier("target.search.copy")
-        Text((["The game can only search by appraisal bars."] + detail.searchNotes).joined(separator: " "))
+        Text((["Paste it in the game's storage search. The game searches appraisal bars, not exact IVs, so check what it finds."] + detail.searchNotes).joined(separator: " "))
             .typeRole(.detail).foregroundStyle(.inkSoft)
             .accessibilityIdentifier("target.search.notes")
     }
@@ -267,7 +267,7 @@ private struct SpreadsSection: View {
     @State private var count = 10
 
     var body: some View {
-        PageSection(spreads.count == 1 ? "The one IV spread that qualifies" : "IV spreads that qualify, best rank first") {
+        PageSection(spreads.count == 1 ? "The one IV spread that meets it" : "IV spreads that meet it, best IV rank first") {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(spreads.prefix(count), id: \.rank) { spread in
                     if spread.rank != spreads.first?.rank { Divider() }
@@ -305,6 +305,6 @@ private struct SpreadRow: View {
 
     @ViewBuilder private func heading(_ ivs: String) -> some View {
         Text(ivs).typeRole(.figure).foregroundStyle(.ink)
-        Text(verbatim: "Rank \(spread.rank) of 4096").typeRole(.number).foregroundStyle(.ink)
+        Text(verbatim: "IV rank \(spread.rank) of 4096").typeRole(.number).foregroundStyle(.ink)
     }
 }

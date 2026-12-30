@@ -165,9 +165,9 @@ struct TargetEditor: View {
             Section {
                 field("Only the top", draft.onlyTop, .onlyTop, "Any", problem: problems[.onlyTop], keyboard: .numberPad)
             } header: {
-                header("Rank")
+                header("IV rank")
             } footer: {
-                footer("20 accepts ranks 1 to 20 by stat product. Empty or 0 means any.")
+                footer("20 accepts IV ranks 1 to 20. Empty or 0 means any.")
             }
             Section {
                 TextField("Any", text: draft.ivs, axis: .vertical)
@@ -255,7 +255,7 @@ struct TargetEditor: View {
     }
 }
 
-/// "12 of 4096 IV spreads qualify." as the fields change.
+/// "Only 12 of 4096 IV spreads meet it." as the fields change.
 private struct PreviewText: View {
     let preview: DraftPreview?
     let draft: TargetDraft
@@ -266,8 +266,8 @@ private struct PreviewText: View {
                 Text(preview.asks).typeRole(.detail).foregroundStyle(.inkSoft)
                 Text(preview.sentence).typeRole(.rowName).foregroundStyle(.ink)
             } else {
-                Text(draft.species.isEmpty ? "Choose a Pokemon to see how many IV spreads would qualify."
-                    : "Correct the conditions to see how many IV spreads would qualify.")
+                Text(draft.species.isEmpty ? "Choose a Pokemon to see how many IV spreads would meet it."
+                    : "Correct the conditions to see how many IV spreads would meet it.")
                     .typeRole(.detail).foregroundStyle(.inkSoft)
             }
         }

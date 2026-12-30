@@ -77,7 +77,7 @@ private struct TargetList: View {
     var body: some View {
         let ofFilter = targets.filter(filter.includes)
         let found = search.isEmpty ? ofFilter : ofFilter.filter {
-            $0.speciesName.localizedStandardContains(search) || $0.checked.name.localizedStandardContains(search)
+            $0.speciesName.localizedStandardContains(search) || $0.checked.searchName.localizedStandardContains(search)
         }
         let groups = groups(found), met = met(ofFilter), owned = groups.filter { $0.copies > 0 }, others = groups.filter { $0.copies == 0 }
         List {
@@ -191,8 +191,8 @@ private struct TargetList: View {
         guard filter != .mine, !counts.isEmpty else { return nil }
         let few = counts.count { $0 <= 10 }
         let date = targets.lazy.compactMap { $0.checked.provenance == .generated ? $0.checked.vintage?.blobDate : nil }.first
-        return "\(few) of the \(counts.count) strict stat floors are met by 10 or fewer of the 4096 IV spreads. Expect most of your copies to miss them."
-            + (date.map { " Simulated \(dateText($0))\(model.outdatedTargets(in: league) == nil ? "" : ", from older game data than the app now uses")." } ?? "")
+        return "Expect most copies to miss these. \(few) of the \(counts.count) strict targets are met by 10 or fewer of 4096 IV spreads."
+            + (date.map { " Simulated \(dateText($0))\(model.outdatedTargets(in: league) == nil ? "" : "; the game data has changed since")." } ?? "")
     }
 
     private var simulatedSwitch: some View {
