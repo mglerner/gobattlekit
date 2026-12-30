@@ -379,7 +379,7 @@ private struct CopyDetails: View {
     var body: some View {
         let others = page.copies.filter { $0.id != check.id }.compactMap { $0.stats?.stats }
         VStack(alignment: .leading, spacing: Spacing.m) {
-            StatRuler(page.lines, stats: stats, others: others)
+            StatRuler(page.lines, stats: stats, others: others, outcomes: check.outcomes)
             if !check.targets.isEmpty { Text("Targets").typeRole(.rowName).foregroundStyle(.ink) }
             TargetResults(copy: check, verdict: page)
             if model.isTypedIn(check.copy) {
@@ -397,7 +397,7 @@ private struct CopyDetails: View {
 
     private func legend(hasOthers: Bool) -> String {
         "Solid dot: this copy at its level for this league." + (hasOthers ? " Small dots: your other copies." : "")
-            + (page.lines.contains { !$0.ticks.isEmpty } ? " Bars: strict stat floors, filled when reached." : "")
+            + (page.lines.contains { !$0.ticks.isEmpty } ? " Bars: what targets ask for, filled if this copy meets the whole target." : "")
     }
 }
 

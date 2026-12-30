@@ -6,16 +6,20 @@ import SwiftUI
 ///
 ///     filled ink dot      this copy
 ///     small hollow dots   the player's other copies
-///     tall blue bar       a floor it reaches
-///     tall hollow bar     a floor it does not
+///     tall blue bar       the floor of a target that it meets
+///     tall hollow bar     the floor of any other target
+///
+/// What it meets is `VerdictEngine`'s answer. Past one floor, it can still miss the target for another reason.
 public struct StatRuler: View {
     let lines: [StatLine]
     let stats: StatTriple
     let others: [StatTriple]
+    let outcomes: [String: TargetVerdict.Outcome]
     @Environment(\.dynamicTypeSize) private var type
 
-    public init(_ lines: [StatLine], stats: StatTriple, others: [StatTriple] = []) {
-        (self.lines, self.stats, self.others) = (lines, stats, others)
+    /// - Parameter outcomes: Of this copy, by target id. A target that is not in it counts as not checked.
+    public init(_ lines: [StatLine], stats: StatTriple, others: [StatTriple] = [], outcomes: [String: TargetVerdict.Outcome]) {
+        (self.lines, self.stats, self.others, self.outcomes) = (lines, stats, others, outcomes)
     }
 
     public var body: some View {
@@ -40,7 +44,7 @@ public struct StatRuler: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(line.stat.label)
-                .accessibilityValue(spoken(line, value: value))
+                .accessibilityValue(line.spoken(value, outcomes: outcomes))
             }
         }
     }
@@ -56,7 +60,7 @@ public struct StatRuler: View {
             }
             ForEach(line.ticks) { tick in
                 Group {
-                    if value >= tick.value {
+                    if outcomes[tick.id] == .met {
                         Capsule().fill(.gain)
                     } else {
                         Capsule().fill(.surface).stroke(.quietMark, lineWidth: 1)
@@ -72,11 +76,4 @@ public struct StatRuler: View {
     }
 
     private static let dot: CGFloat = 14
-
-    private func spoken(_ line: StatLine, value: Double) -> String {
-        let floors = line.ticks.map { "\($0.name), \(value >= $0.value ? "reached" : "not reached")" }
-        return ([line.stat.text(value),
-                 "possible from \(line.stat.text(line.range.lowerBound)) to \(line.stat.text(line.range.upperBound))"]
-            + floors).joined(separator: "; ")
-    }
 }

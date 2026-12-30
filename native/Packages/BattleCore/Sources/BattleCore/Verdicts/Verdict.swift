@@ -219,6 +219,7 @@ public struct CopyVerdict: Sendable, Identifiable {
     public var stats: LeveledStats? { if case .fits(let stats, _) = build { stats } else { nil } }
     public var rank: Int? { if case .fits(_, let rank) = build { rank } else { nil } }
 
+    public var outcomes: [String: TargetVerdict.Outcome] { Dictionary(targets.map { ($0.id, $0.outcome) }, uniquingKeysWith: { first, _ in first }) }
     /// Nil if it was not checked against this one.
     public func outcome(of target: String) -> TargetVerdict.Outcome? { targets.first { $0.id == target }?.outcome }
 
@@ -310,6 +311,21 @@ public struct StatLine: Hashable, Sendable, Identifiable {
     public let ticks: [Tick]
 
     public var id: Stat { stat }
+
+    /// For VoiceOver: "106.92; possible from 104.10 to 118.31; Bulk 139.48, target met".
+    /// - Parameter outcomes: Of the copy with this value, by target id.
+    public func spoken(_ value: Double, outcomes: [String: TargetVerdict.Outcome]) -> String {
+        let targets = ticks.map { tick in
+            let result = switch outcomes[tick.id] {
+            case .met: "target met"
+            case .metIfUnderCap: "target met if it is not already past the cap"
+            case .missed: "target missed"
+            case .unreadable, nil: "target not checked"
+            }
+            return "\(tick.name), \(result)"
+        }
+        return ([stat.text(value), "possible from \(stat.text(range.lowerBound)) to \(stat.text(range.upperBound))"] + targets).joined(separator: "; ")
+    }
 
     /// 0 at the left end, 1 at the right.
     public func position(_ value: Double) -> Double {

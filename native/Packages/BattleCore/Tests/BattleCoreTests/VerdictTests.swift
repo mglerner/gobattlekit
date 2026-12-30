@@ -285,6 +285,22 @@ import Testing
         #expect(verdict.lines[1].position(verdict.lines[1].range.upperBound) == 1)
     }
 
+    /// A copy past one floor of a target that asks for more has not met it, and the ruler does not say so.
+    @Test func rulerFollowsTheVerdict() throws {
+        let engine = try engine(user: [target("Medicham", "Both", #"{"attack": 105, "defense": 139}"#), target("Medicham", "One", #"{"attack": 105}"#),
+                                       target("Medicham", "Ranked", #"{"attack": 1, "onlytop": 1}"#)], bundled: false)
+        let unknown = OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(species: "Medicham", ivs: IVs(9, 9, 9)!))
+        let page = try #require(engine.verdict(for: SpeciesID(rawValue: "medicham"), copies: [copy("Medicham", [15, 0, 0]), unknown]))
+        let attack = page.lines[0], known = try #require(page.copies.first { $0.id != unknown.id }), stats = try #require(known.stats?.stats)
+        #expect(attack.ticks.allSatisfy { $0.value <= stats.attack } && attack.ticks.count == 3)
+        #expect(known.outcomes.filter { $0.value == .met }.keys.sorted() == ["user.One"])
+        let spoken = attack.spoken(stats.attack, outcomes: known.outcomes)
+        #expect(spoken.contains("Both, target missed") && spoken.contains("One, target met") && spoken.contains("Ranked, target missed"))
+        let other = page.copies.first { $0.id == unknown.id }!
+        #expect(attack.spoken(200, outcomes: other.outcomes).contains("One, target met if it is not already past the cap"))
+        #expect(attack.spoken(200, outcomes: [:]).contains("One, target not checked"))
+    }
+
     @Test func whatATargetAsks() throws {
         let engine = try engine(user: [
             target("Medicham", "Floors", #"{"attack": 105.5, "stamina": 130}"#),

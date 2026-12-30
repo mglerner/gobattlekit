@@ -38,7 +38,8 @@ import Testing
         ]
         try gallery("ruler") {
             StatRuler(lines, stats: StatTriple(attack: 92.4, defense: 137.9, stamina: 193),
-                      others: [StatTriple(attack: 104, defense: 124, stamina: 180), StatTriple(attack: 98, defense: 131, stamina: 191)])
+                      others: [StatTriple(attack: 104, defense: 124, stamina: 180), StatTriple(attack: 98, defense: 131, stamina: 191)],
+                      outcomes: ["Bulk 136.99": .met, "Bulk 137.82": .met])
         }
     }
 
