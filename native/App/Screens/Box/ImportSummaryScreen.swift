@@ -28,10 +28,10 @@ struct ImportSummaryScreen: View {
                         Text("\(model.data.imported.count) Pokemon imported").typeRole(.hero)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("import.count")
-                        if let standings, let figure = standings.figure {
+                        if let standings, let figure = standings.figure, let words = standings.figureText {
                             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                                 Image(systemName: "hammer.fill").foregroundStyle(.gold).accessibilityHidden(true)
-                                Text("\(figure) \(standings.figureText).")
+                                Text("\(figure) \(words).")
                             }
                             .typeRole(.rowName)
                             .accessibilityElement(children: .combine)

@@ -52,7 +52,12 @@ import Testing
         let unknown = try standings([copy("medicham", try spread(.primary, of: "medicham"), level: nil)])
         #expect(unknown.inBuild == 1 && unknown.unsureText == "1 only if it still fits: level unknown")
         let empty = try standings([])
-        #expect(empty.groups.isEmpty && empty.figure == nil)
+        #expect(empty.groups.isEmpty && empty.figure == nil && empty.figureText == nil)
+        // All held back, and Master League: no figure and no words for one.
+        let held = try standings([copy("medicham", try spread(.primary, of: "medicham"))], held: ["medicham"])
+        #expect(held.figure == nil && held.figureText == nil)
+        let master = try standings([copy("dialga", IVs(15, 15, 15)!)], .master)
+        #expect(!master.groups.isEmpty && master.figure == nil && master.figureText == nil)
         for standing in BuildStanding.allCases { #expect(!standing.note.lowercased().contains("meet")) }  // said of targets only
     }
 

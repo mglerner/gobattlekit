@@ -96,8 +96,8 @@ public struct BoxStandings: Sendable {
 
     /// "6 of 14". Nil if there is no species with builds.
     public var figure: String? { withBuilds == 0 ? nil : "\(inBuild) of \(withBuilds)" }
-    /// What `figure` counts.
-    public var figureText: String { "species with builds \(inBuild == 1 ? "has" : "have") a copy in one" }
+    /// What `figure` counts. Nil without it, so that no other number is shown with these words.
+    public var figureText: String? { withBuilds == 0 ? nil : "species with builds \(inBuild == 1 ? "has" : "have") a copy in one" }
     /// "1 only if it still fits". Nil if all fit for certain.
     public var unsureText: String? { unsure == 0 ? nil : "\(unsure) only if \(unsure == 1 ? "it still fits" : "they still fit"): level unknown" }
 }

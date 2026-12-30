@@ -37,6 +37,9 @@ shot box-AX           -fixture box -route box -textSize AX5
 both box-empty        -fixture empty -route box
 shot box-empty-AX     -fixture empty -route box -textSize AX5
 shot box-ultra        -fixture box -route box -league ultra
+both box-master       -fixture box -route box -league master
+both box-withheld     -fixture box -route box -network newer
+shot box-withheld-AX  -fixture box -route box -network newer -textSize AX5
 shot box-big          -fixture big -route box
 both pokemon          -fixture box -route pokemon:medicham
 shot pokemon-AX       -fixture box -route pokemon:medicham -textSize AX5

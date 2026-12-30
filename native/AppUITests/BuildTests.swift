@@ -148,6 +148,12 @@ final class BuildTests: XCTestCase {
         XCTAssertFalse(element("pokemon.compare", in: app).exists)
         app = launch("-fixture", "box", "-route", "compare:medicham:7/15/13,9/15/10", "-network", "newer")
         expect("compare.problem", contains: "The game data of Medicham changed since", in: app)
+        // The Box then counts targets, and in words for targets.
+        for arguments in [["-network", "newer"], ["-league", "master"]] {
+            app = launch("-fixture", "box", "-route", "box", arguments[0], arguments[1])
+            let summary = expect("box.summary", contains: "meet a target", in: app)
+            XCTAssertFalse(summary.label.contains("builds"), summary.label)
+        }
     }
 
     /// The play chosen in the settings is the one that Compare counts.

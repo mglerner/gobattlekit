@@ -149,7 +149,7 @@ private struct BoxSummary: View {
         .opacity(standings == nil ? 0 : 1)
         .heroCard(.hero(box.league))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([standings?.figure.map { "\($0) \(standings!.figureText)" } ?? "\(hits) \(hitsText)"] + notes).map { $0 + "." }.joined(separator: " "))
+        .accessibilityLabel((["\(standings?.figure ?? hits) \(standings?.figureText ?? hitsText)"] + notes).map { $0 + "." }.joined(separator: " "))
         .accessibilityIdentifier("box.summary")
     }
 
