@@ -17,6 +17,7 @@ struct AskScreen: View {
     @State private var asked: String?
     @State private var answer: AskAnswer?
     @FocusState private var isTyping: Bool
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var species: Species? { model.game?.species[request.species] }
@@ -62,7 +63,7 @@ struct AskScreen: View {
     private var field: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack(alignment: .bottom, spacing: Spacing.s) {
-                TextField("Your question", text: $text, prompt: Text("Ask about your \(name)"), axis: .vertical)
+                TextField("Your question", text: $text, prompt: Text(type.isAccessibilitySize ? "Question" : "Ask about your \(name)").foregroundStyle(.inkSoft), axis: .vertical)
                     .typeRole(.body)
                     .focused($isTyping)
                     .submitLabel(.send)
