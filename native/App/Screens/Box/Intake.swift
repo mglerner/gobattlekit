@@ -171,6 +171,7 @@ private struct NoticeHost: ViewModifier {
         } else {
             VStack(spacing: 0) {
                 content.frame(maxHeight: .infinity)
+                    .scrollIndicatorsFlash(trigger: model.intake.notice?.id)  // there is less room, so more is further down
                 bar.background { Color.canvas.ignoresSafeArea() }
             }
             .animation(Motion.open, value: model.intake.notice?.id)
