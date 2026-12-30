@@ -157,6 +157,12 @@ shot target-end       -fixture targets -route 'target:great/medicham/Gen bulk 14
 # The older app's targets that were set aside, and game data newer than the targets.
 shot targets-setaside -fixture legacy-damaged -route targets:mine -league master
 shot pokemon-newdata  -fixture box -route pokemon:medicham -network newer -scroll 1550
+shot target-newdata   -fixture box -route 'target:great/medicham/Gen attack 114.28' -network newer
+shot target-nocp      -fixture builds -route 'target:great/jellicent/Gen bulk 127.57'
+shot pokemon-off      -fixture legacy -route pokemon:medicham -scroll 1500
+shot pokemon-prevo-high -fixture box -route pokemon:baxcalibur
+shot search-nocp      -fixture builds -route search:jellicent
+shot check-fewer      -fixture builds -route check:sableye,14/3/8
 shot target-outdated  -fixture box -route 'target:ultra/baxcalibur/General Bulk (def >= 120)' -league ultra
 shot target-mine      -fixture targets -route target:mine/00000000-0000-0000-0000-000000000001
 both target-new       -fixture targets -route target-new:Medicham
