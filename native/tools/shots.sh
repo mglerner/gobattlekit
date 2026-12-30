@@ -115,6 +115,7 @@ shot ask-buddy          -fixture builds -route ask:sableye -askQuestion 'is any 
 shot ask-nothing        -fixture builds -route ask:quagsire -askQuestion "what's the weather like" -askModel unavailable
 shot ask-offline        -fixture builds -route ask:quagsire -askQuestion 'why is 0/14/6 ahead of 1/15/8?' -askModel unavailable -dive offline
 shot ask-compare        -fixture builds -route ask:quagsire:0/13/0,1/15/8 -askModel good
+shot ask-ultra          -fixture builds -route ask:talonflame -league ultra -askQuestion 'why is 12/13/13 ahead of 6/12/12?' -askModel unavailable
 shot ask-none           -fixture empty -route ask:quagsire
 shot settings-ask       -fixture box -route settings -askModel good -scroll end
 # Getting Pokemon in: checking one, what was typed in, imports, the older app's data.
@@ -125,6 +126,8 @@ shot check-nocp       -fixture box -route check:marill,15/0/0
 shot check-wrongcp    -fixture box -route check:azumarill,4/14/11,801
 shot check-overcap    -fixture box -route check:azumarill,12/15/14,1749
 shot check-untargeted -fixture box -route check:gyarados,0/15/15
+shot check-ultra      -fixture builds -route check:talonflame,13/13/13 -league ultra
+shot check-ultra-waiting -fixture builds -route check:talonflame -league ultra
 shot check-only       -fixture empty -route check:quagsire_shadow,0/15/15
 shot check-pick       -fixture box -route check
 shot check-AX         -fixture box -route check:azumarill -textSize AX5
@@ -191,6 +194,7 @@ both targets          -fixture targets -route targets
 both targets-mine     -fixture targets -route targets:mine
 shot targets-simulated -fixture box -route targets:simulated
 shot targets-handwritten -fixture box -route targets:handwritten -league ultra
+shot targets-simulated-ultra -fixture box -route targets:simulated -league ultra
 both targets-empty    -fixture empty -route targets:mine
 shot targets-empty-AX -fixture empty -route targets:mine -textSize AX5
 both target           -fixture targets -route 'target:great/stunfisk_galarian/Gen bulk 130.30'
