@@ -106,6 +106,7 @@ both entries          -fixture box -route entries
 shot entries-AX       -fixture box -route entries -textSize AX5
 shot entries-empty    -fixture empty -route entries
 both import           -fixture box -import box
+shot import-new       -fixture builds -import box
 shot import-AX        -fixture box -import box -textSize AX5
 shot import-damaged   -fixture box -import damaged
 shot import-typing    -fixture box -route check:azumarill,4/14/11 -share box

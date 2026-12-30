@@ -48,13 +48,6 @@ struct TargetEditor: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { save() }.accessibilityIdentifier("editor.save")
             }
-            ToolbarItemGroup(placement: .keyboard) {
-                // Otherwise it is in the preview bar, which is over the keyboard too.
-                if type.isAccessibilitySize {
-                    Spacer()
-                    keyboardDone
-                }
-            }
         }
         .alert("Discard your changes?", isPresented: $asksToDiscard) {
             Button("Discard", role: .destructive) { dismiss() }
@@ -198,11 +191,15 @@ struct TargetEditor: View {
         // Here, because outside the inset it would replace the identifiers in there.
         .accessibilityIdentifier("editor")
         .safeAreaInset(edge: .bottom) {
-            if !type.isAccessibilitySize {
+            // Not in a toolbar of the keyboard: see `CheckScreen.typed`.
+            if !type.isAccessibilitySize || focus != nil {
                 HStack(spacing: Spacing.m) {
-                    PreviewText(preview: preview, draft: draft.wrappedValue).frame(maxWidth: .infinity, alignment: .leading)
+                    if !type.isAccessibilitySize {
+                        PreviewText(preview: preview, draft: draft.wrappedValue).frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     if focus != nil { keyboardDone.buttonStyle(.inline) }
                 }
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.m)
                 .background { Rectangle().fill(.card).shadow(color: .black.opacity(0.12), radius: 10, y: -2).ignoresSafeArea() }

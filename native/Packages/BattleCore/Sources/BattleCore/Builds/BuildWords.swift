@@ -244,11 +244,27 @@ public struct BuildAnswer: Hashable, Sendable {
     /// none.
     /// - Parameter missing: Why there are no wins.
     public func row(_ recommendation: BuildRecommendation, missing: MissingWins?) -> String {
-        guard missing == .notOnPhone, let first = recommendation.best.first, let placement = first.placement else { return headline }
+        guard !recommendation.isFirstSure(missing), let placement = recommendation.best.first?.placement else { return headline }
         let rivals = recommendation.verdicts.count { $0.place != nil && $0.placement?.tier == placement.tier }
-        guard rivals > 1 else { return headline }
         if placement.tier.isBuild { return "\(rivals) copies are in \(placement.chip). Open the page to see which wins more." }
         return "None of your \(recommendation.verdicts.count { $0.place != nil }) copies is in a build."
+    }
+}
+
+extension BuildRecommendation {
+    /// False if matchups that are not on this phone could still change which copy comes first.
+    /// - Parameter missing: Why there are no wins.
+    func isFirstSure(_ missing: MissingWins?) -> Bool {
+        guard missing == .notOnPhone, let placement = best.first?.placement else { return true }
+        return verdicts.count { $0.place != nil && $0.placement?.tier == placement.tier } < 2
+    }
+
+    /// "New first choice: 0/14/6. It was 1/15/8." After an import, for the same species, league and preset. Nil if the first
+    /// is as before or not sure, or if there was none.
+    public func newFirstSentence(since before: BuildRecommendation, missing: MissingWins?) -> String? {
+        guard isFirstSure(missing), before.isFirstSure(missing), let now = best.first?.copy.ivs, let old = before.best.first?.copy.ivs,
+              !before.best.contains(where: { $0.copy.ivs == now }) else { return nil }
+        return "New first choice: \(now.text). It was \(old.text)."
     }
 }
 

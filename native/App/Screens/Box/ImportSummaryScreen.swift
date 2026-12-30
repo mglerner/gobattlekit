@@ -6,6 +6,14 @@ import SwiftUI
 struct ImportSummaryScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// Nil while they are looked for. The rest does not wait for them.
+    @State private var newFirst: [NewFirst]?
+
+    private struct NewFirst: Identifiable {
+        let species: Species
+        let sentence: String
+        var id: SpeciesID { species.id }
+    }
 
     var body: some View {
         ScrollView {
@@ -33,22 +41,18 @@ struct ImportSummaryScreen: View {
                     Button("See your Box") { model.router.go(.push(.box, [])) }
                         .buttonStyle(.solid)
                         .accessibilityIdentifier("import.box")
+                    if let newFirst, !newFirst.isEmpty {
+                        VStack(alignment: .leading, spacing: Spacing.s) {
+                            GroupHeader("New since the last import", count: newFirst.count)
+                            ForEach(newFirst.prefix(5)) { row($0.species, $0.sentence, "import.new") }
+                            if newFirst.count > 5 { Text("And \(newFirst.count - 5) more.").typeRole(.note).foregroundStyle(.inkSoft) }
+                        }
+                    }
                     let best = model.results?.box.hits.prefix(3) ?? []
                     if !best.isEmpty {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             GroupHeader("Start with")
-                            ForEach(best) { verdict in
-                                Button { model.router.go(.push(.box, [.pokemon(verdict.id)])) } label: {
-                                    HStack(spacing: Spacing.m) {
-                                        TypeTile(verdict.species.types)
-                                        LinkText(title: verdict.species.name, detail: verdict.headline)
-                                    }
-                                    .card(padding: Spacing.m)
-                                    .accessibilityElement(children: .combine)
-                                }
-                                .buttonStyle(.row)
-                                .accessibilityIdentifier("import.row.\(verdict.id.rawValue)")
-                            }
+                            ForEach(best) { row($0.species, $0.headline, "import.row") }
                         }
                     }
                     VStack(alignment: .leading, spacing: Spacing.s) {
@@ -67,6 +71,40 @@ struct ImportSummaryScreen: View {
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("close") }
         }
         .accessibilityIdentifier("import")
+        .task(id: model.questionKey) { await findNewFirst() }
+        .holdsReadiness(while: newFirst == nil)
+    }
+
+    private func row(_ species: Species, _ text: String, _ id: String) -> some View {
+        Button { model.router.go(.push(.box, [.pokemon(species.id)])) } label: {
+            HStack(spacing: Spacing.m) {
+                TypeTile(species.types)
+                LinkText(title: species.name, detail: text)
+            }
+            .card(padding: Spacing.m)
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.row)
+        .accessibilityIdentifier("\(id).\(species.id.rawValue)")
+    }
+
+    /// The species whose page now puts another copy first than it did before this import, by the same data and settings.
+    private func findNewFirst() async {
+        guard let before = model.intake.lastImport?.before, !before.isEmpty else { return newFirst = [] }
+        guard model.isSettled, let box = model.results?.box else { return }
+        let preset = BuildChoices.shared.preset
+        var found: [NewFirst] = []
+        for verdict in box.all {
+            guard let now = model.question(about: verdict.id) else { return }
+            let then = BuildDesk.Question(id: now.id, league: now.league, box: before, engine: now.engine, species: now.species, simulated: now.simulated)
+            let state = BundledDives.state(in: now.league, await BuildDesk.shared.builds(for: now.id, in: now.league))
+            guard let old = await BuildDesk.shared.facts(then, state), let new = await BuildDesk.shared.facts(now, state) else { continue }
+            if Task.isCancelled { return }
+            if let sentence = old.recommendations[preset].flatMap({ new.recommendations[preset]?.newFirstSentence(since: $0, missing: new.missing) }) {
+                found.append(NewFirst(species: verdict.species, sentence: sentence))
+            }
+        }
+        newFirst = found
     }
 
     private var replacedText: String? {

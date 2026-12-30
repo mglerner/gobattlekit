@@ -30,7 +30,7 @@ private struct ProblemAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         let text = [model.loss?.text, model.problem].compactMap(\.self).joined(separator: "\n\n")
-        content.alert(model.loss == nil ? "Not done" : "Your data was damaged",
+        content.alert(model.loss == nil ? model.problemTitle ?? "Not done" : "Your data was damaged",
                       isPresented: Binding { !text.isEmpty && model.router.top == layer } set: { _ in }) {
             // Only here: the alert also goes away when a sheet takes its place, and then comes back in there.
             Button("OK") { model.didReadProblem() }
@@ -155,13 +155,18 @@ private struct OpenFailure: View {
     let reason: String
 
     var body: some View {
-        ContentUnavailableView {
-            Text("Your data could not be opened")
-        } description: {
-            Text("Nothing was changed. \(reason)")
-        } actions: {
-            Button("Try again") { Task { await model.open() } }
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.l) {
+                HatchBand()
+                Text("Your data could not be opened").typeRole(.section).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
+                Text("Nothing was changed. \(reason)").typeRole(.body).foregroundStyle(.ink)
+                Button("Try again") { Task { await model.open() } }.buttonStyle(.solid)
+            }
+            .card()
+            .padding(Spacing.l)
         }
+        .defaultScrollAnchor(.center, for: .alignment)
+        .screenBackground()
         .accessibilityIdentifier("root.failure")
     }
 }

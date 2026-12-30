@@ -26,6 +26,8 @@ struct ImportResult {
     let file: String
     /// How many Pokemon of an earlier import it replaced.
     let replaced: Int
+    /// The whole box before it.
+    let before: [OwnedCopy]
 }
 
 /// A message that does not stop the user.
@@ -48,6 +50,7 @@ extension AppModel {
         guard let data = try? Data(contentsOf: url) else {
             // The sweep at launch was quicker than iOS with telling us.
             if inbox.contains(url) && intake.finished.contains(url.lastPathComponent) { return }
+            problemTitle = "File not imported"
             problem = "\(url.lastPathComponent) could not be opened. Your Box was not changed."
             return
         }
@@ -82,13 +85,14 @@ extension AppModel {
         let csv = await Task.detached { PokeGenieCSV(bytes) }.value
         guard let csv, !csv.pokemon.isEmpty else {
             let rows = csv?.skippedRows ?? 0
+            problemTitle = "File not imported"
             problem = "\(name) has no Pokemon that this app can read" + (rows > 0 ? ": \(rows) rows, none of them readable" : "")
                 + ". Your Box was not changed."
             return false
         }
-        let replaced = data.imported.count
+        let replaced = data.imported.count, before = data.imported + data.manual
         guard await change({ $0.replaceImported(with: csv.pokemon, skippedRows: csv.skippedRows) }) else { return nil }
-        intake.lastImport = ImportResult(file: name, replaced: replaced)
+        intake.lastImport = ImportResult(file: name, replaced: replaced, before: before)
         router.sheet = .importSummary
         return true
     }
@@ -136,7 +140,9 @@ struct IntakeHost: ViewModifier {
             .fileImporter(isPresented: $intake.isChoosingFile, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
                 switch result {
                 case .success(let url): model.receive(url)
-                case .failure(let error): model.problem = "That file could not be opened. (\(error.localizedDescription))"
+                case .failure(let error):
+                    model.problemTitle = "File not imported"
+                    model.problem = "That file could not be opened. (\(error.localizedDescription))"
                 }
             }
             .task { await model.finishLaunch() }
@@ -150,11 +156,18 @@ extension View {
 
 private struct NoticeHost: ViewModifier {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let layer: Layer
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if model.router.top == layer, let notice = model.intake.notice { NoticeBar(notice: notice).padding(Spacing.m) }
+            ZStack {
+                if model.router.top == layer, let notice = model.intake.notice {
+                    NoticeBar(notice: notice).padding(Spacing.m)
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(Motion.open, value: model.intake.notice?.id)
         }
     }
 }
@@ -169,6 +182,10 @@ private struct NoticeBar: View {
         let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: Spacing.m))
         layout {
+            if !type.isAccessibilitySize {
+                Image(systemName: notice.isPending ? "clock.fill" : notice.undo == nil ? "checkmark.circle.fill" : "trash.fill")
+                    .foregroundStyle(.brand).accessibilityHidden(true)
+            }
             Text(notice.text).typeRole(.detail).foregroundStyle(.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("notice.text")
@@ -176,14 +193,15 @@ private struct NoticeBar: View {
                 model.intake.notice = nil
                 if let undo = notice.undo { Task { await undo() } }
             }
-            .typeRole(.rowName)
-            .frame(minHeight: minimumTouchSize)
+            .buttonStyle(.inline)
             .accessibilityIdentifier("notice.button")
         }
         .padding(.horizontal, Spacing.l)
         .padding(.vertical, Spacing.s)
-        .background(.well, in: .rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.hairline) }
+        .background {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(.card).stroke(.brand.opacity(0.5), lineWidth: 1)
+                .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+        }
         .task(id: notice.id) {
             AccessibilityNotification.Announcement(notice.text).post()
             // Not taken away from someone who has to find it first.

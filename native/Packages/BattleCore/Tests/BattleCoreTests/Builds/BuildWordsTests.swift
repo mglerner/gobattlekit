@@ -300,6 +300,17 @@ import Testing
         #expect(none.answer!.row(none.recommendation, missing: .notOnPhone) == "None of your 2 copies is in a build.")
     }
 
+    @Test func newFirstChoice() throws {
+        let a = try spread(.primary, of: "azumarill"), b = try spread(.primary, of: "azumarill", skip: 1), outside = try spread(.outside, of: "azumarill")
+        let before = try make("azumarill", copies: [outside]).recommendation, after = try make("azumarill", copies: [outside, a]).recommendation
+        #expect(after.newFirstSentence(since: before, missing: nil) == "New first choice: \(a). It was \(outside).")
+        #expect(after.newFirstSentence(since: before, missing: .notOnPhone) == "New first choice: \(a). It was \(outside).")
+        #expect(after.newFirstSentence(since: after, missing: nil) == nil)
+        // Matchups that are not on this phone could put the other one first.
+        let both = try make("azumarill", copies: [outside, a, b]).recommendation
+        #expect(both.newFirstSentence(since: before, missing: .notOnPhone) == nil)
+    }
+
     @Test func winsBesideTheFirst() throws {
         let azumarill = try dive(Fixture.azumarill)
         let a = try make("azumarill", dive: azumarill, copies: [try spread(.primary, of: "azumarill"), try spread(.outside, of: "azumarill")])

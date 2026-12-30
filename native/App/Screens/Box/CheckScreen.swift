@@ -344,7 +344,7 @@ private struct CheckView: View {
                     .accessibilityIdentifier("check.place.\(check.id.rawValue)")
                 }
                 HStack(spacing: Spacing.s) {
-                    if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.sentence == nil ? 36 : 26, draws: true) }
+                    if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.sentence == nil ? 36 : 26, draws: draws) }
                     Text(copy.headline).typeRole(place?.sentence == nil ? .section : .rowName).foregroundStyle(.ink)
                 }
                 .accessibilityElement(children: .ignore)
@@ -367,6 +367,14 @@ private struct CheckView: View {
             if !copy.targets.isEmpty { VStack(alignment: .leading, spacing: Spacing.m) { TargetResults(copy: copy, verdict: check.verdict) }.card() }
             if let caveat = check.verdict.caveat { Text(caveat).typeRole(.detail).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs) }
         }
+    }
+
+    private var draws: Bool {
+        #if DEBUG
+        !Harness.isSet("-noAnimations")
+        #else
+        true
+        #endif
     }
 
     /// Nil without targets.

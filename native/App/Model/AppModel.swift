@@ -40,6 +40,8 @@ final class AppModel {
     private(set) var isSettled = false
     /// Something the user asked for did not work. Shown as an alert over whatever is on screen.
     var problem: String?
+    /// Over `problem`. Nil means "Not done".
+    var problemTitle: String?
     /// Not all of the user's data could be read at launch. Shown like `problem`.
     private(set) var loss: DataLoss?
 
@@ -101,7 +103,7 @@ final class AppModel {
 
     /// The user has read `problem` and `loss`.
     func didReadProblem() {
-        problem = nil
+        (problem, problemTitle) = (nil, nil)
         guard loss != nil else { return }
         loss = nil
         // Saves what there is now, so that the next launch finds a good file and does not say it again.
