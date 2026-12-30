@@ -1,0 +1,151 @@
+import XCTest
+
+/// The targets tab: finding, writing, importing and deleting targets.
+@MainActor
+final class TargetsTests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    private func launch(_ arguments: String...) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = arguments
+        app.launch()
+        return app
+    }
+
+    private func element(_ id: String, in app: XCUIApplication) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    @discardableResult
+    private func expect(_ id: String, in app: XCUIApplication, line: UInt = #line) -> XCUIElement {
+        let found = element(id, in: app)
+        if !found.waitForExistence(timeout: 20) {
+            keep("without \(id)", of: app)
+            XCTFail("\(id) is not on screen", line: line)
+        }
+        return found
+    }
+
+    /// For what a list only makes once it is near.
+    private func scroll(to id: String, in app: XCUIApplication, line: UInt = #line) -> XCUIElement {
+        let found = element(id, in: app)
+        for _ in 0..<12 where !found.waitForExistence(timeout: 1) || found.frame.maxY > app.frame.maxY - 100 { app.swipeUp(velocity: .slow) }
+        return expect(id, in: app, line: line)
+    }
+
+    private func wait(_ id: String, contains text: String, in app: XCUIApplication) {
+        expectation(for: NSPredicate(format: "label CONTAINS %@", text), evaluatedWith: element(id, in: app))
+        waitForExpectations(timeout: 20)
+    }
+
+    private func keep(_ name: String, of app: XCUIApplication) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    func testWritesATargetAndTakesADeletionBack() {
+        let app = launch("-fixture", "empty", "-route", "targets:mine")
+        expect("targets.empty.new", in: app).tap()
+        expect("editor.preview", in: app)
+
+        expect("editor.species", in: app).tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 20))
+        search.tap()
+        search.typeText("medich")
+        expect("editor.species.medicham", in: app).tap()
+
+        let name = expect("editor.name", in: app)
+        name.tap()
+        name.typeText("My bulk")
+        let defense = element("editor.defense", in: app)
+        defense.tap()
+        defense.typeText("140.33")
+        wait("editor.preview", contains: "138 of 4096 IV spreads qualify", in: app)
+        keep("preview", of: app)
+        element("editor.save", in: app).tap()
+
+        let row = expect("targets.row.Medicham.My bulk", in: app)
+        XCTAssertTrue(row.label.contains("Defense 140.33 or more"), row.label)
+        XCTAssertTrue(row.label.contains("138 of 4096 IV spreads qualify"), row.label)
+
+        row.tap()
+        expect("target.actions", in: app).tap()
+        expect("target.delete", in: app).tap()
+        expect("targets.undo", in: app)
+        XCTAssertFalse(row.exists)
+        keep("deleted", of: app)
+        element("targets.undo", in: app).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+    }
+
+    func testAsksBeforeReplacingByName() {
+        // A copy of the user's own target under its own name.
+        let app = launch("-fixture", "targets", "-route", "target-copy:mine/00000000-0000-0000-0000-000000000001")
+        let name = expect("editor.name", in: app)
+        XCTAssertEqual(name.value as? String, "The three I want copy")
+        XCTAssertEqual(element("editor.ivs", in: app).value as? String, "7/15/13, 5/15/14, 9/15/10")
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: " copy".count))
+        element("editor.save", in: app).tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        XCTAssertTrue(alert.label.contains("already"), alert.label)
+        keep("name taken", of: app)
+        alert.buttons["Keep editing"].tap()
+        XCTAssertTrue(name.exists)
+    }
+
+    func testImportsScannerJSON() {
+        let json = #"{"Medicham": {"Great": {"Mirror bulk": {"defense": 139.5}, "The three I want": {"ivs": [[7,15,13]]}}}, "Medicham (Shiny)": {"Great": {"Other": {"defense": 1}}}}"#
+        let app = launch("-fixture", "targets", "-route", "target-import:\(json)")
+        XCTAssertTrue(expect("import.row.0", in: app).label.contains("of 4096 IV spreads qualify"))
+        XCTAssertTrue(expect("import.row.1", in: app).label.contains("Yours by this name now: IVs 7/15/13, 5/15/14, 9/15/10"))
+        let save = element("import.save", in: app)
+        XCTAssertEqual(save.label, "Import 2")
+        app.switches["import.replace.1"].firstMatch.switches.firstMatch.tap()
+        wait("import.save", contains: "Import 1", in: app)
+        let rejected = element("import.row.2", in: app)
+        for _ in 0..<5 where !rejected.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(rejected.label.contains("has no Pokemon called \"Medicham (Shiny)\""), rejected.label)
+        save.tap()
+
+        app.tabBars.buttons["Targets"].tap()
+        let picker = expect("targets.filter", in: app)
+        picker.buttons["Mine"].tap()
+        XCTAssertTrue(scroll(to: "targets.row.Medicham.Mirror bulk", in: app).label.contains("Defense 139.50 or more"))
+        XCTAssertTrue(scroll(to: "targets.row.Medicham.The three I want", in: app).label.contains("3 of 4096"))
+    }
+
+    func testFiltersAndSwitchesSimulatedTargetsOff() {
+        let app = launch("-fixture", "targets", "-route", "targets")
+        expect("targets.row.Aegislash (Blade).Bulk 71.75", in: app)
+        let picker = element("targets.filter", in: app)
+        picker.buttons["Mine"].tap()
+        expect("targets.row.Azumarill.Bulk with a top rank", in: app)
+        XCTAssertFalse(element("targets.row.Aegislash (Blade).Bulk 71.75", in: app).exists)
+
+        picker.buttons["Simulated"].tap()
+        expect("targets.simulated", in: app)
+        app.switches["targets.simulated"].firstMatch.switches.firstMatch.tap()
+        XCTAssertFalse(element("targets.row.Aegislash (Blade).Bulk 71.75", in: app).waitForExistence(timeout: 2))
+        // It counts everywhere: only the user's own targets are left in the box.
+        app.tabBars.buttons["Box"].tap()
+        expect("box.summary", in: app)
+        wait("box.summary", contains: "Great League: 3 species with targets", in: app)
+        keep("box without simulated", of: app)
+    }
+
+    func testSearchFindsAPokemonAndItsTarget() {
+        let app = launch("-fixture", "targets", "-route", "targets")
+        expect("targets.summary", in: app)
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("stunfisk (g")
+        let row = scroll(to: "targets.row.Stunfisk (Galarian).Bulk 130.30", in: app)
+        XCTAssertTrue(row.label.contains("Strict stat floor: 3 of 4096 IV spreads qualify"), row.label)
+        row.tap()
+        XCTAssertTrue(expect("target.search.honesty", in: app).label.contains("IV spreads this string matches would qualify"))
+        XCTAssertTrue(expect("target.search.notes", in: app).label.contains("also finds Stunfisk"))
+    }
+}

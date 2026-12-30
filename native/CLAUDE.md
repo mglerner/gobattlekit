@@ -17,7 +17,7 @@ Run as `make -C native <target>`.
 - `test`: the package's tests. No simulator.
 - `build`, `uitest`: the app, and its UI tests.
 - `shot ROUTE=pokemon:medicham FIXTURE=box DARK=1 AX=1 OUT=build/shot.png EXTRA='-league ultra'`: one picture.
-- `shots`: the standard set, into `build/shots/`. Look at the pictures after any UI change. A new state gets a line in `tools/shots.sh`.
+- `shots`: the standard set, into `build/shots/`. Look at the pictures after any UI change. `ONLY='target*'` makes some of it. A new state gets a line in `tools/shots.sh`.
 - `goldens`, `goldens-gopvpsim`: rewrite the golden files. A diff that you did not expect means the Python changed.
 
 `swift`, `xcodebuild` and `simctl` fail inside Claude's Bash sandbox.
@@ -34,9 +34,10 @@ Run as `make -C native <target>`.
 
 ## Launch arguments (debug builds)
 
-- `-fixture`: `empty`, `box` (63 Pokemon and one user target), `big` (3000 Pokemon), `practice` (quizzes played before). With files of the Python app: `legacy`, `legacy-damaged`, `legacy-changed`, `legacy-lost`.
+- `-fixture`: `empty`, `box` (63 Pokemon and one user target), `big` (3000 Pokemon), `practice` (quizzes played before), `targets` (`box` and six more user targets). With files of the Python app: `legacy`, `legacy-damaged`, `legacy-changed`, `legacy-lost`.
 - `-import box|damaged|empty`: a Poke Genie file arrives as if shared. `-quizRunning`: starts in a quiz, before that file arrives.
 - `-route`: `box`, `targets`, `practice`, `search`, `settings`, `pokemon:ID` with a PvPoke species id, `quiz:NAME` with a raw value of `PracticeQuiz`, `entries`, `check[:ID[,A/D/S[,CP]]]`, `import` (after an import), and with a `legacy` fixture `receipt`, `unreadable`, `oldapp`.
+  - Targets: `targets:all|mine|simulated|handwritten`, `target:great/medicham/Gen bulk 140.33` or `target:mine/UID`, `target-new[:SPECIES NAME]`, `target-edit:UID`, `target-copy:` with what `target:` takes, `target-import[:TEXT]`.
 - `-league great|ultra|master`, `-appearance light|dark`, `-textSize` (`AX5` is the largest accessibility size), `-scroll POINTS` (Pokemon page) or `-scroll end` (settings, a quiz), `-noAnimations`, `-ready FILE` (written when the screen is done).
 - `-seed NUMBER` (the same quiz questions every time), `-play right,wrong,next,end` (steps to play in a quiz, any order).
 

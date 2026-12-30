@@ -1,0 +1,239 @@
+@testable import BattleCore
+import Foundation
+import Testing
+
+@Suite struct TargetLibraryTests {
+    private static let table = try! gopvpsimSpecies()
+    private static let dex = DexNumbers(gamemaster: try! goldenData("gopvpsim_gamemaster"), species: table)!
+    private static let bundled = BundledTargets(species: table)!
+    private var table: SpeciesTable { Self.table }
+
+    private func own(_ species: String, _ name: String, _ spec: String, _ league: League = .great) -> UserTarget {
+        UserTarget(updatedAt: Date(timeIntervalSince1970: 0), species: species, league: league, name: name, spec: RawJSON(spec)!)
+    }
+
+    private func library(_ own: [UserTarget] = [], _ change: (inout Preferences) -> Void = { _ in }) -> TargetLibrary {
+        var preferences = Preferences()
+        change(&preferences)
+        return TargetLibrary(species: table, dex: Self.dex, bundled: Self.bundled, own: own, preferences: preferences)
+    }
+
+    private func id(_ text: String) -> SpeciesID { SpeciesID(rawValue: text) }
+
+    // MARK: The list
+
+    /// The number that every row shows is the number of spreads that a target's own page lists.
+    @Test(arguments: League.allCases) func countsAreTheSpreads(league: League) throws {
+        let library = library()
+        let targets = library.targets(in: league)
+        #expect(targets.count == (league == .great ? 234 : 3))
+        for target in targets {
+            let detail = try #require(library.detail(target.ref))
+            #expect(detail.spreads.count == target.qualifying, "\(target.speciesName) \(target.storedName)")
+            #expect(detail.spreads.map(\.rank) == detail.spreads.map(\.rank).sorted())
+            #expect(target.rarity?.contains("4096") == true)
+        }
+    }
+
+    @Test func saysPlainlyHowFewQualify() throws {
+        let library = library()
+        let few = try #require(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10")))
+        #expect(few.rarity == "Strict stat floor: only 1 of 4096 IV spreads qualifies.")
+        #expect(few.checked.name == "Bulk 145.10" && few.storedName == "Gen bulk 145.10")
+        #expect(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 143.72"))?.rarity
+                == "Strict stat floor: 26 of 4096 IV spreads qualify.")
+        let person = try #require(library.target(.bundled(id("florges"), .ultra, name: "Inadequance")))
+        #expect(person.rarity == "3 of 4096 IV spreads qualify." && person.label?.dated == "2026-06 or earlier")
+    }
+
+    /// The labels count at level 50, so they must not be used at 51.
+    @Test func countsFollowTheLevelCap() throws {
+        let library = library { $0.bestBuddy = true }
+        let ref = TargetRef.bundled(id("medicham"), .great, name: try #require(
+            Self.bundled.targets[id("medicham")]?.items(in: .great)?.first?.name))
+        let target = try #require(library.target(ref))
+        #expect(target.maxLevel == 51)
+        #expect(target.qualifying == library.detail(ref)?.spreads.count)
+    }
+
+    @Test func ownTargetsAreNeverLeftOut() throws {
+        let targets = [own("Medicham", "a", #"{"defense": 137.5}"#), own("Nobody", "b", "{}"), own("Medicham", "bad", #"{"attack": "x"}"#),
+                       own("Medicham", "sim", #"{"defense": 130, "class": "generated"}"#), own("Medicham", "ultra", "{}", .ultra)]
+        let on = library(targets).targets(in: .great).filter(\.isMine)
+        #expect(on.map(\.storedName) == ["a", "bad", "sim", "b"])
+        #expect(on.map(\.use) == [.checked, .checked, .checked, .unknownSpecies])
+        #expect(on[1].qualifying == nil && on[1].checked.target == nil && on[1].shared == nil && on[3].qualifying == nil)
+
+        let off = library(targets) { $0.showGeneratedTargets = false }.targets(in: .great)
+        #expect(off.map(\.storedName) == ["a", "bad", "sim", "b"])  // no bundled Great target is hand-written
+        #expect(off.map(\.use) == [.checked, .checked, .hidden, .unknownSpecies])
+    }
+
+    @Test func filters() {
+        let all = library([own("Medicham", "sim", #"{"class": "generated"}"#, .ultra)]).targets(in: .ultra)
+        func names(_ filter: TargetFilter) -> [String] { all.filter(filter.includes).map(\.storedName) }
+        #expect(names(.all).count == 4)
+        #expect(names(.mine) == ["sim"] && names(.simulated) == ["sim"])
+        #expect(names(.handwritten).count == 3)
+    }
+
+    // MARK: One target
+
+    @Test func searchNotes() throws {
+        let library = library()
+        func notes(_ species: String) throws -> [String] {
+            let name = try #require(Self.bundled.targets[id(species)]?.items(in: .great)?.first?.name)
+            return try #require(library.detail(.bundled(id(species), .great, name: name))).searchNotes
+        }
+        #expect(try notes("stunfisk_galarian") == ["This string ignores the form, so it also finds Stunfisk."])
+        #expect(try notes("medicham") == ["This string finds the whole evolution family, so also Meditite."])
+        #expect(try notes("altaria_shadow") == ["This string finds the whole evolution family, so also Swablu (Shadow)."])
+        #expect(try notes("wartortle") == ["This string also finds shadow Wartortle, whose stats differ.",
+                                           "This string finds the whole evolution family, so also Blastoise and Squirtle."])
+    }
+
+    @Test func noLinkForListedSpreads() throws {
+        let library = library()
+        #expect(library.detail(.bundled(id("florges"), .ultra, name: "Inadequance"))?.link == nil)
+        #expect(library.detail(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10"))?.link != nil)
+    }
+
+    @Test func tidiesOnlySimulatedDescriptions() {
+        #expect(table.tidied("Clears strongest in-range bulkpoints vs altaria shadow, corsola galarian, azumarill +37 more.")
+                == "Clears strongest in-range bulkpoints vs Altaria (Shadow), Corsola (Galarian), Azumarill, and 37 more.")
+        #expect(table.tidied("Clears x vs quagsire.") == "Clears x vs Quagsire.")
+        for text in ["Beats Azumarill vs all.", "", "vs a +3 more"] { #expect(table.tidied(text) == text) }
+    }
+
+    // MARK: The form
+
+    @Test func writesATarget() throws {
+        var draft = TargetDraft(league: .great)
+        #expect(Set(draft.problems(in: table).keys) == [.species, .name])
+        draft.species = "Medicham"
+        draft.name = " Mine\n"
+        draft.attack = "105,5"
+        draft.hp = "0"
+        draft.onlyTop = "20"
+        draft.ivs = "0/15/15 , 1/14/15;2/13/14"
+        #expect(draft.problems(in: table).isEmpty)
+        #expect(draft.trimmedName == "Mine")
+        #expect(draft.spec == RawJSON(#"{"attack": 105.5, "defense": 0, "stamina": 0, "onlytop": 20, "ivs": [[0,15,15],[1,14,15],[2,13,14]]}"#))
+    }
+
+    @Test func rejectsWhatCannotBeRead() {
+        for (field, text) in [(\TargetDraft.attack, "1e5"), (\.attack, "-1"), (\.defense, "1.2.3"), (\.hp, "10.5"), (\.hp, "nan"),
+                              (\.onlyTop, "ten"), (\.ivs, "16/0/0"), (\.ivs, "1/2"), (\.ivs, "1/2/3/4"), (\.ivs, "/1/2"),
+                              (\.ivs, "1//2")] as [(WritableKeyPath<TargetDraft, String>, String)] {
+            var draft = TargetDraft(league: .great, species: "Medicham")
+            draft.name = "x"
+            draft[keyPath: field] = text
+            #expect(draft.spec == nil && draft.problems(in: table).count == 1, "\(text)")
+        }
+    }
+
+    /// Opening a target and saving it changes nothing, whatever it holds.
+    @Test func editingKeepsEverything() throws {
+        for spec in [#"{"attack": 0, "defense": 0, "stamina": 0, "ivs": [[0,14,15],[0,15,3]]}"#,
+                     #"{"attack": 105.33, "defense": 137.5, "stamina": 120, "onlytop": 50, "class": "generated", "source": "s", "future": [1, 2], "desc": "d"}"#] {
+            let draft = TargetDraft(editing: own("Medicham", "x", spec))
+            let saved = try #require(draft.spec)
+            #expect(saved.canonical == RawJSON(spec)!.canonical)
+        }
+    }
+
+    @Test func changedNumbersAreNoLongerSimulated() throws {
+        var draft = TargetDraft(editing: own("Medicham", "x", #"{"defense": 137.5, "class": "generated", "source": "s"}"#))
+        draft.notes = "n"
+        #expect(draft.target?.targetClass == .generated)
+        draft.defense = "120"
+        #expect(draft.target?.targetClass == nil && draft.target?.source == "s")
+    }
+
+    @Test func copiesKeepListedSpreads() throws {
+        let library = library([own("Medicham", "x", #"{"ivs": [[0,14,15]], "extra": 1}"#)])
+        let mine = try #require(library.targets(in: .great).first { $0.isMine })
+        let copy = TargetDraft(copying: mine, credit: nil, taken: ["x", "x copy"])
+        #expect(copy.name == "x copy 2" && copy.target?.ivs == [IVs(0, 14, 15)!] && copy.spec?["extra"] != nil)
+
+        let bundled = try #require(library.target(.bundled(id("florges"), .ultra, name: "Inadequance")))
+        let other = TargetDraft(copying: bundled, credit: "from the app", taken: [])
+        #expect(other.name == "Inadequance" && other.target?.ivs?.count == 3 && other.source == "from the app")
+        #expect(other.league == .ultra && other.species == "Florges")
+
+        let simulated = try #require(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10")))
+        #expect(TargetDraft(copying: simulated, credit: "c", taken: []).target?.targetClass == nil)
+    }
+
+    @Test func previewCountsAndReach() throws {
+        let library = library()
+        var draft = TargetDraft(league: .great, species: "Tinkaton")
+        #expect(library.preview(draft)?.qualifying == 4096)
+        draft.defense = "145.1"
+        let preview = try #require(library.preview(draft))
+        #expect(preview.sentence == "Only 1 of 4096 IV spreads qualifies." && preview.asks == "Defense 145.10 or more.")
+        let reach = try #require(preview.reach[.defense])
+        #expect(reach.contains(145.1) && !reach.contains(146))
+        draft.defense = "146"
+        #expect(library.preview(draft)?.sentence == "No IV spread qualifies at level 50.")
+        #expect(library.preview(draft)?.reach[.defense] == reach)
+        draft.defense = "x"
+        #expect(library.preview(draft) == nil)
+    }
+
+    @Test func clash() {
+        let target = own("Medicham", "x", "{}")
+        let library = library([target])
+        var draft = TargetDraft(league: .great, species: "Medicham")
+        draft.name = "x "
+        #expect(library.clash(with: draft, editing: nil)?.uid == target.uid)
+        #expect(library.clash(with: draft, editing: target.uid) == nil)
+        draft.league = .ultra
+        #expect(library.clash(with: draft, editing: nil) == nil)
+    }
+
+    // MARK: Sharing
+
+    @Test func importSaysWhatItWouldDo() throws {
+        let library = library([own("Medicham", "old", #"{"defense": 137.5}"#), own("Medicham", "same", #"{"defense": 130}"#)])
+        let items = try library.readImport(#"""
+            {"Medicham": {"Great": {"old": {"defense": 138}, "same": {"defense": 130.0}, "new": {"ivs": [[0,15,15]]}}},
+             "medicham": {"Great": {"x": {"attack": 1}}}, "Missingno": {"Ultra": {"y": {"attack": 1}}}}
+            """#)
+        #expect(items.count == 5)
+        guard case .replaces(let before) = items[0].outcome else { Issue.record(); return }
+        #expect(before.asks == "Defense 137.50 or more.")
+        #expect(items[1].outcome == .unchanged && items[2].outcome == .new && items[2].qualifying == 1)
+        #expect(items[3].outcome == .rejected("The game data in this app has no Pokemon called \"medicham\". Did you mean \"Medicham\"?"))
+        #expect(items[4].outcome == .rejected("The game data in this app has no Pokemon called \"Missingno\"."))
+        #expect(items[4].qualifying == nil)
+    }
+
+    @Test func severalTextsAtOnce() throws {
+        let first = SharedTarget(species: "Medicham", league: .great, name: "a", target: Target(attack: 105))
+        let second = SharedTarget(species: "Azumarill", league: .ultra, name: "b", target: Target(ivs: [IVs(0, 15, 15)!]))
+        let items = try library().readImport("\n" + first.text + "\n\n" + second.text + "\n" + first.text)
+        #expect(items.prefix(2).map(\.shared) == [first, second])
+        #expect(items[2].outcome == .rejected("The text has two targets by this name. Only the first can be added."))
+    }
+
+    @Test func strict() {
+        for text in ["", "  ", "hello", #"{"Medicham": {"Great": {"x": {"atack": 1}}}}"#, "GoBattleKit Threshold v2\nSpecies: Medicham"] {
+            #expect(throws: TargetImportError.self) { try library().readImport(text) }
+        }
+    }
+
+    /// What goes out comes back in, but for the notes.
+    @Test func everyBundledTargetCanBeShared() throws {
+        let library = library()
+        for league in League.allCases {
+            for target in library.targets(in: league) {
+                let shared = try #require(target.shared)
+                let items = try library.readImport(shared.text)
+                let item = try #require(items.first)
+                #expect(item.shared.species == target.speciesName && item.shared.name == target.storedName)
+                #expect(item.outcome == .new && item.qualifying == target.qualifying)
+            }
+        }
+    }
+}

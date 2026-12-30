@@ -7,6 +7,7 @@ enum Route: Hashable {
     case pokemon(SpeciesID)
     /// What is in the box and where it came from.
     case entries
+    case target(TargetRef)
 }
 
 /// One at a time, over whatever tab is showing.
@@ -15,6 +16,9 @@ enum Sheet: Hashable, Identifiable {
     case check(CheckRequest)
     case importSummary
     case oldApp(OldAppPage)
+    case targetEditor(TargetEditorStart)
+    /// With text to read, if there is some already.
+    case targetImport(String)
 
     var id: Self { self }
 }
@@ -25,9 +29,15 @@ enum Destination: Hashable {
     case push(AppTab, [Route])
     case sheet(Sheet)
     case quiz(QuizRequest)
+    /// The targets tab with a filter.
+    case targets(TargetFilter)
 
     /// "name" or "name:argument"; nil if it is not one of them. The list is in native/CLAUDE.md.
     init?(_ text: String) {
+        if let place = Self.targetsPlace(text) {
+            self = place
+            return
+        }
         let parts = text.split(separator: ":", maxSplits: 1).map(String.init)
         switch (parts.first, parts.count > 1 ? parts[1] : nil) {
         case ("pokemon", let id?): self = .push(.box, [.pokemon(SpeciesID(rawValue: id))])

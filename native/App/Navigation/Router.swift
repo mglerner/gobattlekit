@@ -21,6 +21,7 @@ final class Router {
     var sheet: Sheet?
     /// Covers everything until the user closes it. `go` leaves it alone.
     var quiz: QuizRequest?
+    let targets = TargetsState()
 
     func path(_ tab: AppTab) -> Binding<[PathEntry]> {
         Binding { self.paths[tab, default: []] } set: { new in
@@ -42,6 +43,9 @@ final class Router {
         case .quiz(let request):
             tab = .practice
             quiz = request
+        case .targets(let filter):
+            tab = .targets
+            targets.filter = filter
         }
     }
 }

@@ -128,11 +128,13 @@ enum Harness {
     /// A misspelled id would give a picture of an empty page that looks like a bug in it.
     private static func exists(_ destination: Destination, _ model: AppModel) -> Bool {
         if case .sheet(.check(let request)) = destination { return request.species.map { model.game?.species[$0] != nil } ?? true }
+        if case .sheet(let sheet) = destination { return model.targetExists(for: sheet) }
         guard case .push(_, let routes) = destination else { return true }
         return routes.allSatisfy { route in
             switch route {
             case .pokemon(let id): model.game?.species[id] != nil
             case .entries: true
+            case .target(let ref): model.targetLibrary?.target(ref) != nil
             }
         }
     }

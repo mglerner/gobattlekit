@@ -20,6 +20,8 @@ enum Fixture: String {
     case legacyChanged = "legacy-changed"
     /// This app's own data was lost, and the Python app's files are still there.
     case legacyLost = "legacy-lost"
+    /// `box`, and more targets of the user's own: see TargetsFixture.swift.
+    case targets
 
     var environment: AppEnvironment {
         let folder = FileManager.default.temporaryDirectory.appending(path: "fixture-\(rawValue)")
@@ -76,6 +78,9 @@ enum Fixture: String {
                 play(.timing, right: 9, missed: [PracticeItem(.timing, ["DRAGON_TAIL", "THUNDER_FANG"])], daysAgo: 6)
                 play(.types, right: 24, missed: [], daysAgo: 20)
             }
+        case .targets:
+            try await Fixture.box.fill(store, folder)
+            try await store.update { $0.targets += try targetsFixture() }
         case .big:
             let species = try GameData.load().species
             var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"

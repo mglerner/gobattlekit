@@ -219,7 +219,7 @@ public struct VerdictEngine: Sendable {
         return rest.prefix(1).uppercased() + rest.dropFirst()
     }
 
-    private static func caveat(for id: SpeciesID) -> String? {
+    static func caveat(for id: SpeciesID) -> String? {
         id == .aegislashBlade
             ? "Aegislash (Blade) is what the Shield form turns into in battle. These numbers treat Blade as powered up on its own, so its level and rank are not what you would see in a match."
             : nil

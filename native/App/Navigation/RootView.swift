@@ -46,6 +46,8 @@ private struct MainView: View {
                 case .check(let request): CheckScreen(request: request)
                 case .importSummary: ImportSummaryScreen()
                 case .oldApp(let page): OldAppScreen(page: page)
+                case .targetEditor(let start): TargetEditor(start: start)
+                case .targetImport(let text): TargetImportScreen(text: text)
                 }
             }
         }
@@ -75,6 +77,7 @@ private struct TabStack<Root: View>: View {
                         switch entry.route {
                         case .pokemon(let id): PokemonScreen(id: id)
                         case .entries: EntriesScreen()
+                        case .target(let ref): TargetScreen(ref: ref)
                         }
                     }
                     .noticeHost()
