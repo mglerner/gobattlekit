@@ -14,7 +14,7 @@ import Testing
         data.setTarget(species: "Flab\u{E9}b\u{E9}", league: .ultra, name: "\"a\"\n", spec: spec)
         data.unreadableTargets = [LegacyTarget(species: "X", league: nil, name: nil, value: .number("NaN"))]
         data.prunedTargets = [LegacyTarget(species: "Marill", league: "Great", name: "x", value: spec)]
-        data.replaceImported(with: [mon("Azumarill"), mon("Odd", level: .nan), mon("Odd", level: -.infinity)])
+        data.replaceImported(with: [mon("Azumarill"), mon("Odd", level: .nan), mon("Odd", level: -.infinity)], skippedRows: 3)
         data.addManual(mon("Ninetales (Alolan) (Shadow)"))
         data.preferences.showGeneratedTargets = false
         data.preferences.setSkipsIntro("iv_checker", true)
@@ -31,12 +31,40 @@ import Testing
         let store = container.store()
         try await store.update { fill(&$0) }
         let data = try await store.load()
+        #expect(data.skippedRows == 3)
         #expect(data.imported[1].pokemon.level.isNaN && data.imported[2].pokemon.level == -.infinity)
         #expect(data.targets[0].spec.text == #"{"attack":0.0,"defense":143,"ivs":[[0,15,15]]}"#)
         #expect(data.manual[0].pokemon.name == "Ninetales (Alolan)" && data.manual[0].pokemon.isShadow)
         let reopened = container.store()
         #expect(try await reopened.load() == data)
         #expect(try await reopened.opening() == .normal)
+    }
+
+    /// A file as version 1 wrote it: the same, but without the count of skipped rows.
+    @Test func versionOneIsRead() async throws {
+        let container = try Container()
+        try await container.store().update { fill(&$0) }
+        let text = try String(decoding: Data(contentsOf: container.storeFile), as: UTF8.self)
+        let old = text.replacing(#""schemaVersion":2"#, with: #""schemaVersion":1"#).replacing(#","skippedRows":3"#, with: "")
+        #expect(old.count == text.count - #","skippedRows":3"#.count)
+        try Data(old.utf8).write(to: container.storeFile)
+
+        let store = container.store()
+        let data = try await store.load()
+        #expect(try await store.opening() == .normal)
+        #expect(data.skippedRows == nil && data.imported.count == 3 && data.importedAt != nil && data.manual.count == 1)
+        try await store.update { $0.addManual(mon("New")) }
+        #expect(try await container.store().load().manual.count == 2)
+    }
+
+    @Test func deletedManualEntryCanBePutBack() {
+        var data = UserData()
+        for name in ["A", "B", "C"] { data.addManual(mon(name)) }
+        let all = data.manual
+        data.removeManual(all[1].uid)
+        data.restoreManual(all[1], at: 1)
+        data.restoreManual(all[1], at: 1)
+        #expect(data.manual == all)
     }
 
     @Test func targetsHaveUniqueNames() throws {
@@ -110,14 +138,14 @@ import Testing
     }
 
     @Test func newerSchemaIsNeverOverwritten() async throws {
-        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":2,"data":{"what":"ever"}}"#.utf8)
+        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":3,"data":{"what":"ever"}}"#.utf8)
         for (other, isCurrent) in [(nil, true), (Data("bad".utf8), false)] as [(Data?, Bool)] {
             let container = try Container()
             try container.write(newer, to: isCurrent ? container.storeFile : container.previousFile)
             if let other { try container.write(other, to: container.storeFile) }
             let store = container.store()
-            await #expect(throws: UserDataStore.StoreError.newerSchema(2)) { try await store.load() }
-            await #expect(throws: UserDataStore.StoreError.newerSchema(2)) { try await store.update { fill(&$0) } }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.load() }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.update { fill(&$0) } }
             #expect(try Data(contentsOf: isCurrent ? container.storeFile : container.previousFile) == newer)
             #expect(try DiskFiles().names(in: container.storeFolder)?.count == (isCurrent ? 1 : 2))
         }
@@ -128,12 +156,12 @@ import Testing
         try await store.update { fill(&$0) }
         let data = try await store.load()
         try newer.write(to: container.storeFile)
-        await #expect(throws: UserDataStore.StoreError.newerSchema(2)) { try await store.update { $0.clearImported() } }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.update { $0.clearImported() } }
         #expect(try Data(contentsOf: container.storeFile) == newer)
         #expect(try await store.load() == data)
         try Data("other".utf8).write(to: container.storeFile)
         await #expect(throws: UserDataStore.StoreError.changedOnDisk) { try await store.update { $0.clearImported() } }
-        await #expect(throws: UserDataStore.StoreError.newerSchema(2)) { try await store.importBackup(newer) }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.importBackup(newer) }
     }
 
     @Test func fileThatCannotBeReadIsNotTakenForDamaged() async throws {
