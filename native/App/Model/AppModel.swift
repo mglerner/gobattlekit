@@ -140,9 +140,10 @@ final class AppModel {
         let mine = generation, data = data
         isSettled = false
         let results = await Task.detached(priority: .userInitiated) { Results(game, data) }.value
-        guard mine == generation else { return }  // a later change is on its way
+        // If a later change is on its way, its results are the ones to show. But `open()` needs some before it is done.
+        guard mine == generation || self.results == nil else { return }
         self.results = results
-        isSettled = true
+        isSettled = mine == generation
     }
 }
 

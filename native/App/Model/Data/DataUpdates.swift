@@ -63,7 +63,8 @@ final class DataUpdates {
 
     /// Asks PvPoke for newer files, at most once a day unless `force`. Gives the new game data if there is any.
     func refresh(force: Bool) async -> GameData? {
-        guard let pvpoke, let dives, !isUpdating else { return nil }
+        // The app also comes to the front while the data opens. There is nothing to compare with yet, and it is asked again after that.
+        guard let pvpoke, let dives, !isUpdating, !gamemasterHash.isEmpty else { return nil }
         isUpdating = true
         defer { isUpdating = false }
         problem = await withTaskGroup { group in
