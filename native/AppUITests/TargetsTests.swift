@@ -36,6 +36,19 @@ final class TargetsTests: XCTestCase {
         waitForExpectations(timeout: 20)
     }
 
+    /// Until it can be tapped and has stopped moving, as in a sheet that is still coming up.
+    private func waitUntilSettled(_ element: XCUIElement, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 20), line: line)
+        var last = CGRect.null
+        for _ in 0..<40 {
+            let frame = element.frame
+            if frame == last, element.isHittable { return }
+            last = frame
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        XCTFail("\(element) does not settle: \(last)", line: line)
+    }
+
     private func keep(_ name: String, of app: XCUIApplication) {
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.name = name
@@ -103,7 +116,12 @@ final class TargetsTests: XCTestCase {
         XCTAssertTrue(expect("import.row.1", in: app).label.contains("Yours by this name now: IVs 7/15/13, 5/15/14, 9/15/10"))
         let save = element("import.save", in: app)
         XCTAssertEqual(save.label, "Import 2")
-        app.switches["import.replace.1"].firstMatch.switches.firstMatch.tap()
+        // One tap only: if the switch ignores it, that is a failure of the app and the test says so.
+        let replace = app.switches["import.replace.1"].firstMatch.switches.firstMatch
+        waitUntilSettled(replace)
+        XCTAssertEqual(replace.value as? String, "1")
+        replace.tap()
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: replace)], timeout: 10)
         wait("import.save", contains: "Import 1", in: app)
         let rejected = element("import.row.2", in: app)
         for _ in 0..<5 where !rejected.exists { app.swipeUp(velocity: .slow) }
