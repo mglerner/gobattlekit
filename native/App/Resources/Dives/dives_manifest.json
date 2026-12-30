@@ -90,6 +90,48 @@
    "core_file": null
   },
   {
+   "file": "Ampharos_ultra.m0.core.d258a5e1.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Ampharos_ultra",
+   "species": "Ampharos",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "VOLT_SWITCH / BRUTAL_SWING, TRAILBLAZE",
+   "variant": "default",
+   "bytes": 56568,
+   "sha256": "d258a5e1bfa4e23a47ba64847a3ee398d4eb3b5753f9c44b9e2c7fadb4292daa",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 465170481,
+   "core_file": null
+  },
+  {
+   "file": "Ampharos_ultra_shadow.m0.core.f8bed8fb.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Ampharos_ultra_shadow",
+   "species": "Ampharos",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "VOLT_SWITCH / BRUTAL_SWING, TRAILBLAZE",
+   "variant": "default",
+   "bytes": 57704,
+   "sha256": "f8bed8fb9b6b9e9aa5f9b12acd04e99006330a108eb47eca1f3546f752b62efb",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2590874917,
+   "core_file": null
+  },
+  {
    "file": "Annihilape_great.m0.core.1549829e.pgdx",
    "kind": "core",
    "league": "great",
@@ -129,6 +171,27 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2557949442,
+   "core_file": null
+  },
+  {
+   "file": "Annihilape_ultra.m0.core.515b5795.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Annihilape_ultra",
+   "species": "Annihilape",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "LOW_KICK / CLOSE_COMBAT, RAGE_FIST",
+   "variant": "default",
+   "bytes": 60784,
+   "sha256": "515b57958d415ef8367e95ce7d6eff35a348a2ab384acfe51d8afc385bff2467",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 144313300,
    "core_file": null
   },
   {
@@ -174,6 +237,27 @@
    "core_file": null
   },
   {
+   "file": "Aromatisse_ultra.m0.core.1291cc47.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Aromatisse_ultra",
+   "species": "Aromatisse",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "FAIRY_WIND / DRAINING_KISS, THUNDERBOLT",
+   "variant": "default",
+   "bytes": 47488,
+   "sha256": "1291cc47de723a42b561e0d1cc4d359896e6b625af8556c63e22c4a4517d93db",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3020527127,
+   "core_file": null
+  },
+  {
    "file": "Azumarill_great.m0.core.8b5d459d.pgdx",
    "kind": "core",
    "league": "great",
@@ -195,6 +279,27 @@
    "core_file": null
   },
   {
+   "file": "Bellibolt_ultra.m0.core.ffc3b1cf.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Bellibolt_ultra",
+   "species": "Bellibolt",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "THUNDER_SHOCK / PARABOLIC_CHARGE, ZAP_CANNON",
+   "variant": "default",
+   "bytes": 76176,
+   "sha256": "ffc3b1cf6f9f49d4f4e499ba117e840d6aed0a11c6b51bc0bb27c0c7082593c1",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1711050538,
+   "core_file": null
+  },
+  {
    "file": "Blastoise_great.m0.core.1b6f5da6.pgdx",
    "kind": "core",
    "league": "great",
@@ -213,6 +318,27 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1746529259,
+   "core_file": null
+  },
+  {
+   "file": "Blastoise_ultra.m0.core.2a7ca25e.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Blastoise_ultra",
+   "species": "Blastoise",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "BITE / HYDRO_CANNON, SKULL_BASH",
+   "variant": "default",
+   "bytes": 69096,
+   "sha256": "2a7ca25ec64ff2e7cef8addb134170410d42eda90e40703a6060ca731811ae72",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1426431056,
    "core_file": null
   },
   {
@@ -276,6 +402,27 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1188823950,
+   "core_file": null
+  },
+  {
+   "file": "Clefable_ultra.m0.core.75f3f750.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Clefable_ultra",
+   "species": "Clefable",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "FAIRY_WIND / DRAINING_KISS, MYSTICAL_FIRE",
+   "variant": "default",
+   "bytes": 77696,
+   "sha256": "75f3f750c81bb1a208b453e3ea38073303a3b8dedb733d287363820a9bb3d4f8",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1856203364,
    "core_file": null
   },
   {
@@ -363,6 +510,48 @@
    "core_file": null
   },
   {
+   "file": "Corviknight_ultra.m0.core.29c46ea2.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Corviknight_ultra",
+   "species": "Corviknight",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "SAND_ATTACK / AIR_CUTTER, IRON_HEAD",
+   "variant": "default",
+   "bytes": 66944,
+   "sha256": "29c46ea2f0837d762a63ea2a42635874bbdd7a070222331aed76c630c559873c",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1566889331,
+   "core_file": null
+  },
+  {
+   "file": "Corviknight_ultra_shadow.m0.core.3f98b958.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Corviknight_ultra_shadow",
+   "species": "Corviknight",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "SAND_ATTACK / AIR_CUTTER, PAYBACK",
+   "variant": "default",
+   "bytes": 71088,
+   "sha256": "3f98b9580e7b4a6e9b60630a94c445184fbb4d4987a4b55ce189328163c0f1cf",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2336675607,
+   "core_file": null
+  },
+  {
    "file": "Cradily_great.m0.core.1edbae04.pgdx",
    "kind": "core",
    "league": "great",
@@ -381,6 +570,27 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4270331432,
+   "core_file": null
+  },
+  {
+   "file": "Cradily_ultra_shadow.m0.core.f6fd6fa3.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Cradily_ultra_shadow",
+   "species": "Cradily",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "ACID / BULLDOZE, ROCK_SLIDE",
+   "variant": "default",
+   "bytes": 33448,
+   "sha256": "f6fd6fa366379c494302e86201fd36e079b8457a6a68f761a0d6ee328d0bbb23",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3046124822,
    "core_file": null
   },
   {
@@ -405,6 +615,69 @@
    "core_file": null
   },
   {
+   "file": "Cramorant_ultra.m0.core.3b2eb34e.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Cramorant_ultra",
+   "species": "Cramorant",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "PECK / DIVE, FLY",
+   "variant": "default",
+   "bytes": 41880,
+   "sha256": "3b2eb34e86a52e5ab0972be0c31a45a16bf6cac1f946b4f3d9ef1216dbcc7c24",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2908318315,
+   "core_file": null
+  },
+  {
+   "file": "Cresselia_ultra.m0.core.499ca173.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Cresselia_ultra",
+   "species": "Cresselia",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "PSYCHO_CUT / GRASS_KNOT, MOONBLAST",
+   "variant": "default",
+   "bytes": 58552,
+   "sha256": "499ca17340810a7fc6beee1c14219d47627b72cc8e82b3a671e90e92ed38b00b",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1915550350,
+   "core_file": null
+  },
+  {
+   "file": "Cresselia_ultra_shadow.m0.core.e54e3ea1.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Cresselia_ultra_shadow",
+   "species": "Cresselia",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "PSYCHO_CUT / GRASS_KNOT, MOONBLAST",
+   "variant": "default",
+   "bytes": 57336,
+   "sha256": "e54e3ea16bb46fc0508027e48eb1d4b1b691e68ca66d341583314623d83da087",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1540981283,
+   "core_file": null
+  },
+  {
    "file": "Deoxys_Defense_great.m0.core.bd186b4e.pgdx",
    "kind": "core",
    "league": "great",
@@ -423,6 +696,27 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2182052812,
+   "core_file": null
+  },
+  {
+   "file": "Deoxys_Defense_ultra.m0.core.c969be42.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Deoxys_Defense_ultra",
+   "species": "Deoxys (Defense)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "LOW_KICK / PSYCHO_BOOST, THUNDERBOLT",
+   "variant": "default",
+   "bytes": 41000,
+   "sha256": "c969be42b6d82f1b905ab5e7a65dbc8d72b434d9c39fec9b01d08fc3d960e4c5",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1120302940,
    "core_file": null
   },
   {
@@ -447,6 +741,27 @@
    "core_file": null
   },
   {
+   "file": "Dondozo_ultra.m0.core.e5ab99ec.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Dondozo_ultra",
+   "species": "Dondozo",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "WATERFALL / OUTRAGE, SURF",
+   "variant": "default",
+   "bytes": 64936,
+   "sha256": "e5ab99ec022fa373521edb00cac72519f22897a41f029e17234caece2fa0d713",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 819018961,
+   "core_file": null
+  },
+  {
    "file": "Dunsparce_great.m0.core.bbd54bec.pgdx",
    "kind": "core",
    "league": "great",
@@ -465,6 +780,48 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3586359314,
+   "core_file": null
+  },
+  {
+   "file": "Dusknoir_ultra.m0.core.98b5da73.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Dusknoir_ultra",
+   "species": "Dusknoir",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "ASTONISH / DYNAMIC_PUNCH, SHADOW_PUNCH",
+   "variant": "default",
+   "bytes": 56288,
+   "sha256": "98b5da73186838a4af7b77ed37f6e618ead8d8ba626c274c90046c10703c6235",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 212683414,
+   "core_file": null
+  },
+  {
+   "file": "Dusknoir_ultra_shadow.m0.core.188e9f9a.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Dusknoir_ultra_shadow",
+   "species": "Dusknoir",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "ASTONISH / DYNAMIC_PUNCH, SHADOW_PUNCH",
+   "variant": "default",
+   "bytes": 55472,
+   "sha256": "188e9f9a18fb84fc1f6e4a45442a0c781a7ebedd07bf6a2d5b7b258d32f24e39",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 179172490,
    "core_file": null
   },
   {
@@ -531,6 +888,48 @@
    "core_file": null
   },
   {
+   "file": "Empoleon_ultra.m0.core.14dca1bf.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Empoleon_ultra",
+   "species": "Empoleon",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "WATERFALL / BLIZZARD, HYDRO_CANNON",
+   "variant": "default",
+   "bytes": 58736,
+   "sha256": "14dca1bfbb408ddb496bd5665cfd40e298a694eb11bf60d8cee24a79ba446715",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 4127438288,
+   "core_file": null
+  },
+  {
+   "file": "Empoleon_ultra_shadow.m0.core.63289042.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Empoleon_ultra_shadow",
+   "species": "Empoleon",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "METAL_SOUND / DRILL_PECK, HYDRO_CANNON",
+   "variant": "default",
+   "bytes": 57008,
+   "sha256": "63289042acf6439d40649e3b9bd765c32bb10e75659a4fa9bd391609caeb7647",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3336038706,
+   "core_file": null
+  },
+  {
    "file": "Fearow_great.m0.core.82777724.pgdx",
    "kind": "core",
    "league": "great",
@@ -573,6 +972,48 @@
    "core_file": null
   },
   {
+   "file": "Feraligatr_ultra.m0.core.c109dfab.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Feraligatr_ultra",
+   "species": "Feraligatr",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "SHADOW_CLAW / HYDRO_CANNON, ICE_BEAM",
+   "variant": "default",
+   "bytes": 60840,
+   "sha256": "c109dfab8401d07670cbfd6cbb61a8d408520593b8f4119d7cd1853541269f9a",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2693902743,
+   "core_file": null
+  },
+  {
+   "file": "Feraligatr_ultra_shadow.m0.core.6815f360.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Feraligatr_ultra_shadow",
+   "species": "Feraligatr",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "SHADOW_CLAW / HYDRO_CANNON, ICE_BEAM",
+   "variant": "default",
+   "bytes": 61752,
+   "sha256": "6815f3602dcbbce22198a1cacb908adea42cc3dd494412dbe8d5c449afbda384",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1292108689,
+   "core_file": null
+  },
+  {
    "file": "Florges_great.m0.core.1b4f0b9f.pgdx",
    "kind": "core",
    "league": "great",
@@ -591,6 +1032,69 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1189625536,
+   "core_file": null
+  },
+  {
+   "file": "Florges_ultra.m0.core.2418698f.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Florges_ultra",
+   "species": "Florges",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "FAIRY_WIND / CHILLING_WATER, MOONBLAST",
+   "variant": "default",
+   "bytes": 72992,
+   "sha256": "2418698f840f86bef185d72c194b5ae690f2e0d6b700b26479a4dc2b9e4417e4",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3442620951,
+   "core_file": null
+  },
+  {
+   "file": "Forretress_ultra.m0.core.f02015a9.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Forretress_ultra",
+   "species": "Forretress",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "VOLT_SWITCH / ROCK_TOMB, SAND_TOMB",
+   "variant": "default",
+   "bytes": 46464,
+   "sha256": "f02015a96da95cc3d0e4036c1fabcfa35fa56c2f99d8308733a48df647bafb81",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3832038425,
+   "core_file": null
+  },
+  {
+   "file": "Forretress_ultra_shadow.m0.core.5b919023.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Forretress_ultra_shadow",
+   "species": "Forretress",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "VOLT_SWITCH / ROCK_TOMB, SAND_TOMB",
+   "variant": "default",
+   "bytes": 44936,
+   "sha256": "5b919023de7d3e0744a150d8ad0210ebef9dbb71392f6d5aedca57c9fbd23759",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3870503543,
    "core_file": null
   },
   {
@@ -615,6 +1119,132 @@
    "core_file": null
   },
   {
+   "file": "Giratina_Altered_ultra.m0.core.05d79680.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Giratina_Altered_ultra",
+   "species": "Giratina (Altered)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "SHADOW_CLAW / DRAGON_CLAW, SHADOW_FORCE",
+   "variant": "default",
+   "bytes": 63672,
+   "sha256": "05d79680a3d071806163d83b4e8ebb25326035279d85971147986ef93da07065",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2678542092,
+   "core_file": null
+  },
+  {
+   "file": "Giratina_Altered_ultra_shadow.m0.core.c01a4dd3.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Giratina_Altered_ultra_shadow",
+   "species": "Giratina (Altered)",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "SHADOW_CLAW / DRAGON_CLAW, SHADOW_FORCE",
+   "variant": "default",
+   "bytes": 55928,
+   "sha256": "c01a4dd3aa29ac189cb63e0294ac82a227bb8d911f925b90ca3a129e1e4b3258",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3290412823,
+   "core_file": null
+  },
+  {
+   "file": "Golisopod_ultra_shadow.m0.core.9f249140.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Golisopod_ultra_shadow",
+   "species": "Golisopod",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "SHADOW_CLAW / AQUA_JET, X_SCISSOR",
+   "variant": "default",
+   "bytes": 54536,
+   "sha256": "9f249140eb9b6d2372cb8c7bf57622521720fa17ba83d45ca2eb7850cd150695",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 34418296,
+   "core_file": null
+  },
+  {
+   "file": "Greninja_Mega_ultra.m0.core.08e0f5f1.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Greninja_Mega_ultra",
+   "species": "Greninja (Mega)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "WATER_SHURIKEN / BRUTAL_SWING, HYDRO_CANNON",
+   "variant": "default",
+   "bytes": 50088,
+   "sha256": "08e0f5f14a95f6d5b75591fa5cee350a4fb72da1842c78906771d8e6a2006929",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 283698259,
+   "core_file": null
+  },
+  {
+   "file": "Greninja_ultra.m0.core.2842ea58.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Greninja_ultra",
+   "species": "Greninja",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "WATER_SHURIKEN / BRUTAL_SWING, HYDRO_CANNON",
+   "variant": "default",
+   "bytes": 59328,
+   "sha256": "2842ea58ad504fe841aca3a7c01e54dc9ba087ba330388b74c0dca12b2a35ea7",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2967696896,
+   "core_file": null
+  },
+  {
+   "file": "Greninja_ultra_shadow.m0.core.e37c5dbd.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Greninja_ultra_shadow",
+   "species": "Greninja",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "WATER_SHURIKEN / BRUTAL_SWING, HYDRO_CANNON",
+   "variant": "default",
+   "bytes": 56472,
+   "sha256": "e37c5dbda0acc37a04246a5cd840b4712a8742060043ffe08e80bfcfb862c135",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2468938611,
+   "core_file": null
+  },
+  {
    "file": "Guzzlord_great.m0.core.2e0d8319.pgdx",
    "kind": "core",
    "league": "great",
@@ -633,6 +1263,27 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3250910787,
+   "core_file": null
+  },
+  {
+   "file": "Guzzlord_ultra.m0.core.20e9ce7e.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Guzzlord_ultra",
+   "species": "Guzzlord",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "DRAGON_TAIL / BRUTAL_SWING, DRAGON_CLAW",
+   "variant": "default",
+   "bytes": 56200,
+   "sha256": "20e9ce7e69b7fed179d53c779f12ce32c24c62bd39f07628d9a93edf6f9cefe8",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3531057766,
    "core_file": null
   },
   {
@@ -699,6 +1350,27 @@
    "core_file": null
   },
   {
+   "file": "Hydreigon_ultra_shadow.m0.core.b4fa88cc.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Hydreigon_ultra_shadow",
+   "species": "Hydreigon",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "DRAGON_BREATH / BRUTAL_SWING, DARK_PULSE",
+   "variant": "default",
+   "bytes": 53112,
+   "sha256": "b4fa88ccb85ef6036f1ccc77a8adb7b5578c242e114e412ebe25b07129a3f4a5",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 216563886,
+   "core_file": null
+  },
+  {
    "file": "Jellicent_great.m0.core.f8375394.pgdx",
    "kind": "core",
    "league": "great",
@@ -717,6 +1389,27 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2736695152,
+   "core_file": null
+  },
+  {
+   "file": "Jellicent_ultra.m0.core.539c528c.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Jellicent_ultra",
+   "species": "Jellicent",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "HEX / SHADOW_BALL, SURF",
+   "variant": "default",
+   "bytes": 47896,
+   "sha256": "539c528ccbd5bfa942d6e7909e7e12715771aba44bb0a457e6208bdef4cae993",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 4043404495,
    "core_file": null
   },
   {
@@ -762,6 +1455,27 @@
    "core_file": null
   },
   {
+   "file": "Kingdra_ultra.m0.core.278c641f.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Kingdra_ultra",
+   "species": "Kingdra",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "DRAGON_BREATH / OUTRAGE, SWIFT",
+   "variant": "default",
+   "bytes": 70920,
+   "sha256": "278c641f337443dfee1f70b43afc7b64a3b38bd581327c548e4b7a1627e0a66b",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 909925138,
+   "core_file": null
+  },
+  {
    "file": "Lapras_great.m0.core.0f7e43e6.pgdx",
    "kind": "core",
    "league": "great",
@@ -780,6 +1494,48 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2769301846,
+   "core_file": null
+  },
+  {
+   "file": "Lapras_ultra.m0.core.f909770d.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Lapras_ultra",
+   "species": "Lapras",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "PSYWAVE / BLIZZARD, SPARKLING_ARIA",
+   "variant": "default",
+   "bytes": 73008,
+   "sha256": "f909770df7905fb18402318cfa5edae749cc288b561e236c3e66f3443678b6c0",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3177501455,
+   "core_file": null
+  },
+  {
+   "file": "Lapras_ultra_shadow.m0.core.6b15f037.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Lapras_ultra_shadow",
+   "species": "Lapras",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "PSYWAVE / BLIZZARD, SPARKLING_ARIA",
+   "variant": "default",
+   "bytes": 65768,
+   "sha256": "6b15f037def1c7bc6708cde2196d7b4c4ec1f076d50b72bc4760cbd4056eaf7e",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 870118193,
    "core_file": null
   },
   {
@@ -888,6 +1644,48 @@
    "core_file": null
   },
   {
+   "file": "Malamar_ultra.m0.core.0a9369df.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Malamar_ultra",
+   "species": "Malamar",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "PSYWAVE / FOUL_PLAY, SUPER_POWER",
+   "variant": "default",
+   "bytes": 53680,
+   "sha256": "0a9369dfdca6657395a62e08d39488551e7f1c62b947fc5f34f5ddd0076bf456",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 384003787,
+   "core_file": null
+  },
+  {
+   "file": "Malamar_ultra_shadow.m0.core.799ce6a2.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Malamar_ultra_shadow",
+   "species": "Malamar",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "PSYWAVE / FOUL_PLAY, SUPER_POWER",
+   "variant": "default",
+   "bytes": 53168,
+   "sha256": "799ce6a2d1ec7e3c01226bad6c8c8892c16e47cf97b74d75896924d45ba2c125",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2212907766,
+   "core_file": null
+  },
+  {
    "file": "Mantine_great.m0.core.9f0c41bd.pgdx",
    "kind": "core",
    "league": "great",
@@ -993,6 +1791,69 @@
    "core_file": null
   },
   {
+   "file": "Melmetal_ultra.m0.core.cb54e984.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Melmetal_ultra",
+   "species": "Melmetal",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "THUNDER_SHOCK / DOUBLE_IRON_BASH, DYNAMIC_PUNCH",
+   "variant": "default",
+   "bytes": 60520,
+   "sha256": "cb54e9845331af65e46f0c719aa7f194ff5f8b243d3898aee2946d0452e1f4ef",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1297437621,
+   "core_file": null
+  },
+  {
+   "file": "Milotic_ultra_shadow.m0.core.aba20880.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Milotic_ultra_shadow",
+   "species": "Milotic",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "WATERFALL / AQUA_TAIL, WRAP",
+   "variant": "default",
+   "bytes": 63936,
+   "sha256": "aba208800f1b69bc6b5c49c460d8532ccb51ba278a3e334894fbb5e9b0448542",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1428677653,
+   "core_file": null
+  },
+  {
+   "file": "Miltank_ultra.m0.core.2ea477ae.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Miltank_ultra",
+   "species": "Miltank",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "ROLLOUT / ICE_BEAM, THUNDERBOLT",
+   "variant": "default",
+   "bytes": 44248,
+   "sha256": "2ea477ae813d1999e6ebc94752ff111fafd84e22d3c80d46839583d925b1784e",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 986407872,
+   "core_file": null
+  },
+  {
    "file": "Mimikyu_great.m0.core.f4d9a464.pgdx",
    "kind": "core",
    "league": "great",
@@ -1011,6 +1872,27 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3240186438,
+   "core_file": null
+  },
+  {
+   "file": "Mimikyu_ultra.m0.core.3106825b.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Mimikyu_ultra",
+   "species": "Mimikyu",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "SHADOW_CLAW / PLAY_ROUGH, SHADOW_SNEAK",
+   "variant": "default",
+   "bytes": 36056,
+   "sha256": "3106825b429c4edcf11f46761cedd0b36978c87fc7ba7a6a263811d1b650c1ef",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1499365749,
    "core_file": null
   },
   {
@@ -1056,6 +1938,69 @@
    "core_file": null
   },
   {
+   "file": "Minior_Core_only_ultra.m0.core.ba939500.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Minior_Core_only_ultra",
+   "species": "Minior (Core only)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "ROLLOUT / ACROBATICS, POWER_GEM",
+   "variant": "default",
+   "bytes": 35128,
+   "sha256": "ba939500b7fafc9f53fe41b4807f5bf29fb6b3ee2141340d5b8b0c5a9a83cb29",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1430763360,
+   "core_file": null
+  },
+  {
+   "file": "Minior_Core_ultra.m0.core.833e91a3.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Minior_Core_ultra",
+   "species": "Minior (Core)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "ROLLOUT / ACROBATICS, POWER_GEM",
+   "variant": "default",
+   "bytes": 40528,
+   "sha256": "833e91a3cd82339c7b7359a013281ebaa681405a86343b90e0d6ac2f40bb3ee5",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1229016754,
+   "core_file": null
+  },
+  {
+   "file": "Moltres_Galarian_ultra.m0.core.cf6f2ec3.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Moltres_Galarian_ultra",
+   "species": "Moltres (Galarian)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "SUCKER_PUNCH / FLY, PAYBACK",
+   "variant": "default",
+   "bytes": 56632,
+   "sha256": "cf6f2ec36e752cfef0168f5a1070427fc7ff60699b37244bb2686cf2a8acef05",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3614633485,
+   "core_file": null
+  },
+  {
    "file": "Muk_Alolan_great.m0.core.c738fee4.pgdx",
    "kind": "core",
    "league": "great",
@@ -1074,6 +2019,90 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3001793988,
+   "core_file": null
+  },
+  {
+   "file": "Muk_Alolan_ultra.m0.core.5bf848b5.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Muk_Alolan_ultra",
+   "species": "Muk (Alolan)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "POISON_JAB / BRUTAL_SWING, ICE_PUNCH",
+   "variant": "default",
+   "bytes": 67016,
+   "sha256": "5bf848b56ee71cb410ff304eb86f80423ac15a4aa0b2bd4ac71165789bdaec42",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3522671715,
+   "core_file": null
+  },
+  {
+   "file": "Muk_Alolan_ultra_shadow.m0.core.34276c16.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Muk_Alolan_ultra_shadow",
+   "species": "Muk (Alolan)",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "BITE / BRUTAL_SWING, GUNK_SHOT",
+   "variant": "default",
+   "bytes": 64984,
+   "sha256": "34276c160e917ee47b93ae57e19762e16a66443cbdbcab9d8feab9b944b80c1b",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2378801376,
+   "core_file": null
+  },
+  {
+   "file": "Ninetales_Alolan_ultra.m0.core.98f380d4.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Ninetales_Alolan_ultra",
+   "species": "Ninetales (Alolan)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "POWDER_SNOW / CHILLING_WATER, DAZZLING_GLEAM",
+   "variant": "default",
+   "bytes": 47944,
+   "sha256": "98f380d4348076a2449c8b583542ba5b5398403c9e9267b117853f0542d33d7e",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2358934953,
+   "core_file": null
+  },
+  {
+   "file": "Ninetales_Alolan_ultra_shadow.m0.core.3560dade.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Ninetales_Alolan_ultra_shadow",
+   "species": "Ninetales (Alolan)",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "POWDER_SNOW / CHILLING_WATER, DAZZLING_GLEAM",
+   "variant": "default",
+   "bytes": 47528,
+   "sha256": "3560dade890ecc4697ba843884e0d11ae31de4ec5fe942108c7fbb3ea74536ff",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1283976661,
    "core_file": null
   },
   {
@@ -1116,6 +2145,69 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3402925035,
+   "core_file": null
+  },
+  {
+   "file": "Ninetales_ultra.m0.core.26810019.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Ninetales_ultra",
+   "species": "Ninetales",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "EMBER / OVERHEAT, WEATHER_BALL_FIRE",
+   "variant": "default",
+   "bytes": 38672,
+   "sha256": "26810019268983f419ad71366986d77f5756867874a1e49d3f578f1778b71e5a",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1047243053,
+   "core_file": null
+  },
+  {
+   "file": "Oranguru_ultra.m0.core.05f97622.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Oranguru_ultra",
+   "species": "Oranguru",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "CONFUSION / BRUTAL_SWING, TRAILBLAZE",
+   "variant": "default",
+   "bytes": 60104,
+   "sha256": "05f97622a546260d75d9965dd5466dbb3cc9f3b1b491ba4082c746c62ecc9e91",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2831066132,
+   "core_file": null
+  },
+  {
+   "file": "Primarina_ultra.m0.core.19a38206.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Primarina_ultra",
+   "species": "Primarina",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "WATERFALL / HYDRO_CANNON, MOONBLAST",
+   "variant": "default",
+   "bytes": 61944,
+   "sha256": "19a38206a8fc854d06da858e6425ac003bc0148538aa3991ababde80569263ee",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3205129866,
    "core_file": null
   },
   {
@@ -1182,6 +2274,48 @@
    "core_file": null
   },
   {
+   "file": "Regidrago_ultra.m0.core.7e6133ff.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Regidrago_ultra",
+   "species": "Regidrago",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "DRAGON_BREATH / DRAGON_ENERGY, VICE_GRIP",
+   "variant": "default",
+   "bytes": 62512,
+   "sha256": "7e6133ffa95e6e3fc7b62a1b62e6939e6a029048c84d50023d2d10a452b43dc5",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2851345903,
+   "core_file": null
+  },
+  {
+   "file": "Registeel_ultra.m0.core.4c5e3b17.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Registeel_ultra",
+   "species": "Registeel",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "LOCK_ON / FLASH_CANNON, ZAP_CANNON",
+   "variant": "default",
+   "bytes": 60608,
+   "sha256": "4c5e3b17fd45a423327405e0ebe39006fdf7c87bc1831dc8c92415dde420ad73",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 341458135,
+   "core_file": null
+  },
+  {
    "file": "Rillaboom_great.m0.core.6982c9b6.pgdx",
    "kind": "core",
    "league": "great",
@@ -1200,6 +2334,48 @@
     "source": "bake_stamp"
    },
    "header_crc32": 724006808,
+   "core_file": null
+  },
+  {
+   "file": "Rillaboom_ultra.m0.core.acf451a5.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Rillaboom_ultra",
+   "species": "Rillaboom",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "SCRATCH / DRUM_BEATING, FRENZY_PLANT",
+   "variant": "default",
+   "bytes": 62440,
+   "sha256": "acf451a5df906324798a75eabc3abec6cd31ddf882cc0c0c74b7088db7cb2205",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 836185502,
+   "core_file": null
+  },
+  {
+   "file": "Runerigus_ultra.m0.core.26c14a6b.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Runerigus_ultra",
+   "species": "Runerigus",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "ASTONISH / ROCK_TOMB, SHADOW_BALL",
+   "variant": "default",
+   "bytes": 38392,
+   "sha256": "26c14a6ba2b3819f289f04e6f2620c9a86e86e4b75fbaaf6feb01650da8de72d",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3041127062,
    "core_file": null
   },
   {
@@ -1266,6 +2442,153 @@
    "core_file": null
   },
   {
+   "file": "Seaking_ultra.m0.core.aebfcce7.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Seaking_ultra",
+   "species": "Seaking",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "PECK / DRILL_RUN, ICY_WIND",
+   "variant": "default",
+   "bytes": 35160,
+   "sha256": "aebfcce72d560abcedf3543e3e3eef0b53cd3466def83d0deebf16f8b9de5b7b",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 4281080456,
+   "core_file": null
+  },
+  {
+   "file": "Seismitoad_ultra.m0.core.2cf3fc37.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Seismitoad_ultra",
+   "species": "Seismitoad",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "MUD_SHOT / EARTH_POWER, ICY_WIND",
+   "variant": "default",
+   "bytes": 73408,
+   "sha256": "2cf3fc37e7f79f3cfe21a006fa3f498509c12f855e68afaa91d6993d75a22c41",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3403497681,
+   "core_file": null
+  },
+  {
+   "file": "Skeledirge_ultra.m0.core.e05ebe67.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Skeledirge_ultra",
+   "species": "Skeledirge",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "INCINERATE / SHADOW_BALL, TORCH_SONG",
+   "variant": "default",
+   "bytes": 55536,
+   "sha256": "e05ebe67ddb29443b5b2dd2600f3515f2bcf843efd8a15478ea5416fa8f0f3ff",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3299514556,
+   "core_file": null
+  },
+  {
+   "file": "Snorlax_ultra.m0.core.b0cef40e.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Snorlax_ultra",
+   "species": "Snorlax",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "PSYWAVE / BODY_SLAM, EARTHQUAKE",
+   "variant": "default",
+   "bytes": 64160,
+   "sha256": "b0cef40e9f0bedec4796c76b95dee683948fe3c8d56201b31081adb2ad074d1d",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2693657678,
+   "core_file": null
+  },
+  {
+   "file": "Snorlax_ultra_shadow.m0.core.c3d3ddd9.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Snorlax_ultra_shadow",
+   "species": "Snorlax",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "PSYWAVE / BODY_SLAM, EARTHQUAKE",
+   "variant": "default",
+   "bytes": 63440,
+   "sha256": "c3d3ddd9afa3fdc9748808e6a21a01cdf3dcb6cf547b432b1458a07f8659e8de",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 4076330246,
+   "core_file": null
+  },
+  {
+   "file": "Steelix_ultra.m0.core.b562f416.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Steelix_ultra",
+   "species": "Steelix",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "THUNDER_FANG / BREAKING_SWIPE, PSYCHIC_FANGS",
+   "variant": "default",
+   "bytes": 62368,
+   "sha256": "b562f41626c22805a106fa2ee5c9382d6ea48a26c3e4e5a2d894156d5ec6e68a",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 866505101,
+   "core_file": null
+  },
+  {
+   "file": "Steelix_ultra_shadow.m0.core.1fc4d7bb.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Steelix_ultra_shadow",
+   "species": "Steelix",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "THUNDER_FANG / CRUNCH, PSYCHIC_FANGS",
+   "variant": "default",
+   "bytes": 56624,
+   "sha256": "1fc4d7bbcd6c5abeb534b3d772363fe5a30991f5248e8b94856ec75fce411489",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 536769718,
+   "core_file": null
+  },
+  {
    "file": "Stunfisk_Galarian_great.m0.core.0a75fb38.pgdx",
    "kind": "core",
    "league": "great",
@@ -1305,6 +2628,69 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2488315282,
+   "core_file": null
+  },
+  {
+   "file": "Swampert_ultra.m0.core.4b7453ee.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Swampert_ultra",
+   "species": "Swampert",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "MUD_SHOT / EARTHQUAKE, HYDRO_CANNON",
+   "variant": "default",
+   "bytes": 59192,
+   "sha256": "4b7453eefcd0ba5f73826ae60909088184b7b93f35d1b6333091f4426a3a6a4a",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3846119264,
+   "core_file": null
+  },
+  {
+   "file": "Talonflame_ultra.m0.core.fdbdedb0.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Talonflame_ultra",
+   "species": "Talonflame",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "INCINERATE / BRAVE_BIRD, FLY",
+   "variant": "default",
+   "bytes": 33288,
+   "sha256": "fdbdedb03a041d6dddd388b7a6f8e33be595cdda24ebde922f82b6616c24ca0f",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3777146930,
+   "core_file": null
+  },
+  {
+   "file": "Talonflame_ultra_shadow.m0.core.32d72147.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Talonflame_ultra_shadow",
+   "species": "Talonflame",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "INCINERATE / BRAVE_BIRD, FLY",
+   "variant": "default",
+   "bytes": 32208,
+   "sha256": "32d7214745bf84410358be90e0106ca15578263d57a8a1193425a624c4395416",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3182839044,
    "core_file": null
   },
   {
@@ -1350,6 +2736,90 @@
    "core_file": null
   },
   {
+   "file": "Tinkaton_ultra.m0.core.8b65b850.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Tinkaton_ultra",
+   "species": "Tinkaton",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "FAIRY_WIND / BULLDOZE, GIGATON_HAMMER",
+   "variant": "default",
+   "bytes": 35352,
+   "sha256": "8b65b85029dcf03341497b5addefbf3116b3f95d3010350e019a69a62b1b632c",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1871504816,
+   "core_file": null
+  },
+  {
+   "file": "Togekiss_ultra.m0.core.97feb96f.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Togekiss_ultra",
+   "species": "Togekiss",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "PECK / AURA_SPHERE, DAZZLING_GLEAM",
+   "variant": "default",
+   "bytes": 59192,
+   "sha256": "97feb96f0a36163a47b17ed9493ff1ea36a72bf65acd07b16ed81934ce0fc603",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1536144481,
+   "core_file": null
+  },
+  {
+   "file": "Toucannon_ultra.m0.core.589bead1.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Toucannon_ultra",
+   "species": "Toucannon",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "PECK / BEAK_BLAST, DRILL_PECK",
+   "variant": "default",
+   "bytes": 75880,
+   "sha256": "589bead182cd00ec4346c6a1ca5366952b97a3797120cfef9fe92cea8b68a492",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1997596110,
+   "core_file": null
+  },
+  {
+   "file": "Toucannon_ultra_shadow.m0.core.1d5b4ffd.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Toucannon_ultra_shadow",
+   "species": "Toucannon",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "PECK / BEAK_BLAST, DRILL_PECK",
+   "variant": "default",
+   "bytes": 68776,
+   "sha256": "1d5b4ffd92280ab966c408d4e25398d440d99977aca13bdf8a7667ac80277aed",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3208632314,
+   "core_file": null
+  },
+  {
    "file": "Toxapex_great.m0.core.7a6b198e.pgdx",
    "kind": "core",
    "league": "great",
@@ -1368,6 +2838,48 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4274622980,
+   "core_file": null
+  },
+  {
+   "file": "Typhlosion_ultra.m0.core.15f8a943.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Typhlosion_ultra",
+   "species": "Typhlosion",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "INCINERATE / BLAST_BURN, THUNDER_PUNCH",
+   "variant": "default",
+   "bytes": 53888,
+   "sha256": "15f8a943041882ab7fc12281d4c5256b824297494d8fc64ffe61ffa43572ec95",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 172520015,
+   "core_file": null
+  },
+  {
+   "file": "Typhlosion_ultra_shadow.m0.core.7de15108.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Typhlosion_ultra_shadow",
+   "species": "Typhlosion",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "INCINERATE / BLAST_BURN, THUNDER_PUNCH",
+   "variant": "default",
+   "bytes": 52328,
+   "sha256": "7de151082abb455b645e55c110ee699261d6ba57d8495bc30ebaa01724bc108f",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3798763695,
    "core_file": null
   },
   {
@@ -1434,6 +2946,69 @@
    "core_file": null
   },
   {
+   "file": "Virizion_ultra.m0.core.157c8f4e.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Virizion_ultra",
+   "species": "Virizion",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "DOUBLE_KICK / LEAF_BLADE, SACRED_SWORD",
+   "variant": "default",
+   "bytes": 54712,
+   "sha256": "157c8f4ee07fdd92fb916246771beb7c32105c4a5bc50923131b3ad0ecdfc3bb",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1476455027,
+   "core_file": null
+  },
+  {
+   "file": "Walrein_ultra.m0.core.f493c54f.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Walrein_ultra",
+   "species": "Walrein",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "POWDER_SNOW / EARTHQUAKE, ICICLE_SPEAR",
+   "variant": "default",
+   "bytes": 69096,
+   "sha256": "f493c54f4c1c493b86ae23d47c7d009a6cc3e1d0cfe044c6ef8040026d9baadf",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2398630436,
+   "core_file": null
+  },
+  {
+   "file": "Walrein_ultra_shadow.m0.core.856a0a26.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Walrein_ultra_shadow",
+   "species": "Walrein",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "POWDER_SNOW / EARTHQUAKE, ICICLE_SPEAR",
+   "variant": "default",
+   "bytes": 67192,
+   "sha256": "856a0a26920a51bd7cfa489471bc975cf476bbf3d2eadc50654c68be2e95d40c",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2720157515,
+   "core_file": null
+  },
+  {
    "file": "Wartortle_great.m0.core.a58a2d79.pgdx",
    "kind": "core",
    "league": "great",
@@ -1452,6 +3027,69 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3901645153,
+   "core_file": null
+  },
+  {
+   "file": "Weezing_Galarian_ultra.m0.core.54835d44.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Weezing_Galarian_ultra",
+   "species": "Weezing (Galarian)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "FAIRY_WIND / BRUTAL_SWING, OVERHEAT",
+   "variant": "default",
+   "bytes": 42040,
+   "sha256": "54835d440bd9878e85e80224bd377ef3fdcae78d7adbfb30b63b587011b6c8c8",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 1923474263,
+   "core_file": null
+  },
+  {
+   "file": "Weezing_Galarian_ultra_shadow.m0.core.89600ce1.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Weezing_Galarian_ultra_shadow",
+   "species": "Weezing (Galarian)",
+   "shadow": true,
+   "moveset_index": 0,
+   "moveset_label": "FAIRY_WIND / BRUTAL_SWING, OVERHEAT",
+   "variant": "default",
+   "bytes": 41240,
+   "sha256": "89600ce11d22bdbc84260564a5409f6e1b5909dafccdcf2223f87dcd9ac0ddba",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 3411839536,
+   "core_file": null
+  },
+  {
+   "file": "Zygarde_Complete_Forme_ultra.m0.core.a3a052e1.pgdx",
+   "kind": "core",
+   "league": "ultra",
+   "cup": null,
+   "slug": "Zygarde_Complete_Forme_ultra",
+   "species": "Zygarde (Complete Forme)",
+   "shadow": false,
+   "moveset_index": 0,
+   "moveset_label": "DRAGON_TAIL / BULLDOZE, CRUNCH",
+   "variant": "default",
+   "bytes": 55840,
+   "sha256": "a3a052e1dc55dd738236b856a923e0700fdc2490b9515388e8750c3367428f93",
+   "stamps": {
+    "engine_hash": "3aacd3306fd3",
+    "gamemaster_hash": "03e5a8ab48f4",
+    "source": "bake_stamp"
+   },
+   "header_crc32": 2031063111,
    "core_file": null
   }
  ]

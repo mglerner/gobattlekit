@@ -124,17 +124,19 @@ import Testing
         for file in manifest.files {
             let dive = try DiveCore(Data(contentsOf: Self.folder.appending(path: file.name)), publishedAs: file)
             let id = try #require(table.id(species: file.species, shadow: file.isShadow))
-            let page = try #require(bundledBuilds.all(for: id, in: .great).first { $0.diveSpecies == file.species })
+            let page = try #require(bundledBuilds.all(for: id, in: file.league).first { $0.diveSpecies == file.species })
             pages.insert(page.page)
             #expect(dive.plays.contains(.pogodives) && dive.plays.contains(.pvpoke), "\(file.name)")
             let copies = page.presets[.allShields]!.builds.enumerated().map { DiveCopy(id: "\($0)", ivs: $1.best.ivs) }
-            let result = try #require(BuildRecommendation(copies, as: id, in: .great, preset: .allShields, builds: page,
+            let result = try #require(BuildRecommendation(copies, as: id, in: file.league, preset: .allShields, builds: page,
                                                           vintage: bundledBuilds.vintage, dive: dive, species: table))
             #expect(result.diveUse == .used, "\(file.name)")
             for build in page.presets[.allShields]!.builds {
                 #expect(result.verdicts.contains { $0.copy.ivs == build.best.ivs && $0.record?.wins == build.best.wins }, "\(file.name)")
             }
         }
-        #expect(pages.count == buildPages.count { $0.league == .great } && pages.count == manifest.files.count)
+        // One to one, in each league.
+        #expect(pages == Set(buildPages.map(\.builds.page)) && pages.count == manifest.files.count)
+        for league in League.allCases { #expect(manifest.files.count { $0.league == league } == buildPages.count { $0.league == league }, "\(league)") }
     }
 }
