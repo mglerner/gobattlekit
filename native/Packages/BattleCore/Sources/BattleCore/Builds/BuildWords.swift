@@ -41,6 +41,9 @@ extension BuildPlacement {
         guard let region else { return heading }
         return tier == .wide || tier == .family ? region.shortName + " only" : region.shortName
     }
+
+    /// What the chip leaves open, in pogodives.com's words. Nil except in Build 1 wide only.
+    public var note: String? { tier == .wide ? "In no build, though \(region?.shortName ?? "Build 1 wide") holds it." : nil }
 }
 
 /// Why wins are not shown.
@@ -136,20 +139,23 @@ public struct BuildAnswer: Hashable, Sendable {
         }
 
         let usable = all.filter { $0.place != nil }.count
-        let isInBuild = [.primary, .fork, .rankOne, .wide].contains(first.placement?.tier)
+        let isInBuild = first.placement?.tier.isBuild == true
         let isTie = best.count > 1
         let tie = BuildWords.tie(best)
         var details: [String] = []
 
         if first.placement != nil, !isInBuild {
+            // In no region at all, it is not close to a build; it only wins the most.
+            let isOutside = first.placement?.tier == .outside
             headline = if usable == 1 && all.count == 1 {
                 "Your one copy, \(first.copy.ivs.text), is in no build."
             } else if usable == 1 {
                 "The one copy that fits, \(first.copy.ivs.text), is in no build."
             } else {
                 "None of your \(usable) copies\(usable < all.count ? " that fit" : "") is in a build."
+                    + (isTie || isOutside ? "" : " Closest: \(first.copy.ivs.text).")
             }
-            if isTie { details.append(tie) } else if usable > 1 { details.append("\(first.copy.ivs.text) comes first.") }
+            if isTie { details.append(tie) } else if usable > 1, isOutside { details.append("\(first.copy.ivs.text) comes first.") }
         } else if isTie {
             headline = BuildWords.tie(best, saysWhy: false)
             details += [BuildWords.tieReasons(best)].compactMap(\.self)
@@ -232,7 +238,7 @@ public struct BuildWords: Sendable {
         let aside = recommendation.preset.aside, check = checks[verdict.id], region = verdict.placement?.region?.shortName ?? ""
         switch reason {
         case .inBuild: return "It is in \(region) (\(aside))."
-        case .inWideBuildOnly: return "It is in \(region) (\(aside)), but not in Build 1 itself."
+        case .inWideBuildOnly: return "It is in no build, though \(region) holds it (\(aside))."
         case .inFamilyOnly:
             return "It is in no build, but in the \(region.prefix(1).lowercased() + region.dropFirst()) (\(aside)): similar spreads that are not a build."
         case .inNoBuild: return "It is in no build (\(aside))."
@@ -387,6 +393,7 @@ public struct BuildWords: Sendable {
         case nil: break
         case .outside: same.append("also in no build")
         case .family: same.append("also only in a family")
+        case .wide: same.append("also only in Build 1 wide")
         default: same.append("same build")
         }
         if verdict.record != nil { same.append("same wins") }

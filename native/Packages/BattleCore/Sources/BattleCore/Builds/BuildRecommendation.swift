@@ -184,7 +184,7 @@ public struct BuildRecommendation: Sendable {
             var reasons: [BuildReason] = []
             switch placement?.tier {
             case nil: reasons.append(.noBuildsKnown)
-            case .primary, .fork, .rankOne: reasons.append(.inBuild)
+            case .primary?, .fork?, .rankOne?: reasons.append(.inBuild)
             case .wide: reasons.append(.inWideBuildOnly)
             case .family: reasons.append(.inFamilyOnly)
             case .outside: reasons.append(.inNoBuild)

@@ -51,8 +51,31 @@ import Testing
     // MARK: Order
 
     @Test func tiers() {
-        #expect(BuildTier.allCases == [.primary, .wide, .fork, .rankOne, .family, .outside])
+        #expect(BuildTier.allCases == [.primary, .fork, .rankOne, .wide, .family, .outside])
         #expect(BuildTier.allCases.sorted() == BuildTier.allCases)
+        #expect(BuildTier.allCases.filter(\.isBuild) == [.primary, .fork, .rankOne])
+        // pogodives.com lists the builds in this order, and Build 1 wide last.
+        for page in buildPages {
+            for builds in page.builds.presets.values {
+                let tiers = builds.builds.map { BuildTier($0.role) }
+                #expect(tiers == tiers.sorted(), "\(page.builds.page)")
+            }
+        }
+    }
+
+    /// A copy in Build 2 comes before one that only Build 1 wide holds, whatever their wins.
+    @Test func wideIsNoBuild() throws {
+        var seen = 0
+        for page in buildPages {
+            let builds = try #require(page.builds.presets[.allShields])
+            func first(_ tier: BuildTier) -> IVs? { IVs.all.first { builds.placement(of: $0).tier == tier } }
+            guard let fork = first(.fork) ?? first(.rankOne), let wide = first(.wide) else { continue }
+            let result = try Self.recommend([DiveCopy(id: "wide", ivs: wide), DiveCopy(id: "fork", ivs: fork)], page, .allShields)
+            #expect(result.verdicts.map(\.id) == ["fork", "wide"])
+            #expect(result.verdicts[1].reasons.contains(.inWideBuildOnly) && !result.verdicts[1].reasons.contains(.inBuild))
+            seen += 1
+        }
+        #expect(seen > 20)
     }
 
     /// For every page: the order follows build, wins and stat product; it is the same for every input order;

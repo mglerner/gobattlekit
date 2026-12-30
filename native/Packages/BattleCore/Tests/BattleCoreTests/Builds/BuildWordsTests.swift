@@ -61,7 +61,19 @@ import Testing
         #expect(a.words.text(.inBuild, about: a[primary]) == "It is in Build 1 (all shields).")
         #expect(a.words.text(.inBuild, about: a[bulk]) == "It is in Build 3 (all shields).")
         #expect(a.words.text(.inWideBuildOnly, about: a[wide])
-                == "It is in Build 1 wide (all shields), but not in Build 1 itself.")
+                == "It is in no build, though Build 1 wide holds it (all shields).")
+        #expect(a[wide].placement!.note == "In no build, though Build 1 wide holds it.")
+        #expect([primary, bulk, outside].allSatisfy { a[$0].placement!.note == nil })
+        let page = try #require(buildPages.first { $0.builds.presets[.allShields]?.families.isEmpty == false && $0.league == .great })
+        let loose = try make("medicham", copies: [wide, outside])
+        #expect(loose.answer!.headline == "None of your 2 copies is in a build. Closest: \(wide).")
+        let family = try make(page.id.rawValue, copies: [try spread(.family, of: page.id.rawValue), try spread(.outside, of: page.id.rawValue)])
+        #expect(family.answer!.headline.hasPrefix("None of your 2 copies is in a build. Closest: "))
+        // One that is in no region is not close to a build.
+        let far = try make("medicham", copies: [outside, try spread(.outside, of: "medicham", skip: 1)])
+        #expect(far.answer!.headline == "None of your 2 copies is in a build.")
+        #expect(loose.answer!.action == nil || loose.answer!.action!.hasPrefix("Power \(wide) up"))
+        #expect(try make("medicham", copies: [wide]).answer!.headline == "Your one copy, \(wide), is in no build.")
         #expect(a.words.text(.inNoBuild, about: a[outside]) == "It is in no build (all shields).")
         #expect(a.words.text(.inBuild, about: a[outside]) == nil)  // never what is not so
         #expect([primary, wide, bulk, outside].map { a[$0].placement!.chip }
@@ -69,7 +81,6 @@ import Testing
         let even = try make("medicham", .great, .evenShields, copies: [try spread(.primary, of: "medicham", .great, .evenShields)])
         #expect(even.answer!.details.contains("It is in Build 1 (even shields)."))
 
-        let page = try #require(buildPages.first { $0.builds.presets[.allShields]?.families.isEmpty == false && $0.league == .great })
         let member = try make(page.id.rawValue, copies: [try spread(.family, of: page.id.rawValue)])
         let text = try #require(member.words.text(.inFamilyOnly, about: member.recommendation.verdicts[0]))
         #expect(text.hasPrefix("It is in no build, but in the family around ") && text.hasSuffix("similar spreads that are not a build."))
@@ -248,7 +259,7 @@ import Testing
                 #expect(!answer.spoken.localizedCaseInsensitiveContains(word))
             }
             if answer.headline.hasPrefix("Build ") {
-                #expect(best.allSatisfy { ![.family, .outside].contains($0.placement?.tier) })
+                #expect(best.allSatisfy { $0.placement!.tier.isBuild })
             }
             if best.allSatisfy({ made.checks[$0.id]!.metCount == 0 }) { #expect(!answer.spoken.localizedCaseInsensitiveContains("meets")) }
         }

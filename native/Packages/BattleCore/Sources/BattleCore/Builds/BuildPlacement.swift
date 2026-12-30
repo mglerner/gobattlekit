@@ -1,6 +1,10 @@
-/// How good a place among the builds is, best first.
+/// How good a place among the builds is, best first: the builds in the order of pogodives.com, then what is in none
+/// of them. `wide` is one of those: Build 1 wide is a loose region around Build 1.
 public enum BuildTier: Int, CaseIterable, Comparable, Sendable {
-    case primary, wide, fork, rankOne, family, outside
+    case primary, fork, rankOne, wide, family, outside
+
+    /// Whether it means being in a build proper.
+    public var isBuild: Bool { self < .wide }
 
     public static func < (a: BuildTier, b: BuildTier) -> Bool { a.rawValue < b.rawValue }
 

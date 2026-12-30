@@ -337,6 +337,7 @@ private struct CopyRow: View {
         if let check, model.isTypedIn(check.copy) { parts.append("Typed in.") }
         if verdict.reasons.contains(.tied) { parts.append("Tied.") }
         if let from = check?.evolvesFrom { parts.append("Now \(from).") }
+        if verdict.place != nil, let note = verdict.placement?.note { parts.append(note) }
         if let reason = words.text(.tooHighForLeague, about: verdict) {
             parts.append(reason)
         } else {
