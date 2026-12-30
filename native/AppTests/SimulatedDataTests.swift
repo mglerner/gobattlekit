@@ -66,6 +66,35 @@ import Testing
         }
     }
 
+    /// The verdicts, what hides a build and the note about outdated targets are all of the game data that these results are from.
+    /// The app replaces its results as a whole, so the Box cannot show the note beside builds that are to be hidden.
+    @Test func resultsAnswerFromOneGamemaster() throws {
+        func game(_ gamemaster: Data, _ simulated: SimulatedData, changed: Set<SpeciesID>) throws -> GameData {
+            let species = try #require(SpeciesTable(gamemaster: gamemaster))
+            return GameData(species: species, dex: try #require(DexNumbers(gamemaster: gamemaster, species: species)),
+                            bundled: try #require(BundledTargets(species: species)), dates: .init(gamemaster: "", rankings: [:]),
+                            changedSpecies: changed, simulated: simulated)
+        }
+        let old = #""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":121"#, new = #""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":124"#
+        let id = SpeciesID(rawValue: "medicham")
+        var user = UserData()
+        user.addManual(OwnedPokemon(species: "Medicham", ivs: IVs(7, 15, 13)!))
+        let newer = Data(String(decoding: snapshot, as: UTF8.self).replacing(old, with: new).utf8)
+        let before = Results(try game(snapshot, SimulatedData(snapshotHash: hash, currentHash: hash, changes: nil), changed: []), user)
+        let after = Results(try game(newer, data(old, new), changed: [id]), user)
+
+        for (results, isNewer) in [(before, false), (after, true)] {
+            #expect(results.box[id]?.species.base == results.game.species[id]?.base)
+            #expect((results.game.outdatedTargets(in: .great) != nil) == isNewer)
+            let standings = BoxStandings(results.box, preset: .allShields, builds: { builds.builds(for: $0, in: .great) }, isWithheld: {
+                results.game.simulated.affects($0, builds.builds(for: $0, in: .great)!.moveset, simulatedWith: hash)
+            })
+            #expect(standings.groups.contains { $0.standing == .withheld } == isNewer)
+            #expect((standings.figure == nil) == isNewer)
+        }
+        #expect(before.box[id]?.species.base != after.box[id]?.species.base)
+    }
+
     @Test func whatCannotBeComparedCounts() {
         let id = SpeciesID(rawValue: "medicham"), moveset = builds.builds(for: id, in: .great)!.moveset
         let unknown = SimulatedData(snapshotHash: hash, currentHash: "newer", changes: nil)
