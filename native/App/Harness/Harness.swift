@@ -226,13 +226,30 @@ extension View {
 
 private struct ReadinessHold: ViewModifier {
     let isLoading: Bool
+    #if DEBUG
+    @State private var isShown = false
+    @State private var isHolding = false
+
+    private func hold(_ holds: Bool) {
+        guard holds != isHolding else { return }
+        isHolding = holds
+        Harness.holds += holds ? 1 : -1
+    }
+    #endif
 
     func body(content: Content) -> some View {
         #if DEBUG
+        // Not while hidden: the Box behind another tab only loads once it is back.
         content
-            .onAppear { if isLoading { Harness.holds += 1 } }
-            .onDisappear { if isLoading { Harness.holds -= 1 } }
-            .onChange(of: isLoading) { Harness.holds += isLoading ? 1 : -1 }
+            .onAppear {
+                isShown = true
+                hold(isLoading)
+            }
+            .onDisappear {
+                isShown = false
+                hold(false)
+            }
+            .onChange(of: isLoading) { hold(isShown && isLoading) }
         #else
         content
         #endif
