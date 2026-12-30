@@ -30,7 +30,7 @@ public struct VerdictMark: View {
         kind = switch outcome {
         case .met: .met
         case .missed: .missed
-        case .unreadable: .unchecked
+        case .unreadable, .metIfUnderCap: .unchecked
         }
     }
 
