@@ -1,0 +1,222 @@
+@testable import BattleCore
+import Foundation
+import Testing
+
+@Suite struct BuildWordsTests {
+    /// A recommendation with `VerdictEngine`'s answers beside it, as the Pokemon page has them.
+    private struct Case {
+        let recommendation: BuildRecommendation
+        let checks: [String: CopyVerdict]
+        let species: String
+        let league: League
+
+        var words: BuildWords { BuildWords(recommendation, species: species, league: league, checks: checks) }
+        var answer: BuildAnswer? { BuildAnswer(recommendation, species: species, league: league, checks: checks) }
+        subscript(ivs: String) -> BuildRecommendation.Verdict { recommendation.verdicts.first { $0.copy.ivs.text == ivs }! }
+    }
+
+    private static let table = try! gopvpsimSpecies()
+    private static let engines: [League: VerdictEngine] = {
+        let dex = DexNumbers(gamemaster: try! goldenData("gopvpsim_gamemaster"), species: table)!
+        let source = TargetSource(BundledTargets(species: table)!)
+        return Dictionary(uniqueKeysWithValues: League.allCases.map {
+            ($0, VerdictEngine(species: table, dex: dex, league: $0, bestBuddy: false, sources: [source]))
+        })
+    }()
+
+    /// Copies as "0/14/8" or, with a level, "0/14/8@20".
+    private func make(_ id: String, _ league: League = .great, _ preset: BuildPreset = .allShields, dive: DiveCore? = nil,
+                      withBuilds: Bool = true, copies: [String]) throws -> Case {
+        let id = SpeciesID(rawValue: id), species = try #require(Self.table[id])
+        let owned = copies.map { text -> OwnedCopy in
+            let parts = text.split(separator: "@"), ivs = parts[0].split(separator: "/").map { Int($0)! }
+            let level = parts.count > 1 ? Double(parts[1])! : 1
+            let known = CPMultiplier.table.first { $0.level == level }
+            return OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(
+                species: species.name, cp: known.map { IVMath.cp(species.base, IVs(ivs), at: $0) } ?? 0, ivs: IVs(ivs), level: level))
+        }
+        let verdict = try #require(Self.engines[league]!.verdict(for: id, copies: owned))
+        let list = owned.map { DiveCopy(id: $0.uid.uuidString, ivs: $0.pokemon.ivs, level: $0.pokemon.level) }
+        let recommendation = try #require(BuildRecommendation(
+            list, as: id, in: league, preset: preset, builds: withBuilds ? bundledBuilds.builds(for: id, in: league) : nil,
+            vintage: bundledBuilds.vintage, dive: dive, species: Self.table))
+        return Case(recommendation: recommendation,
+                    checks: Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.copy.uid.uuidString, $0) }),
+                    species: species.name, league: league)
+    }
+
+    /// The first spread, in the order of `IVs.all`, that is placed there.
+    private func spread(_ tier: BuildTier, of id: String, _ league: League = .great, _ preset: BuildPreset = .allShields,
+                        skip: Int = 0) throws -> String {
+        let builds = try #require(bundledBuilds.builds(for: SpeciesID(rawValue: id), in: league)?.presets[preset])
+        return try #require(IVs.all.lazy.filter { builds.placement(of: $0).tier == tier }.dropFirst(skip).first).text
+    }
+
+    // MARK: Every reason
+
+    @Test func placement() throws {
+        let primary = try spread(.primary, of: "medicham"), wide = try spread(.wide, of: "medicham")
+        let bulk = try spread(.rankOne, of: "medicham"), outside = try spread(.outside, of: "medicham")
+        let a = try make("medicham", copies: [primary, wide, bulk, outside])
+        #expect(a.words.text(.inBuild, about: a[primary]) == "It is in Build 1 (all shields).")
+        #expect(a.words.text(.inBuild, about: a[bulk]) == "It is in Build 3 (all shields).")
+        #expect(a.words.text(.inWideBuildOnly, about: a[wide])
+                == "It is in Build 1 wide (all shields), the larger group around Build 1, and not in Build 1 itself.")
+        #expect(a.words.text(.inNoBuild, about: a[outside]) == "It is in no build (all shields).")
+        #expect(a.words.text(.inBuild, about: a[outside]) == nil)  // never what is not so
+        #expect([primary, wide, bulk, outside].map { a[$0].placement!.chip }
+                == ["Build 1", "Build 1 wide only", "Build 3", "In no build"])
+        let even = try make("medicham", .great, .evenShields, copies: [try spread(.primary, of: "medicham", .great, .evenShields)])
+        #expect(even.answer!.details.contains("It is in Build 1 (even shields)."))
+
+        let page = try #require(buildPages.first { $0.builds.presets[.allShields]?.families.isEmpty == false && $0.league == .great })
+        let member = try make(page.id.rawValue, copies: [try spread(.family, of: page.id.rawValue)])
+        let text = try #require(member.words.text(.inFamilyOnly, about: member.recommendation.verdicts[0]))
+        #expect(text.hasPrefix("It is in no build, but in the family around ") && text.hasSuffix("similar spreads that are not a build."))
+        #expect(member.answer!.headline.hasSuffix("is in no build."))
+
+        let none = try make("baxcalibur", .ultra, copies: ["1/15/15", "15/15/15"])
+        #expect(none.words.text(.noBuildsKnown, about: none["1/15/15"]) == "No builds are published for Baxcalibur in Ultra League.")
+        #expect(none.answer!.headline == "By stat product, 1/15/15 comes first.")
+    }
+
+    @Test func levels() throws {
+        let a = try make("azumarill", copies: ["0/15/15@20", "15/15/15@50", "8/15/15@nan", "0/14/15@51"])
+        #expect(a.words.text(.needsPowerUp, about: a["0/15/15"])! == "Power it up from level 20 to 45.5, for 1499 CP.")
+        #expect(a.words.text(.tooHighForLeague, about: a["15/15/15"])!.hasSuffix("CP, over the cap of 1500."))
+        #expect(a.words.text(.tooHighForLeague, about: a["0/14/15"])
+                == "It is level 51, which only a best buddy reaches. The order here is for level 50.")
+        #expect(a.words.text(.levelUnknown, about: a["8/15/15"])!.hasPrefix("Its level is unknown. It fits only if it is not above level "))
+        #expect(a.words.strictReason(a["8/15/15"]) == nil)  // not checked is not missed
+        let high = try make("azumarill", copies: ["15/15/15@50", "14/15/15@50"])
+        #expect(high.answer!.headline == "None of your 2 copies fits Great League.")
+        let one = try make("azumarill", copies: ["15/15/15@50"])
+        #expect(one.answer!.headline == "Your one copy, 15/15/15, is too high for Great League.")
+        #expect(try make("azumarill", copies: []).answer == nil)
+    }
+
+    @Test func order() throws {
+        let azumarill = try dive(Fixture.azumarill)
+        let builds = try #require(bundledBuilds.builds(for: SpeciesID(rawValue: "azumarill"), in: .great)?.presets[.allShields])
+        let members = IVs.all.filter { builds.placement(of: $0).tier == .primary }
+        func wins(_ ivs: IVs) -> Int { BuildRecommendation.record(of: ivs, in: azumarill, .allShields)!.wins }
+        let most = members.max { wins($0) < wins($1) }!, fewest = members.min { wins($0) < wins($1) }!
+        let outside = try spread(.outside, of: "azumarill")
+
+        let a = try make("azumarill", dive: azumarill, copies: [most.text, fewest.text, outside])
+        let difference = wins(most) - wins(fewest)
+        #expect(a.words.text(.aheadByWins, about: a[most.text])
+                == "Next is \(fewest.text), with \(difference) fewer \(difference == 1 ? "win" : "wins").")
+        #expect(a.words.text(.aheadByBuild, about: a[fewest.text]) == "Next is \(outside), in no build.")
+        #expect(a.answer!.headline == "Build \(most.text).")
+        #expect(a.answer!.details.contains { $0.hasPrefix("It wins \(wins(most)) of 603 simulated matchups") && $0.hasSuffix("by stat product.") })
+
+        let twin = members.first { $0 != most && wins($0) == wins(most) }!
+        let b = try make("azumarill", dive: azumarill, copies: [most.text, twin.text])
+        let first = b.recommendation.verdicts[0], second = b.recommendation.verdicts[1]
+        if !b.recommendation.isTooCloseToCall {
+            #expect(b.words.text(.aheadByStatProduct, about: first)
+                    == "Next is \(second.copy.ivs.text): same build, same wins, and only a lower stat product.")
+        }
+        let noDive = try make("azumarill", copies: [most.text, twin.text])
+        #expect(!noDive.answer!.spoken.contains("wins"))
+    }
+
+    /// Two spreads with the same stats once built.
+    @Test func ties() throws {
+        let id = SpeciesID(rawValue: "azumarill"), base = Self.table[id]!.base
+        let builds = bundledBuilds.builds(for: id, in: .great)!.presets[.allShields]!
+        for tier in [BuildTier.primary, .outside] {
+            var seen: [StatTriple: IVs] = [:], pair: (IVs, IVs)?
+            for ivs in IVs.all where pair == nil && builds.placement(of: ivs).tier == tier {
+                let stats = IVMath.stats(base, ivs, maxLevel: 50, maxCP: 1500, shadow: false)!.stats
+                if let twin = seen[stats] { pair = (twin, ivs) }
+                seen[stats] = ivs
+            }
+            guard let (a, b) = pair else { Issue.record("no pair"); continue }
+            let made = try make("azumarill", dive: dive(Fixture.azumarill), copies: [a.text, b.text])
+            let place = tier == .primary ? "same build" : "also in no build"
+            let tie = "Too close to call between \(a.text) and \(b.text): \(place), same wins, same stat product."
+            let answer = try #require(made.answer)
+            if tier == .primary {
+                #expect(answer.headline == tie && answer.details.first == "Both are in Build 1 (all shields).")
+            } else {
+                #expect(answer.headline == "None of your 2 copies is in a build." && answer.details.first == tie)
+            }
+            #expect(!answer.spoken.contains("Next is"))
+            #expect(made.words.text(.tied, about: made[a.text])!.hasPrefix("Too close to call against \(b.text): "))
+        }
+        let same = try make("azumarill", copies: ["0/14/8", "0/14/8"])
+        #expect(same.answer!.spoken.contains("Too close to call: 2 copies have the same IVs, 0/14/8."))
+    }
+
+    @Test func strictFloors() throws {
+        let a = try make("medicham", copies: ["15/0/0", "0/15/15"])
+        #expect(a.words.strictReason(a["0/15/15"]) == .meetsStrictTarget)
+        #expect(a.words.text(.meetsStrictTarget, about: a["0/15/15"])!.hasPrefix("It meets 3 of 4 strict stat floors: Bulk 140.33, "))
+        let none = try make("gyarados", copies: ["0/15/15"])
+        #expect(none.words.text(.noStrictTargets, about: none["0/15/15"]) == "There are no strict stat floors for Gyarados in Great League.")
+        #expect(none.words.strictShort(none["0/15/15"]) == nil)
+        let miss = try make("medicham", copies: ["8/8/8"])
+        #expect(miss.words.text(.missesEveryStrictTarget, about: miss["8/8/8"])!.hasPrefix("It misses every strict stat floor. The closest is "))
+    }
+
+    // MARK: Honesty
+
+    /// Over every bundled page and every preset: "meets" is said exactly of floors that `VerdictEngine` found
+    /// met, no gap is 0, a headline says "Build" only of a copy in one, and no word promises too much.
+    @Test func neverOverclaims() throws {
+        var state: UInt64 = 3
+        func next(_ limit: Int) -> Int {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int(state >> 33) % limit
+        }
+        var reasons: Set<BuildReason> = [], inBuildButMissing = 0
+        for (index, page) in buildPages.enumerated() {
+            let preset = BuildPreset.allCases[index % 3]
+            let builds = try #require(page.builds.presets[preset])
+            var ivs = (0..<5).map { _ in IVs.all[next(4096)].text } + [builds.builds[0].best.ivs.text]
+            ivs = Array(Set(ivs)).sorted().enumerated().map { "\($1)@\([1, 20, 51, Double.nan][$0 % 4])" }
+            let made = try make(page.id.rawValue, page.league, preset, copies: ivs)
+            for verdict in made.recommendation.verdicts {
+                let check = made.checks[verdict.id]!, strict = made.words.strictReason(verdict)
+                if let strict {
+                    #expect((strict == .meetsStrictTarget) == (check.metCount > 0))
+                    #expect(made.words.text(strict, about: verdict) != nil)
+                }
+                for reason in verdict.reasons where ![.meetsStrictTarget, .missesEveryStrictTarget, .noStrictTargets].contains(reason) {
+                    #expect(made.words.text(reason, about: verdict)?.isEmpty == false, "\(reason) \(page.id)")
+                }
+                for reason in BuildReason.allCases {
+                    guard let text = made.words.text(reason, about: verdict) else { continue }
+                    reasons.insert(reason)
+                    #expect(text.localizedCaseInsensitiveContains("meets") == (reason == .meetsStrictTarget))
+                    #expect(reason != .meetsStrictTarget || check.metCount > 0)
+                    #expect(!text.contains("by 0 ") && !text.contains("by 0.00 "))
+                }
+                if check.metCount == 0 { #expect(made.words.strictShort(verdict)?.contains("Meets") != true) }
+                if verdict.reasons.contains(.inBuild), strict == .missesEveryStrictTarget { inBuildButMissing += 1 }
+            }
+            let answer = try #require(made.answer), best = made.recommendation.best
+            for word in ["best possible", "perfect", "optimal", "guarantee"] {
+                #expect(!answer.spoken.localizedCaseInsensitiveContains(word))
+            }
+            if answer.headline.hasPrefix("Build ") {
+                #expect(best.allSatisfy { ![.family, .outside].contains($0.placement?.tier) })
+            }
+            if best.allSatisfy({ made.checks[$0.id]!.metCount == 0 }) { #expect(!answer.spoken.localizedCaseInsensitiveContains("meets")) }
+        }
+        #expect(inBuildButMissing > 5)
+        #expect(reasons.isSuperset(of: Set(BuildReason.allCases).subtracting([.tied, .noBuildsKnown, .noStrictTargets, .aheadByWins])))
+    }
+
+    @Test func missingWinsAlwaysSaysWhy() {
+        for reason in MissingWins.allCases {
+            for league in League.allCases { #expect(reason.sentence(species: "Medicham", league: league).hasSuffix(".")) }
+            #expect(!reason.short.isEmpty && !reason.short.contains("0"))
+        }
+        #expect(MissingWins.notPublished.sentence(species: "Medicham", league: .master)
+                == "No simulated matchups are published for Master League.")
+        #expect(Set(MissingWins.allCases.map(\.short)).count == MissingWins.allCases.count)
+    }
+}

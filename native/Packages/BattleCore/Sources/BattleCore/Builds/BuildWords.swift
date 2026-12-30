@@ -1,0 +1,330 @@
+import Foundation
+
+// Fixed sentences around the facts of a `BuildRecommendation`. Nothing here judges: whether a copy meets a
+// strict floor is `VerdictEngine`'s answer, where it sits among the builds is `BuildPlacement`'s.
+
+extension IVs {
+    /// "0/14/8"
+    public var text: String { "\(attack)/\(defense)/\(stamina)" }
+}
+
+extension BuildPreset {
+    public var label: String {
+        switch self {
+        case .allShields: "All shields"
+        case .evenShields: "Even shields"
+        case .oneShield: "1v1"
+        }
+    }
+
+    /// "It is in Build 1 (even shields)."
+    var aside: String { self == .oneShield ? "1v1 only" : label.lowercased() }
+
+    /// What it counts.
+    public var explanation: String {
+        switch self {
+        case .allShields: "All 9 shield scenarios count, from 0 to 2 shields on each side."
+        case .evenShields: "Only battles with the same number of shields on both sides count: 0v0, 1v1 and 2v2."
+        case .oneShield: "Only battles with 1 shield on each side count."
+        }
+    }
+}
+
+extension BuildRegion {
+    /// "Build 1" for "Build 1 (primary)"; families as they are.
+    public var shortName: String { name.firstIndex(of: "(").map { name[..<$0].trimmingCharacters(in: .whitespaces) } ?? name }
+}
+
+extension BuildPlacement {
+    /// For a chip: "Build 1", "Build 1 wide only", "In no build".
+    public var chip: String {
+        guard let region else { return heading }
+        return tier == .wide || tier == .family ? region.shortName + " only" : region.shortName
+    }
+}
+
+/// Why wins are not shown.
+public enum MissingWins: Hashable, Sendable, CaseIterable {
+    case downloading
+    case offline
+    /// pogodives.com has no dive of this species in this league.
+    case notPublished
+    /// There is one, but it was not fetched and nothing says why.
+    case notOnPhone
+    /// The file is damaged or of a kind this app cannot read.
+    case unreadable
+    /// The game data changed since the simulations, so builds are withheld as well.
+    case gameDataChanged
+    /// The matchups are from other simulations than the builds.
+    case notWithBuilds
+
+    /// A full sentence or two for the page.
+    public func sentence(species: String, league: League) -> String {
+        switch self {
+        case .downloading:
+            "The simulated matchups are being downloaded from pogodives.com. Until they are here, copies are ordered without wins."
+        case .offline: "Wins are not available offline. Copies are ordered without them."
+        case .notPublished:
+            league == .master ? "No simulated matchups are published for Master League."
+                : "No simulated matchups are published for \(species) in \(league.label) League."
+        case .notOnPhone:
+            "The simulated matchups for \(species) in \(league.label) League are not on this phone. Copies are ordered without wins."
+        case .unreadable: "The simulated matchups could not be read. Copies are ordered without wins."
+        case .gameDataChanged:
+            "The game data changed since the builds and matchups were simulated, so both are withheld. Copies are ordered by stat product alone."
+        case .notWithBuilds:
+            "The matchups on this phone are from other simulations than the builds, so wins are left out."
+        }
+    }
+
+    /// In the place of a number of wins.
+    public var short: String {
+        switch self {
+        case .downloading: "Wins: downloading"
+        case .offline: "Wins not available offline"
+        case .notPublished: "No simulated matchups"
+        case .notOnPhone: "Wins not on this phone"
+        case .unreadable: "Wins could not be read"
+        case .gameDataChanged: "Wins withheld"
+        case .notWithBuilds: "Wins left out"
+        }
+    }
+}
+
+/// The recommendation in words: a headline, and sentences that say why.
+///
+/// "Meets" and "misses" are only ever said about strict stat floors, and only as `VerdictEngine` found.
+public struct BuildAnswer: Hashable, Sendable {
+    public let headline: String
+    public let details: [String]
+    /// For VoiceOver.
+    public var spoken: String { ([headline] + details).joined(separator: " ") }
+
+    /// Nil without copies.
+    ///
+    /// - Parameters:
+    ///   - checks: What `VerdictEngine` says of each copy, by the copy's id.
+    ///   - isWithheld: Builds exist but are not shown; the page says so once.
+    public init?(_ recommendation: BuildRecommendation, species: String, league: League,
+                 checks: [String: CopyVerdict], isWithheld: Bool = false) {
+        let words = BuildWords(recommendation, species: species, league: league, checks: checks)
+        let all = recommendation.verdicts, best = recommendation.best
+        guard !all.isEmpty else { return nil }
+        guard let first = best.first else {
+            if all.count == 1 {
+                headline = "Your one copy, \(first(all)), is too high for \(league.label) League."
+            } else {
+                headline = "None of your \(all.count) copies fits \(league.label) League."
+            }
+            let reasons = all.compactMap { words.text(.tooHighForLeague, about: $0) }
+            details = Set(reasons).count == 1 ? [reasons[0]] : ["Each is already over the CP or level cap."]
+            return
+        }
+
+        let usable = all.filter { $0.place != nil }.count
+        let isInBuild = [.primary, .fork, .rankOne, .wide].contains(first.placement?.tier)
+        let isTie = best.count > 1
+        let tie = BuildWords.tie(best)
+        var details: [String] = []
+
+        if first.placement != nil, !isInBuild {
+            headline = if usable == 1 && all.count == 1 {
+                "Your one copy, \(first.copy.ivs.text), is in no build."
+            } else if usable == 1 {
+                "The one copy that fits, \(first.copy.ivs.text), is in no build."
+            } else {
+                "None of your \(usable) copies\(usable < all.count ? " that fit" : "") is in a build."
+            }
+            if isTie { details.append(tie) } else if usable > 1 { details.append("\(first.copy.ivs.text) comes first.") }
+        } else if isTie {
+            headline = tie
+        } else if first.placement == nil {
+            headline = all.count == 1 ? "Your one copy is \(first.copy.ivs.text)." : "By stat product, \(first.copy.ivs.text) comes first."
+        } else {
+            headline = "Build \(first.copy.ivs.text)."
+        }
+
+        if isTie {
+            details.append(contentsOf: words.shared(by: best, saysPlacement: first.placement != nil, isWithheld: isWithheld))
+        } else {
+            let reasons = Set(first.reasons)
+            if reasons.contains(.needsPowerUp) { details += [words.text(.needsPowerUp, about: first)].compactMap(\.self) }
+            for reason in [BuildReason.inBuild, .inWideBuildOnly, .inFamilyOnly, .noBuildsKnown] where reasons.contains(reason) {
+                if reason == .noBuildsKnown && isWithheld { continue }
+                details += [words.text(reason, about: first)].compactMap(\.self)
+            }
+            details.append(words.standing(first))
+            details += [words.text(words.strictReason(first), about: first), words.text(.levelUnknown, about: first)]
+                .compactMap(\.self)
+            for reason in [BuildReason.aheadByBuild, .aheadByWins, .aheadByStatProduct] where reasons.contains(reason) {
+                details += [words.text(reason, about: first)].compactMap(\.self)
+            }
+        }
+        self.details = details
+
+        func first(_ verdicts: [BuildRecommendation.Verdict]) -> String { verdicts[0].copy.ivs.text }
+    }
+}
+
+/// One sentence for every reason, about one copy.
+public struct BuildWords: Sendable {
+    let recommendation: BuildRecommendation
+    let species: String
+    let league: League
+    let checks: [String: CopyVerdict]
+
+    public init(_ recommendation: BuildRecommendation, species: String, league: League, checks: [String: CopyVerdict]) {
+        (self.recommendation, self.species, self.league, self.checks) = (recommendation, species, league, checks)
+    }
+
+    /// What `VerdictEngine` says about the strict floors, as a reason. Nil if it did not check them.
+    public func strictReason(_ verdict: BuildRecommendation.Verdict) -> BuildReason? {
+        guard let check = checks[verdict.id], case .fits = check.build else { return nil }
+        if check.targets.isEmpty { return .noStrictTargets }
+        return check.metCount > 0 ? .meetsStrictTarget : .missesEveryStrictTarget
+    }
+
+    /// For a row beside the build: "Meets 1 of 4 stat floors". Nil if there is nothing to say.
+    public func strictShort(_ verdict: BuildRecommendation.Verdict) -> String? {
+        guard let check = checks[verdict.id], !check.targets.isEmpty else { return nil }
+        let count = check.targets.count
+        switch strictReason(verdict) {
+        case .meetsStrictTarget: return count == 1 ? "Meets the stat floor" : "Meets \(check.metCount) of \(count) stat floors"
+        case .missesEveryStrictTarget: return count == 1 ? "Misses the stat floor" : "Misses all \(count) stat floors"
+        default: return nil
+        }
+    }
+
+    /// Nil if the reason is not true of the copy.
+    public func text(_ reason: BuildReason?, about verdict: BuildRecommendation.Verdict) -> String? {
+        guard let reason else { return nil }
+        let isStrict = [.meetsStrictTarget, .missesEveryStrictTarget, .noStrictTargets].contains(reason)
+        guard isStrict ? strictReason(verdict) == reason : verdict.reasons.contains(reason) else { return nil }
+        let aside = recommendation.preset.aside, check = checks[verdict.id], region = verdict.placement?.region?.shortName ?? ""
+        switch reason {
+        case .inBuild: return "It is in \(region) (\(aside))."
+        case .inWideBuildOnly: return "It is in \(region) (\(aside)), the larger group around Build 1, and not in Build 1 itself."
+        case .inFamilyOnly:
+            return "It is in no build, but in the \(region.prefix(1).lowercased() + region.dropFirst()) (\(aside)): similar spreads that are not a build."
+        case .inNoBuild: return "It is in no build (\(aside))."
+        case .noBuildsKnown: return "No builds are published for \(species) in \(league.label) League."
+
+        case .meetsStrictTarget:
+            guard let check else { return nil }
+            let names = check.targets.filter(\.isMet).map(\.target.name).formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+            return check.targets.count == 1 ? "It meets the one strict stat floor, \(names)."
+                : "It meets \(check.metCount) of \(check.targets.count) strict stat floors: \(names)."
+        case .missesEveryStrictTarget:
+            guard let check else { return nil }
+            guard let closest = check.closestMiss else { return "It misses every strict stat floor." }
+            let gap = closest.sentence.dropFirst("Misses ".count)
+            return check.targets.count == 1 ? "It misses the one strict stat floor, \(closest.target.name), \(gap)."
+                : "It misses every strict stat floor. The closest is \(closest.target.name), missed \(gap)."
+        case .noStrictTargets: return "There are no strict stat floors for \(species) in \(league.label) League."
+
+        case .tooHighForLeague:
+            if let level = verdict.copy.level, level > league.maxLevel {
+                return "It is level \(levelText(level)), which only a best buddy reaches. The order here is for level \(levelText(league.maxLevel))."
+            }
+            if case .overCP(let cp) = check?.build { return "It is already \(cp) CP, over the cap of \(league.maxCP)." }
+            return "It is already over the CP cap of \(league.maxCP)."
+        case .needsPowerUp:
+            guard let from = verdict.copy.level, let built = verdict.built else { return nil }
+            return "Power it up from level \(levelText(from)) to \(levelText(built.level)), for \(built.cp) CP."
+        case .levelUnknown:
+            guard let built = verdict.built else { return nil }
+            return "Its level is unknown. It fits only if it is not above level \(levelText(built.level)) now."
+
+        case .aheadByBuild:
+            guard let next = next(after: verdict) else { return nil }
+            return "Next is \(next.copy.ivs.text), \(Self.place(next.placement))."
+        case .aheadByWins:
+            guard let next = next(after: verdict), let mine = verdict.record?.wins, let theirs = next.record?.wins else { return nil }
+            return "Next is \(next.copy.ivs.text), with \(mine - theirs) fewer \(mine - theirs == 1 ? "win" : "wins")."
+        case .aheadByStatProduct:
+            guard let next = next(after: verdict) else { return nil }
+            let same = Self.same(next)
+            return "Next is \(next.copy.ivs.text)" + (same.isEmpty ? ", with a lower stat product."
+                : ": \(same.joined(separator: ", ")), and only a lower stat product.")
+        case .tied:
+            let twins = recommendation.verdicts.filter { $0.place == verdict.place && $0.id != verdict.id }
+            return "Too close to call against \(Self.names(twins)): \((Self.same(verdict) + ["same stat product"]).joined(separator: ", "))."
+        }
+    }
+
+    /// "It wins 327 of 603 simulated matchups and is rank 12 of 4096 by stat product."
+    func standing(_ verdict: BuildRecommendation.Verdict) -> String {
+        let rank = verdict.rank.map { "rank \($0) of 4096 by stat product" }
+        guard let record = verdict.record else { return rank.map { "It is \($0)." } ?? "It has no rank." }
+        return "It \(Self.wins(record))" + (rank.map { " and is \($0)." } ?? ".")
+    }
+
+    static func wins(_ record: DiveRecord) -> String {
+        "wins \(record.wins) of \(record.total) simulated matchups" + (record.ties > 0 ? ", ties \(record.ties)," : "")
+    }
+
+    /// "Too close to call between 0/14/8 and 1/15/11: same build, same wins, same stat product."
+    static func tie(_ verdicts: [BuildRecommendation.Verdict]) -> String {
+        guard verdicts.count > 1 else { return "" }
+        let ivs = Set(verdicts.map(\.copy.ivs))
+        if ivs.count == 1 { return "Too close to call: \(verdicts.count) copies have the same IVs, \(verdicts[0].copy.ivs.text)." }
+        return "Too close to call between \(names(verdicts)): " + (same(verdicts[0]) + ["same stat product"]).joined(separator: ", ") + "."
+    }
+
+    /// About copies that share the first place.
+    func shared(by best: [BuildRecommendation.Verdict], saysPlacement: Bool, isWithheld: Bool) -> [String] {
+        let first = best[0]
+        var sentences: [String] = []
+        let subject = best.count == 2 ? "Both" : "All \(best.count)"
+        if saysPlacement {
+            // Two members of families need not be in the same one.
+            let places = Set(best.map { Self.place($0.placement) })
+            if places.count == 1 { sentences.append("\(subject) are \(places.first!) (\(recommendation.preset.aside)).") }
+        } else if !isWithheld, let text = text(.noBuildsKnown, about: first) {
+            sentences.append(text)
+        }
+        if let record = first.record { sentences.append("Each \(Self.wins(record)).".replacing(",.", with: ".")) }
+        let checked = best.compactMap { checks[$0.id] }.filter { !$0.targets.isEmpty }
+        if checked.count == best.count {
+            if checked.allSatisfy({ $0.metCount == 0 }) {
+                sentences.append("\(subject) miss every strict stat floor.")
+            } else {
+                sentences += zip(best, checked).map {
+                    "\($0.copy.ivs.text) \($1.metCount > 0 ? "meets \($1.metCount) of \($1.targets.count)" : "misses all \($1.targets.count)") strict stat floors."
+                }.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+            }
+        }
+        return sentences
+    }
+
+    private func next(after verdict: BuildRecommendation.Verdict) -> BuildRecommendation.Verdict? {
+        recommendation.verdicts.first { $0.place ?? 0 > verdict.place ?? .max }
+    }
+
+    /// What a copy that differs only by stat product, or not at all, has in common with the other.
+    private static func same(_ verdict: BuildRecommendation.Verdict) -> [String] {
+        var same: [String] = []
+        switch verdict.placement?.tier {
+        case nil: break
+        case .outside: same.append("also in no build")
+        case .family: same.append("also only in a family")
+        default: same.append("same build")
+        }
+        if verdict.record != nil { same.append("same wins") }
+        return same
+    }
+
+    /// "in Build 1", "only in Build 1 wide", "in no build"
+    private static func place(_ placement: BuildPlacement?) -> String {
+        guard let placement, let region = placement.region else { return "in no build" }
+        switch placement.tier {
+        case .wide: return "only in \(region.shortName)"
+        case .family: return "in no build, only in the \(region.shortName.prefix(1).lowercased() + region.shortName.dropFirst())"
+        default: return "in \(region.shortName)"
+        }
+    }
+
+    private static func names(_ verdicts: [BuildRecommendation.Verdict]) -> String {
+        verdicts.map(\.copy.ivs.text).formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+    }
+}

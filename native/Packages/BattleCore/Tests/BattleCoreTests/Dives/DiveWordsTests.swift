@@ -1,0 +1,120 @@
+@testable import BattleCore
+import Foundation
+import Testing
+
+@Suite struct DiveWordsTests {
+    @Test func shields() {
+        let words = (0...2).flatMap { own in (0...2).map { DiveShields(own: own, opponent: $0).words } }
+        #expect(words == [
+            "no shields", "you have no shield, they have 1", "you have no shield, they have 2",
+            "you have 1 shield, they have none", "1 shield each", "you have 1 shield, they have 2",
+            "you have 2 shields, they have none", "you have 2 shields, they have 1", "2 shields each",
+        ])
+    }
+
+    private func change(_ from: DiveOutcome, _ to: DiveOutcome, others: [(DiveOutcome, DiveOutcome)] = []) -> DiveDifference {
+        let all = [(from, to)] + others
+        return DiveDifference(matchup: .init(opponent: "Quagsire", shields: .init(own: 1, opponent: 1)), from: from, to: to,
+                              bySetting: all.map { .init(setting: .standard, from: $0.0, to: $0.1) })
+    }
+
+    @Test func aTieIsNotALoss() {
+        #expect(change(.win, .tie).sentence == "Drops to a tie instead of winning")
+        for (from, to) in [(DiveOutcome.win, DiveOutcome.tie), (.loss, .tie), (.loss, .win), (.tie, .win)] {
+            #expect(!change(from, to).sentence.contains("Loses"))
+        }
+        #expect(change(.tie, .loss).sentence == "Loses instead of a tie" && change(.win, .loss).sentence == "Loses instead of winning")
+        #expect(change(.loss, .tie).isGain && !change(.win, .tie).isGain)
+    }
+
+    @Test func robustness() {
+        #expect(change(.win, .loss, others: [(.win, .tie)]).robustness == "holds across opponent IVs and baiting")
+        #expect(change(.win, .loss, others: [(.win, .win)]).robustness == "depends on their IVs or baiting")
+        #expect(change(.win, .loss).robustness == "simulated under one setting only")
+    }
+
+    @Test func groupsAndRecords() throws {
+        let dive = try dive(Fixture.azumarill)
+        let copies = [DiveCopy(id: "a", ivs: IVs(0, 15, 15)!), DiveCopy(id: "b", ivs: IVs(15, 0, 0)!)]
+        let comparison = try #require(DiveComparison(copies, in: dive, play: .pogodives))
+        let differences = comparison.pairs()[0].differences
+        for preset in BuildPreset.allCases {
+            let groups = OpponentDifferences.groups(differences, preset: preset)
+            #expect(groups.flatMap(\.changes).count == differences.changes.count { preset.counts($0.matchup.shields) })
+            #expect(Set(groups.map(\.opponent)).count == groups.count)
+            let firm = groups.map { $0.changes.contains(where: \.holdsInEverySetting) }
+            #expect(firm == firm.filter(\.self) + firm.filter { !$0 })
+            for (copy, result) in zip(copies, comparison.copies) {
+                #expect(result.record(preset: preset) == BuildRecommendation.record(of: copy.ivs, in: dive, preset))
+            }
+        }
+    }
+
+    // MARK: Link
+
+    /// The ids that gopvpsim's own tests use: test_url_round_trip_and_unknown_tokens, metas and the docs.
+    @Test func slugs() {
+        func slug(_ species: String, _ isShadow: Bool = false) -> String { MetaExplorerLink.Pokemon(species: species, isShadow: isShadow).slug }
+        #expect(slug("Quagsire", true) == "quagsire_shadow")
+        #expect(slug("Corsola (Galarian)") == "corsola_galarian")
+        #expect(slug("Melmetal") == "melmetal")
+        #expect(slug("Aegislash (Shield)") == "aegislash_shield")
+        #expect(slug("Minior (Core only)") == "minior_core_only")
+        #expect(slug("Electrode (Hisuian)") == "electrode_hisuian")
+    }
+
+    @Test func url() {
+        typealias Mon = MetaExplorerLink.Pokemon
+        // As test_view_url_round_trip_errors_and_old_hashes writes the copies: "&mon=quagsire_shadow&ivs=2-14-7,0-15-15".
+        let link = MetaExplorerLink(
+            league: .great, pokemon: Mon(species: "Quagsire", isShadow: true),
+            opponents: [Mon(species: "Corsola (Galarian)", isShadow: false), Mon(species: "Quagsire", isShadow: true),
+                        Mon(species: "Melmetal", isShadow: false), Mon(species: "Melmetal", isShadow: false)],
+            copies: [IVs(2, 14, 7)!, IVs(0, 15, 15)!])
+        #expect(link.url.absoluteString
+                == "https://pogodives.com/meta/?league=great&mons=quagsire_shadow,corsola_galarian,melmetal&mon=quagsire_shadow&ivs=2-14-7,0-15-15")
+        #expect(link.opponentCount == 2 && link.copyCount == 2)
+        let odd = MetaExplorerLink(league: .ultra, pokemon: Mon(species: "Farfetch'd", isShadow: false), opponents: [],
+                                   copies: [], play: .pvpoke)
+        #expect(odd.url.absoluteString == "https://pogodives.com/meta/?league=ultra&mons=farfetch%27d&play=pvpoke&mon=farfetch%27d")
+    }
+
+    @Test func capped() throws {
+        let dive = try dive(Fixture.azumarill)
+        let link = MetaExplorerLink(league: .great, pokemon: .init(species: dive.species, isShadow: dive.isShadow),
+                                    opponents: dive.opponents.map { .init(species: $0.species, isShadow: $0.isShadow) },
+                                    copies: Array(IVs.all.prefix(9)))
+        #expect(link.opponentCount == MetaExplorerLink.maxOpponents && link.copyCount == 6)
+        #expect(link.url.absoluteString.count < 600)
+    }
+}
+
+/// The files in App/Resources/Dives, written by tools/bundle_dives.py.
+@Suite struct BundledDivesTests {
+    private static let folder = URL(filePath: #filePath).deletingLastPathComponent()
+        .appending(path: "../../../../../App/Resources/Dives").standardized
+
+    /// Each is as its manifest says, and goes with one page of bundled builds: the same battles, the same
+    /// Pokemon, and the wins that the page prints.
+    @Test func goWithTheBuilds() throws {
+        let manifest = try DiveManifest(Data(contentsOf: Self.folder.appending(path: "dives_manifest.json")))
+        let table = try gopvpsimSpecies()
+        #expect(manifest.stamps == [bundledBuilds.vintage.stamps] && manifest.unreadableEntries == 0)
+        var pages: Set<String> = []
+        for file in manifest.files {
+            let dive = try DiveCore(Data(contentsOf: Self.folder.appending(path: file.name)), publishedAs: file)
+            let id = try #require(table.id(species: file.species, shadow: file.isShadow))
+            let page = try #require(bundledBuilds.all(for: id, in: .great).first { $0.diveSpecies == file.species })
+            pages.insert(page.page)
+            #expect(dive.plays.contains(.pogodives) && dive.plays.contains(.pvpoke), "\(file.name)")
+            let copies = page.presets[.allShields]!.builds.enumerated().map { DiveCopy(id: "\($0)", ivs: $1.best.ivs) }
+            let result = try #require(BuildRecommendation(copies, as: id, in: .great, preset: .allShields, builds: page,
+                                                          vintage: bundledBuilds.vintage, dive: dive, species: table))
+            #expect(result.diveUse == .used, "\(file.name)")
+            for build in page.presets[.allShields]!.builds {
+                #expect(result.verdicts.contains { $0.copy.ivs == build.best.ivs && $0.record?.wins == build.best.wins }, "\(file.name)")
+            }
+        }
+        #expect(pages.count == buildPages.count { $0.league == .great } && pages.count == manifest.files.count)
+    }
+}
