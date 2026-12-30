@@ -20,6 +20,8 @@ public struct Species: Hashable, Sendable {
     public let base: BaseStats
     /// One or two. Empty if the gamemaster was trimmed without them.
     public var types: [PokemonType] = []
+    /// Turns into another form in battle, which may have other moves: Aegislash, say.
+    public var changesForm = false
 
     public var isShadow: Bool { name.hasSuffix(Self.shadowSuffix) }
     /// The name without " (Shadow)". With `isShadow`, how gopvpsim's .pgdx files name a species.
@@ -52,7 +54,8 @@ public struct SpeciesTable: Sendable {
             guard let base = BaseStats(attack: stats.atk, defense: stats.def, stamina: stats.hp) else { return nil }
             byName[entry.speciesName] = Species(id: SpeciesID(rawValue: entry.speciesId), name: entry.speciesName,
                                                 base: base,
-                                                types: (entry.types ?? []).compactMap(PokemonType.init))
+                                                types: (entry.types ?? []).compactMap(PokemonType.init),
+                                                changesForm: entry.formChange != nil)
         }
         byID = Dictionary(byName.values.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         idByName = byName.mapValues(\.id)
@@ -92,6 +95,10 @@ struct Gamemaster: Decodable {
         let types: [String]?  // "none" for a missing second one
         let tags: [String]?
         let family: Family?
+        let formChange: Present?
+
+        /// Something is there, whatever it is.
+        struct Present: Decodable { init(from decoder: any Decoder) {} }
 
         var isDuplicate: Bool { tags?.contains("duplicate") ?? false }
     }

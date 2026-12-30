@@ -12,6 +12,16 @@ public enum Effectiveness: Hashable, CaseIterable, Sendable {
         case .superEffective: 1.6
         }
     }
+
+    /// The power of 1.6 that `multiplier` is.
+    public var step: Int {
+        switch self {
+        case .doubleResisted: -2
+        case .notVeryEffective: -1
+        case .neutral: 0
+        case .superEffective: 1
+        }
+    }
 }
 
 public enum PokemonType: String, CaseIterable, Sendable {
@@ -25,6 +35,10 @@ public enum PokemonType: String, CaseIterable, Sendable {
         else if matchups.veryWeak.contains(defender) { .doubleResisted }
         else { .neutral }
     }
+
+    /// How well this hits a Pokemon of one or two types, in steps of 1.6: 2 is 2.56x, -1 is 0.625x. The steps of the two types
+    /// add up, so no decimals need comparing: what is above 0 is super effective, below 0 resisted.
+    public func steps(against defenders: [PokemonType]) -> Int { defenders.reduce(0) { $0 + effectiveness(against: $1).step } }
 
     /// What is not neutral, by attacker.
     private struct Matchups {

@@ -27,6 +27,13 @@ public enum ChargeTiming: Hashable, Sendable {
         return patterns.sorted { ($0.start, $0.step) < ($1.start, $1.step) }.map(pattern) + [.doesNotMatter]
     }()
 
+    /// Whether throwing after so many of your fast moves is one of the best moments. Never if it does not matter, because then no
+    /// moment is better than another.
+    public func isBest(after count: Int) -> Bool {
+        guard case .pattern(let pattern) = self else { return false }
+        return count >= pattern.start && (count - pattern.start) % pattern.step == 0
+    }
+
     /// The numbers of your fast moves that end as far as possible into one of theirs. It does not matter
     /// if yours always end together with one of theirs. Both turn counts must be positive.
     public static func best(yourTurns: Int, theirTurns: Int) -> ChargeTiming {

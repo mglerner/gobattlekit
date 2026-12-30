@@ -8,9 +8,11 @@ public struct FastMove: Hashable, Sendable {
     public let energyGain: Int
     /// Half-second turns, 1 or more.
     public let turns: Int
+    /// Nil if the data had none, or one that this app does not know.
+    public let type: PokemonType?
 
-    public init(id: String, name: String, energyGain: Int, turns: Int) {
-        (self.id, self.name, self.energyGain, self.turns) = (id, name, energyGain, turns)
+    public init(id: String, name: String, energyGain: Int, turns: Int, type: PokemonType? = nil) {
+        (self.id, self.name, self.energyGain, self.turns, self.type) = (id, name, energyGain, turns, type)
     }
 }
 
@@ -19,9 +21,11 @@ public struct ChargedMove: Hashable, Sendable {
     public let name: String
     /// Zero for Transform and the two Gulp Missile moves, which no fast move can charge.
     public let energy: Int
+    /// Nil if the data had none, or one that this app does not know.
+    public let type: PokemonType?
 
-    public init(id: String, name: String, energy: Int) {
-        (self.id, self.name, self.energy) = (id, name, energy)
+    public init(id: String, name: String, energy: Int, type: PokemonType? = nil) {
+        (self.id, self.name, self.energy, self.type) = (id, name, energy, type)
     }
 
     /// How many fast moves reach each of the first `charges` uses of this move, carrying leftover energy
@@ -53,6 +57,7 @@ public struct Moves: Sendable {
                 let moveId, name: String
                 let energyGain: Int
                 let energy, turns: Int?
+                let type: String?
             }
             let moves: TolerantList<Move>
         }
@@ -63,9 +68,9 @@ public struct Moves: Sendable {
         for move in moves.elements {
             if move.energyGain != 0, let turns = move.turns, turns > 0 {
                 fast[move.moveId] = FastMove(id: move.moveId, name: move.name, energyGain: move.energyGain,
-                                             turns: turns)
+                                             turns: turns, type: move.type.flatMap(PokemonType.init))
             } else if move.energyGain == 0, let energy = move.energy {
-                charged[move.moveId] = ChargedMove(id: move.moveId, name: move.name, energy: energy)
+                charged[move.moveId] = ChargedMove(id: move.moveId, name: move.name, energy: energy, type: move.type.flatMap(PokemonType.init))
             } else {
                 skipped += 1
             }
