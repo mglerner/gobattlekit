@@ -41,6 +41,7 @@ private struct MainView: View {
             NavigationStack {
                 switch sheet {
                 case .settings: SettingsScreen()
+                case .settingsPage(let page): SettingsScreen(page: page)
                 }
             }
         }

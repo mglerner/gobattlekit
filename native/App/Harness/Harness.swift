@@ -10,6 +10,8 @@ import SwiftUI
 ///     -appearance dark     or light
 ///     -textSize AX5        XS S M L XL XXL XXXL AX1 to AX5
 ///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings
+///     -network NAME        what the servers do; see `StubNetwork`. Under a fixture there is never a real network
+///     -backupFile NAME     export to and import from this file in tmp, without the system's file screens
 ///     -noAnimations        for pictures
 ///     -ready TOKEN         write tmp/ready-TOKEN once everything is on screen
 @MainActor
@@ -25,6 +27,19 @@ enum Harness {
     private static var complaints: [String] = []
 
     static var environment: AppEnvironment {
+        var environment = dataEnvironment
+        let name = value("-network")
+        if name != nil || value("-fixture") != nil {
+            let network = name.map(StubNetwork.init) ?? .ok
+            if network == nil { complaints.append("unknown network \(name ?? "")") }
+            environment.downloads = (network ?? .offline).environment(value("-fixture") ?? "none")
+        }
+        return environment
+    }
+
+    static var backupFile: URL? { value("-backupFile").map { FileManager.default.temporaryDirectory.appending(path: $0) } }
+
+    private static var dataEnvironment: AppEnvironment {
         guard let name = value("-fixture") else { return .live }
         guard let fixture = Fixture(rawValue: name) else {
             // Never fall through to real data because of a typing mistake.
@@ -61,6 +76,7 @@ enum Harness {
         guard value("-ready") != nil else { return }
         // Let the new screen appear first, so that it can place its holds.
         repeat { try? await Task.sleep(for: .milliseconds(700)) } while !model.isSettled || holds > 0
+            || (model.updates.isUpdating && value("-network") != StubNetwork.updating.rawValue)
         report(complaints.joined(separator: "; "))
     }
 

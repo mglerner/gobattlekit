@@ -1,7 +1,206 @@
+import BattleCore
+import BattleUI
 import SwiftUI
 
+/// One field over every species in the game data, the player's copies, and the targets of the league.
 struct SearchScreen: View {
+    @Environment(AppModel.self) private var model
+    /// With the hash of the gamemaster it was made from.
+    @State private var index: (hash: String, names: SearchIndex)?
+    @State private var found: (query: SearchQuery, results: SearchResults)?
+    @State private var recent: [String] = []
+
+    private var query: SearchQuery { SearchQuery(model.router.searchText) }
+
+    /// Everything that the results depend on.
+    private struct Request: Hashable {
+        let query: SearchQuery
+        let league: League
+        let isSettled: Bool
+    }
+
     var body: some View {
-        NotBuilt("Search", "One search over species, your copies and targets.")
+        @Bindable var router = model.router
+        Group {
+            if query.isEmpty {
+                RecentList(recent: recent, search: { router.searchText = $0 }, clear: { keep([]) })
+            } else if let found {
+                if found.results.isEmpty {
+                    Message(title: "Nothing found", id: "search.none",
+                            text: "No Pokemon, no copy of yours and no target in \(model.league.label) League matches \"\(router.searchText)\".")
+                } else {
+                    ResultList(results: found.results, league: model.league).id(found.query)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle("Search")
+        // A large title would come and go while the user types, and move the field.
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $router.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Pokemon, copies, targets")
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
+        .accessibilityIdentifier("search")
+        .holdsReadiness(while: !query.isEmpty && found?.query != query)
+        .task { recent = RecentSearches(folder: model.updates.folder).load() }
+        .task(id: Request(query: query, league: model.league, isSettled: model.isSettled)) { await search() }
+        // A search that led somewhere is worth keeping.
+        .onChange(of: router.path(.search).wrappedValue.count) { old, new in
+            if new > old, !query.isEmpty { keep(RecentSearches.adding(router.searchText, to: recent)) }
+        }
+    }
+
+    private func search() async {
+        let query = query
+        guard !query.isEmpty, model.isSettled, let results = model.results, let species = model.game?.species else { return }
+        let copies = model.data.imported + model.data.manual
+        let hash = model.updates.gamemasterHash
+        let known = index.flatMap { $0.hash == hash ? $0.names : nil }
+        let answer = await Task.detached(priority: .userInitiated) {
+            let index = known ?? SearchIndex(species)
+            return (index, SearchResults(query, index: index, results: results, copies: copies))
+        }.value
+        guard !Task.isCancelled else { return }
+        index = (hash, answer.0)
+        found = (query, answer.1)
+    }
+
+    private func keep(_ searches: [String]) {
+        recent = searches
+        RecentSearches(folder: model.updates.folder).save(searches)
+    }
+}
+
+private struct ResultList: View {
+    let results: SearchResults
+    let league: League
+
+    var body: some View {
+        List {
+            group("Pokemon", "species", results.species, first: 6) { hit in
+                RouteLink(route: .pokemon(hit.id), section: "species") { ResultRow(title: hit.species.name, detail: hit.detail) }
+                    .accessibilityIdentifier("search.species.\(hit.id.rawValue)")
+            }
+            group("Your copies", "copies", results.copies, first: 5) { hit in
+                let row = ResultRow(title: "\(hit.copy.pokemon.species) \(hit.ivText)", detail: hit.detail)
+                if let page = hit.page {
+                    RouteLink(route: .pokemon(page), section: hit.id) { row }
+                        .accessibilityIdentifier("search.copy.\(page.rawValue).\(hit.ivText)")
+                } else {
+                    row
+                }
+            }
+            group("Targets in \(league.label) League", "targets", results.targets, first: 5) { hit in
+                RouteLink(route: .pokemon(hit.species.id), section: hit.id) {
+                    ResultRow(title: "\(hit.species.name): \(hit.target.name)", detail: hit.target.asks, note: hit.target.origin)
+                }
+                .accessibilityIdentifier("search.target.\(hit.id)")
+            }
+        }
+        .listStyle(.plain)
+        .scrollDismissesKeyboard(.immediately)
+        .accessibilityIdentifier("search.results")
+    }
+
+    @ViewBuilder
+    private func group<Hit: Identifiable>(_ title: String, _ id: String, _ hits: [Hit], first: Int,
+                                          @ViewBuilder row: @escaping (Hit) -> some View) -> some View {
+        if !hits.isEmpty { ResultGroup(title: title, id: id, hits: hits, first: first, row: row) }
+    }
+}
+
+private struct ResultGroup<Hit: Identifiable, Row: View>: View {
+    let title: String
+    let id: String
+    let hits: [Hit]
+    let first: Int
+    @ViewBuilder let row: (Hit) -> Row
+    @State private var showsAll = false
+
+    var body: some View {
+        // One more row is no longer than the button that would hide it.
+        let isCut = !showsAll && hits.count > first + 1
+        Section {
+            ForEach(isCut ? Array(hits.prefix(first)) : hits) { row($0) }
+            if isCut {
+                Button("Show all \(hits.count)") { showsAll = true }
+                    .typeRole(.rowName)
+                    .frame(minHeight: minimumTouchSize)
+                    .accessibilityIdentifier("search.\(id).all")
+            }
+        } header: {
+            Text("\(title) (\(hits.count))").typeRole(.detail).foregroundStyle(.inkSoft).textCase(nil)
+        }
+    }
+}
+
+private struct ResultRow: View {
+    let title: String
+    let detail: String
+    var note: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).typeRole(.rowName).foregroundStyle(.ink)
+            Text(detail).typeRole(.detail).foregroundStyle(.inkSoft)
+            if let note { Text(note).typeRole(.note).foregroundStyle(.inkSoft) }
+        }
+        .padding(.vertical, Spacing.xs)
+        .frame(minHeight: minimumTouchSize, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Before anything is typed.
+private struct RecentList: View {
+    let recent: [String]
+    let search: (String) -> Void
+    let clear: () -> Void
+
+    var body: some View {
+        if recent.isEmpty {
+            Message(title: "What you can find", id: "search.empty",
+                    text: "Any Pokemon by name, with or without copies of your own. Your copies, also by IVs such as 7/15/13. Targets by name.")
+        } else {
+            List {
+                Section {
+                    ForEach(recent, id: \.self) { text in
+                        Button { search(text) } label: {
+                            Text(text).typeRole(.body).foregroundStyle(.ink)
+                                .frame(maxWidth: .infinity, minHeight: minimumTouchSize, alignment: .leading)
+                                .contentShape(.rect)
+                        }
+                        .accessibilityIdentifier("search.recent.\(text)")
+                    }
+                    Button("Clear recent searches", action: clear)
+                        .typeRole(.detail).foregroundStyle(.inkSoft)
+                        .frame(minHeight: minimumTouchSize)
+                        .accessibilityIdentifier("search.recent.clear")
+                } header: {
+                    Text("Recent").typeRole(.detail).foregroundStyle(.inkSoft).textCase(nil)
+                }
+            }
+            .listStyle(.plain)
+            .accessibilityIdentifier("search.recent")
+        }
+    }
+}
+
+private struct Message: View {
+    let title: String
+    let id: String
+    let text: String
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                Text(title).typeRole(.section).foregroundStyle(.ink)
+                Text(text).typeRole(.body).foregroundStyle(.inkSoft)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.l)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(id)
+        }
     }
 }

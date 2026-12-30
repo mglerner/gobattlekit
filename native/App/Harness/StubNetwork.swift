@@ -1,0 +1,75 @@
+#if DEBUG
+import BattleCore
+import Foundation
+
+/// Stands in for the network under a fixture: `-network NAME`. Nothing it does leaves the phone.
+enum StubNetwork: String {
+    /// Everything was checked just now, and the servers have nothing newer. What a fixture gets if it does not say.
+    case ok
+    /// Nothing was ever downloaded, and there is no connection.
+    case offline
+    /// Checked three days ago, and there is no connection now.
+    case stale
+    /// The servers answer, without the files.
+    case notFound
+    /// PvPoke has a gamemaster of 27 December, with other stats for Medicham.
+    case newer
+    /// The servers never answer.
+    case updating
+
+    static let now = Date(timeIntervalSince1970: 1_798_500_000)  // as in `Fixture`
+
+    func environment(_ name: String) -> DownloadEnvironment {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "fixture-\(name)-downloads")
+        return DownloadEnvironment(folder: { folder }, transport: StubTransport(kind: self), now: { Self.now }) { folder in
+            if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+            if name == Fixture.box.rawValue {
+                RecentSearches(folder: folder).save(["medicham", "shadow swampert", "7/15/13"])
+            }
+            let age: TimeInterval
+            switch self {
+            case .ok: age = 0
+            case .stale, .updating: age = 3 * 24 * 60 * 60
+            case .offline, .notFound, .newer: return
+            }
+            let header = FileCache.Header(checkedAt: Self.now - age, validators: .init(etag: "stub"),
+                                          stamp: GamemasterStamp(timestamp: "2026-12-13 21:54:36", hash: "stub"))
+            for file in PvPokeFile.allCases {
+                try FileCache(url: folder.appending(path: file.name + ".download")).write(header, Self.bundled(file))
+            }
+        }
+    }
+
+    static func bundled(_ file: PvPokeFile) throws -> Data {
+        try Data(contentsOf: Bundle.main.url(forResource: file.name, withExtension: "json")!)
+    }
+}
+
+private struct StubTransport: Transport {
+    let kind: StubNetwork
+
+    func get(_ url: URL, _ validators: CacheValidators) async throws -> DownloadResponse {
+        switch kind {
+        case .offline, .stale: throw URLError(.notConnectedToInternet)
+        case .notFound: return DownloadResponse(status: 404)
+        case .updating:
+            try await Task.sleep(for: .seconds(3600))
+            throw URLError(.timedOut)
+        case .ok, .newer:
+            if validators.etag != nil { return DownloadResponse(status: 304, validators: validators) }
+            guard let file = PvPokeFile.allCases.first(where: { $0.url == url }) else {
+                // A list of dives with nothing in it.
+                return DownloadResponse(status: 200, data: Data(#"{"format":"pgdx-manifest","version":2,"files":[]}"#.utf8))
+            }
+            var data = try StubNetwork.bundled(file)
+            if kind == .newer, file == .gamemaster {
+                data = Data(String(decoding: data, as: UTF8.self)
+                    .replacing("2026-12-13 21:54:36", with: "2026-12-27 10:00:00")
+                    .replacing(#""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":121"#,
+                               with: #""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":124"#).utf8)
+            }
+            return DownloadResponse(status: 200, data: data, validators: .init(etag: "stub"))
+        }
+    }
+}
+#endif
