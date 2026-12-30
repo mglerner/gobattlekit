@@ -155,6 +155,49 @@ import Testing
         #expect(nothing.hitFigure == "None" && nothing.hitText == "of your Pokemon was checked against a target")
     }
 
+    /// Under the figure of the Box, and of an import, which is only some of it.
+    @Test func boxWords() throws {
+        let hit = copy("Azumarill", [15, 0, 0]), hit2 = copy("Azumarill", [15, 0, 1]), miss = copy("Azumarill", [0, 0, 0])
+        let high = copy("Azumarill", [15, 15, 15], level: 50), untargeted = copy("Gyarados", [0, 15, 15]), unknown = copy("Missingno", [1, 2, 3])
+        let box = try engine().box([hit, hit2, miss, high, untargeted, unknown])
+        func text(_ copies: OwnedCopy...) -> String { box.hitText(among: Set(copies.map(\.id))) }
+        #expect(text(hit, hit2, miss, high, untargeted, unknown) == "2 of these 3 that were checked meet a target")
+        // Not the hit that is no part of the import.
+        #expect(text(hit, miss, high) == "1 of these 2 that were checked meets a target")
+        #expect(text(miss) == "0 of these 1 that were checked meet a target")
+        #expect(text(high, untargeted, unknown) == "None of these was checked against a target" && text() == text(high))
+        // Two species with targets from one copy are one that meets a target.
+        let both = try engine(user: [target("Marill", "Mine", #"{"stamina": 1}"#)]).box([copy("Marill", [15, 0, 0])])
+        #expect(both.hits.count == 2 && both.hitText(among: both.checkedCopies) == "1 of these 1 that were checked meets a target")
+
+        #expect(box.countText() == "6 Pokemon in all; 1 past the cap, not checked")
+        #expect(try engine().box([hit, untargeted]).countText() == "2 Pokemon in all")
+        #expect(box.countText { "<\($0)>" } == "<6> Pokemon in all; <1> past the cap, not checked")
+        #expect(BoxVerdict.outdatedText == "Targets are from older game data")
+    }
+
+    /// The row of the Box says so when what its copies meet may not hold anymore, and only then.
+    @Test func outdatedInTheBox() throws {
+        let medicham = SpeciesID(rawValue: "medicham"), dex = try #require(DexNumbers(gamemaster: goldenData("gopvpsim_gamemaster"), species: species))
+        func row(_ copies: [OwnedCopy], changed: Set<SpeciesID> = [medicham], own: [UserTarget] = []) throws -> SpeciesVerdict {
+            let engine = VerdictEngine(species: species, dex: dex, league: .great, bestBuddy: false,
+                                       sources: [TargetSource(bundled, changed: changed), TargetSource(user: own, species: species)])
+            return try #require(engine.box(copies)[medicham])
+        }
+        let good = copy("Medicham", [7, 15, 13]), bad = copy("Medicham", [0, 0, 0])
+        #expect(try row([good]).notedHeadline == "Your one copy meets 2 of 4 targets. Those targets may be out of date.")
+        #expect(try row([good, bad]).notedHeadline == "1 of 2 copies meets a target: 7/15/13. Those targets may be out of date.")
+        let any = target("Medicham", "Any", "{}")
+        #expect(try row([good], own: [any]).notedHeadline == "Your one copy meets 3 of 5 targets. Some of those targets may be out of date.")
+        // Nothing outdated is said to be met, or nothing is outdated.
+        #expect(try row([bad]).notedHeadline == "Your one copy misses all 4 targets")
+        #expect(try row([bad], own: [any]).notedHeadline == "Your one copy meets 1 of 5 targets")
+        #expect(try row([good], changed: []).notedHeadline == "Your one copy meets 2 of 4 targets")
+        // One target, by its label: moves have changed since.
+        let bax = try #require(engine(.ultra).box([copy("Baxcalibur", [3, 10, 6])])[SpeciesID(rawValue: "baxcalibur")])
+        #expect(bax.notedHeadline == "Your one copy meets 1 of 2 targets. That target may be out of date.")
+    }
+
     @Test func gaps() {
         #expect(Shortfall.below(.defense, by: 0.4249).text == "0.42 defense")
         #expect(Shortfall.below(.attack, by: 0.00421).text == "0.0042 attack")

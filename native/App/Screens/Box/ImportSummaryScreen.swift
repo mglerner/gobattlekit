@@ -165,13 +165,10 @@ extension AppModel {
     var importFacts: [ImportFact] {
         guard let box = results?.box, !data.imported.isEmpty else { return [] }
         let imported = Set(data.imported.map(\.id))
-        let all = box.all
-        let hits = Set(all.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).intersection(imported).count
-        let checked = box.checkedCopies.intersection(imported).count
         let past = box.pastCap.intersection(imported).count
         let unrecognized = box.unrecognized.count { imported.contains($0.id) }
         let league = "\(box.league.label) League"
-        var facts = [ImportFact(id: "hits", title: checked == 0 ? "None of these was checked against a target" : "\(hits) of these \(checked) that were checked \(hits == 1 ? "meets" : "meet") a target",
+        var facts = [ImportFact(id: "hits", title: box.hitText(among: imported),
                                 detail: "In \(league). Targets are checked again for each league.")]
         if past > 0 {
             facts.append(.init(id: "overcap", title: "\(past) already past the cap",

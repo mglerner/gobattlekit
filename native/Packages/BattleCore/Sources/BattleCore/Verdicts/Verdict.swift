@@ -459,6 +459,9 @@ public struct SpeciesVerdict: Sendable, Identifiable {
         return Set(met.map(\.id)).count == 1 ? "That target may be out of date." : "Those targets may be out of date."
     }
 
+    /// `headline` with that doubt, for a row of the Box: "Your one copy meets 2 of 4 targets. Those targets may be out of date."
+    public var notedHeadline: String { [headline, outdatedNote].compactMap(\.self).joined(separator: ". ") }
+
     /// For the mark beside `headline`.
     public var reach: TargetReach {
         let checked = checked
@@ -557,6 +560,19 @@ public struct BoxVerdict: Sendable {
     public var hitText: String {
         checkedCopies.isEmpty ? "of your Pokemon was checked against a target" : "checked Pokemon \(hitCopyCount == 1 ? "meets" : "meet") a target"
     }
+    /// The same of some of them, such as an import: "8 of these 42 that were checked meet a target".
+    public func hitText(among copies: Set<UUID>) -> String {
+        let checked = checkedCopies.intersection(copies).count
+        if checked == 0 { return "None of these was checked against a target" }
+        let hits = Set(all.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).intersection(copies).count
+        return "\(hits) of these \(checked) that were checked \(hits == 1 ? "meets" : "meet") a target"
+    }
+    /// "3000 Pokemon in all; 9 past the cap, not checked". The app has a style of its own for large numbers.
+    public func countText(_ number: (Int) -> String = { "\($0)" }) -> String {
+        "\(number(copyCount)) Pokemon in all" + (pastCap.isEmpty ? "" : "; \(number(pastCap.count)) past the cap, not checked")
+    }
+    /// Beside `hitFigure` if the simulated targets are from other game data than the app now uses.
+    public static let outdatedText = "Targets are from older game data"
 
     public var all: [SpeciesVerdict] { hits + possible + misses + switchedOff + withoutTargets }
 

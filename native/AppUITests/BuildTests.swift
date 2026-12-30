@@ -153,7 +153,19 @@ final class BuildTests: XCTestCase {
             app = launch("-fixture", "box", "-route", "box", arguments[0], arguments[1])
             let summary = expect("box.summary", contains: "meet a target", in: app)
             XCTAssertFalse(summary.label.contains("builds"), summary.label)
+            // Only for the newer game data, in which Medicham changed.
+            XCTAssertEqual(summary.label.contains("Targets are from older game data."), arguments[0] == "-network", summary.label)
         }
+    }
+
+    /// The row says so when the target that a copy meets is one of before the moves changed.
+    func testTheBoxSaysThatATargetMayBeOutdated() {
+        let app = launch("-fixture", "builds", "-route", "box", "-league", "ultra")
+        expect("box.summary", in: app)
+        let row = element("box.row.baxcalibur", in: app)
+        reveal(row, in: app)
+        XCTAssertTrue(row.label.contains("may be out of date."), row.label)
+        keep("outdated in the box", of: app)
     }
 
     /// The play chosen in the settings is the one that Compare counts.
