@@ -50,6 +50,33 @@ shot pokemon-none     -fixture empty -route pokemon:tinkaton
 shot pokemon-caveat   -fixture empty -route pokemon:aegislash_blade
 shot pokemon-long     -fixture box -route pokemon:corsola_galarian -textSize XXXL
 shot pokemon-listed   -fixture box -route pokemon:florges -league master
+# Getting Pokemon in: checking one, what was typed in, imports, the older app's data.
+both check            -fixture box -route check:azumarill
+both check-miss       -fixture box -route check:azumarill,4/14/11
+shot check-met        -fixture box -route check:azumarill,15/0/0,817
+shot check-nocp       -fixture box -route check:marill,15/0/0
+shot check-wrongcp    -fixture box -route check:azumarill,4/14/11,801
+shot check-overcap    -fixture box -route check:azumarill,12/15/14,1749
+shot check-untargeted -fixture box -route check:gyarados,0/15/15
+shot check-only       -fixture empty -route check:quagsire_shadow,0/15/15
+shot check-pick       -fixture box -route check
+shot check-AX         -fixture box -route check:azumarill -textSize AX5
+shot check-answer-AX  -fixture box -route check:marill,4/14/11 -textSize AX5
+both entries          -fixture box -route entries
+shot entries-AX       -fixture box -route entries -textSize AX5
+shot entries-empty    -fixture empty -route entries
+both import           -fixture box -import box
+shot import-AX        -fixture box -import box -textSize AX5
+shot import-damaged   -fixture box -import damaged
+shot import-quiz      -fixture box -import box -quizRunning
+both receipt          -fixture legacy
+shot receipt-merge-import -fixture legacy -import box
+shot receipt-AX       -fixture legacy-damaged -route receipt -textSize AX5
+both receipt-damaged  -fixture legacy-damaged
+shot receipt-unreadable -fixture legacy-damaged -route unreadable
+shot receipt-changed  -fixture legacy-changed
+shot receipt-lost     -fixture legacy-lost
+shot box-legacy       -fixture legacy -route box
 both targets          -fixture box -route targets
 both practice         -fixture box -route practice
 both search           -fixture box -route search
