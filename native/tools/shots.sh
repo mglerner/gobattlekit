@@ -53,12 +53,41 @@ shot pokemon-listed   -fixture box -route pokemon:florges -league master
 both targets          -fixture box -route targets
 both practice         -fixture box -route practice
 both search           -fixture box -route search
+shot search-empty     -fixture empty -route search
+both search-results   -fixture box -route search:medi
+shot search-results-AX -fixture box -route search:medi -textSize AX5
+shot search-ivs       -fixture box -route search:7/15
+shot search-none      -fixture box -route search:xyzzy
+shot search-none-AX   -fixture box -route search:xyzzy -textSize AX5
 shot targets-AX       -fixture box -route targets -textSize AX5
 shot practice-AX      -fixture box -route practice -textSize AX5
 shot search-AX        -fixture box -route search -textSize AX5
 both settings         -fixture box -route settings
 shot settings-AX      -fixture box -route settings -textSize AX5
 shot settings-end     -fixture box -route settings -scroll end
+both data             -fixture box -route settings:data
+shot data-AX          -fixture box -route settings:data -textSize AX5
+shot data-end         -fixture box -route settings:data -scroll end
+shot data-end-AX      -fixture box -route settings:data -scroll end -textSize AX5
+shot data-stale       -fixture box -route settings:data -network stale
+both data-offline     -fixture box -route settings:data -network offline
+shot data-notfound    -fixture box -route settings:data -network notFound
+shot data-updating    -fixture box -route settings:data -network updating
+both data-newer       -fixture box -route settings:data -network newer
+both backup           -fixture box -route settings:backup
+shot backup-AX        -fixture box -route settings:backup -textSize AX5
+shot help             -fixture box -route settings:help
+both help-start       -fixture box -route settings:help.start
+shot help-start-AX    -fixture box -route settings:help.start -textSize AX5
+shot help-pokemon     -fixture box -route settings:help.pokemon
+shot help-targets     -fixture box -route settings:help.targets
+shot help-timing      -fixture box -route settings:help.timing
+both credits          -fixture box -route settings:credits
+shot credits-AX       -fixture box -route settings:credits -textSize AX5
+shot credits-end      -fixture box -route settings:credits -scroll end
+shot legal            -fixture box -route settings:legal
+shot about            -fixture box -route settings:about
+shot about-AX         -fixture box -route settings:about -textSize AX5
 
 # A worker that comes to the end of the list: every picture is claimed.
 if [ -n "${2:-}" ]; then touch "$WORK/finished"; exit; fi
