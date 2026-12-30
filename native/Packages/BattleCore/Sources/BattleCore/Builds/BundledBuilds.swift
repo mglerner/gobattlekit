@@ -261,7 +261,10 @@ private struct File: Decodable {
                 guard step.count == 2 else { return nil }
                 steps.append(.init(stamina: step[0], defense: step[1]))
             }
-            return BuildRegion(name: name, spreads: spreads, rule: rule, ruleCaveat: approx, steps: steps,
+            // gopvpsim rounds the share, so a rule that is off by a few spreads comes as "100% of the same
+            // spreads (1 extra, 3 missed)". A caveat is only there when the rule is not exact: never say 100%.
+            let caveat = approx.map { $0.hasPrefix("100% ") ? "over 99% " + $0.dropFirst(5) : $0 }
+            return BuildRegion(name: name, spreads: spreads, rule: rule, ruleCaveat: caveat, steps: steps,
                                notes: notes ?? [], guarantees: guarantees, rarestWin: rarest, givesUp: gives_up,
                                guaranteed: sure)
         }

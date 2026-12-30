@@ -80,6 +80,21 @@ import Testing
         #expect(vintage.gopvpsimCommit.count == 40)
     }
 
+    /// gopvpsim rounds 99.5% and more to "100%" beside nonzero counts; the app must not repeat that.
+    @Test func noInexactRuleIsSaidToCoverEverything() throws {
+        var seen = 0
+        for page in buildPages {
+            for preset in page.builds.presets.values {
+                for region in preset.builds.map(\.region) + preset.families {
+                    guard let caveat = region.ruleCaveat else { continue }
+                    #expect(!caveat.hasPrefix("100%"))
+                    if caveat.hasPrefix("over 99% of the same spreads (") { seen += 1 }
+                }
+            }
+        }
+        #expect(seen > 0)
+    }
+
     @Test func texts() throws {
         let builds = try #require(buildPage("azumarill-great-league").builds.presets[.evenShields])
         #expect(builds.label == "Even shields (0v0, 1v1, 2v2)")
