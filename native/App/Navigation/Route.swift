@@ -21,6 +21,7 @@ enum Sheet: Hashable, Identifiable {
     case targetEditor(TargetEditorStart)
     /// With text to read, if there is some already.
     case targetImport(String)
+    case ask(AskRequest)
 
     var id: Self { self }
 
@@ -28,7 +29,7 @@ enum Sheet: Hashable, Identifiable {
     var holdsInput: Bool {
         switch self {
         case .check, .targetEditor, .targetImport, .oldApp(.question): true
-        case .settings, .importSummary, .oldApp(.receipt), .oldApp(.unreadable): false
+        case .settings, .importSummary, .oldApp(.receipt), .oldApp(.unreadable), .ask: false
         }
     }
 }
@@ -68,6 +69,7 @@ enum Destination: Hashable {
         case ("settings", let page?):
             guard let page = SettingsPage(page) else { return nil }
             self = .sheet(.settings(page))
+        case ("ask", let text?): self = .sheet(.ask(AskRequest(text)))
         case ("search", let text?): self = .search(text)
         case (let name?, nil):
             guard let tab = AppTab(rawValue: name) else { return nil }

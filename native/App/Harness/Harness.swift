@@ -22,6 +22,7 @@ import SwiftUI
 ///     -matchupPlay pvpoke  or pogodives, as in the settings
 ///     -dive STATE          downloading, arriving, offline, notPublished, notOnPhone, unreadable; see `StubbedDives`
 ///     -gameDataChanged     as if the game data changed since the builds were computed
+///     -askQuestion TEXT    ask it on an `ask:ID` route; `-askModel NAME` picks the model, see `StubAskModel`
 ///     -timings             write how long the Pokemon page's work took to tmp/timings.txt
 ///     -noAnimations        for pictures
 ///     -ready TOKEN         write tmp/ready-TOKEN once everything is on screen

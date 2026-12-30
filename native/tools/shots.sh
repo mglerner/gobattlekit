@@ -90,6 +90,22 @@ shot compare-same       -fixture builds -route compare:azumarill:1/14/11,1/14/12
 shot compare-high       -fixture builds -route compare:stunfisk_galarian:0/15/11,12/7/10
 shot compare-pvpoke     -fixture box -route compare:medicham:7/15/13,9/15/10 -matchupPlay pvpoke
 shot compare-offline    -fixture box -route compare:medicham:7/15/13,9/15/10 -dive offline
+# Questions about copies: one stub model per state, see StubAskModel.
+first="-fixture builds -route ask:quagsire -askQuestion Which_one_should_I_power_up_first?"
+both ask                -fixture builds -route ask:quagsire
+shot ask-AX             -fixture builds -route ask:quagsire -textSize AX5
+for state in good contradicts garbage slow unavailable; do
+    both "ask-$state"     $first -askModel $state
+    shot "ask-$state-AX"  $first -askModel $state -textSize AX5
+done
+shot ask-why            -fixture builds -route ask:quagsire -askQuestion 'why is 0/14/6 ahead of 1/15/8?' -askModel unavailable
+shot ask-stardust       -fixture builds -route ask:quagsire -askQuestion "which should I power up first if I'm short on stardust?" -askModel unavailable
+shot ask-buddy          -fixture builds -route ask:sableye -askQuestion 'is any of these worth a best buddy?' -askModel unavailable
+shot ask-nothing        -fixture builds -route ask:quagsire -askQuestion "what's the weather like" -askModel unavailable
+shot ask-offline        -fixture builds -route ask:quagsire -askQuestion 'why is 0/14/6 ahead of 1/15/8?' -askModel unavailable -dive offline
+shot ask-compare        -fixture builds -route ask:quagsire:0/13/0,1/15/8 -askModel good
+shot ask-none           -fixture empty -route ask:quagsire
+shot settings-ask       -fixture box -route settings -askModel good -scroll end
 # Getting Pokemon in: checking one, what was typed in, imports, the older app's data.
 both check            -fixture box -route check:azumarill
 both check-miss       -fixture box -route check:azumarill,4/14/11

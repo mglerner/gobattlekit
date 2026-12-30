@@ -68,6 +68,7 @@ private struct MainView: View {
                     case .oldApp(let page): OldAppScreen(page: page)
                     case .targetEditor(let start): TargetEditor(start: start)
                     case .targetImport(let text): TargetImportScreen(text: text)
+                    case .ask(let request): AskScreen(request: request)
                     }
                 }
                 .noticeHost(on: .sheet)  // inside the stack, or it would cover the buttons at the bottom of a page

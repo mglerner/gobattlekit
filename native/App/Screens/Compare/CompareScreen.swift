@@ -125,6 +125,7 @@ private struct ComparePage: View {
                 }
             }
             differences
+            AskButton(request: AskRequest(species: facts.species.id, copies: facts.copies.map(\.id.uuidString)))
             SiteLink(league: facts.league, species: facts.species, builds: facts.builds, opponents: linkOpponents,
                      copies: facts.copies.map(\.ivs), play: facts.play)
         }

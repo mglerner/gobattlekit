@@ -235,11 +235,18 @@ public struct Preferences: Codable, Equatable, Sendable {
     // Not in schema version 1. Nil for the default.
     private var isOfflineOnly: Bool?
     private var playName: String?
+    private var isAskModelOff: Bool?
 
     /// Never download anything.
     public var offlineOnly: Bool {
         get { isOfflineOnly ?? false }
         set { isOfflineOnly = newValue ? true : nil }
+    }
+
+    /// Let the on-device model, where there is one, pick the facts that answer a question.
+    public var asksModel: Bool {
+        get { !(isAskModelOff ?? false) }
+        set { isAskModelOff = newValue ? nil : true }
     }
 
     /// How both sides play in the simulated battles that matchups are read from.

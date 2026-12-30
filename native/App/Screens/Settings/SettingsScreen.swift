@@ -33,6 +33,7 @@ FormNote("On: every copy counts up to level 51 in Great and Ultra League. Off: u
             } header: {
                 FormHeader("Play used for matchups")
             }
+            AskSettings()
             Section {
                 link("Game data and downloads", .data, "data", "arrow.down.circle")
                 link("Export and import", .backup, "backup", "externaldrive")
