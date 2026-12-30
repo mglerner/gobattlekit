@@ -1,0 +1,53 @@
+name: GoBattleKit
+options:
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+packages:
+  BattleCore:
+    path: Packages/BattleCore
+targets:
+  GoBattleKit:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: BattleCore
+        product: BattleCore
+      - package: BattleCore
+        product: BattleUI
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        MARKETING_VERSION: "2.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+  AppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AppUITests]
+    dependencies:
+      - target: GoBattleKit
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.mglerner.gobattlekit.dev.uitests
+schemes:
+  GoBattleKit:
+    build:
+      targets:
+        GoBattleKit: all
+        AppUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [AppUITests]

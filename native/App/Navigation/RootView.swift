@@ -1,0 +1,121 @@
+import BattleCore
+import BattleUI
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Group {
+            switch model.phase {
+            case .ready: MainView()
+            case .opening: Color.surface.ignoresSafeArea().accessibilityLabel("Opening")
+            case .failed(let reason): OpenFailure(reason: reason)
+            }
+        }
+        // Color is kept for verdicts, so controls are in the text color.
+        .tint(.ink)
+        .task { await model.open() }
+        .alert("Not done", isPresented: Binding { model.problem != nil } set: { if !$0 { model.problem = nil } }) {
+            Button("OK") {}
+        } message: {
+            Text(model.problem ?? "")
+        }
+    }
+}
+
+private struct MainView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var router = model.router
+        TabView(selection: $router.tab) {
+            Tab("Box", systemImage: "archivebox", value: AppTab.box) { TabStack(tab: .box) { BoxScreen() } }
+            Tab("Targets", systemImage: "scope", value: AppTab.targets) { TabStack(tab: .targets) { TargetsScreen() } }
+            Tab("Practice", systemImage: "timer", value: AppTab.practice) { TabStack(tab: .practice) { PracticeScreen() } }
+            Tab(value: AppTab.search, role: .search) { TabStack(tab: .search) { SearchScreen() } }
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .sheet(item: $router.sheet) { sheet in
+            NavigationStack {
+                switch sheet {
+                case .settings: SettingsScreen()
+                }
+            }
+        }
+    }
+}
+
+/// A tab's root screen and everything that can be pushed over it.
+private struct TabStack<Root: View>: View {
+    @Environment(AppModel.self) private var model
+    let tab: AppTab
+    @ViewBuilder var root: Root
+
+    var body: some View {
+        NavigationStack(path: model.router.path(tab)) {
+            root.zoomScope()
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { LeaguePicker() }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Settings and help", systemImage: "gearshape") { model.router.sheet = .settings }
+                            .accessibilityIdentifier("root.settings")
+                    }
+                }
+                .navigationDestination(for: PathEntry.self) { entry in
+                    Group {
+                        switch entry.route {
+                        case .pokemon(let id): PokemonScreen(id: id)
+                        }
+                    }
+                    .zoomScope()
+                    .zoomDestination(from: entry.zoom)
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { LeaguePicker() } }
+                }
+        }
+    }
+}
+
+/// The one league that everything in the app is about. Each choice says what there is for it.
+struct LeaguePicker: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Menu {
+            ForEach(League.allCases, id: \.self) { league in
+                // Toggles, because a picker makes a choice of its own out of the second line.
+                Toggle(isOn: Binding { model.league == league } set: { _ in
+                    Task { await model.change { $0.preferences.selectedLeague = league } }
+                }) {
+                    Text(league.label)
+                    Text(League.coverageText(model.results?.coverage[league] ?? 0))
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(model.league.label).fontWeight(.semibold)
+                Image(systemName: "chevron.down").imageScale(.small)
+            }
+        }
+        .accessibilityLabel("League")
+        .accessibilityValue(model.league.label)
+        .accessibilityIdentifier("root.league")
+    }
+}
+
+private struct OpenFailure: View {
+    @Environment(AppModel.self) private var model
+    let reason: String
+
+    var body: some View {
+        ContentUnavailableView {
+            Text("Your data could not be opened")
+        } description: {
+            Text("Nothing was changed. \(reason)")
+        } actions: {
+            Button("Try again") { Task { await model.open() } }
+        }
+        .accessibilityIdentifier("root.failure")
+    }
+}

@@ -1,0 +1,5 @@
+// The name under the icon.
+APP_DISPLAY_NAME = GoBattleKit Dev
+// The development app. NEVER com.mglerner.gobattlekit: that is the live App Store app, and a build with its id
+// would replace it on a phone and touch its data. tools/simulator.sh refuses anything but this id.
+PRODUCT_BUNDLE_IDENTIFIER = com.mglerner.gobattlekit.dev
