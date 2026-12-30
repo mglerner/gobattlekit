@@ -116,7 +116,7 @@ final class BuildTests: XCTestCase {
         expect("pokemon.wins.missing", contains: "Changed: Medicham.", in: app)
         XCTAssertFalse(element("pokemon.compare", in: app).exists)
         app = launch("-fixture", "box", "-route", "compare:medicham:7/15/13,9/15/10", "-network", "newer")
-        expect("compare.problem", contains: "withheld", in: app)
+        expect("compare.problem", contains: "The game data of Medicham changed since", in: app)
     }
 
     /// The play chosen in the settings is the one that Compare counts.

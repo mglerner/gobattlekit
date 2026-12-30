@@ -156,7 +156,9 @@ actor BuildDesk {
         }
         guard let core = try? await dive.load() else { return nil }
         let hash = core.stamps.gamemasterHash, simulated = question.simulated
-        let changed = (simulated.affects(question.id, core.moveset, simulatedWith: hash) ? [species.name] : []) + Self.changedOpponents(core, question)
+        // The species is often one of its own opponents.
+        let changed = (simulated.affects(question.id, core.moveset, simulatedWith: hash) ? [species.name] : [])
+            + Self.changedOpponents(core, question).filter { $0 != species.name }
         guard let comparison = DiveComparison(chosen.map(Self.diveCopy), in: core, play: play) else { return nil }
         return CompareFacts(species: species, league: question.league, play: play, comparison: comparison, copies: chosen,
                             builds: bundled?.builds(for: question.id, in: question.league),
