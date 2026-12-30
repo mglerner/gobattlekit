@@ -1,7 +1,27 @@
 # Native app build commands. Run from native/, or with: make -C native <target>
 PACKAGE := Packages/BattleCore
 
-.PHONY: test test-release goldens goldens-gopvpsim
+DD := build/DD
+APP := $(DD)/Build/Products/Debug-iphonesimulator/GoBattleKit.app
+# Every xcodebuild and simctl call goes through this lock, which belongs to the cocktail repo and covers the whole
+# machine. Always this path, never a copy. It sets SIM, the simulator to use, so SIM is expanded by the shell
+# inside the lock and not by make.
+LOCK := /Users/mglerner/coding/cocktail/tools/xc-lock.sh
+XCODEBUILD := $(LOCK) --build sh -c 'xcodegen generate --quiet && exec xcodebuild -project GoBattleKit.xcodeproj \
+	-scheme GoBattleKit -destination "platform=iOS Simulator,id=$$SIM" -derivedDataPath $(DD) "$$@"' xcodebuild
+SIMULATOR := env APP='$(APP)' tools/simulator.sh
+
+# For `make shot`.
+FIXTURE ?= box
+ROUTE ?= box
+OUT ?= build/shot.png
+SHOT_ARGS = -fixture $(FIXTURE) -route '$(ROUTE)' $(if $(DARK),-appearance dark) $(if $(AX),-textSize AX5) \
+	-noAnimations $(EXTRA)
+
+SOURCES := $(shell find App Config $(PACKAGE)/Sources $(PACKAGE)/Package.swift project.yml -type f -not -name .DS_Store)
+BUILT := build/.built
+
+.PHONY: test test-release goldens goldens-gopvpsim build run shot shots uitest
 
 test:
 	swift test --package-path $(PACKAGE)
@@ -23,3 +43,28 @@ goldens:
 goldens-gopvpsim:
 	../../gopvpsim/.venv/bin/python ../tools/golden/generate_gopvpsim_goldens.py
 	../../gopvpsim/.venv/bin/python ../tools/golden/generate_dive_goldens.py
+
+build:
+	@mkdir -p build
+	$(LOCK) $(XCODEBUILD) -quiet build
+	@touch $(BUILT)
+
+# Builds only when a source file is newer than the last good build.
+$(BUILT): $(SOURCES)
+	@$(MAKE) build
+
+# The app's own (development) data on the simulator, not a fixture.
+run: $(BUILT)
+	XC_SLOTS=1 $(LOCK) sh -c "$(SIMULATOR) prepare && $(SIMULATOR) shot build/shot.png $(ARGS)"
+
+shot: $(BUILT)
+	$(LOCK) sh -c "$(SIMULATOR) prepare && $(SIMULATOR) shot '$(OUT)' $(SHOT_ARGS)"
+
+# The standard set, into build/shots/.
+shots: $(BUILT)
+	APP='$(APP)' tools/shots.sh build/shots
+
+uitest:
+	@mkdir -p build && rm -rf build/uitest.xcresult
+	$(LOCK) $(XCODEBUILD) -resultBundlePath build/uitest.xcresult test > build/uitest.log 2>&1; \
+		status=$$?; grep -E "error:|Test Case.*(passed|failed)|TEST" build/uitest.log; exit $$status
