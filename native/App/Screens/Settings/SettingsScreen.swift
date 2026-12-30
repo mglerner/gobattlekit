@@ -35,6 +35,7 @@ struct SettingsScreen: View {
             } header: {
                 FormHeader("Play used for matchups")
             }
+            AskSettings()
             Section {
                 link("Game data and downloads", .data, "data")
                 link("Export and import", .backup, "backup")

@@ -21,6 +21,7 @@ enum Sheet: Hashable, Identifiable {
     /// With text to read, if there is some already.
     case targetImport(String)
     case settingsPage(SettingsPage)
+    case ask(AskRequest)
 
     var id: Self { self }
 }
@@ -60,6 +61,7 @@ enum Destination: Hashable {
         case ("settings", let page?):
             guard let page = SettingsPage(page) else { return nil }
             self = .sheet(.settingsPage(page))
+        case ("ask", let text?): self = .sheet(.ask(AskRequest(text)))
         case ("search", let text?): self = .search(text)
         case (let name?, nil):
             guard let tab = AppTab(rawValue: name) else { return nil }

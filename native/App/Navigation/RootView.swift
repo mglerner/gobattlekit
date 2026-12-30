@@ -49,6 +49,7 @@ private struct MainView: View {
                 case .targetEditor(let start): TargetEditor(start: start)
                 case .targetImport(let text): TargetImportScreen(text: text)
                 case .settingsPage(let page): SettingsScreen(page: page)
+                case .ask(let request): AskScreen(request: request)
                 }
             }
         }
