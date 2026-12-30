@@ -16,6 +16,7 @@ struct GoBattleKitApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                .environment(\.dives, model.diveProvider)
                 #if DEBUG
                 .task { await Harness.run(model) }
                 #endif

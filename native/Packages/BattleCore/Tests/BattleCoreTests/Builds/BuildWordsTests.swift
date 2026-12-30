@@ -81,13 +81,22 @@ import Testing
     }
 
     @Test func levels() throws {
-        let a = try make("azumarill", copies: ["0/15/15@20", "15/15/15@50", "8/15/15@nan", "0/14/15@51"])
+        let a = try make("azumarill", copies: ["0/15/15@20", "15/15/15@50", "8/15/15@nan", "0/14/15@51", "15/0/0@nan"])
         #expect(a.words.text(.needsPowerUp, about: a["0/15/15"])! == "Power it up from level 20 to 45.5, for 1499 CP.")
         #expect(a.words.text(.tooHighForLeague, about: a["15/15/15"])!.hasSuffix("CP, over the cap of 1500."))
-        #expect(a.words.text(.tooHighForLeague, about: a["0/14/15"])
+        #expect(a.words.text(.tooHighForLeague, about: a["0/14/15"]) == "It is already 1597 CP, over the cap of 1500.")
+        // Without a CP: a miss is one at any level, a hit only if the copy is not past the cap.
+        #expect(a.words.strictReason(a["15/0/0"]) == nil)
+        #expect(a.words.mayMeet(a["15/0/0"]) == "It may meet 1 of 4 strict stat floors: only if it is not already past the cap.")
+        #expect(a.words.strictShort(a["15/0/0"]) == "May meet 1 of 4 floors")
+        #expect(a.words.strictReason(a["8/15/15"]) == .missesEveryStrictTarget)
+        // A best buddy under the CP cap fits the league, though not this order.
+        let buddy = try make("medicham", copies: ["0/14/14@51"])
+        #expect(buddy.answer!.headline == "Your one copy, 0/14/14, is a best buddy.")
+        #expect(buddy.answer!.details.count == 2 && ["It m", "Its"].contains { buddy.answer!.details[1].hasPrefix($0) })
+        #expect(buddy.words.text(.tooHighForLeague, about: buddy["0/14/14"])
                 == "It is level 51, which only a best buddy reaches. The order here is for level 50.")
         #expect(a.words.text(.levelUnknown, about: a["8/15/15"])!.hasPrefix("Its level is unknown. It fits only if it is not above level "))
-        #expect(a.words.strictReason(a["8/15/15"]) == nil)  // not checked is not missed
         let high = try make("azumarill", copies: ["15/15/15@50", "14/15/15@50"])
         #expect(high.answer!.headline == "None of your 2 copies fits Great League.")
         let one = try make("azumarill", copies: ["15/15/15@50"])

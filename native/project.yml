@@ -37,7 +37,7 @@ targets:
     sources:
       - path: AppTests
       - path: App/Model/Data
-        includes: [Transport.swift, FileCache.swift, GamemasterStamp.swift, PvPokeLibrary.swift, DiveLibrary.swift]
+        includes: [Transport.swift, FileCache.swift, GamemasterStamp.swift, PvPokeLibrary.swift, DiveLibrary.swift, SimulatedData.swift]
       - path: App/Screens/Search/SearchIndex.swift
       - path: App/Screens/Settings/Notices.swift
     dependencies:

@@ -31,6 +31,8 @@ final class DataUpdates {
 
     /// gopvpsim's hash of the gamemaster in use, as in `BundledTargets.Vintage`.
     private(set) var gamemasterHash = ""
+    /// For which species the simulations in the app still hold. Nil until the data is open.
+    private(set) var simulated: SimulatedData?
     /// Species whose stats or types are not those of the gamemaster in the app.
     private(set) var changedSpecies: Set<SpeciesID> = []
 
@@ -112,6 +114,7 @@ final class DataUpdates {
     private func adopt(_ snapshot: GameSnapshot) {
         gamemasterHash = snapshot.hash
         changedSpecies = snapshot.changedSpecies
+        simulated = snapshot.simulated
     }
 
     private func readStatus() async {
@@ -138,11 +141,13 @@ private struct GameSnapshot: Sendable {
     let game: GameData
     let hash: String
     let changedSpecies: Set<SpeciesID>
+    let simulated: SimulatedData
 
     /// Blocking.
     init(_ pvpoke: PvPokeLibrary) throws {
         let own = try pvpoke.bundled.data(.gamemaster)
         let (copy, hash) = try pvpoke.currentGamemaster()
+        let snapshotHash = pvpoke.bundled.gamemasterHash
         if copy.isDownloaded {
             if let game = try? GameData(gamemaster: copy.data) {
                 self.game = game
@@ -151,6 +156,8 @@ private struct GameSnapshot: Sendable {
                 changedSpecies = Set(game.species.all.filter { new in
                     before?[new.id].map { $0.base != new.base || $0.types != new.types } ?? true
                 }.map(\.id))
+                simulated = SimulatedData(snapshotHash: snapshotHash, currentHash: hash,
+                                          changes: hash == snapshotHash ? nil : SimulationChanges(from: own, to: copy.data))
                 return
             }
             // It could be read when it was saved, by another version of the app perhaps.
@@ -159,6 +166,7 @@ private struct GameSnapshot: Sendable {
         game = try GameData(gamemaster: own)
         self.hash = pvpoke.bundled.gamemasterHash
         changedSpecies = []
+        simulated = SimulatedData(snapshotHash: snapshotHash, currentHash: snapshotHash, changes: nil)
     }
 }
 

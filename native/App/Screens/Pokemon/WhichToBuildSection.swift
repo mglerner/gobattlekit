@@ -66,7 +66,8 @@ struct WhichToBuildSection: View {
         if let missing = facts.missing, !(missing == .notPublished && facts.builds == nil && league != .master) {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Hatch().stroke(.quietMark, lineWidth: 1).frame(height: 10).clipped().accessibilityHidden(true)
-                Text(missing.sentence(species: species.name, league: league)).typeRole(.detail).foregroundStyle(.ink)
+                Text(missing.sentence(species: species.name, league: league)
+                    + (facts.changed.isEmpty ? "" : " Changed: \(namesText(facts.changed)).")).typeRole(.detail).foregroundStyle(.ink)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("pokemon.wins.missing")
@@ -146,7 +147,11 @@ struct WhichToBuildSection: View {
             if let builds = facts.builds, let vintage = facts.vintage {
                 Text("\(choices.preset.explanation) Simulated by pogodives.com with its own play, against \(builds.opponents) opponents, with the data of \(dateText(vintage.rankingsDate)), for level \(levelText(vintage.levelCap)).")
             }
-            if facts.builds != nil && model.matchupPlay == .pvpoke { Text("Builds exist only for that play. Yours, PvPoke, is used when you compare copies.") }
+            if facts.builds != nil && model.data.preferences.play == .pvpoke { Text("Builds exist only for that play. Yours, PvPoke, is used when you compare copies.") }
+            if facts.isOlder, facts.builds != nil {
+                Text("PvPoke's data has changed since, but not for \(species.name)\(facts.missing == nil ? " or these opponents" : ". Its opponents could not be checked").")
+                    .accessibilityIdentifier("pokemon.older")
+            }
             if let note = levelNote { Text(note) }
         }
         .typeRole(.note).foregroundStyle(.inkSoft)
@@ -302,7 +307,7 @@ private struct CopyRow: View {
         if let record = verdict.record {
             Text("\(record.wins) of \(record.total) wins").typeRole(.number).foregroundStyle(.ink)
         } else if verdict.place == nil {
-            Text("Too high for the league").typeRole(.detail).foregroundStyle(.inkSoft)
+            Text(check?.isBestBuddy == true ? "Best buddy, not in this order" : "Too high for the league").typeRole(.detail).foregroundStyle(.inkSoft)
         } else if let missing, missing != .notPublished {
             Text(missing.short).typeRole(.detail).foregroundStyle(.inkSoft)
         }
@@ -313,10 +318,16 @@ private struct CopyRow: View {
         if verdict.place != nil, let placement = verdict.placement { BuildChip(placement: placement) }
         if let floors = words.strictShort(verdict) {
             HStack(spacing: Spacing.xs) {
-                VerdictMark(check?.metCount ?? 0 > 0 ? .met : .missed).scaleEffect(0.8, anchor: .leading)
+                VerdictMark(floorsMark).scaleEffect(0.8, anchor: .leading)
                 Text(floors).typeRole(.detail).foregroundStyle(.ink)
             }
         }
+    }
+
+    private var floorsMark: VerdictMark.Kind {
+        guard let check else { return .unchecked }
+        if check.metCount == 0 { return check.possibleCount > 0 ? .unchecked : .missed }
+        return check.metCount == check.targets.count ? .met : .count(check.metCount)
     }
 
     /// "Rank 43. Level 20 to 43.5, for 1499 CP."
@@ -340,6 +351,7 @@ private struct CopyRow: View {
                 }
             }
         }
+        if let note = check?.bestBuddyNote, check?.targets.isEmpty == false { parts.append("Strict floors: " + note.lowercasedFirst) }
         return parts.joined(separator: " ")
     }
 }

@@ -53,18 +53,17 @@ struct CompareScreen: View {
     private func load() async {
         guard let question = model.question(about: request.species) else { return }
         let species = question.species[request.species]?.name ?? ""
-        if question.isWithheld {
-            (facts, problem) = (nil, MissingWins.gameDataChanged.sentence(species: species, league: question.league))
-            return
-        }
         let builds = await BuildDesk.shared.builds(for: request.species, in: question.league)
         for await state in dives.dive(for: request.species, in: question.league, builds: builds) {
             var facts: CompareFacts?, problem: String?
             switch state {
             case .missing(let reason): problem = reason.sentence(species: species, league: question.league)
             case .ready(let dive):
-                facts = await BuildDesk.shared.compare(request, question, dive, play: model.matchupPlay)
-                if facts == nil { problem = "These copies cannot be compared: one is gone, or the matchups could not be read." }
+                facts = await BuildDesk.shared.compare(request, question, dive, play: model.data.preferences.play)
+                if let changed = facts?.changed, !changed.isEmpty {
+                    facts = nil
+                    problem = "The game data of \(namesText(changed)) changed since these matchups were simulated, so they are withheld."
+                } else if facts == nil { problem = "These copies cannot be compared: one is gone, or the matchups could not be read." }
             }
             guard !Task.isCancelled else { return }
             (self.facts, self.problem) = (facts, problem)
@@ -210,10 +209,11 @@ private struct ComparePage: View {
     /// Never folded away: a result is only true under these.
     private var assumptions: some View {
         let date = facts.vintage.map { ", with the data of \(dateText($0.rankingsDate))" } ?? ""
+        let newer = facts.isOlder ? " PvPoke's data has changed since, but not for these Pokemon and their moves." : ""
         return Text("""
             Assumes \(facts.species.name) with \(facts.moveset), whatever moves yours know, against opponents with PvPoke's moves \
             and default IVs. Up to level \(levelText(facts.league.maxLevel)), both at full HP with no energy, and no switching. \
-            \(facts.play.label) play\(date).
+            \(facts.play.label) play\(date).\(newer)
             """)
             .typeRole(.note).foregroundStyle(.inkSoft)
             .accessibilityIdentifier("compare.assumptions")

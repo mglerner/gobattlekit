@@ -21,7 +21,7 @@ protocol DiveProviding: Sendable {
     func dive(for id: SpeciesID, in league: League, builds: SpeciesBuilds?) -> AsyncStream<DiveState>
 }
 
-/// The files that ship in the app: every Great League dive; see tools/bundle_dives.py.
+/// The files that ship in the app: every Great League dive; see tools/bundle_dives.py. No network.
 struct BundledDives: DiveProviding {
     private static let manifest = Bundle.main.url(forResource: "dives_manifest", withExtension: "json")
         .flatMap { try? Data(contentsOf: $0) }.flatMap { try? DiveManifest($0) }
@@ -43,35 +43,57 @@ struct BundledDives: DiveProviding {
     }
 }
 
+/// The app's own files first, then those on this phone from before, then a download.
+struct AppDives: DiveProviding {
+    let model: AppModel
+
+    func dive(for id: SpeciesID, in league: League, builds: SpeciesBuilds?) -> AsyncStream<DiveState> {
+        let bundled = BundledDives.state(in: league, builds)
+        // Every published dive has builds in the app, so without builds there is nothing to ask for.
+        if case .missing(.notOnPhone) = bundled {} else {
+            return AsyncStream { $0.yield(bundled); $0.finish() }
+        }
+        return AsyncStream { continuation in
+            let work = Task { @MainActor in
+                // A file that is here already takes no time worth mentioning.
+                let notice = Task {
+                    try await Task.sleep(for: .milliseconds(200))
+                    continuation.yield(.missing(.downloading))
+                }
+                let answer = await model.dive(for: id, league: league)
+                notice.cancel()
+                continuation.yield(Self.state(answer))
+                continuation.finish()
+            }
+            continuation.onTermination = { if case .cancelled = $0 { work.cancel() } }
+        }
+    }
+
+    private static func state(_ answer: DiveAvailability) -> DiveState {
+        switch answer {
+        case .bundled(let core), .cached(let core):
+            let name = "\(core.species) \(core.isShadow) \(core.league) \(core.moveset) \(core.stamps)"
+            return .ready(ProvidedDive(id: name) { core })
+        case .notPublished: return .missing(.notPublished)
+        case .unavailable(.offlineOnly), .unavailable(.noConnection): return .missing(.offline)
+        case .unavailable(.serverProblem): return .missing(.notOnPhone)
+        case .unavailable(.unreadable): return .missing(.unreadable)
+        }
+    }
+}
+
 extension EnvironmentValues {
-    /// The integrator puts the downloader here, above the whole app.
-    @Entry var dives: any DiveProviding = {
-        #if DEBUG
-        if let stub = StubbedDives() { return stub }
-        #endif
-        return BundledDives()
-    }()
+    /// `AppDives` in the app; see `diveProvider`.
+    @Entry var dives: any DiveProviding = BundledDives()
 }
 
 extension AppModel {
-    /// The play that the player wants matchups shown for. Builds are only published for `.pogodives`.
-    ///
-    /// Stands in for the setting `matchupPlay`, which another change adds to `Preferences`.
-    var matchupPlay: DivePlay {
+    /// To put in the environment above every screen.
+    var diveProvider: any DiveProviding {
         #if DEBUG
-        if let name = Harness.value("-matchupPlay") { return DivePlay(rawValue: name) }
+        if let stub = StubbedDives() { return stub }
         #endif
-        return .pogodives
-    }
-
-    /// Whether PvPoke's data changed since the builds and matchups were simulated. They are then withheld.
-    ///
-    /// Stands in for the flag of the same name that the data update will set.
-    var gameDataChangedSinceBuilds: Bool {
-        #if DEBUG
-        if Harness.isSet("-gameDataChanged") { return true }
-        #endif
-        return false
+        return AppDives(model: self)
     }
 }
 

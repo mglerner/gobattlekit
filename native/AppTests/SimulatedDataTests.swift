@@ -1,0 +1,77 @@
+import BattleCore
+import Foundation
+import Testing
+
+/// The simulations in the app against the app's own snapshot of the game data, and against changed ones.
+@Suite struct SimulatedDataTests {
+    private let species: SpeciesTable
+    private let builds: BundledBuilds
+    private let snapshot: Data
+    private let hash: String
+
+    init() throws {
+        struct Dates: Decodable { let gamemaster_hash: String }
+        species = try bundledSpecies()
+        builds = try #require(BundledBuilds())
+        snapshot = try resource(.gamemaster)
+        hash = try JSONDecoder().decode(Dates.self, from: Data(contentsOf: native.appending(path: "App/Resources/data_dates.json"))).gamemaster_hash
+    }
+
+    private func dives() throws -> [DiveCore] {
+        let folder = native.appending(path: "App/Resources/Dives")
+        let manifest = try DiveManifest(Data(contentsOf: folder.appending(path: "dives_manifest.json")))
+        return try manifest.files.map { try DiveCore(Data(contentsOf: folder.appending(path: $0.name)), publishedAs: $0) }
+    }
+
+    private func data(_ old: String, _ new: String) throws -> SimulatedData {
+        let text = String(decoding: snapshot, as: UTF8.self), changed = text.replacing(old, with: new)
+        #expect(text != changed)
+        return SimulatedData(snapshotHash: hash, currentHash: "newer", changes: SimulationChanges(from: snapshot, to: Data(changed.utf8)))
+    }
+
+    private func withheld(_ core: DiveCore, _ data: SimulatedData) -> Bool {
+        ([(core.species, core.isShadow, core.moveset)] + core.opponents.map { ($0.species, $0.isShadow, $0.moveset) }).contains {
+            data.affects(species.id(species: $0.0, shadow: $0.1), $0.2, simulatedWith: core.stamps.gamemasterHash)
+        }
+    }
+
+    /// Otherwise nothing could be compared, and everything would be withheld as soon as PvPoke has newer data.
+    @Test func snapshotIsWhatWasSimulatedWith() throws {
+        #expect(builds.vintage.stamps.gamemasterHash == hash)
+        #expect(try dives().allSatisfy { $0.stamps == builds.vintage.stamps })
+    }
+
+    /// All names are found, and a change elsewhere withholds nothing.
+    @Test func changesElsewhereWithholdNothing() throws {
+        let data = try data(#""speciesId":"pidgey","speciesName":"Pidgey""#, #""speciesId":"pidgey","speciesName":"Pidgeon""#)
+        let dives = try dives()
+        #expect(dives.count > 60)
+        for core in dives { #expect(!withheld(core, data), "\(core.species)") }
+        for league in League.allCases {
+            for id in builds.species(in: league) {
+                #expect(!data.affects(id, builds.builds(for: id, in: league)!.moveset, simulatedWith: hash), "\(id)")
+            }
+        }
+    }
+
+    @Test func aChangedOpponentWithholds() throws {
+        // Medicham's own dive, and those that have it as an opponent.
+        let data = try data(#""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":121"#,
+                            #""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":124"#)
+        for core in try dives() {
+            let hasMedicham = (core.species == "Medicham" && !core.isShadow) || core.opponents.contains { $0.species == "Medicham" && !$0.isShadow }
+            // The gamemaster also lists the shadow, with the same words, so that one changed too.
+            let hasShadow = core.opponents.contains { $0.species == "Medicham" }
+            #expect(withheld(core, data) == (hasMedicham || hasShadow), "\(core.species)")
+        }
+    }
+
+    @Test func whatCannotBeComparedCounts() {
+        let id = SpeciesID(rawValue: "medicham"), moveset = builds.builds(for: id, in: .great)!.moveset
+        let unknown = SimulatedData(snapshotHash: hash, currentHash: "newer", changes: nil)
+        #expect(unknown.affects(id, moveset, simulatedWith: hash))
+        #expect(!unknown.affects(id, moveset, simulatedWith: "newer"))
+        let same = SimulatedData(snapshotHash: hash, currentHash: hash, changes: nil)
+        #expect(!same.affects(id, moveset, simulatedWith: hash) && same.affects(id, moveset, simulatedWith: "other"))
+    }
+}

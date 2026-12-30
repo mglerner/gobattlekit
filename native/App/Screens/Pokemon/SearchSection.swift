@@ -71,8 +71,7 @@ struct SearchSection: View {
             Label(isCopied ? "Copied" : "Copy search string", systemImage: isCopied ? "checkmark" : "doc.on.doc")
                 .typeRole(.rowName)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonStyle(.outlined)
         .accessibilityIdentifier("pokemon.search.copy")
         Text("The game can only search by appraisal bars. Paste it in your Pokemon storage, then check what it finds.")
             .typeRole(.detail).foregroundStyle(.inkSoft)

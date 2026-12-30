@@ -103,4 +103,60 @@ final class BuildTests: XCTestCase {
         app = launch("-fixture", "builds", "-route", "pokemon:florges", "-league", "master")
         expect("pokemon.wins.missing", contains: "No simulated matchups are published for Master League.", in: app)
     }
+
+    /// Newer game data withholds builds and wins only where it matters.
+    func testNewerGameDataWithholdsBySpecies() {
+        var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-network", "newerElsewhere")
+        let older = expect("pokemon.older", in: app)
+        XCTAssertTrue(older.label.contains("but not for Quagsire or these opponents"), older.label)
+        expect("pokemon.answer", contains: "simulated matchups", in: app)
+        XCTAssertFalse(element("pokemon.wins.missing", in: app).exists)
+
+        app = launch("-fixture", "box", "-route", "pokemon:medicham", "-network", "newer")
+        expect("pokemon.wins.missing", contains: "Changed: Medicham.", in: app)
+        XCTAssertFalse(element("pokemon.compare", in: app).exists)
+        app = launch("-fixture", "box", "-route", "compare:medicham:7/15/13,9/15/10", "-network", "newer")
+        expect("compare.problem", contains: "withheld", in: app)
+    }
+
+    /// The play chosen in the settings is the one that Compare counts.
+    func testPlayIsASetting() {
+        let app = launch("-fixture", "box", "-route", "settings")
+        let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'PvPoke, Both sides'")).firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 20))
+        choice.tap()
+        element("close", in: app).tap()
+        let row = expect("box.row.medicham", in: app)
+        reveal(row, in: app)
+        row.tap()
+        let compare = expect("pokemon.compare", in: app)
+        reveal(compare, in: app)
+        compare.tap()
+        expect("compare.assumptions", contains: "PvPoke play", in: app)
+    }
+
+    /// What was typed in is changed and deleted from the page as well, and a deletion taken back.
+    func testChangesAndDeletesATypedInCopy() {
+        let app = launch("-fixture", "box", "-route", "pokemon:medicham")
+        let row = expect("pokemon.copy.7/15/13", in: app)
+        reveal(row, in: app)
+        XCTAssertTrue(row.label.contains("Typed in."), row.label)
+        row.tap()
+        let change = expect("pokemon.copy.edit", in: app)
+        reveal(change, in: app)
+        change.tap()
+        expect("check.save", in: app)
+        element("close", in: app).tap()
+        let delete = expect("pokemon.copy.delete", in: app)
+        reveal(delete, in: app)
+        delete.tap()
+        expect("notice.text", contains: "Deleted Medicham 7/15/13", in: app)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 20))
+        element("notice.button", in: app).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        let check = expect("pokemon.check", in: app)
+        reveal(check, in: app)
+        check.tap()
+        expect("check.waiting", in: app)
+    }
 }

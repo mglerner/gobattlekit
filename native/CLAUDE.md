@@ -32,6 +32,7 @@ Run as `make -C native <target>`.
 - `VerdictEngine` is the only place that decides whether a copy meets a target and what the gap is. Screens show its values and compute none.
 - Builds (`BuildWords`, `BuildPlacement`) and strict stat floors (`VerdictEngine`) are two facts. Never blend them, and never say "meets" of a build. Sentences about them are templates in BattleCore, with tests.
 - Level cap: 50 in Great and Ultra, 51 in Master. 51 in the others is the "Best buddy levels" setting, and always for a copy that is above 50 already, whose verdict says so.
+- Newer game data withholds builds and wins of a species only if its own entry or that of an opponent changed in a way that a simulation reads (`SimulationChanges`, `SimulatedData`). What cannot be compared counts as changed.
 - Color marks a difference you can act on. `gain` is a filled shape, `loss` a hollow one, and the tint is the text color. No gradients, emoji, sprites or haptics.
 - A running quiz (`model.isQuizActive`, the only flag for it) is never interrupted: check it before `router.go`. A shared file waits for it in `Intake`. The quiz rules and texts are in `BattleCore/Quiz`.
 - Network: only `WebTransport` touches it, behind the "Offline only" gate, and never from tests, fixtures or a verdict or quiz path. What is fetched is written out in `DataPage`; keep the two the same.
@@ -45,7 +46,7 @@ Run as `make -C native <target>`.
   - Targets: `targets:all|mine|simulated|handwritten`, `target:great/medicham/Gen bulk 140.33` or `target:mine/UID`, `target-new[:SPECIES NAME]`, `target-edit:UID`, `target-copy:` with what `target:` takes, `target-import[:TEXT]`.
 - `-league great|ultra|master`, `-appearance light|dark`, `-textSize` (`AX5` is the largest accessibility size), `-scroll POINTS` (Pokemon page) or `-scroll end` (settings, a quiz), `-noAnimations`, `-ready FILE` (written when the screen is done).
 - `-seed NUMBER` (the same quiz questions every time), `-play right,wrong,next,end` (steps to play in a quiz, any order).
-- `-network`: `ok` (what a fixture gets by itself), `offline`, `stale`, `notFound`, `newer` (a later gamemaster), `updating` (never answers).
+- `-network`: `ok` (what a fixture gets by itself), `offline`, `stale`, `notFound`, `newer` (a later gamemaster, with Medicham changed), `newerElsewhere` (one with a change that no bundled simulation has), `updating` (never answers).
 - `-backupFile NAME`: export and import use this file in the app's tmp folder instead of the system's file screens.
 - Pokemon page: `-preset flat|even|one_one`, `-matchupPlay pvpoke|pogodives`, `-dive downloading|arriving|offline|notPublished|notOnPhone|unreadable`, `-gameDataChanged`, `-timings` (writes tmp/timings.txt).
 

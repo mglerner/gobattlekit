@@ -92,6 +92,13 @@ enum Harness {
                 complaints.append("unknown league \(name)")
             }
         }
+        if let name = value("-matchupPlay") {
+            if [DivePlay.pvpoke, .pogodives].contains(DivePlay(rawValue: name)) {
+                await model.change { $0.preferences.play = DivePlay(rawValue: name) }
+            } else {
+                complaints.append("unknown play \(name)")
+            }
+        }
         if let text = value("-route") {
             if let destination = Destination(text), exists(destination, model) {
                 model.router.go(destination)

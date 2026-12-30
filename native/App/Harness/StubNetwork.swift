@@ -14,6 +14,8 @@ enum StubNetwork: String {
     case notFound
     /// PvPoke has a gamemaster of 27 December, with other stats for Medicham.
     case newer
+    /// PvPoke has one of 27 December in which only Pidgey is different, which no simulation in the app has.
+    case newerElsewhere
     /// The servers never answer.
     case updating
 
@@ -30,7 +32,7 @@ enum StubNetwork: String {
             switch self {
             case .ok: age = 0
             case .stale, .updating: age = 3 * 24 * 60 * 60
-            case .offline, .notFound, .newer: return
+            case .offline, .notFound, .newer, .newerElsewhere: return
             }
             let header = FileCache.Header(checkedAt: Self.now - age, validators: .init(etag: "stub"),
                                           stamp: GamemasterStamp(timestamp: "2026-12-13 21:54:36", hash: "stub"))
@@ -55,18 +57,20 @@ private struct StubTransport: Transport {
         case .updating:
             try await Task.sleep(for: .seconds(3600))
             throw URLError(.timedOut)
-        case .ok, .newer:
+        case .ok, .newer, .newerElsewhere:
             if validators.etag != nil { return DownloadResponse(status: 304, validators: validators) }
             guard let file = PvPokeFile.allCases.first(where: { $0.url == url }) else {
                 // A list of dives with nothing in it.
                 return DownloadResponse(status: 200, data: Data(#"{"format":"pgdx-manifest","version":2,"files":[]}"#.utf8))
             }
             var data = try StubNetwork.bundled(file)
-            if kind == .newer, file == .gamemaster {
-                data = Data(String(decoding: data, as: UTF8.self)
-                    .replacing("2026-12-13 21:54:36", with: "2026-12-27 10:00:00")
-                    .replacing(#""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":121"#,
-                               with: #""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":124"#).utf8)
+            if kind != .ok, file == .gamemaster {
+                let (id, attack, new) = kind == .newer ? ("medicham", 121, 124) : ("pidgey", 85, 86)
+                var text = String(decoding: data, as: UTF8.self).replacing("2026-12-13 21:54:36", with: "2026-12-27 10:00:00")
+                let entry = text.range(of: #""speciesId":"\#(id)""#)!
+                let stat = text.range(of: #""atk":\#(attack),"#, range: entry.upperBound..<text.endIndex)!
+                text.replaceSubrange(stat, with: #""atk":\#(new),"#)
+                data = Data(text.utf8)
             }
             return DownloadResponse(status: 200, data: data, validators: .init(etag: "stub"))
         }

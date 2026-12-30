@@ -17,9 +17,13 @@ public struct Hatch: Shape {
     }
 }
 
-/// Met, missed or not checked, told apart by shape before color.
+/// Met, missed, not checked or how many of several, told apart by shape before color.
 public struct VerdictMark: View {
-    public enum Kind: Hashable, Sendable { case met, missed, unchecked }
+    public enum Kind: Hashable, Sendable {
+        case met, missed, unchecked
+        /// Some of several are met. Neutral, so that nobody takes it for "met".
+        case count(Int)
+    }
 
     let kind: Kind
     @ScaledMetric(relativeTo: .body) private var size = 20.0
@@ -44,6 +48,10 @@ public struct VerdictMark: View {
                 }
             case .missed:
                 Circle().strokeBorder(.quietMark, lineWidth: 1.5)
+            case .count(let count):
+                Circle().strokeBorder(.ink, lineWidth: 1.5).overlay {
+                    Text("\(count)").font(.system(size: size * 0.6, weight: .semibold)).monospacedDigit().foregroundStyle(.ink)
+                }
             case .unchecked:
                 Hatch().stroke(.quietMark, lineWidth: 1.5).clipShape(.circle)
                     .overlay { Circle().strokeBorder(.quietMark, lineWidth: 1) }

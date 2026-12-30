@@ -9,7 +9,8 @@ extension AppModel {
         if let game = await updates.refresh(force: force) { await use(game) }
     }
 
-    /// The battle results to compare copies of a species by. Downloads them if they are not on this phone.
+    /// The battle results to compare copies of a species by, for the league's normal level cap, which the builds are for
+    /// too. Downloads them if they are not on this phone.
     func dive(for id: SpeciesID, league: League, movesetIndex: Int = 0) async -> DiveAvailability {
         guard let game else { return .unavailable(.unreadable) }
         return await updates.dive(diveRequest(id, league, movesetIndex), in: game.species)
@@ -21,8 +22,7 @@ extension AppModel {
     }
 
     private func diveRequest(_ id: SpeciesID, _ league: League, _ movesetIndex: Int) -> DiveRequest {
-        DiveRequest(species: id, league: league, movesetIndex: movesetIndex,
-                    levelCap: data.preferences.bestBuddy && league != .master ? .bestBuddy : .standard)
+        DiveRequest(species: id, league: league, movesetIndex: movesetIndex)
     }
 
     /// PvPoke's rankings in use: the newest on this phone.

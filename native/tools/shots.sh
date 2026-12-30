@@ -75,6 +75,8 @@ both pokemon-downloading -fixture builds -route pokemon:quagsire -dive downloadi
 both pokemon-offline    -fixture builds -route pokemon:quagsire -dive offline
 shot pokemon-unreadable -fixture builds -route pokemon:quagsire -dive unreadable
 both pokemon-withheld   -fixture builds -route pokemon:quagsire -gameDataChanged
+shot pokemon-older      -fixture builds -route pokemon:quagsire -network newerElsewhere -scroll 700
+shot compare-withheld   -fixture box -route compare:medicham:7/15/13,9/15/10 -network newer
 shot pokemon-big        -fixture big -route pokemon:medicham
 both compare            -fixture box -route compare:medicham:7/15/13,9/15/10
 shot compare-AX         -fixture box -route compare:medicham:7/15/13,9/15/10 -textSize AX5
