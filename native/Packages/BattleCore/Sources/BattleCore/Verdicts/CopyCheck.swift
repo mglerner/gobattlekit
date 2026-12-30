@@ -49,17 +49,23 @@ extension VerdictEngine {
         let mine = copy.reached.map(\.target), its = best.reached.map(\.target)
         let onlyMine = mine.filter { !its.contains($0) }, onlyIts = its.filter { !mine.contains($0) }
         let name = "your best copy, \(best.ivText)"
-        // What was assumed about either of the two.
-        let doubt = [copy.mayBePastCap ? "this one" : nil, best.mayBePastCap ? "that one" : nil].compactMap(\.self)
-        let condition = doubt.isEmpty ? "" : ", if \(doubt.joined(separator: " and ")) \(doubt.count == 1 ? "is" : "are") not already past the cap"
         func names(_ targets: [CheckedTarget]) -> String { CopyVerdict.list(targets.map(\.name)) }
+        /// What the claim takes for granted: that the copy it favors is under the cap.
+        func ifFits(mine: Bool, its: Bool) -> String {
+            let doubt = [mine && copy.mayBePastCap ? "this one" : nil, its && best.mayBePastCap ? "that one" : nil].compactMap(\.self)
+            return doubt.isEmpty ? "" : ", if \(doubt.joined(separator: " and ")) \(doubt.count == 1 ? "is" : "are") not already past the cap"
+        }
         switch (onlyMine.isEmpty, onlyIts.isEmpty) {
-        case (false, true): return "Better than \(name): also meets \(names(onlyMine))\(condition)."
-        case (true, false): return "Worse than \(name), which also meets \(names(onlyIts))\(condition)."
-        case (false, false): return "Not better or worse than \(name): only this one meets \(names(onlyMine)), only that one \(names(onlyIts))\(condition)."
+        case (false, true):
+            return "Better than \(name): this one \(its.isEmpty ? "" : "also ")meets \(names(onlyMine))\(ifFits(mine: true, its: false))."
+        case (true, false):
+            return "Worse than \(name), which \(mine.isEmpty ? "" : "also ")meets \(names(onlyIts))\(ifFits(mine: false, its: true))."
+        case (false, false):
+            return "Not better or worse than \(name): only this one meets \(names(onlyMine)), only that one \(names(onlyIts))\(ifFits(mine: true, its: true))."
         case (true, true):
-            let same = mine.isEmpty ? "neither meets a target" : "both meet the same targets"
-            return "\(rank < bestRank ? "Better" : "Worse") than \(name), by rank only (\(rank) against \(bestRank)): \(same)\(condition)."
+            let isBetter = rank < bestRank
+            return "\(isBetter ? "Better" : "Worse") than \(name), by rank only (\(rank) against \(bestRank))\(ifFits(mine: isBetter, its: !isBetter))."
+                + (copy.targets.isEmpty ? "" : mine.isEmpty ? " Neither meets a target." : " Both meet the same targets.")
         }
     }
 

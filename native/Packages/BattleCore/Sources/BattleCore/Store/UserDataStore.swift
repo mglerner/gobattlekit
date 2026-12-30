@@ -5,7 +5,6 @@ import Foundation
 /// A save writes a new file, reads it back, and then renames it over the old one, so a crash at any point
 /// leaves the old data or the new. The version before the current one is kept as a second file.
 public actor UserDataStore {
-    /// 1: the first. 2: `UserData.skippedRows`; without it, version 1 reads as it is.
     public static let schemaVersion = 2
 
     public enum Opening: Equatable, Sendable {

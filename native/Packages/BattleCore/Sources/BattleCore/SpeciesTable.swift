@@ -61,7 +61,7 @@ public struct SpeciesTable: Sendable {
 
     public subscript(id: SpeciesID) -> Species? { byID[id] }
 
-    /// Every species, by name.
+    /// Every species, by display name.
     public var all: [Species] { byID.values.sorted { ($0.name, $0.id.rawValue) < ($1.name, $1.id.rawValue) } }
 
     /// The species with exactly this display name, such as `OwnedPokemon.species`.

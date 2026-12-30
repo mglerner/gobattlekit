@@ -16,8 +16,8 @@ public struct UserData: Codable, Equatable, Sendable {
     public private(set) var imported: [OwnedCopy] = []
     /// When `imported` was exported or imported. Nil if there never was an import.
     public private(set) var importedAt: Date?
-    /// Rows of that file that could not be read. Nil if there never was an import, or if an older version of the
-    /// app, which did not keep the number, made it.
+    /// Rows of that file that could not be read. Nil if there never was an import, or if it was made with
+    /// schema version 1, which did not have this.
     public private(set) var skippedRows: Int?
     /// Pokemon the user typed in.
     public private(set) var manual: [OwnedCopy] = []
