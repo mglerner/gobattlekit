@@ -162,7 +162,7 @@ public struct BuildAnswer: Hashable, Sendable {
         } else if first.placement == nil {
             headline = all.count == 1 ? "Your one copy is \(first.copy.ivs.text)." : "By stat product, \(first.copy.ivs.text) comes first."
         } else {
-            headline = "Build \(first.copy.ivs.text)."
+            headline = "Build \(first.copy.ivs.text)\(first.reasons.contains(.levelUnknown) ? ", if it still fits" : "")."
         }
 
         if isTie {
@@ -258,7 +258,11 @@ public struct BuildWords: Sendable {
         case .noStrictTargets: return "There are no strict stat floors for \(species) in \(league.label) League."
 
         case .tooHighForLeague:
-            if case .overCP(let cp) = check?.build { return "It is already \(cp) CP, over the cap of \(league.maxCP)." }
+            if case .overCP(let cp) = check?.build {
+                // The CP is what it has as this species, not what the game shows before it evolves.
+                return check?.evolvesFrom == nil ? "It is already \(cp) CP, over the cap of \(league.maxCP)."
+                    : "As \(species) it would be \(cp) CP, over the cap of \(league.maxCP)."
+            }
             if let level = verdict.copy.level, level > league.maxLevel {
                 return "It is level \(levelText(level)), which only a best buddy reaches. The order here is for level \(levelText(league.maxLevel))."
             }

@@ -24,12 +24,14 @@ import Testing
         })
     }()
 
-    /// Copies as "0/14/8" or, with a level, "0/14/8@20".
+    /// Copies as "0/14/8" or, with a level, "0/14/8@20", or of what evolves into it, "Marill 0/14/8@20".
     private func make(_ id: String, _ league: League = .great, _ preset: BuildPreset = .allShields, dive: DiveCore? = nil,
                       withBuilds: Bool = true, copies: [String]) throws -> Case {
         let id = SpeciesID(rawValue: id), species = try #require(Self.table[id])
         let owned = copies.map { text -> OwnedCopy in
-            let parts = text.split(separator: "@"), ivs = parts[0].split(separator: "/").map { Int($0)! }
+            let words = text.split(separator: " "), name = words.count > 1 ? String(words[0]) : species.name
+            let species = Self.table[Self.table.id(named: name)!]!
+            let parts = words.last!.split(separator: "@"), ivs = parts[0].split(separator: "/").map { Int($0)! }
             let level = parts.count > 1 ? Double(parts[1])! : 1
             let known = CPMultiplier.table.first { $0.level == level }
             return OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(
@@ -108,6 +110,13 @@ import Testing
         #expect(buddy.words.text(.tooHighForLeague, about: buddy["0/14/14"])
                 == "It is level 51, which only a best buddy reaches. The order here is for level 50.")
         #expect(a.words.text(.levelUnknown, about: a["8/15/15"])!.hasPrefix("Its level is unknown. It fits only if it is not above level "))
+        // Whether it fits at all is not known, so the headline does not promise it.
+        #expect(try make("azumarill", copies: ["0/15/15@nan", "15/0/0@20"]).answer!.headline == "Build 0/15/15, if it still fits.")
+        #expect(try make("azumarill", copies: ["0/15/15@20", "15/0/0@nan"]).answer!.headline == "Build 0/15/15.")
+        // A Marill at level 50 is nowhere near 1500 CP itself.
+        let marill = try make("azumarill", copies: ["Marill 15/15/15@50"])
+        let text = try #require(marill.words.text(.tooHighForLeague, about: marill["15/15/15"]))
+        #expect(text.hasPrefix("As Azumarill it would be ") && text.hasSuffix(" CP, over the cap of 1500.") && !text.contains("already"))
         let high = try make("azumarill", copies: ["15/15/15@50", "14/15/15@50"])
         #expect(high.answer!.headline == "None of your 2 copies fits Great League.")
         let one = try make("azumarill", copies: ["15/15/15@50"])

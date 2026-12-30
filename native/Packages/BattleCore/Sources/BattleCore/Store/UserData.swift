@@ -209,6 +209,8 @@ extension OwnedPokemon {
 
     /// Entered without a CP. A PokeGenie row without one is unreadable, so this is never an imported Pokemon.
     public var hasNoCP: Bool { cp == 0 }
+    /// "681 CP". Never "0 CP".
+    public var cpText: String { hasNoCP ? "CP not entered" : "\(cp) CP" }
 
     /// Text that is equal for two Pokemon exactly if every field is.
     var canonical: String {

@@ -73,7 +73,7 @@ struct SearchResults: Sendable {
             let pages = engine.builds(of: copy.pokemon)
             guard !pages.isEmpty else { return [CopyHit(copy: copy, position: 0, page: nil, detail: "Not in the game data, so not checked.")] }
             return pages.map { page in
-                let found = verdict(page), facts = "\(copy.pokemon.cp) CP. "
+                let found = verdict(page), facts = copy.pokemon.cpText + ". "
                 let position = found?.copies.firstIndex { $0.id == copy.id } ?? 0
                 let checked = found.flatMap { $0.targets.isEmpty ? nil : $0.copies[position].shortSentence }
                 let becomes = found.map { $0.species.name == copy.pokemon.species ? "" : "As \($0.species.name): " } ?? ""

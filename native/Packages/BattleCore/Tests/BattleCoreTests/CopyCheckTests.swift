@@ -25,7 +25,8 @@ import Testing
     /// Without a CP nothing is claimed for certain, and nothing is taken for level 1.
     @Test func withoutCP() throws {
         let unknown = OwnedPokemon(species: "Azumarill", ivs: ivs(15, 0, 0))
-        #expect(unknown.hasNoCP && unknown.level.isNaN)
+        #expect(unknown.hasNoCP && unknown.level.isNaN && unknown.cpText == "CP not entered")
+        #expect(low("Azumarill", ivs(1, 2, 3)).cpText == "500 CP")
         let engine = try engine()
         let copy = try #require(engine.check(unknown, among: []).first).copy
         let known = try #require(engine.check(low("Azumarill", ivs(15, 0, 0)), among: []).first).copy
