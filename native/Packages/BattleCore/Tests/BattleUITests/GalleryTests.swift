@@ -79,6 +79,24 @@ import Testing
         }
     }
 
+    /// Counted right, too few, too many, live, called right and what is left over.
+    @Test func rail() throws {
+        let charge = EnergyCharge(gain: 11, cost: 60)
+        try gallery("rail") {
+            VStack(spacing: Spacing.xl) {
+                Rail(.empty(charge), name: "Bubble")
+                Rail(.counted(charge, 6), name: "Bubble", costName: "Play Rough")
+                Rail(.counted(charge, 4), name: "Bubble", costName: "Play Rough")
+                Rail(.counted(charge, 8), name: "Bubble", costName: "Play Rough")
+                Rail(.live(EnergyCharge(start: 7, gain: 13, cost: 45), 2.6), name: "Hex")
+                Rail(.called(EnergyCharge(gain: 13, cost: 45), 3), name: "Hex", costName: "Surf")
+                Rail(.called(EnergyCharge(gain: 13, cost: 45), 5), name: "Hex", costName: "Surf")
+                Rail(.leftOver(EnergyCharge(gain: 13, cost: 45)), name: "Hex")
+            }
+            .heroCard(.hero([.water, .fairy]))
+        }
+    }
+
     @Test func ruler() throws {
         func tick(_ name: String, _ value: Double) -> StatLine.Tick { .init(id: name, name: name, value: value) }
         let lines = [
@@ -101,7 +119,7 @@ import Testing
         }
         let text = [("ink", Palette.ink), ("inkSoft", Palette.inkSoft), ("brand", Palette.brand), ("gain", Palette.gain), ("loss", Palette.loss),
                     ("goldInk", Palette.goldInk), ("danger", Palette.danger)] + League.allCases.map { ($0.label, Palette.league($0)) }
-        for (surface, where_) in [(Palette.canvas, "canvas"), (Palette.card, "card"), (Palette.well, "well"), (Palette.row, "row")] {
+        for (surface, where_) in [(Palette.canvas, "canvas"), (Palette.arena, "arena"), (Palette.card, "card"), (Palette.well, "well"), (Palette.row, "row")] {
             for (name, color) in text { check(color, on: surface, 4.5, "\(name) on \(where_)") }
         }
         for type in PokemonType.allCases { check(type.swatch, on: Palette.card, 3, type.name) }
@@ -112,6 +130,8 @@ import Testing
                 #expect(mark.contrast(with: under) >= 3, "quietMark on \(name)")
             }
         }
+        // Only large text stands on a flood.
+        for type in PokemonType.allCases { #expect(type.swatch.light.behindWhite(PokemonType.floodContrast).contrast(with: RGB(0xFFFFFF)) >= 3, "white on \(type.name) flood") }
         check(Palette.onGain, on: Palette.gain, 4.5, "onGain")
         check(Palette.onBrand, on: Palette.brand, 4.5, "onBrand")
         check(Palette.onGold, on: Palette.gold, 4.5, "onGold")

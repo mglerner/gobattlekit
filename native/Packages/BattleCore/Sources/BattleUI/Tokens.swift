@@ -65,6 +65,7 @@ struct Swatch: Hashable, Sendable {
 
 enum Palette {
     static let canvas = Swatch(light: RGB(0xEEF3F9), dark: RGB(0x06121F))
+    static let arena = Swatch(light: RGB(0xEEF3F9), dark: RGB(0x000000))
     static let card = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x0F2538))
     /// Inside a card: fields, tiles and keys.
     static let well = Swatch(light: RGB(0xE7EEF6), dark: RGB(0x1B374F))
@@ -115,6 +116,8 @@ enum Palette {
 extension ShapeStyle where Self == Color {
     /// Behind everything.
     public static var canvas: Color { Palette.canvas.color }
+    /// Under a stage: black in the dark, where the pixels of an OLED screen are then off.
+    public static var arena: Color { Palette.arena.color }
     public static var card: Color { Palette.card.color }
     /// A row of a system list.
     public static var row: Color { Palette.row.color }

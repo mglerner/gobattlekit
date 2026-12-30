@@ -6,17 +6,19 @@ import SwiftUI
 /// The one main action. A countdown fills its lower edge.
 public struct SolidButtonStyle: ButtonStyle {
     let countdown: (start: Date, seconds: Double)?
+    let isOnHero: Bool
     @Environment(\.isEnabled) private var isEnabled
 
-    public init(countdown: (start: Date, seconds: Double)? = nil) { self.countdown = countdown }
+    /// - Parameter isOnHero: White, for a hero card or a stage, where the brand color would sink in.
+    public init(countdown: (start: Date, seconds: Double)? = nil, isOnHero: Bool = false) { (self.countdown, self.isOnHero) = (countdown, isOnHero) }
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label.typeRole(.rowName).multilineTextAlignment(.center)
-            .foregroundStyle(isEnabled ? .onBrand : .inkSoft)
+            .foregroundStyle(isOnHero ? Palette.ink.light.color : isEnabled ? .onBrand : .inkSoft)
             .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background {
-                Rectangle().fill(isEnabled ? Color.brand : .well).overlay(alignment: .bottomLeading) {
+                Rectangle().fill(isOnHero ? Color.white : isEnabled ? Color.brand : .well).overlay(alignment: .bottomLeading) {
                     if let countdown {
                         TimelineView(.animation) { time in
                             Rectangle().fill(.onBrand.opacity(0.55))

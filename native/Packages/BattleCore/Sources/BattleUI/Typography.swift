@@ -6,6 +6,10 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
     case hero
     /// The one number or answer that a screen is for.
     case display
+    /// The name on a stage.
+    case stage
+    /// The digits of an answer tile.
+    case answer
     /// A section of a page.
     case section
     /// Species in a row, target in a list.
@@ -25,7 +29,8 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
     private var metrics: (size: CGFloat, style: Font.TextStyle) {
         switch self {
         case .display: (44, .largeTitle)
-        case .hero: (32, .largeTitle)
+        case .hero, .stage: (32, .largeTitle)
+        case .answer: (34, .largeTitle)
         case .section: (22, .title2)
         case .rowName, .body: (17, .body)
         case .detail, .number: (15, .subheadline)
@@ -38,6 +43,8 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
         let size = TypeScale.size(metrics.size, relativeTo: metrics.style, at: type)
         return switch self {
         case .display: .system(size: size, weight: .heavy, design: .rounded).monospacedDigit()
+        case .stage: .system(size: size, weight: .heavy, design: .rounded)
+        case .answer: .system(size: size, weight: .heavy, design: .rounded).monospacedDigit()
         case .hero, .section: .system(size: size, weight: .bold, design: .rounded)
         case .rowName: .system(size: size, weight: .semibold, design: .rounded)
         // Digits that line up also inside sentences.

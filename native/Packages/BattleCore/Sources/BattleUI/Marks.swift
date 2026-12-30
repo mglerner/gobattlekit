@@ -266,6 +266,10 @@ extension LinearGradient {
 }
 
 extension PokemonType {
+    /// Fills the screen for a moment under large white text. Brighter than `fill`, to stand off a stage in the same type's color.
+    public var flood: Color { swatch.light.behindWhite(Self.floodContrast).color }
+    static let floodContrast = 3.4
+
     /// White text can stand on it.
     public var fill: Color { swatch.light.behindWhite(5.2).color }
 
