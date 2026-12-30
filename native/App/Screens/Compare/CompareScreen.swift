@@ -81,7 +81,7 @@ struct CompareScreen: View {
                 facts = await BuildDesk.shared.compare(request, question, dive, play: model.data.preferences.play)
                 if let changed = facts?.changed, !changed.isEmpty {
                     facts = nil
-                    problem = ("The game data of \(namesText(changed)) changed since these matchups were simulated, so they are withheld.", false)
+                    problem = ("The game changed \(namesText(changed)) since these battles were simulated, so they are not shown.", false)
                 } else if facts == nil { problem = ("These copies cannot be compared: one is gone, or the matchups could not be read.", false) }
             }
             let copies = problem == nil ? [] : await model.verdict(for: request.species)?.copies ?? []
@@ -166,7 +166,7 @@ private struct ComparePage: View {
     private func name(_ side: Side) -> String {
         switch side {
         case .copy(let index): facts.copies[index].ivText
-        case .rankOne: "the rank 1 spread, \(facts.comparison.rankOne?.copy.ivs.text ?? "")"
+        case .rankOne: "IV rank 1, \(facts.comparison.rankOne?.copy.ivs.text ?? "")"
         }
     }
 
@@ -225,11 +225,11 @@ private struct ComparePage: View {
         let isCut = !showsAll && changes.count > Self.firstCount + 2
         if count > 0 { Score(better: better, worse: worse) }
         VStack(alignment: .leading, spacing: 2) {
-            Text(count == 0 ? "Nothing changes: all \(total) simulated matchups end the same way."
-                 : "\(count) of \(total) simulated matchups \(count == 1 ? "ends" : "end") differently.")
+            Text(count == 0 ? "Nothing changes: all \(total) simulated battles end the same way."
+                 : "\(count) of \(total) simulated battles \(count == 1 ? "ends" : "end") differently.")
                 .typeRole(.rowName).foregroundStyle(.ink)
                 .accessibilityIdentifier("compare.summary")
-            Text("Simulated, with set moves and IVs. Details below.").typeRole(.detail).foregroundStyle(.inkSoft)
+            Text("With set moves and IVs: see the end of the page.\(count == 0 ? "" : " \(ChangeGroup.key)")").typeRole(.detail).foregroundStyle(.inkSoft)
         }
         table
         if !gains.isEmpty { ChangeCard(changes: isCut ? Array(gains.prefix(Self.firstCount / 2)) : gains, isGain: true, of: gains.count) }
@@ -247,12 +247,12 @@ private struct ComparePage: View {
 
     /// Never folded away: a result is only true under these.
     private var assumptions: some View {
-        let date = facts.vintage.map { ", with the data of \(dateText($0.rankingsDate))" } ?? ""
+        let date = facts.vintage.map { ", data of \(dateText($0.rankingsDate))" } ?? ""
         let newer = facts.isOlder ? " PvPoke's data has changed since, but not for these Pokemon and their moves." : ""
         return Text("""
-            Assumes \(facts.species.name) with \(facts.moveset), whatever moves yours know, against opponents with PvPoke's moves \
-            and default IVs. Up to level \(levelText(facts.league.maxLevel)), both at full HP with no energy, and no switching. \
-            \(facts.play.label) play\(date).\(newer) \(ChangeGroup.key)
+            Assumes \(facts.species.name) with \(facts.moveset), even if yours knows others. Opponents: PvPoke's moves and default IVs. \
+            Full HP, no energy, no switching, level \(levelText(facts.league.maxLevel)) at most. \
+            \(facts.play.label) battle AI\(date).\(newer)
             """)
             .typeRole(.note).foregroundStyle(.inkSoft)
             .accessibilityIdentifier("compare.assumptions")
@@ -309,14 +309,14 @@ private struct CopyRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([copy.ivText, placement?.chip, wins ?? tooHigh, record == nil ? nil : spread.map { "Rank \($0.rank). \(statsText($0.stats))" }]
+        .accessibilityLabel([copy.ivText, placement?.chip, wins ?? tooHigh, record == nil ? nil : spread.map { "IV rank \($0.rank). \(statsText($0.stats))" }]
             .compactMap(\.self).joined(separator: ". "))
         .accessibilityIdentifier("compare.copy.\(copy.ivText)")
     }
 
     @ViewBuilder private func detail(_ rank: Int, _ placement: BuildPlacement?) -> some View {
         if let placement { BuildChip(placement: placement) }
-        Text(verbatim: "Rank \(rank)").typeRole(.detail).foregroundStyle(.inkSoft)
+        Text(verbatim: "IV rank \(rank)").typeRole(.detail).foregroundStyle(.inkSoft)
     }
 }
 
@@ -331,7 +331,7 @@ private struct PlainCard: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(copy.ivText).typeRole(.figure).foregroundStyle(.ink)
             if let stats = copy.stats, let rank = copy.rank {
-                Text(verbatim: "Rank \(rank). \(statsText(stats.stats))").typeRole(.detail).foregroundStyle(.inkSoft)
+                Text(verbatim: "IV rank \(rank). \(statsText(stats.stats))").typeRole(.detail).foregroundStyle(.inkSoft)
             } else {
                 Text(copy.headline).typeRole(.detail).foregroundStyle(.ink)
             }

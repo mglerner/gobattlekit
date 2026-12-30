@@ -29,8 +29,8 @@ extension DiveDifference {
 
     /// Whether the result rests on one assumption about the opponent.
     public var robustness: String {
-        if bySetting.count < 2 { return "simulated under one setting only" }
-        return holdsInEverySetting ? "holds across opponent IVs and baiting" : "depends on their IVs or baiting"
+        if bySetting.count < 2 { return "tested one way only" }
+        return holdsInEverySetting ? "same in every setup tested" : "changes with their IVs or baiting"
     }
 }
 
@@ -76,7 +76,7 @@ public struct ChangeGroup: Hashable, Sendable, Identifiable {
     }
 
     /// What "1v0" means.
-    public static let key = "1v0 means that you have 1 shield and they have none."
+    public static let key = "1v0 = you have 1 shield, they have none."
 }
 
 /// Everything that gets better, or worse, against one opponent.

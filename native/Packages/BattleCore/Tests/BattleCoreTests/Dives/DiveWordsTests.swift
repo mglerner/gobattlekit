@@ -38,9 +38,9 @@ import Testing
     }
 
     @Test func robustness() {
-        #expect(change(.win, .loss, others: [(.win, .tie)]).robustness == "holds across opponent IVs and baiting")
-        #expect(change(.win, .loss, others: [(.win, .win)]).robustness == "depends on their IVs or baiting")
-        #expect(change(.win, .loss).robustness == "simulated under one setting only")
+        #expect(change(.win, .loss, others: [(.win, .tie)]).robustness == "same in every setup tested")
+        #expect(change(.win, .loss, others: [(.win, .win)]).robustness == "changes with their IVs or baiting")
+        #expect(change(.win, .loss).robustness == "tested one way only")
     }
 
     @Test func groupsAndRecords() throws {
