@@ -106,6 +106,9 @@ shot entries-empty    -fixture empty -route entries
 both import           -fixture box -import box
 shot import-AX        -fixture box -import box -textSize AX5
 shot import-damaged   -fixture box -import damaged
+shot import-typing    -fixture box -route check:azumarill,4/14/11 -share box
+shot import-typing-AX -fixture box -route check:azumarill,4/14/11 -share box -textSize AX5
+shot import-damaged-sheet -fixture box -route settings -import damaged
 shot import-quiz      -fixture box -import box -quizRunning -seed 9
 both receipt          -fixture legacy
 shot receipt-merge-import -fixture legacy -import box
@@ -114,6 +117,12 @@ both receipt-damaged  -fixture legacy-damaged
 shot receipt-unreadable -fixture legacy-damaged -route unreadable
 shot receipt-changed  -fixture legacy-changed
 shot receipt-lost     -fixture legacy-lost
+# Data that cannot be read, and an empty Box after the older app.
+shot box-lost         -fixture lost
+shot box-lost-AX      -fixture lost -textSize AX5
+shot box-previous     -fixture previous
+shot box-notopened    -fixture newer-data
+shot box-empty-legacy -fixture legacy-targets -route box
 shot box-legacy       -fixture legacy -route box
 both practice         -fixture practice -route practice
 shot practice-fresh   -fixture empty -route practice -league ultra
