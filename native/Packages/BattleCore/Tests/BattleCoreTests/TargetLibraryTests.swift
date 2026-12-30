@@ -85,11 +85,11 @@ import Testing
             let name = try #require(Self.bundled.targets[id(species)]?.items(in: .great)?.first?.name)
             return try #require(library.detail(.bundled(id(species), .great, name: name))).searchNotes
         }
-        #expect(try notes("stunfisk_galarian") == ["It ignores the form, so it also finds Stunfisk."])
-        #expect(try notes("medicham") == ["It finds the whole evolution family, so also Meditite."])
-        #expect(try notes("altaria_shadow") == ["It finds the whole evolution family, so also Swablu (Shadow)."])
-        #expect(try notes("wartortle") == ["It also finds shadow Wartortle, whose stats differ.",
-                                           "It finds the whole evolution family, so also Blastoise and Squirtle."])
+        #expect(try notes("stunfisk_galarian") == ["This string ignores the form, so it also finds Stunfisk."])
+        #expect(try notes("medicham") == ["This string finds the whole evolution family, so also Meditite."])
+        #expect(try notes("altaria_shadow") == ["This string finds the whole evolution family, so also Swablu (Shadow)."])
+        #expect(try notes("wartortle") == ["This string also finds shadow Wartortle, whose stats differ.",
+                                           "This string finds the whole evolution family, so also Blastoise and Squirtle."])
     }
 
     @Test func noLinkForListedSpreads() throws {

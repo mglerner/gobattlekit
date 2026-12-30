@@ -202,9 +202,9 @@ extension SpeciesTable {
         let shadows = !species.isShadow && sameName.contains(where: \.isShadow) ? ["shadow \(species.baseName)"] : []
         var notes: [String] = []
         if !forms.isEmpty {
-            notes.append("It ignores the form, so it also finds \(list(forms + shadows)).")
+            notes.append("This string ignores the form, so it also finds \(list(forms + shadows)).")
         } else if !shadows.isEmpty {
-            notes.append("It also finds \(shadows[0]), whose stats differ.")
+            notes.append("This string also finds \(shadows[0]), whose stats differ.")
         }
 
         var family: [Species] = []
@@ -218,8 +218,8 @@ extension SpeciesTable {
         let names = Set(family.map(\.name)).sorted()
         if !names.isEmpty {
             notes.append(search.text.hasPrefix("+")
-                ? "It finds the whole evolution family, so also \(list(names))."
-                : "It searches by number, so it does not find \(list(names)).")
+                ? "This string finds the whole evolution family, so also \(list(names))."
+                : "This string goes by number, so it does not find \(list(names)).")
         }
         return notes
     }
