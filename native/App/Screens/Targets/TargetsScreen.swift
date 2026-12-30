@@ -85,6 +85,9 @@ private struct TargetList: View {
             Rows {
                 Section {
                     picker.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
+                }
+                .listRowSeparator(.hidden)
+                Section {
                     if ofFilter.isEmpty { empty } else { summary(ofFilter) }
                     if isSimulatedOff || filter == .simulated { simulatedSwitch }
                 }

@@ -301,7 +301,7 @@ struct CheckScreen: View {
     }
 }
 
-/// The answer for one species it could be built as: the targets first, then where it would stand among the builds.
+/// The answer for one species it could be built as: where it would stand among the builds, then the targets.
 private struct CheckView: View {
     let check: CopyCheck
     let place: PagePlace?
@@ -315,21 +315,21 @@ private struct CheckView: View {
                 if showsName {
                     Text("As \(check.verdict.species.name)").typeRole(.rowName).foregroundStyle(.inkSoft).accessibilityAddTraits(.isHeader)
                 }
-                HStack(spacing: Spacing.m) {
-                    if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: 38, draws: true) }
-                    Text(copy.headline).typeRole(.section).foregroundStyle(.ink)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(copy.sentence)
-                .accessibilityIdentifier("check.sentence.\(check.id.rawValue)")
                 if let place {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Spacing.s) {
                         if let placement = place.placement { BuildChip(placement: placement) }
-                        if let sentence = place.sentence { Text(sentence).typeRole(.body).foregroundStyle(.ink) }
+                        if let sentence = place.sentence { Text(sentence).typeRole(.section).foregroundStyle(.ink) }
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("check.place.\(check.id.rawValue)")
                 }
+                HStack(spacing: Spacing.s) {
+                    if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.sentence == nil ? 36 : 26, draws: true) }
+                    Text(copy.headline).typeRole(place?.sentence == nil ? .section : .rowName).foregroundStyle(.ink)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(copy.sentence)
+                .accessibilityIdentifier("check.sentence.\(check.id.rawValue)")
                 if let rank = copy.rank, let stats = copy.stats {
                     Text(verbatim: "Rank \(rank) of 4096. \(stats.cp) CP at level \(levelText(stats.level)).").typeRole(.number).foregroundStyle(.inkSoft)
                 }

@@ -21,10 +21,12 @@ struct RGB: Hashable, Sendable {
         return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
     }
 
-    /// Dark enough for white text on it.
-    var deep: RGB {
-        var color = self
-        while color.contrast(with: RGB(0xFFFFFF)) < 5.2 { color = RGB(color.r * 0.96, color.g * 0.96, color.b * 0.96) }
+    /// Dark enough for white on it: 5.2 for text, 3.2 for large symbols. Purer first, so that the darker shade is not muddy.
+    func behindWhite(_ contrast: Double) -> RGB {
+        let gray = (r + g + b) / 3
+        func purer(_ c: Double) -> Double { min(max(gray + (c - gray) * 1.35, 0), 1) }
+        var color = RGB(purer(r), purer(g), purer(b))
+        while color.contrast(with: RGB(0xFFFFFF)) < contrast { color = RGB(color.r * 0.97, color.g * 0.97, color.b * 0.97) }
         return color
     }
 
@@ -101,10 +103,10 @@ enum Palette {
     static let typeQuiz = [RGB(0xB3264F), RGB(0x6A1B7A)]
 
     static func hero(_ types: [PokemonType]) -> [RGB] {
-        let first = (types.first ?? .normal).swatch.light.deep, navy = RGB(0x0D2137)
-        guard types.count > 1 else { return [first, first.mixed(with: navy, 0.55)] }
-        // Through navy, because blue and brown, say, meet in gray.
-        return [first, first.mixed(with: navy, 0.5), types[1].swatch.light.deep]
+        let first = (types.first ?? .normal).swatch.light.behindWhite(5.2), navy = RGB(0x0D2137)
+        guard types.count > 1 else { return [first, first.mixed(with: navy, 0.45)] }
+        // By a darker shade of the first, because blue and brown, say, meet in gray.
+        return [first, first.mixed(with: navy, 0.28), types[1].swatch.light.behindWhite(5.2)]
     }
 }
 

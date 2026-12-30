@@ -17,12 +17,10 @@ public struct Hatch: Shape {
     }
 }
 
-/// Met, missed, not checked or how many of several, told apart by shape before color.
+/// Met, missed or not checked, told apart by shape before color.
 public struct VerdictMark: View {
     public enum Kind: Hashable, Sendable {
         case met, missed, unchecked
-        /// Some of several are met. Neutral, so that nobody takes it for "met".
-        case count(Int)
     }
 
     let kind: Kind
@@ -61,10 +59,6 @@ public struct VerdictMark: View {
                 }
             case .missed:
                 Circle().trim(from: 0, to: progress).stroke(.quietMark, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
-            case .count(let count):
-                Circle().strokeBorder(.ink, lineWidth: 1.5).overlay {
-                    Text("\(count)").font(.system(size: size * 0.6, weight: .semibold)).monospacedDigit().foregroundStyle(.ink)
-                }
             case .unchecked:
                 Hatch().stroke(.quietMark, lineWidth: 1.5).clipShape(.circle)
                     .overlay { Circle().strokeBorder(.quietMark, lineWidth: 1) }
@@ -121,12 +115,21 @@ public struct TypeTile: View {
 
     public var body: some View {
         let size = min(size, 60)
-        RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(LinearGradient.hero(types))
+        RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(fill)
             .overlay {
                 Image(systemName: (types.first ?? .normal).symbol).font(.system(size: size * 0.44, weight: .semibold)).foregroundStyle(.white)
             }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
+    }
+
+    /// Brighter than a card, because a symbol needs less contrast than text. Two types share it along the diagonal.
+    private var fill: LinearGradient {
+        let first = (types.first ?? .normal).swatch.light.behindWhite(3.2)
+        let last = types.count > 1 ? types[1].swatch.light.behindWhite(3.2) : first
+        return LinearGradient(stops: [.init(color: first.color, location: 0), .init(color: first.color, location: 0.7),
+                                      .init(color: last.color, location: 0.7), .init(color: last.color, location: 1)],
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
 
@@ -140,13 +143,15 @@ extension LinearGradient {
     public static let typeQuiz = LinearGradient(Palette.typeQuiz)
 
     private init(_ colors: [RGB]) {
-        self.init(colors: colors.map(\.color), startPoint: .topLeading, endPoint: .bottomTrailing)
+        // A second type is an accent in the corner.
+        let stops = zip(colors, colors.count == 3 ? [0, 0.6, 1] : [0, 1]).map { Gradient.Stop(color: $0.color, location: $1) }
+        self.init(stops: stops, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
 
 extension PokemonType {
     /// White text can stand on it.
-    public var fill: Color { swatch.light.deep.color }
+    public var fill: Color { swatch.light.behindWhite(5.2).color }
 
     /// Apple's symbols, not the game's.
     public var symbol: String {

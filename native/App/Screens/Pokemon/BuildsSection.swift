@@ -60,6 +60,7 @@ private struct RegionCard: View {
                 Text("Matchups that every spread in it wins: \(region.guarantees)")
                 if let best = build?.best { Text("Most wins in it: \(best.ivs.text), \(best.wins) of \(best.total)") }
             }
+            .padding(.bottom, -Spacing.m)  // the button has room of its own
         }
         .card()
     }

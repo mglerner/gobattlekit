@@ -110,7 +110,7 @@ struct WebLink: View {
     var body: some View {
         Link(destination: URL(string: url)!) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title)
+                Text(title).foregroundStyle(.brand)
                 Spacer(minLength: Spacing.s)
                 Image(systemName: "arrow.up.right").imageScale(.small).foregroundStyle(.quietMark).accessibilityHidden(true)
             }

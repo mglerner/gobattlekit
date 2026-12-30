@@ -242,19 +242,22 @@ private struct CopyRow: View {
                             HStack(spacing: Spacing.s) { heading }
                             VStack(alignment: .leading, spacing: Spacing.xs) { heading }
                         }
+                        .padding(.trailing, Spacing.xl)
                         wins
                         targets
                         Text(facts).typeRole(.detail).foregroundStyle(.inkSoft)
                     }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // In the corner, so that the text below has the whole width.
+                .overlay(alignment: .topTrailing) {
                     if pick == .off, check?.stats != nil {
-                        Spacer(minLength: 0)
                         Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(.quietMark)
                             .rotationEffect(.degrees(isOpen ? 180 : 0))
                             .padding(.top, Spacing.s)
                             .accessibilityHidden(true)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(minHeight: minimumTouchSize, alignment: .leading)
                 .contentShape(.rect)
             }
@@ -325,7 +328,7 @@ private struct CopyRow: View {
     private var floorsMark: VerdictMark.Kind {
         guard let check else { return .unchecked }
         if check.metCount == 0 { return check.possibleCount > 0 ? .unchecked : .missed }
-        return check.metCount == check.targets.count ? .met : .count(check.metCount)
+        return .met
     }
 
     /// "Rank 43. Level 20 to 43.5, for 1499 CP."

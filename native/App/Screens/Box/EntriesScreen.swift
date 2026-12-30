@@ -29,7 +29,7 @@ struct EntriesScreen: View {
                     .accessibilityIdentifier("entries.choose")
                 if !model.data.imported.isEmpty {
                     Button("Remove imported Pokemon", role: .destructive) { isClearing = true }
-                        .typeRole(.body)
+                        .typeRole(.body).foregroundStyle(.danger)
                         .accessibilityIdentifier("entries.clear")
                         .confirmationDialog("Remove \(model.data.imported.count) imported Pokemon?", isPresented: $isClearing, titleVisibility: .visible) {
                             Button("Remove", role: .destructive) { Task { await model.change { $0.clearImported() } } }

@@ -123,7 +123,7 @@ private struct TargetPage: View {
     // MARK: The user's copies
 
     private func copies(_ species: Species) -> some View {
-        PageSection("Your copies that meet it") {
+        PageSection("Your copies") {
             if target.league != model.league {
                 Text("This is a \(target.league.label) League target, and the app is set to \(model.league.label) League.")
                     .typeRole(.body).foregroundStyle(.ink)

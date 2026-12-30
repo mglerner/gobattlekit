@@ -25,6 +25,17 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
         }
     }
 
+    var symbol: String {
+        switch self {
+        case .start: "flag.checkered"
+        case .pokemon: "list.number"
+        case .targets: "scope"
+        case .counts: "bolt.fill"
+        case .timing: "timer"
+        case .types: "shield.lefthalf.filled"
+        }
+    }
+
     var link: (title: String, url: String)? {
         self == .timing ? ("XehrFelrose explains move timing", "https://www.youtube.com/watch?v=UA41fzcAb8A") : nil
     }
@@ -87,7 +98,9 @@ struct HelpPage: View {
         SettingsForm("Help", id: "settings.help") {
             Section {
                 ForEach(HelpTopic.allCases) { topic in
-                    NavigationLink(topic.title, value: SettingsPage.topic(topic))
+                    NavigationLink(value: SettingsPage.topic(topic)) {
+                        Label { Text(topic.title).foregroundStyle(.ink) } icon: { Image(systemName: topic.symbol).foregroundStyle(.brand) }
+                    }
                         .accessibilityIdentifier("settings.help.\(topic.rawValue)")
                 }
             }

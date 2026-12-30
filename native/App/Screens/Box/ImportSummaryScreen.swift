@@ -20,8 +20,8 @@ struct ImportSummaryScreen: View {
                             .accessibilityIdentifier("import.count")
                         if let hits = facts.first(where: { $0.id == "hits" }) {
                             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.gold).accessibilityHidden(true)
-                                Text("\(hits.title). \(hits.detail)")
+                                Image(systemName: "scope").foregroundStyle(.gold).accessibilityHidden(true)
+                                Text("\(hits.title) in \(model.league.label) League.")
                             }
                             .typeRole(.body)
                             .accessibilityElement(children: .combine)
