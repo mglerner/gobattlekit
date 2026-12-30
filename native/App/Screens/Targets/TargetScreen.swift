@@ -14,13 +14,6 @@ struct TargetScreen: View {
     @State private var isLoaded = false
     @State private var scroll = ScrollPosition()
 
-    private struct Request: Equatable {
-        let own: [UserTarget]
-        let preferences: Preferences
-        let imported: Date?
-        let manual: [OwnedCopy]
-    }
-
     var body: some View {
         ScrollView {
             if let detail {
@@ -41,8 +34,9 @@ struct TargetScreen: View {
             }
         }
         .holdsReadiness(while: !isLoaded)
-        .task(id: Request(own: model.data.targets, preferences: model.data.preferences, imported: model.data.importedAt,
-                          manual: model.data.manual)) {
+        // New after any change to the targets, the box, the league, the settings or the game data. The data itself changes
+        // earlier, when `verdict(for:)` would still answer for what was before.
+        .task(id: model.results?.id) {
             guard let library = model.targetLibrary else { return }
             let ref = ref
             let detail = await Task.detached { library.detail(ref) }.value

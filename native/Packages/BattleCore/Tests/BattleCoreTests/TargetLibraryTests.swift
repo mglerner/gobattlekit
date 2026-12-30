@@ -69,6 +69,23 @@ import Testing
         #expect(off.map(\.use) == [.checked, .checked, .hidden, .unknownSpecies])
     }
 
+    /// Every target that a verdict names can be opened, and is the same one.
+    @Test(arguments: League.allCases) func targetsOfVerdictsAreFound(league: League) throws {
+        let own = [own("Medicham", "a", #"{"defense": 137.5}"#), own("Medicham", "a", #"{"defense": 1}"#, .ultra),
+                   own("Medicham (Shadow)", "a", #"{"defense": 2}"#), own("Medicham", "bad", #"{"attack": "x"}"#)]
+        let library = library(own)
+        let engine = library.engine(league, [TargetSource(user: own, species: Self.table), TargetSource(Self.bundled)])
+        for id in engine.speciesWithTargets {
+            for checked in engine.targets(for: id) {
+                let ref = try #require(library.ref(of: checked, for: id, in: league))
+                let found = try #require(library.target(ref))
+                #expect(found.checked.id == checked.id && found.checked.target == checked.target)
+                #expect(found.species?.id == id && found.league == league)
+                if case .mine = ref { #expect(self.library().ref(of: checked, for: id, in: league) == nil) }
+            }
+        }
+    }
+
     @Test func filters() {
         let all = library([own("Medicham", "sim", #"{"class": "generated"}"#, .ultra)]).targets(in: .ultra)
         func names(_ filter: TargetFilter) -> [String] { all.filter(filter.includes).map(\.storedName) }

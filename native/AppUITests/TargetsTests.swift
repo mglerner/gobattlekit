@@ -134,6 +134,28 @@ final class TargetsTests: XCTestCase {
         expect("box.summary", in: app)
         wait("box.summary", contains: "Great League: 3 species with targets", in: app)
         keep("box without simulated", of: app)
+        // The page of a Pokemon agrees with its row.
+        let row = expect("box.row.medicham", in: app)
+        XCTAssertTrue(row.label.contains("copies meet a target"), row.label)
+        row.tap()
+        XCTAssertTrue(scroll(to: "pokemon.target.user.The three I want", in: app).exists)
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'pokemon.target.bundled.'")).firstMatch.exists)
+        keep("pokemon without simulated", of: app)
+    }
+
+    /// From a Pokemon's page to one of its targets, and the note on simulations that are older than the game data.
+    func testPokemonPageLeadsToItsTargets() {
+        let app = launch("-fixture", "box", "-network", "newer", "-route", "pokemon:medicham")
+        let note = scroll(to: "pokemon.outdated", in: app)
+        wait("pokemon.outdated", contains: "stats or types have changed since", in: app)
+        keep("outdated note", of: app)
+        XCTAssertTrue(note.label.contains("against older game data"), note.label)
+        let target = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'pokemon.target.bundled.'")).firstMatch
+        for _ in 0..<6 where !target.isHittable { app.swipeUp(velocity: .slow) }
+        let row = target.label
+        target.tap()
+        let name = expect("target.name", in: app).label
+        XCTAssertTrue(!name.isEmpty && row.hasPrefix(name), "\(row) led to \(name)")
     }
 
     func testSearchFindsAPokemonAndItsTarget() {

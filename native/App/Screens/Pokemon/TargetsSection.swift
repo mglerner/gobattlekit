@@ -22,16 +22,33 @@ struct TargetGroup<Member: Identifiable>: Identifiable {
 
 /// What each target asks for, how rare that is, who says so and as of when.
 struct TargetsSection: View {
+    @Environment(AppModel.self) private var model
     let verdict: SpeciesVerdict
 
     var body: some View {
+        let library = model.targetLibrary
         PageSection("Targets") {
+            if let note = model.outdatedTargetsNote(for: verdict.species.id) {
+                Text(note).typeRole(.detail).foregroundStyle(.inkSoft).accessibilityIdentifier("pokemon.outdated")
+            }
             ForEach(TargetGroup.groups(verdict.targets, by: \.self)) { group in
                 VStack(alignment: .leading, spacing: 0) {
                     Text(group.title).typeRole(.detail).foregroundStyle(.inkSoft).padding(.bottom, Spacing.s)
                     ForEach(group.members) { target in
                         Divider()
-                        row(target)
+                        if let ref = library?.ref(of: target, for: verdict.species.id, in: verdict.league) {
+                            RouteLink(route: .target(ref)) {
+                                HStack(spacing: Spacing.s) {
+                                    row(target)
+                                    Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(.quietMark).accessibilityHidden(true)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("pokemon.target.\(target.id)")
+                        } else {
+                            row(target).accessibilityIdentifier("pokemon.target.\(target.id)")
+                        }
                     }
                     Divider()
                 }
@@ -43,7 +60,10 @@ struct TargetsSection: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(target.name).typeRole(.rowName).foregroundStyle(.ink)
             Text(target.asks + " " + rarity(target)).typeRole(.body).foregroundStyle(.ink)
-            if let summary = target.target?.summary { Text(summary).typeRole(.detail).foregroundStyle(.inkSoft) }
+            if let summary = target.target?.summary {
+                Text(target.provenance == .generated ? model.game?.species.tidied(summary) ?? summary : summary)
+                    .typeRole(.detail).foregroundStyle(.inkSoft)
+            }
             if let source = target.source, target.provenance != .generated {
                 Text("Source: \(source)").typeRole(.detail).foregroundStyle(.inkSoft)
             }
@@ -51,7 +71,6 @@ struct TargetsSection: View {
         .padding(.vertical, Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("pokemon.target.\(target.id)")
     }
 
     private func rarity(_ target: CheckedTarget) -> String {

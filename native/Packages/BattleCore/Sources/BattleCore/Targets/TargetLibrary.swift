@@ -131,6 +131,14 @@ public struct TargetLibrary: Sendable {
         }
     }
 
+    /// Where to find a target of a verdict for this species and league. Nil if it is not there anymore.
+    public func ref(of checked: CheckedTarget, for id: SpeciesID, in league: League) -> TargetRef? {
+        let bundled = "\(TargetSet.Origin.bundled)."
+        if checked.id.hasPrefix(bundled) { return .bundled(id, league, name: String(checked.id.dropFirst(bundled.count))) }
+        return own.first { $0.league == league && "\(TargetSet.Origin.user).\($0.name)" == checked.id && species.id(named: $0.species) == id }
+            .map { .mine($0.uid) }
+    }
+
     public func detail(_ ref: TargetRef) -> TargetDetail? {
         guard let entry = target(ref) else { return nil }
         guard let species = entry.species, let target = entry.checked.target else {
