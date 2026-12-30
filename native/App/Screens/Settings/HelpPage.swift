@@ -1,3 +1,4 @@
+import BattleCore
 import BattleUI
 import SwiftUI
 
@@ -44,32 +45,25 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
         switch self {
         case .start: [
             Part("", "This app tells you which of your Pokemon to power up for player battles, and lets you practice what you need to know in one."),
-            Part("IVs and CP", "Every Pokemon you catch has three hidden bonuses from 0 to 15, for attack, defense and stamina. They are its IVs (individual values), written 7/15/13. They never change. CP (combat power) is the one number that the game shows for its strength, and it grows as you power up."),
-            Part("Why low attack can be good", "Great League allows up to 1500 CP and Ultra League up to 2500. Attack costs the most CP, so a Pokemon with low attack and high defense and stamina often ends up stronger under the cap. Master League has no cap, and there higher is better."),
+            Part("IVs and CP", "Every Pokemon you catch has three hidden bonuses from 0 to 15, for attack, defense and HP. They are its IVs (individual values), written 7/15/13. They never change. CP (combat power) is the one number that the game shows for its strength, and it grows as you power up."),
+            Part("Why low attack can be good", "Great League allows up to 1500 CP and Ultra League up to 2500. Attack costs the most CP, so a Pokemon with low attack and high defense and HP often ends up stronger under that limit. Master League has no CP limit, and there higher is better."),
             Part("From Poke Genie", "Poke Genie is another app, which reads your Pokemon from screenshots. Export its list as a CSV file (a plain table) and share that file to this app, or save it to Files and use Choose a Poke Genie file in the Box. The export needs Poke Genie's Scan Pro upgrade. A new import replaces the last one. Afterwards you see how many Pokemon came in and how many rows could not be read."),
             Part("By hand", "Check a Pokemon in the Box needs nothing else. Choose the species and tap its three IVs, and the answer is there. Save and next keeps the Pokemon in your Box; Skip does not. These stay when you import."),
-            Part("CP is optional", "Without the CP, the app cannot know whether a copy is already too strong for the league, so it says \"if it is not already past the cap\"."),
         ]
         case .pokemon: [
-            Part("", "A Pokemon's page says which of your copies to build, for the league at the top of the screen, and lists them all in that order. IVs are the three hidden bonuses from 0 to 15 for attack, defense and stamina."),
-            Part("Rank", "Stat product is attack times defense times stamina once a copy is powered up as far as the league allows. There are 4096 sets of IVs, and rank 1 has the highest stat product. A good rank means a sturdy all-rounder. It does not say which battles it wins; targets are for that."),
-            Part("Builds", "A build is a group of spreads (sets of three IVs) that pogodives.com found to win the same matchups. Copies in the better build come first, then those that win more simulated battles, then those with the higher stat product. So a copy further down can win more; the page says when it does."),
-            Part("Targets", "A target asks for a minimum attack, defense or stamina, for certain IVs, or for a rank. Those marked as a strict stat floor ask for one high stat that wins something in particular, and often only a few spreads reach it. Being in a build does not mean that a copy meets a target. Each copy says which it meets, and for a miss, by how much."),
-            Part("Compare", "Puts two to six copies side by side and lists only the simulated battles that end differently. The settings choose how both sides play in them. The results for Great League come with the app; those for Ultra League are downloaded when you open the page. None are published for Master League."),
-            Part("When the game changes", "If PvPoke's data for a Pokemon or one of its opponents has changed since the simulations, its builds and wins are withheld until an update."),
+            Part("", "A Pokemon's page says which of your copies to power up or use, for the league at the top of the screen, and lists them all in that order: the better build first, then more simulated wins, then the better IV rank."),
+            Part("The words", "\(Gloss.build) \(Gloss.target) IV rank: attack times defense times HP at the league's limit, where 1 of 4096 is the highest. They are three separate facts: a copy in a build may miss every target."),
+            Part("Compare", "Puts two to six copies side by side and lists only the simulated battles that end differently. The settings choose the battle AI that plays both sides. The results for Great League come with the app; those for Ultra League are downloaded when you open the page. None are published for Master League."),
             Part("Not evolved yet", "A copy counts for what it can become: a Frigibax is checked as a Baxcalibur. One with several evolutions is checked as each."),
             Part("Shadow Pokemon", "A shadow hits harder and is hit harder. Shadows have pages and targets of their own, because both change which IVs work."),
             Part("Best buddies", "Your best buddy can go one level above the usual limit, to 51. A copy that is already at level 50.5 or 51 must be one, so it is always checked up to 51, and says so. To check all your copies like that in Great and Ultra League too, turn on Best buddy levels in the settings. Master League always counts to 51."),
-            Part("Find more in the game", "The search text on the page goes into the game's own storage search. The game can only search by appraisal bars, so it also finds copies that do not qualify. The page says how many of the matching IVs do."),
         ]
         case .targets: [
-            Part("", "A target is what a Pokemon must have to be worth building for one purpose: a minimum attack, defense or stamina at its level for the league, a list of spreads, or a rank. A spread is one set of three IVs, the hidden bonuses from 0 to 15, such as 7/15/13."),
+            Part("", "A target is a stat goal: a minimum attack, defense or HP at its level for the league, a list of IVs, or an IV rank. Most are met by few of the 4096 sets of IVs, so a box of good Pokemon may meet none. Touch one for the IVs that meet it."),
             Part("Hand-picked", "Some targets were picked by a person, from published advice or from simulations. The credits name their sources."),
             Part("Simulated", "Others come from PoGoDives, which simulates battles for all 4096 spreads and finds the stats where results change. They are less tried in real battles. They are always marked with the day they were computed, and you can turn them off in the settings or in the Targets tab. Then they count nowhere."),
-            Part("How strict they are", "Many targets are met by only a few spreads, so a box of good Pokemon may meet none. The app says how many of the 4096 meet each one, and how close yours come. Touch a target for the spreads that meet it."),
             Part("Your own", "In the Targets tab, New target asks for a species, a league and what you want: the lowest stats, only the top ranks, or only certain IVs. What you leave empty can be anything. Your copies are checked against it too. You can also copy a target that is there and change it."),
             Part("Sharing", "Share in the menu of a target makes a text, and Import reads it on another phone. Import also reads what Copy for IV scanner on pogodives.com copies."),
-            Part("Older game data", "The game changes moves every season. If the app has newer game data than the simulated targets were computed with, the page of each Pokemon concerned says so."),
         ]
         case .counts: [
             Part("", "Fast moves give energy, and charged moves cost it. If you know how many fast moves a charged move takes, you know when your opponent can throw it."),

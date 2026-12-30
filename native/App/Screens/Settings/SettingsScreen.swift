@@ -23,7 +23,7 @@ FormNote("On: every copy counts up to level 51 in Great and Ultra League. Off: u
                 FormNote("Targets computed from battle simulations, beside the hand-picked ones. Off also takes them out of the Box and every count.")
             }
             Section {
-                Picker("Play used for matchups", selection: preference(\.play)) {
+                Picker("Battle AI for comparing copies", selection: preference(\.play)) {
                     play("PoGoDives", "Both sides use PvPoke's battle AI plus the PoGoDives rules.").tag(DivePlay.pogodives)
                     play("PvPoke", "Both sides use PvPoke's battle AI, as on pvpoke.com.").tag(DivePlay.pvpoke)
                 }
@@ -31,7 +31,7 @@ FormNote("On: every copy counts up to level 51 in Great and Ultra League. Off: u
                 .labelsHidden()
                 .accessibilityIdentifier("settings.play")
             } header: {
-                FormHeader("Play used for matchups")
+                FormHeader("Battle AI for comparing copies")
             }
             AskSettings()
             Section {
