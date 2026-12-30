@@ -234,7 +234,7 @@ import Testing
     /// Also if it is far down the order.
     @Test func theCheapestCopyIsSetAgainstTheFirst() throws {
         let copies = ["0/15/15@20", "0/14/15@20", "0/15/14@20", "0/13/15@20", "0/15/13@20", "15/0/14@30"]
-        let page = try Self.page("azumarill", copies: copies), answer = page.ask("Which is best if I'm short on stardust?")
+        let page = try Self.page("azumarill", copies: copies), answer = page.ask("Which should I power up first if I'm short on stardust?")
         #expect(!page.facts().copies.contains("15/0/14") && answer.facts.contains { $0.id.hasPrefix("pair.") && $0.id.hasSuffix(">15/0/14") }, "\(answer.text)")
     }
 

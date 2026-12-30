@@ -70,7 +70,7 @@ final class AskTests: XCTestCase {
         let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
         XCTAssertEqual(control.value as? String, "1")
         control.tap()
-        XCTAssertTrue(control.wait(for: \.value, toEqual: "0", timeout: 10))
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: control)], timeout: 10)
         element("close", in: app).tap()
         let row = expect("box.row.quagsire", in: app)
         reveal(row, in: app)

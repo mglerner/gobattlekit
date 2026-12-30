@@ -119,7 +119,7 @@ public struct AskFacts: Sendable {
         maker.addGlobal()
         var chosen = input.copies(for: question)
         // An answer about cost names it, so it needs the other facts as well.
-        if AskWords.topics(of: question).first == .cost, let id = maker.cheapest, !chosen.contains(id) { chosen.append(id) }
+        if AskWords.topic(of: question) == .cost, let id = maker.cheapest, !chosen.contains(id) { chosen.append(id) }
         let names = input.names, all = input.recommendation.verdicts
         let verdicts = all.filter { chosen.contains($0.id) }
         let pair = input.pair(for: question)

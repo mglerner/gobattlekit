@@ -42,6 +42,12 @@ enum AskWords {
             .sorted { ($1.element.count, $0.offset) < ($0.element.count, $1.offset) }.map(\.element.topic)
     }
 
+    /// What it is about. That it asks for a choice counts only if there is nothing else.
+    static func topic(of question: String) -> Topic? {
+        let topics = topics(of: question)
+        return topics.first { $0 != .order } ?? topics.first
+    }
+
     /// Whether the answer is a choice between copies, so that the app's order must not go unsaid.
     static func asksForChoice(_ question: String) -> Bool {
         let said = Set(question.lowercased().replacing(/best bud\w*/, with: "").split { !$0.isLetter }.map(String.init))
@@ -72,7 +78,7 @@ extension AskFacts {
     /// The selection by the words of the question: the same question always gives the same one.
     public var selectionByKeywords: AskSelection {
         let topics = AskWords.topics(of: question)
-        guard let topic = topics.first(where: { $0 != .order }) ?? topics.first else {
+        guard let topic = AskWords.topic(of: question) else {
             // Nothing but a copy: whatever there is about it.
             guard let copy = named.first else { return AskSelection(.cannotAnswer, []) }
             return known(.explain, ["\(copy).build", "\(copy).standing", "\(copy).level", "\(copy).targets", "\(copy).cost"])
