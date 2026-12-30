@@ -32,12 +32,13 @@ import Testing
         let known = try #require(engine.check(low("Azumarill", ivs(15, 0, 0)), among: []).first).copy
         #expect(known.metCount == 1 && copy.metCount == 0 && copy.possibleCount == 1)
         #expect(copy.rank == known.rank && copy.stats == known.stats && copy.mayBePastCap)
-        #expect(copy.sentence.hasPrefix("Meets Attack 101.32, if it is not already past the cap. Closest miss:"))
+        #expect(copy.sentence.hasPrefix("May meet Attack 101.32, if it is not already past the cap. Closest miss:"))
         #expect(copy.targets.filter { !$0.isMet && $0.outcome != .metIfUnderCap }.count == copy.targets.count - 1)
 
         let box = engine.box([self.copy(unknown)])
         #expect(box.hits.isEmpty && box.hitCopyCount == 0 && box.possible.map(\.id.rawValue) == ["azumarill"])
-        #expect(box.possible[0].headline == "0 of 1 copy meet a target, 1 more if under the cap")
+        #expect(box.possible[0].headline == "Your one copy may meet 1 of 4 targets, if under the cap")
+        #expect(box.possible[0].reach == .unchecked && box.hitFigure == "0 of 1")
         #expect(box[SpeciesID(rawValue: "azumarill")] != nil && box.pastCap.isEmpty)
 
         // Master has no cap that an Azumarill can be past.

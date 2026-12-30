@@ -37,6 +37,8 @@ struct PagePlace: Sendable {
     let placement: BuildPlacement?
     /// "Would be number 2 of your 13 on the Quagsire page." Nil if matchups that are not on this phone could change it.
     let sentence: String?
+    /// The same as a figure.
+    let figure: BuildWords.PlaceFigure?
     /// The same once it is saved.
     let savedSentence: String?
 }
@@ -200,7 +202,7 @@ actor BuildDesk {
         guard verdict.place != nil else { return nil }
         let rivals = recommendation.verdicts.count { $0.place != nil && $0.placement?.tier == verdict.placement?.tier }
         let isSure = facts.missing != .notOnPhone || rivals == 1
-        return PagePlace(placement: verdict.placement, sentence: isSure ? words.placeOnPage(verdict) : nil,
+        return PagePlace(placement: verdict.placement, sentence: isSure ? words.placeOnPage(verdict) : nil, figure: isSure ? words.placeFigure(verdict) : nil,
                          savedSentence: isSure ? words.placeOnPage(verdict, isSaved: true) : nil)
     }
 

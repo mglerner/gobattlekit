@@ -10,6 +10,7 @@ struct CheckScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let request: CheckRequest
 
     /// Without the shadow.
@@ -17,6 +18,7 @@ struct CheckScreen: View {
     @State private var isShadow = false
     @State private var ivs: [Int?] = [nil, nil, nil]
     @State private var slot = 0
+    @State private var showsKeys = true
     @State private var cp = ""
     @FocusState private var isTypingCP: Bool
     @State private var isPicking = false
@@ -62,7 +64,7 @@ struct CheckScreen: View {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     speciesRow
                     if type.isAccessibilitySize {
-                        IVPad(ivs: $ivs, slot: $slot, cp: $cp, isTypingCP: $isTypingCP)
+                        IVPad(ivs: $ivs, slot: $slot, cp: $cp, isTypingCP: $isTypingCP, showsKeys: $showsKeys)
                     }
                     if let saved { savedRow(saved) }
                     answerView.id("answer")
@@ -136,7 +138,7 @@ struct CheckScreen: View {
         } else {
             isPicking = true
         }
-        if let given = request.ivs { ivs = [given.attack, given.defense, given.stamina] }
+        if let given = request.ivs { (ivs, showsKeys) = ([given.attack, given.defense, given.stamina], false) }
         cp = request.cp
     }
 
@@ -160,7 +162,7 @@ struct CheckScreen: View {
                                                             preset: BuildChoices.shared.preset)
         }
         guard !Task.isCancelled else { return }
-        answer = Answer(question: question, checks: checks, places: places)
+        withAnimation(reduceMotion || !hasMotion ? nil : Motion.settle) { answer = Answer(question: question, checks: checks, places: places) }
         if let first = checks.first {
             AccessibilityNotification.Announcement([first.copy.sentence, places[first.id]?.sentence].compactMap(\.self).joined(separator: " ")).post()
         }
@@ -169,6 +171,7 @@ struct CheckScreen: View {
     private func next() {
         ivs = [nil, nil, nil]
         slot = 0
+        showsKeys = true
         cp = ""
         isTypingCP = false
     }
@@ -181,11 +184,11 @@ struct CheckScreen: View {
             Task { if await model.change({ try $0.editManual(editing, pokemon) }) { dismiss() } }
         } else {
             // At once, because the next one is typed in while this one is saved. It comes back if that fails.
-            let entered = (ivs, slot, cp)
+            let entered = (ivs, slot, cp, showsKeys)
             next()
             Task {
                 guard await model.change({ $0.addManual(pokemon) }), let copy = model.data.manual.last else {
-                    (ivs, slot, cp) = entered
+                    (ivs, slot, cp, showsKeys) = entered
                     return
                 }
                 saved = Saved(copy: copy, sentence: sentence)
@@ -244,7 +247,7 @@ struct CheckScreen: View {
     @ViewBuilder private var answerView: some View {
         switch entry {
         case .noSpecies: EmptyView()
-        case .noIVs: Text(whatIsChecked).typeRole(.body).foregroundStyle(.inkSoft).accessibilityIdentifier("check.waiting")
+        case .noIVs: waiting
         case .wrongCP(let text):
             if isTypingCP {
                 Text("Type the whole CP.").typeRole(.body).foregroundStyle(.inkSoft)
@@ -258,6 +261,23 @@ struct CheckScreen: View {
                         CheckView(check: $0, place: answer.places[$0.id], showsName: answer.checks.count > 1 || $0.copy.evolvesFrom != nil)
                     }
                 }
+                .id(answer.question)  // so that it comes in anew for the next one
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
+            }
+        }
+    }
+
+    /// Before the IVs are in.
+    private var waiting: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text("What are its IVs?").typeRole(.hero).accessibilityAddTraits(.isHeader)
+                Text("Enter the three as the game shows them, and see if it is one to build.").typeRole(.body)
+            }
+            .heroCard(.hero(pinned?.types ?? [.normal]), symbol: pinned?.types.first?.symbol)
+            if !whatIsChecked.isEmpty {
+                Text(whatIsChecked).typeRole(.detail).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs)
+                    .accessibilityIdentifier("check.waiting")
             }
         }
     }
@@ -272,13 +292,13 @@ struct CheckScreen: View {
             return "Checked against \(targets.count == 1 ? "1 target" : "\(targets.count) targets") for \(name) in \(league): "
                 + targets.map(\.name).joined(separator: ", ") + "."
         }
-        return (["Enter the three IVs as the game shows them."] + places).joined(separator: " ")
+        return places.joined(separator: " ")
     }
 
     private var bottom: some View {
         bar {
             VStack(spacing: Spacing.m) {
-                IVPad(ivs: $ivs, slot: $slot, cp: $cp, isTypingCP: $isTypingCP)
+                IVPad(ivs: $ivs, slot: $slot, cp: $cp, isTypingCP: $isTypingCP, showsKeys: $showsKeys)
                 if isTypingCP { typed } else { buttons }
             }
         }
@@ -329,44 +349,66 @@ private struct CheckView: View {
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        let copy = check.copy
+        let copy = check.copy, species = check.verdict.species
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                if showsName {
-                    Text("As \(check.verdict.species.name)").typeRole(.rowName).foregroundStyle(.inkSoft).accessibilityAddTraits(.isHeader)
-                }
-                if let place {
-                    VStack(alignment: .leading, spacing: Spacing.s) {
-                        if let placement = place.placement { BuildChip(placement: placement) }
-                        if let sentence = place.sentence { Text(sentence).typeRole(.section).foregroundStyle(.ink) }
+                if showsName { Text("As \(species.name)").typeRole(.rowName).accessibilityAddTraits(.isHeader) }
+                if let place { standing(place) }
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    HStack(spacing: Spacing.s) {
+                        if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.figure == nil ? 34 : 26, draws: hasMotion, isOnHero: true) }
+                        Text(copy.headline).typeRole(place?.figure == nil ? .section : .rowName)
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("check.place.\(check.id.rawValue)")
-                }
-                HStack(spacing: Spacing.s) {
-                    if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.sentence == nil ? 36 : 26, draws: hasMotion) }
-                    Text(copy.headline).typeRole(place?.sentence == nil ? .section : .rowName).foregroundStyle(.ink)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(copy.sentence)
-                .accessibilityIdentifier("check.sentence.\(check.id.rawValue)")
-                if let rank = copy.rank, let stats = copy.stats {
-                    Text(verbatim: "Rank \(rank) of 4096. \(stats.cp) CP at level \(levelText(stats.level)).").typeRole(.number).foregroundStyle(.inkSoft)
-                }
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    if let comparison = check.comparison {
-                        Text(comparison).accessibilityIdentifier("check.comparison.\(check.id.rawValue)")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(copy.sentence)
+                    .accessibilityIdentifier("check.sentence.\(check.id.rawValue)")
+                    if let rank = copy.rank, let stats = copy.stats {
+                        Text(verbatim: "Rank \(rank) of 4096. \(stats.cp) CP at level \(levelText(stats.level)).").typeRole(.number)
                     }
-                    if let limit = check.limit { Text(limit.text).accessibilityIdentifier("check.limit.\(check.id.rawValue)") }
-                    if copy.rank != nil { ForEach([copy.outdatedNote, copy.bestBuddyNote].compactMap(\.self), id: \.self) { Text($0) } }
                 }
-                .typeRole(.detail).foregroundStyle(.ink)
+                if !notes.isEmpty || check.limit != nil {
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        if let limit = check.limit { Text(limit.text).accessibilityIdentifier("check.limit.\(check.id.rawValue)") }
+                        ForEach(notes, id: \.self) { Text($0) }
+                    }
+                    .typeRole(.detail)
+                }
             }
-            .card()
-            .id(copy.ivText)  // so that the mark draws itself again for the next one
+            .fixedSize(horizontal: false, vertical: true)
+            .heroCard(.hero(species.types), symbol: species.types.first?.symbol)
+            if let comparison = check.comparison {
+                Text(comparison).typeRole(.body).foregroundStyle(.ink).card()
+                    .accessibilityIdentifier("check.comparison.\(check.id.rawValue)")
+            }
             if !copy.targets.isEmpty { VStack(alignment: .leading, spacing: Spacing.m) { TargetResults(copy: copy, verdict: check.verdict) }.card() }
             if let caveat = check.verdict.caveat { Text(caveat).typeRole(.detail).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs) }
         }
+    }
+
+    /// Its place on the page, large, and what that depends on.
+    private func standing(_ place: PagePlace) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.m) { figure(place) }
+                VStack(alignment: .leading, spacing: Spacing.s) { figure(place) }
+            }
+            if let figure = place.figure {
+                Text(figure.caption).typeRole(.body)
+                if let doubt = figure.doubt { Text(doubt).typeRole(.rowName) }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([place.placement?.chip, place.sentence].compactMap(\.self).joined(separator: ". "))
+        .accessibilityIdentifier("check.place.\(check.id.rawValue)")
+    }
+
+    @ViewBuilder private func figure(_ place: PagePlace) -> some View {
+        if let figure = place.figure { Text(figure.figure).typeRole(.display).lineLimit(1).fixedSize() }
+        if let placement = place.placement { BuildChip(placement: placement, isOnHero: true) }
+    }
+
+    private var notes: [String] {
+        check.copy.rank == nil ? [] : [check.copy.outdatedNote, check.copy.bestBuddyNote].compactMap(\.self)
     }
 
     /// Nil without targets.

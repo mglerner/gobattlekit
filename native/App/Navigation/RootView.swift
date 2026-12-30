@@ -57,6 +57,8 @@ private struct MainView: View {
             Tab(value: AppTab.search, role: .search) { TabStack(tab: .search) { SearchScreen() } }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Text of a colored card showed through the labels of the bar.
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .modifier(IntakeHost())
         .sheet(item: $router.sheet, onDismiss: uncovered) { sheet in
             NavigationStack {

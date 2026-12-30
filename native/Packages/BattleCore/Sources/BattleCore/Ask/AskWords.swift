@@ -93,7 +93,7 @@ extension AskFacts {
         switch topic {
         case .cost:
             if !named.isEmpty { return known(.explain, about("cost") + about("level")) }
-            return known(isChoice ? .recommend(first) : .explain, ["headline", "\(first).cost", "least"] + (cheapest.map { ["pair.\(first)>\($0)", "\($0).targets"] } ?? []))
+            return known(isChoice ? .recommend(first) : .explain, [self["headline.cost"] == nil || !isChoice ? "headline" : "headline.cost", "\(first).cost", "least"] + (cheapest.map { ["pair.\(first)>\($0)", "\($0).targets"] } ?? []))
         case .buddy:
             // The sentence about all of them names those that it is of use to.
             guard named.isEmpty, let every = self["buddies"] else { return known(.explain, about("buddy")) }

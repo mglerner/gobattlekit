@@ -22,6 +22,11 @@ public struct AskAnswer: Hashable, Sendable {
     /// The pick went against the app's own order, which is shown instead.
     public let isOverruled: Bool
 
+    /// Who chose what is shown.
+    public var pickerText: String {
+        isOverruled ? "The on-device model picked another copy. This is the app's own order." : picker.text
+    }
+
     /// Nil if nothing in the selection can be used.
     public init?(_ selection: AskSelection, from known: AskFacts, by picker: Picker) {
         var ids: [String] = []
@@ -40,7 +45,11 @@ public struct AskAnswer: Hashable, Sendable {
             if ids.isEmpty { return nil }
         case .recommend(let copy):
             isOverruled = !known.best.contains(copy)
-            lead(isOverruled ? ["headline", "order"] : ["headline"])
+            // One headline: the one with the cost says all that the other says.
+            let headline = !isOverruled && ids.contains("headline.cost") ? "headline.cost" : "headline"
+            ids.removeAll { $0.hasPrefix("headline") }
+            // Being first by build says nothing about targets, so that is never left out, whoever picked.
+            lead([headline] + (isOverruled ? ["order"] : []) + (isOverruled ? Array(known.best.prefix(2)) : [copy]).map { "\($0).targets" })
         case .compare(let a, let b):
             if ids.isEmpty { return nil }
             if let pair = ["pair.\(a)>\(b)", "pair.\(b)>\(a)"].first(where: { known[$0] != nil }) { lead([pair]) }
@@ -53,11 +62,11 @@ public struct AskAnswer: Hashable, Sendable {
             ids.insert(other, at: index + 1)
         }
         // A question for a choice is never left with facts about just any copy.
-        if !ids.isEmpty, AskWords.asksForChoice(known.question), !ids.contains("headline"), !ids.contains("order") {
+        if !ids.isEmpty, AskWords.asksForChoice(known.question), !ids.contains(where: { $0.hasPrefix("headline") }), !ids.contains("order") {
             ids.append(known["order"] != nil ? "order" : "headline")
         }
         // The headline is the answer in one sentence.
-        if ids.first == "headline" { title = known["headline"]?.sentence }
+        if let first = ids.first, first.hasPrefix("headline") { title = known[first]?.sentence }
 
         let picked = ids.compactMap { known[$0] }
         facts = title == nil || picked.isEmpty ? picked : Array(picked.dropFirst())

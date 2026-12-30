@@ -228,6 +228,14 @@ private final class Maker {
             add("least", .cost, "\(which), \(names[least.verdict.id]!) takes the least stardust to its level for \(league.label) League: "
                 + "\(PowerUpCost.grouped(least.cost.stardust))\(same > 1 ? ", as \(same - 1 == 1 ? "does one other" : "do \(same - 1) others")" : "").",
                 costNotes(least.verdict) + costs.map { luckyNote($0.verdict) })
+            // For a question about cost. Only where the headline says "Build".
+            if order.best.count == 1, let first = costs.first(where: { $0.verdict.id == order.best[0].id }), first.verdict.placement?.tier.isBuild == true {
+                let cheapest = costs.count == placed.count ? "The cheapest" : "The cheapest whose cost is known"
+                add("headline.cost", .order, "Build \(names[first.verdict.id]!) for \(PowerUpCost.grouped(first.cost.stardust)) stardust. "
+                    + (first.cost.stardust == least.cost.stardust ? "None costs less\(costs.count == placed.count ? "" : " as far as is known")."
+                        : "\(cheapest) is \(names[least.verdict.id]!), for \(PowerUpCost.grouped(least.cost.stardust))."),
+                    [missingNote, moreWinsNote, basisNote] + costNotes(first.verdict) + costNotes(least.verdict) + costs.map { luckyNote($0.verdict) })
+            }
         }
 
         let built = placed.filter { !evolvesFirst($0) }

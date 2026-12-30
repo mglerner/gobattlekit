@@ -8,6 +8,8 @@ struct IVPad: View {
     @Binding var slot: Int
     @Binding var cp: String
     @FocusState.Binding var isTypingCP: Bool
+    /// Folded away once all three are in, to leave the room to the answer. A field brings them back.
+    @Binding var showsKeys: Bool
     @Environment(\.dynamicTypeSize) private var type
 
     private static let stats = ["Attack", "Defense", "HP"]
@@ -25,23 +27,26 @@ struct IVPad: View {
                     cpField
                 }
             }
-            if !isTypingCP { keys }
+            if !isTypingCP && showsKeys { keys }
         }
     }
 
     private func stat(_ index: Int) -> some View {
-        Button {
+        let isSelected = slot == index && !isTypingCP && showsKeys
+        return Button {
             slot = index
             isTypingCP = false
+            showsKeys = true
         } label: {
-            cell(Self.stats[index], isSelected: slot == index && !isTypingCP) {
+            cell(Self.stats[index], isSelected: isSelected) {
                 Text(ivs[index].map(String.init) ?? "-").typeRole(.figure).foregroundStyle(ivs[index] == nil ? .quietMark : .ink)
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(Self.stats[index]) IV")
         .accessibilityValue(ivs[index].map(String.init) ?? "Empty")
-        .accessibilityAddTraits(slot == index && !isTypingCP ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(showsKeys ? "" : "Shows the keys")
         .accessibilityAdjustableAction { direction in
             slot = index
             switch direction {
@@ -94,6 +99,7 @@ struct IVPad: View {
         Button {
             ivs[slot] = value
             slot = min(slot + 1, 2)
+            if !ivs.contains(nil) { showsKeys = false }
         } label: {
             Text("\(value)").typeRole(.figure).foregroundStyle(.ink)
                 .frame(maxWidth: .infinity, minHeight: 46)

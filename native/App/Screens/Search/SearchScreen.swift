@@ -24,7 +24,7 @@ struct SearchScreen: View {
         @Bindable var router = model.router
         Group {
             if query.isEmpty {
-                RecentList(recent: recent, search: { router.searchText = $0 }, clear: { keep([]) })
+                RecentList(recent: recent, glow: model.league.accent, search: { router.searchText = $0 }, clear: { keep([]) })
             } else if let found {
                 if found.results.isEmpty {
                     Message(title: "Nothing found", id: "search.none",
@@ -161,6 +161,8 @@ private struct ResultRow: View {
 /// Before anything is typed.
 private struct RecentList: View {
     let recent: [String]
+    let glow: Color
+    @Environment(\.dynamicTypeSize) private var type
     let search: (String) -> Void
     let clear: () -> Void
 
@@ -173,7 +175,10 @@ private struct RecentList: View {
                 Section {
                     ForEach(recent, id: \.self) { text in
                         Button { search(text) } label: {
-                            Label { Text(text).foregroundStyle(.ink) } icon: { Image(systemName: "clock.arrow.circlepath").foregroundStyle(.brand) }
+                            HStack(spacing: Spacing.m) {
+                                if !type.isAccessibilitySize { Image(systemName: "clock.arrow.circlepath").foregroundStyle(.brand).accessibilityHidden(true) }
+                                Text(text).foregroundStyle(.ink)
+                            }
                                 .typeRole(.body)
                                 .frame(maxWidth: .infinity, minHeight: minimumTouchSize, alignment: .leading)
                                 .contentShape(.rect)
@@ -187,7 +192,7 @@ private struct RecentList: View {
                     FormHeader("Recent")
                 }
             } }
-            .groupedLook()
+            .groupedLook(glow)
             .accessibilityIdentifier("search.recent")
         }
     }

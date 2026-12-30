@@ -69,6 +69,11 @@ struct TargetEditor: View {
         .holdsReadiness(while: draft == nil || previewed != draft)
     }
 
+    private var glow: Color {
+        let id = draft.flatMap { model.game?.species.id(named: $0.species) }
+        return id.flatMap { model.game?.species[$0]?.types.first?.fill } ?? model.league.accent
+    }
+
     private var title: String {
         switch start {
         case .new: "New target"
@@ -186,7 +191,7 @@ struct TargetEditor: View {
             }
             .id("end")
         } }
-        .groupedLook()
+        .groupedLook(glow)
         .scrollDismissesKeyboard(.interactively)
         // Here, because outside the inset it would replace the identifiers in there.
         .accessibilityIdentifier("editor")
@@ -301,7 +306,7 @@ private struct TargetSpeciesPicker: View {
             .accessibilityIdentifier("editor.species.\(species.id.rawValue)")
         }
         .listRowBackground(Color.card)
-        .groupedLook()
+        .groupedLook(model.league.accent)
         .overlay { if shown.isEmpty && !search.isEmpty { ContentUnavailableView.search(text: search) } }
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Pokemon")
         .autocorrectionDisabled()

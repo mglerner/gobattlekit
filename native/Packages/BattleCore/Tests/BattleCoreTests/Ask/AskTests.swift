@@ -214,8 +214,12 @@ import Testing
                       let answer = AskAnswer(AskSelection(.recommend(copy), [some.id]), from: facts, by: .model) else { Issue.record("no answer"); continue }
                 let isBest = page.recommendation.best.contains { page.input.names[$0.id] == copy }
                 #expect(answer.isOverruled == !isBest)
+                // How the copy does on targets is never left out.
+                if let best = facts.best.first, let targets = facts["\(isBest ? copy : best).targets"] { #expect(answer.facts.contains(targets)) }
+                if isBest { #expect(answer.pickerText == "Picked by the on-device model") }
                 if isBest { #expect(answer.title == page.answer.headline) }
                 else if let order = facts["order"] {
+                    #expect(answer.pickerText == "The on-device model picked another copy. This is the app's own order.")
                     #expect(answer.title == page.answer.headline && answer.facts.first == order && order.sentence.hasPrefix("The app's own order is "))
                 } else { #expect(answer.title == page.answer.headline) }
             }
@@ -287,7 +291,7 @@ import Testing
                 }
                 for selection in selections {
                     guard let answer = AskAnswer(selection, from: facts, by: .model) else { continue }
-                    let shown = answer.facts + answer.caveats + facts.all.filter { $0.id == "headline" && $0.sentence == answer.title }
+                    let shown = answer.facts + answer.caveats + facts.all.filter { $0.id.hasPrefix("headline") && $0.sentence == answer.title }
                     let known = shown.reduce(into: Set<String>()) { $0.formUnion(Self.numbers(in: ($1.subject ?? "") + " " + $1.sentence)) }
                     #expect(Self.numbers(in: answer.text).isSubset(of: known), "\(answer.text)")
                     #expect(shown.allSatisfy { facts[$0.id] == $0 })
@@ -321,8 +325,8 @@ import Testing
     }
 
     @Test(arguments: [
-        ("Which one should I power up first?", ["0/15/15.level", "0/15/15.build", "0/15/15.standing", "pair.0/15/15>1/14/11"]),
-        ("which should I power up first if I'm short on stardust?", ["0/15/15.cost", "least", "pair.0/15/15>12/10/9", "12/10/9.targets"]),
+        ("Which one should I power up first?", ["0/15/15.targets", "0/15/15.level", "0/15/15.build", "0/15/15.standing", "pair.0/15/15>1/14/11"]),
+        ("which should I power up first if I'm short on stardust?", ["0/15/15.targets", "0/15/15.cost", "least", "pair.0/15/15>12/10/9", "12/10/9.targets"]),
         ("How much candy does 12/10/9 need?", ["12/10/9.cost", "12/10/9.level"]),
         ("why is 0/15/15 ahead of 12/10/9?", ["pair.0/15/15>12/10/9", "matchups", "matchups.better", "matchups.worse"]),
         ("What changes with 0/15/15 instead of 12/10/9?", ["pair.0/15/15>12/10/9", "matchups", "matchups.better", "matchups.worse"]),
@@ -335,7 +339,27 @@ import Testing
     func keywords(_ question: String, _ expected: [String]) throws {
         let page = try Self.azumarill(), answer = page.ask(question)
         #expect(answer.facts.map(\.id) == expected && answer.picker == .keywords && !answer.isOverruled)
-        #expect(answer.title == (expected.isEmpty ? AskAnswer.cannotAnswer : ["Which one", "which should"].contains { question.hasPrefix($0) } ? page.answer.headline : nil))
+        #expect(answer.title == (expected.isEmpty ? AskAnswer.cannotAnswer : question.hasPrefix("Which one") ? page.answer.headline
+            : question.hasPrefix("which should") ? page.facts()["headline.cost"]?.sentence : nil))
+    }
+
+    /// Who is short on stardust hears both prices at once, and never that a copy in no build should be built.
+    @Test func headlineWithTheCost() throws {
+        let primary = bundledBuilds.builds(for: SpeciesID(rawValue: "azumarill"), in: .great)!.presets[.allShields]!.builds[0].best.ivs.text
+        let question = "Which should I power up first if I'm short on stardust?"
+        let page = try Self.page("azumarill", copies: ["\(primary)@20", "12/10/9@38"]), facts = page.facts(), answer = page.ask(question)
+        func dust(_ ivs: String) throws -> String {
+            let verdict = try #require(page.recommendation.verdicts.first { $0.copy.ivs.text == ivs })
+            return PowerUpCost.grouped(PowerUpCost(from: verdict.copy.level!, to: verdict.built!.level)!.stardust)
+        }
+        #expect(answer.title == "Build \(primary) for \(try dust(primary)) stardust. The cheapest is 12/10/9, for \(try dust("12/10/9")).")
+        #expect(answer.title == facts["headline.cost"]?.sentence && !answer.facts.contains { $0.id == "headline" })
+        #expect(answer.facts.contains { $0.id == "\(primary).targets" } && answer.caveats.contains { $0.id == "caveat.cost" })
+        #expect(try Self.page("azumarill", copies: ["\(primary)@38", "12/10/9@20"]).ask(question).title!.hasSuffix(" stardust. None costs less."))
+        let outside = try Self.page("azumarill", copies: ["15/0/14@20", "12/10/9@38"])
+        #expect(outside.ask(question).title == outside.answer.headline && outside.facts()["headline.cost"] == nil)
+        let unsure = try Self.page("azumarill", copies: ["\(primary)@nan", "12/10/9@38", "5/5/5@10"]).ask(question)
+        #expect(unsure.title!.hasSuffix(", if it still fits."))
     }
 
     /// Every question that the app proposes has an answer.

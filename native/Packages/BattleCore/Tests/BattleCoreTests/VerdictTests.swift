@@ -118,7 +118,41 @@ import Testing
             "Meets none of 4 targets. Closest miss: Bulk 136.99, by 0.42 defense.",
         ])
         #expect(verdict.copies.contains { $0.evolvesFrom == "Marill" })
-        #expect(verdict.headline == "\(verdict.hitCount) of 2 copies \(verdict.hitCount == 1 ? "meets" : "meet") a target")
+        #expect(verdict.headline == "1 of 2 copies meets a target: 15/0/0" && verdict.reach == .some(0.5))
+    }
+
+    /// The line and the mark beside it in the Box: which copy, never full if a target is missed, and no word about copies that were not
+    /// checked but that they were not.
+    @Test func countsInTheBox() throws {
+        let engine = try engine(), id = SpeciesID(rawValue: "azumarill")
+        func verdict(_ copies: [OwnedCopy]) throws -> SpeciesVerdict { try #require(engine.verdict(for: id, copies: copies)) }
+        let one = try verdict([copy("Azumarill", [15, 0, 0])])
+        #expect(one.headline == "Your one copy meets 1 of 4 targets" && one.reach == .some(0.25))
+        let none = try verdict([copy("Azumarill", [0, 0, 0])])
+        #expect(none.headline == "Your one copy misses all 4 targets" && none.reach == .none)
+        let high = copy("Azumarill", [15, 15, 15], level: 50), high2 = copy("Azumarill", [14, 15, 15], level: 50)
+        #expect(try verdict([high]).headline == "Not checked: past the cap" && verdict([high]).reach == .unchecked)
+        #expect(try verdict([high, high2]).headline == "None checked: past the cap" && verdict([high, high2]).reach == .unchecked)
+        #expect(try verdict([high, copy("Azumarill", [0, 0, 0], level: .nan)]).headline == "None checked: past the cap, or level unknown")
+        let mixed = try verdict([high, copy("Azumarill", [15, 0, 0]), copy("Azumarill", [0, 0, 0])])
+        #expect(mixed.headline == "1 of 2 checked copies meets a target: 15/0/0; 1 not checked" && mixed.reach == .some(1.0 / 3))
+        #expect(mixed.outdatedNote == nil)
+        let five = try verdict((0..<5).map { copy("Azumarill", [15, 0, $0]) })
+        if five.hitCount == 5 { #expect(five.headline.hasSuffix(" and 3 more") && five.reach != .all) }
+
+        // Full only if no copy misses anything.
+        let own = try self.engine(user: [target("Gyarados", "Mine", #"{"attack": 1}"#)], bundled: false)
+        #expect(own.verdict(for: SpeciesID(rawValue: "gyarados"), copies: [copy("Gyarados", [0, 0, 0]), copy("Gyarados", [1, 0, 0])])?.reach == .all)
+        #expect(own.verdict(for: SpeciesID(rawValue: "gyarados"), copies: [copy("Gyarados", [0, 0, 0]), copy("Gyarados", [15, 15, 15], level: 50)])?.reach == .some(0.5))
+    }
+
+    /// Of the whole Box, only those that could meet a target are counted.
+    @Test func boxFigureCountsOnlyCheckedCopies() throws {
+        let box = try engine().box([copy("Azumarill", [15, 0, 0]), copy("Azumarill", [0, 0, 0]), copy("Azumarill", [15, 15, 15], level: 50),
+                                    copy("Gyarados", [0, 15, 15]), copy("Missingno", [1, 2, 3])])
+        #expect(box.copyCount == 5 && box.hitFigure == "1 of 2" && box.hitText == "checked Pokemon meets a target")
+        let nothing = try engine().box([copy("Gyarados", [0, 15, 15])])
+        #expect(nothing.hitFigure == "None" && nothing.hitText == "of your Pokemon was checked against a target")
     }
 
     @Test func gaps() {
@@ -213,7 +247,7 @@ import Testing
     @Test func outdatedAndStrict() throws {
         let bax = SpeciesID(rawValue: "baxcalibur"), page = try #require(engine(.ultra).verdict(for: bax, copies: [
             copy("Baxcalibur", [3, 10, 6]), copy("Baxcalibur", [15, 0, 0])]))
-        #expect(page.copies[0].shortSentence == "Meets General Bulk (def >= 120). That target may be out of date.")
+        #expect(page.copies[0].shortSentence == "Meets General Bulk. That target may be out of date.")
         #expect(page.copies[1].metCount == 0 && page.copies[1].outdatedNote == nil)
         #expect(page.copies[0].sentence.hasSuffix("That target may be out of date."))
         #expect(page.targets.map(page.rarity) == ["Only 1 of 4096 IV spreads qualifies.", "1909 of 4096 IV spreads qualify."])

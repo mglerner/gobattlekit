@@ -94,10 +94,15 @@ public struct BoxStandings: Sendable {
 
     public subscript(standing: BuildStanding) -> [SpeciesVerdict] { groups.first { $0.standing == standing }?.species ?? [] }
 
-    /// "6 of 14". Nil if there is no species with builds.
-    public var figure: String? { withBuilds == 0 ? nil : "\(inBuild) of \(withBuilds)" }
+    /// "6 of your 14". Nil if there is no species with builds.
+    public var figure: String? { withBuilds == 0 ? nil : "\(inBuild) of your \(withBuilds)" }
     /// What `figure` counts. Nil without it, so that no other number is shown with these words.
     public var figureText: String? { withBuilds == 0 ? nil : "species with builds \(inBuild == 1 ? "has" : "have") a copy in one" }
+    /// Beside numbers that are about some of the Box only.
+    public var wholeBoxText: String? {
+        guard let figure, let figureText else { return nil }
+        return "In your whole Box, \(figure) \(figureText)."
+    }
     /// "1 only if it still fits". Nil if all fit for certain.
     public var unsureText: String? { unsure == 0 ? nil : "\(unsure) only if \(unsure == 1 ? "it still fits" : "they still fit"): level unknown" }
 }

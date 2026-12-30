@@ -47,7 +47,7 @@ extension MoveCountQuestion: QuizFace {
     var setting: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Spacing.s) { chips; Spacer(minLength: Spacing.s); Text(hint).typeRole(.detail) }
-            VStack(alignment: .leading, spacing: Spacing.s) { HStack(spacing: Spacing.s) { chips }; Text(hint).typeRole(.body) }
+            VStack(alignment: .leading, spacing: Spacing.s) { TypeChips(types: species.types); Text(hint).typeRole(.body) }
         }
     }
     @MainActor private var chips: some View { ForEach(species.types, id: \.self) { TypeChip($0, isOnHero: true) } }

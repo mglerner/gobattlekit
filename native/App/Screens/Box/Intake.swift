@@ -34,6 +34,8 @@ struct ImportResult {
 struct Notice: Identifiable {
     let id = UUID()
     let text: String
+    /// Instead of `text` where there is little room, which VoiceOver still reads.
+    var short: String?
     /// For something that has not happened yet: it stays until the user closes it.
     var isPending = false
     var undo: (@MainActor () async -> Void)?
@@ -56,9 +58,9 @@ extension AppModel {
         }
         intake.waiting = inbox.receive(data, from: url, after: intake.waiting)
         if isQuizActive {
-            intake.notice = Notice(text: "\(url.lastPathComponent) arrived. It will be imported when you finish this quiz.", isPending: true)
+            intake.notice = Notice(text: "\(url.lastPathComponent) arrived. It will be imported when you finish this quiz.", short: "Import waits for the quiz", isPending: true)
         } else if router.sheet?.holdsInput == true {
-            intake.notice = Notice(text: "\(url.lastPathComponent) arrived. It will be imported when you close this page.", isPending: true)
+            intake.notice = Notice(text: "\(url.lastPathComponent) arrived. It will be imported when you close this page.", short: "Import waits for this page", isPending: true)
         } else {
             router.sheet = nil  // nothing to lose there; the import comes when it is gone
         }
@@ -163,7 +165,7 @@ private struct NoticeHost: ViewModifier {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
             ZStack {
                 if model.router.top == layer, let notice = model.intake.notice {
-                    NoticeBar(notice: notice).padding(Spacing.m)
+                    NoticeBar(notice: notice).padding(.horizontal, Spacing.m).padding(.vertical, notice.isPending ? Spacing.xs : Spacing.m)
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -179,25 +181,33 @@ private struct NoticeBar: View {
     let notice: Notice
 
     var body: some View {
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        let layout = type.isAccessibilitySize && !notice.isPending ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: Spacing.m))
         layout {
             if !type.isAccessibilitySize {
                 Image(systemName: notice.isPending ? "clock.fill" : notice.undo == nil ? "checkmark.circle.fill" : "trash.fill")
                     .foregroundStyle(.brand).accessibilityHidden(true)
             }
-            Text(notice.text).typeRole(.detail).foregroundStyle(.ink)
+            Text(notice.short ?? notice.text).typeRole(.detail).foregroundStyle(.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(notice.text)
                 .accessibilityIdentifier("notice.text")
-            Button(notice.undo == nil ? "Close" : "Undo") {
+            Button {
                 model.intake.notice = nil
                 if let undo = notice.undo { Task { await undo() } }
+            } label: {
+                if notice.isPending {
+                    Image(systemName: "xmark").frame(minWidth: minimumTouchSize)
+                } else {
+                    Text(notice.undo == nil ? "Close" : "Undo")
+                }
             }
+            .accessibilityLabel(notice.undo == nil ? "Close" : "Undo")
             .buttonStyle(.inline)
             .accessibilityIdentifier("notice.button")
         }
         .padding(.horizontal, Spacing.l)
-        .padding(.vertical, Spacing.s)
+        .padding(.vertical, notice.isPending ? 0 : Spacing.s)
         .background {
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(.card).stroke(.brand.opacity(0.5), lineWidth: 1)
                 .shadow(color: .black.opacity(0.18), radius: 14, y: 6)

@@ -20,7 +20,7 @@ struct SpeciesPicker: View {
                 ForEach(found, id: \.id) { row($0) }
             }
         } }
-        .groupedLook()
+        .groupedLook(model.league.accent)
         .overlay { if found.isEmpty && !search.isEmpty { ContentUnavailableView.search(text: search) } }
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Species")
         .autocorrectionDisabled()

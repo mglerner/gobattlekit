@@ -93,7 +93,7 @@ public struct VerdictEngine: Sendable {
                 let provenance = item.provenance(in: source.origin)
                 return CheckedTarget(
                     id: "\(source.origin).\(item.name)",
-                    name: provenance == .generated ? Self.shownName(item.name) : item.name,
+                    name: provenance == .generated ? Self.shownName(item.name) : source.origin == .bundled ? Self.withoutCondition(item.name) : item.name,
                     target: item.target, provenance: provenance,
                     source: item.target?.source ?? source.set[id]?.sources,
                     vintage: provenance == .generated ? source.vintages[league] : nil,
@@ -130,6 +130,7 @@ public struct VerdictEngine: Sendable {
             unrecognized: unrecognized,
             copyCount: copies.count,
             hitCopyCount: Set(verdicts.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).count,
+            checkedCopies: Set(verdicts.flatMap { $0.copies.filter { !$0.targets.isEmpty }.map(\.id) }),
             pastCap: pastCap(verdicts))
     }
 
@@ -281,6 +282,11 @@ public struct VerdictEngine: Sendable {
         guard name.hasPrefix("Gen ") else { return name }
         let rest = name.dropFirst(4)
         return rest.prefix(1).uppercased() + rest.dropFirst()
+    }
+
+    /// "General Bulk (def >= 120)" is "General Bulk": what it asks for is said beside it, in words.
+    static func withoutCondition(_ name: String) -> String {
+        name.replacing(/\s*\([^()]*(?:>=|<=)[^()]*\)$/, with: "")
     }
 
     static func caveat(for id: SpeciesID) -> String? {

@@ -93,17 +93,18 @@ public struct EnergyMeter: View {
 /// Sparks that fly out from the middle, once, each time `trigger` changes. Nothing under Reduce Motion.
 public struct Burst<Trigger: Equatable>: View {
     let trigger: Trigger
-    let tint: Color
+    let isOnHero: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static var count: Int { 14 }
 
-    public init(_ trigger: Trigger, tint: Color = .gold) { (self.trigger, self.tint) = (trigger, tint) }
+    /// - Parameter isOnHero: On a hero card, where the brand color would look like dirt.
+    public init(_ trigger: Trigger, isOnHero: Bool = false) { (self.trigger, self.isOnHero) = (trigger, isOnHero) }
 
     public var body: some View {
         if !reduceMotion {
             ZStack {
                 ForEach(0..<Self.count, id: \.self) { index in
-                    Capsule().fill(index.isMultiple(of: 3) ? .brand : tint).frame(width: 5, height: 13)
+                    Capsule().fill(index.isMultiple(of: 3) ? isOnHero ? .white : .brand : .gold).frame(width: 5, height: 13)
                         .keyframeAnimator(initialValue: Spark(), trigger: trigger) { view, spark in
                             view.offset(y: -spark.distance).opacity(spark.opacity)
                         } keyframes: { _ in

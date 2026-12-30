@@ -41,14 +41,15 @@ import Testing
         #expect(held[.withheld].map(\.id.rawValue) == ["medicham"] && held[.inBuild].isEmpty)
 
         let tooHigh = try standings([copy("medicham", try spread(.primary, of: "medicham"), level: 51)])
-        #expect(tooHigh[.noneFits].map(\.id.rawValue) == ["medicham"] && tooHigh.figure == "0 of 1")
+        #expect(tooHigh[.noneFits].map(\.id.rawValue) == ["medicham"] && tooHigh.figure == "0 of your 1")
     }
 
     @Test func words() throws {
         let one = try standings([copy("medicham", try spread(.primary, of: "medicham"))])
-        #expect(one.figure == "1 of 1" && one.figureText == "species with builds has a copy in one")
+        #expect(one.figure == "1 of your 1" && one.figureText == "species with builds has a copy in one")
         let none = try standings([copy("medicham", try spread(.outside, of: "medicham"))])
-        #expect(none.figure == "0 of 1" && none.figureText == "species with builds have a copy in one")
+        #expect(none.figure == "0 of your 1" && none.figureText == "species with builds have a copy in one")
+        #expect(one.wholeBoxText == "In your whole Box, 1 of your 1 species with builds has a copy in one.")
         let unknown = try standings([copy("medicham", try spread(.primary, of: "medicham"), level: nil)])
         #expect(unknown.inBuild == 1 && unknown.unsureText == "1 only if it still fits: level unknown")
         let empty = try standings([])

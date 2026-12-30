@@ -80,7 +80,7 @@ private struct BoxList: View {
     private var standings: BoxStandings? { BoxAnswers.shared.standings(preset, model) }
 
     private var summary: BoxSummary {
-        BoxSummary(standings: standings, box: box)
+        BoxSummary(standings: standings, box: box, isOutdated: model.outdatedTargets(in: box.league) != nil)
     }
 
     private enum Row: Identifiable {
@@ -130,6 +130,8 @@ private struct BoxSummary: View {
     /// Nil for a moment, while they are worked out.
     let standings: BoxStandings?
     let box: BoxVerdict
+    /// The app works with newer game data than the simulated targets here.
+    let isOutdated: Bool
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -156,13 +158,13 @@ private struct BoxSummary: View {
     private var hasBuilds: Bool { standings?.figure != nil }
     private var share: Double {
         if let standings, hasBuilds { return Double(standings.inBuild) / Double(standings.withBuilds) }
-        return Double(box.hitCopyCount) / Double(max(box.copyCount, 1))
+        return Double(box.hitCopyCount) / Double(max(box.checkedCopies.count, 1))
     }
-    private var hits: String { "\(box.hitCopyCount.formatted(.count)) of \(box.copyCount.formatted(.count))" }
-    private var hitsText: String { "Pokemon \(box.hitCopyCount == 1 ? "meets" : "meet") a target" }
+    private var hits: String { box.hitFigure }
+    private var hitsText: String { box.hitText }
     var notes: [String] {
-        [standings?.unsureText, hasBuilds ? "\(hits) \(hitsText)" : nil,
-         box.pastCap.isEmpty ? nil : "\(box.pastCap.count.formatted(.count)) past the cap, not checked"].compactMap(\.self)
+        [standings?.unsureText, hasBuilds ? "\(hits) \(hitsText)" : nil, isOutdated ? "Targets are from older game data" : nil,
+         "\(box.copyCount.formatted(.count)) Pokemon in all" + (box.pastCap.isEmpty ? "" : "; \(box.pastCap.count.formatted(.count)) past the cap, not checked")].compactMap(\.self)
     }
 }
 
@@ -189,10 +191,10 @@ struct SpeciesRow: View {
                 Text(answer ?? " ").typeRole(.detail).foregroundStyle(.ink)
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     if !verdict.targets.isEmpty {
-                        VerdictMark(.init(met: verdict.hitCount, possible: verdict.possibleCount, of: verdict.copies.count), size: 14)
+                        VerdictMark(.init(verdict.reach), size: 14)
                             .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
                     }
-                    Text(verdict.headline).typeRole(.note).foregroundStyle(.inkSoft)
+                    Text(([verdict.headline] + [verdict.outdatedNote].compactMap(\.self)).joined(separator: ". ")).typeRole(.note).foregroundStyle(.inkSoft)
                 }
             }
             if !type.isAccessibilitySize {

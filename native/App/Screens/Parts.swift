@@ -119,12 +119,12 @@ struct Disclosure<Content: View>: View {
 extension View {
     /// For the system's lists and forms: rounded groups on the app's background. Their contents go in `Rows`.
     func groupedLook(_ glow: Color = .brand) -> some View {
-        listStyle(.insetGrouped).scrollContentBackground(.hidden).screenBackground(glow)
+        listStyle(.insetGrouped).scrollContentBackground(.hidden).screenBackground(glow, isSoft: true)
     }
 }
 
-/// The contents of a list or form, on the color of a card.
+/// The contents of a list or form.
 struct Rows<Content: View>: View {
     @ViewBuilder let content: Content
-    var body: some View { Group { content }.listRowBackground(Color.card) }
+    var body: some View { Group { content }.listRowBackground(Color.row) }
 }

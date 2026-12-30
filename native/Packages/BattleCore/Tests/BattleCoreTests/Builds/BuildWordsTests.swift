@@ -191,7 +191,7 @@ import Testing
         let picked = try make("baxcalibur", .ultra, copies: ["1/15/15", "8/12/3"])
         #expect(picked.words.text(.meetsStrictTarget, about: picked["1/15/15"]) == "It meets 2 of 2 targets. Those targets may be out of date.")
         #expect(picked.words.text(.meetsStrictTarget, about: picked["8/12/3"])
-                == "It meets 1 of 2 targets, General Bulk (def >= 120). That target may be out of date.")
+                == "It meets 1 of 2 targets, General Bulk. That target may be out of date.")
         #expect(!picked.answer!.spoken.localizedCaseInsensitiveContains("strict"))
         let miss = try make("medicham", copies: ["8/8/8"])
         #expect(miss.words.text(.missesEveryStrictTarget, about: miss["8/8/8"])!.hasPrefix("It misses every target. The closest is "))
@@ -264,13 +264,29 @@ import Testing
         #expect(a.shown.allSatisfy(a.details.contains))
         #expect(a.shown.contains { $0.hasPrefix("Next is \(outside)") })
         #expect(!a.shown.contains { $0.hasPrefix("It is in Build") || $0.hasPrefix("It wins") || $0.hasPrefix("It miss") })
+        // But what it is to the targets is always said.
+        #expect(a.targets!.hasPrefix("It m") && a.targets!.hasSuffix("."))
         #expect(a.details.contains { $0.hasPrefix("It is in Build") })
         let unknown = try #require(try make("azumarill", copies: ["0/15/15@nan"]).answer)
         #expect(unknown.shown.contains { $0.hasPrefix("Its level is unknown.") })
         let picked = try #require(try make("baxcalibur", .ultra, copies: ["1/15/15"]).answer)
-        #expect(picked.shown.contains { $0.contains("may be out of date") } && picked.shown.contains { $0.hasPrefix("No builds are published") })
+        #expect(picked.targets!.contains("may be out of date") && picked.shown.contains { $0.hasPrefix("No builds are published") })
         let tie = try #require(try make("azumarill", copies: ["0/14/8", "0/14/8"]).answer)
         #expect(tie.shown.allSatisfy { !$0.hasPrefix("Both") } && tie.details.contains { $0.hasPrefix("Both") })
+    }
+
+    /// The headline never stands without what the targets say of its copy.
+    @Test func targetsBesideTheHeadline() throws {
+        #expect(try make("medicham", copies: ["8/8/8"]).answer!.targets == "It misses all 4 targets.")
+        #expect(try make("azumarill", copies: ["15/0/0"]).answer!.targets == "It meets 1 of 4 targets, Attack 101.32.")
+        #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer!.targets == "It may meet 1 of 4 targets: only if it is not already past the cap.")
+        #expect(try make("gyarados", copies: ["0/15/15"]).answer!.targets == "There are no targets for Gyarados in Great League.")
+        #expect(try make("azumarill", copies: ["15/15/15@50"]).answer!.targets == nil)
+        let outside = try spread(.outside, of: "medicham"), other = try spread(.outside, of: "medicham", skip: 1)
+        let none = try #require(try make("medicham", copies: [outside, other]).answer?.targets)  // "it" would be nobody
+        #expect(none.hasPrefix(outside) || none.hasPrefix(other))
+        let tie = try #require(try make("azumarill", copies: ["0/14/8", "0/14/8"]).answer)
+        #expect(tie.targets?.isEmpty == false && !tie.shown.contains(tie.targets!))
     }
 
     @Test func placeOnThePage() throws {
@@ -281,10 +297,14 @@ import Testing
         #expect(a.words.placeOnPage(a["15/15/15"]) == nil)
         let one = try make("azumarill", copies: [primary])
         #expect(one.words.placeOnPage(one[primary]) == "Would be your only copy on the Azumarill page.")
+        #expect(a.words.placeFigure(a[outside]) == .init(figure: "#2 of 3", caption: "It would have this place on the Azumarill page.", doubt: nil))
+        #expect(a.words.placeFigure(a["15/15/15"]) == nil && one.words.placeFigure(one[primary])!.figure == "Only copy")
         let same = try make("azumarill", copies: ["0/14/8", "0/14/8"])
+        #expect(same.words.placeFigure(same["0/14/8"])!.caption == "It would share this place on the Azumarill page.")
         #expect(same.words.placeOnPage(same["0/14/8"]) == "Would share number 1 of your 2 on the Azumarill page.")
         let unknown = try make("azumarill", copies: ["0/15/15@nan"])
         #expect(unknown.words.placeOnPage(unknown["0/15/15"]) == "Would be your only copy on the Azumarill page, if it still fits.")
+        #expect(unknown.words.placeFigure(unknown["0/15/15"])!.doubt == "Only if it still fits: its level is unknown.")
     }
 
     /// The Box does not download matchups, so it must not name a first copy that they could change.

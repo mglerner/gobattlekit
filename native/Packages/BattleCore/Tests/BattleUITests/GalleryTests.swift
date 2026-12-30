@@ -101,7 +101,7 @@ import Testing
         }
         let text = [("ink", Palette.ink), ("inkSoft", Palette.inkSoft), ("brand", Palette.brand), ("gain", Palette.gain), ("loss", Palette.loss),
                     ("goldInk", Palette.goldInk), ("danger", Palette.danger)] + League.allCases.map { ($0.label, Palette.league($0)) }
-        for (surface, where_) in [(Palette.canvas, "canvas"), (Palette.card, "card"), (Palette.well, "well")] {
+        for (surface, where_) in [(Palette.canvas, "canvas"), (Palette.card, "card"), (Palette.well, "well"), (Palette.row, "row")] {
             for (name, color) in text { check(color, on: surface, 4.5, "\(name) on \(where_)") }
         }
         for type in PokemonType.allCases { check(type.swatch, on: Palette.card, 3, type.name) }

@@ -6,8 +6,8 @@ import SwiftUI
 ///
 ///     large filled dot    this copy
 ///     small hollow dots   the player's other copies
-///     tall filled bar     the floor of a target that it meets
-///     tall hollow bar     the floor of any other target
+///     filled bar above    the floor of a target that it meets
+///     hollow bar above    the floor of any other target
 ///
 /// What it meets is `VerdictEngine`'s answer. Past one floor, it can still miss the target for another reason.
 public struct StatRuler: View {
@@ -55,7 +55,7 @@ public struct StatRuler: View {
 
     private func track(_ line: StatLine, value: Double) -> some View {
         GeometryReader { geometry in
-            let inset = Self.dot / 2, width = geometry.size.width - Self.dot, middle = geometry.size.height / 2
+            let inset = Self.dot / 2, width = geometry.size.width - Self.dot, middle = geometry.size.height - Self.dot / 2
             let x = { (value: Double) in inset + width * line.position(value) }
             Capsule().fill(.quietMark.opacity(0.35)).frame(height: 4).position(x: geometry.size.width / 2, y: middle)
             ForEach(others.indices, id: \.self) { index in
@@ -70,14 +70,16 @@ public struct StatRuler: View {
                         Capsule().fill(.card).stroke(.quietMark, lineWidth: 1.5)
                     }
                 }
-                .frame(width: 5, height: geometry.size.height)
-                .position(x: x(tick.value), y: middle)
+                // Above the line, where no dot can hide it.
+                .frame(width: 6, height: Self.bar)
+                .position(x: x(tick.value), y: Self.bar / 2)
             }
             Circle().fill(.brand).stroke(.card, lineWidth: 3).frame(width: Self.dot, height: Self.dot)
                 .position(x: isSettled || reduceMotion ? x(value) : inset, y: middle)
         }
-        .frame(height: 24)
+        .frame(height: Self.bar + Self.dot + 1)
     }
 
     private static let dot: CGFloat = 18
+    private static let bar: CGFloat = 15
 }

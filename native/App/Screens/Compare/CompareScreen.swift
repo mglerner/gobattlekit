@@ -62,7 +62,7 @@ struct CompareScreen: View {
         }
         .screenBackground(model.game?.species[request.species]?.types.first?.fill ?? .brand)
         .scrollPosition($scroll)
-        .navigationTitle("Compare \(model.game?.species[request.species]?.name ?? "")")
+        .navigationTitle("Compare")
         .navigationBarTitleDisplayMode(.inline)
         .holdsReadiness(while: facts == nil && problem == nil)
         .task(id: Work(question: AnyHashable(model.questionKey), attempt: attempt)) { await load() }

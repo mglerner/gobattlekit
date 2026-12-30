@@ -161,12 +161,21 @@ private struct AnswerCard: View {
     let species: Species
     let answer: BuildAnswer?
     let hasBuilds: Bool
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             TypeChips(types: species.types)
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text(answer?.headline ?? "You have no \(species.name) yet").typeRole(.hero)
+                // Before the rest, so that it is on the first screen at any text size.
+                if let targets = answer?.targets {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                        if !type.isAccessibilitySize { Image(systemName: "scope").foregroundStyle(.gold) }
+                        Text(targets)
+                    }
+                    .typeRole(.rowName)
+                }
                 if let action = answer?.action {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                         Image(systemName: "chevron.up.2").foregroundStyle(.gold)
@@ -350,15 +359,23 @@ private struct CopyRow: View {
 /// Where a spread sits among the builds: solid in one, outlined around one. No mark, because it is not a target met.
 struct BuildChip: View {
     let placement: BuildPlacement
+    /// White on the card's color.
+    var isOnHero = false
 
     var body: some View {
         let isBuild = placement.tier.isBuild, isNear = !isBuild && placement.tier != .outside
         Text(placement.chip).typeRole(.chip).fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(isBuild ? .onBrand : .inkSoft)
+            .foregroundStyle(isOnHero ? isBuild ? Color(white: 0.1) : .white : isBuild ? .onBrand : .inkSoft)
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background {
                 let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)  // a capsule cuts into two lines of large text
-                if isBuild { shape.fill(.brand) } else if isNear { shape.strokeBorder(.quietMark, lineWidth: 1) } else { shape.fill(.well) }
+                if isBuild {
+                    shape.fill(isOnHero ? .white : .brand)
+                } else if isNear {
+                    shape.strokeBorder(isOnHero ? .white : .quietMark, lineWidth: 1)
+                } else {
+                    shape.fill(isOnHero ? .black.opacity(0.22) : .well)
+                }
             }
     }
 }
@@ -392,7 +409,7 @@ private struct CopyDetails: View {
 
     private func legend(hasOthers: Bool) -> String {
         "Large dot: this copy at its level for this league." + (hasOthers ? " Small dots: your other copies." : "")
-            + (page.lines.contains { !$0.ticks.isEmpty } ? " Bars: what targets ask for, filled if this copy meets the whole target." : "")
+            + (page.lines.contains { !$0.ticks.isEmpty } ? " Bars above the line: what targets ask for, filled if this copy meets the whole target." : "")
     }
 }
 

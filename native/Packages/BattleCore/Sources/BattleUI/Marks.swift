@@ -29,17 +29,29 @@ public struct VerdictMark: View {
         public init(met: Int, possible: Int = 0, of total: Int) {
             self = met > 0 && met >= total ? .met : met > 0 ? .some(Double(met) / Double(total)) : possible > 0 || total == 0 ? .unchecked : .missed
         }
+
+        /// Beside `SpeciesVerdict.headline`.
+        public init(_ reach: TargetReach) {
+            self = switch reach {
+            case .all: .met
+            case .some(let share): .some(share)
+            case .none: .missed
+            case .unchecked: .unchecked
+            }
+        }
     }
 
     let kind: Kind
     /// Draws itself when it appears.
     let draws: Bool
+    /// White, because the card has the color.
+    let isOnHero: Bool
     @ScaledMetric private var size: Double
     @State private var drawn = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(_ kind: Kind, size: Double = 20, draws: Bool = false) {
-        (self.kind, self.draws) = (kind, draws)
+    public init(_ kind: Kind, size: Double = 20, draws: Bool = false, isOnHero: Bool = false) {
+        (self.kind, self.draws, self.isOnHero) = (kind, draws, isOnHero)
         _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 
@@ -54,28 +66,32 @@ public struct VerdictMark: View {
 
     private var progress: Double { draws && !reduceMotion ? drawn : 1 }
 
+    private var gain: Color { isOnHero ? .white : .gain }
+    private var onGain: Color { isOnHero ? Palette.ink.light.color : .onGain }
+    private var quiet: Color { isOnHero ? .white : .quietMark }
+
     public var body: some View {
         Group {
             switch kind {
             case .met:
                 ZStack {
-                    Circle().trim(from: 0, to: min(progress * 2, 1)).stroke(.gain, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
-                    Circle().fill(.gain).scaleEffect(min(max(progress * 2 - 0.7, 0), 1))
+                    Circle().trim(from: 0, to: min(progress * 2, 1)).stroke(gain, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
+                    Circle().fill(gain).scaleEffect(min(max(progress * 2 - 0.7, 0), 1))
                     Tick().trim(from: 0, to: min(max(progress * 2 - 1, 0), 1))
-                        .stroke(.onGain, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round, lineJoin: .round))
+                        .stroke(onGain, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round, lineJoin: .round))
                         .padding(size * 0.27)
                 }
             case .some(let share):
                 ZStack {
-                    Circle().strokeBorder(.gain, lineWidth: line)
+                    Circle().strokeBorder(gain, lineWidth: line)
                     // Never so small or so large that it looks like none or all.
-                    Slice(share: min(max(share, 0.2), 0.8) * progress).fill(.gain).padding(line * 1.9)
+                    Slice(share: min(max(share, 0.2), 0.8) * progress).fill(gain).padding(line * 1.9)
                 }
             case .missed:
-                Circle().trim(from: 0, to: progress).stroke(.quietMark, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
+                Circle().trim(from: 0, to: progress).stroke(quiet, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
             case .unchecked:
-                Hatch().stroke(.quietMark, lineWidth: 1.5).clipShape(.circle)
-                    .overlay { Circle().strokeBorder(.quietMark, lineWidth: 1) }
+                Hatch().stroke(quiet, lineWidth: 1.5).clipShape(.circle)
+                    .overlay { Circle().strokeBorder(quiet, lineWidth: 1) }
             }
         }
         .frame(width: size, height: size)
@@ -125,7 +141,7 @@ public struct TypeChip: View {
     public var body: some View {
         HStack(spacing: 5) {
             Image(systemName: type.symbol).imageScale(.small)
-            Text(type.name)
+            Text(type.name).lineLimit(1).fixedSize()
         }
         .typeRole(.chip).foregroundStyle(.white)
         .padding(.horizontal, 10).padding(.vertical, 4)

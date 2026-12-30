@@ -68,6 +68,8 @@ enum Palette {
     static let card = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x0F2538))
     /// Inside a card: fields, tiles and keys.
     static let well = Swatch(light: RGB(0xE7EEF6), dark: RGB(0x1B374F))
+    /// A row of a system list, which has no outline: lighter than a card in dark mode, to stand off the background.
+    static let row = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x15304A))
     static let ink = Swatch(light: RGB(0x0D2137), dark: RGB(0xF5FAFF))
     static let inkSoft = Swatch(light: RGB(0x4A5D73), dark: RGB(0xAEC1D4))
     static let brand = Swatch(light: RGB(0x00738A), dark: RGB(0x2BD0E8))
@@ -114,6 +116,8 @@ extension ShapeStyle where Self == Color {
     /// Behind everything.
     public static var canvas: Color { Palette.canvas.color }
     public static var card: Color { Palette.card.color }
+    /// A row of a system list.
+    public static var row: Color { Palette.row.color }
     /// Inside a card: fields, tiles and keys.
     public static var well: Color { Palette.well.color }
     public static var ink: Color { Palette.ink.color }

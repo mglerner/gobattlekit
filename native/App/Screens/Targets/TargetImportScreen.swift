@@ -55,7 +55,7 @@ struct TargetImportScreen: View {
             section("Will replace yours", replacing)
             section("Will not be added", others)
         } }
-        .groupedLook()
+        .groupedLook(model.league.accent)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Import")
         .navigationBarTitleDisplayMode(.inline)

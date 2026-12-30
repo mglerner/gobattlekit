@@ -50,12 +50,12 @@ final class BoxInputTests: XCTestCase {
 
         // The species stays. Without a CP, meeting a target depends on it.
         enter(15, 0, 0, in: app)
-        XCTAssertTrue(element("check.sentence.azumarill", in: app).label.hasPrefix("Meets Attack 101.32, if it is not already past the cap."))
+        XCTAssertTrue(element("check.sentence.azumarill", in: app).label.hasPrefix("May meet Attack 101.32, if it is not already past the cap."))
         XCTAssertTrue(element("check.comparison.azumarill", in: app).label.hasPrefix("Meets more targets than your 0/15/15"))
         element("check.save", in: app).tap()
         wait(for: element("check.saved", in: app), label: "Saved 15/0/0.")
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("0 of 2 Pokemon meet a target"))
+        XCTAssertTrue(element("box.summary", in: app).label.contains("0 of 2 checked Pokemon meet a target"))
         wait(for: element("box.row.azumarill", in: app), label: "1 more if under the cap")
     }
 
@@ -80,7 +80,7 @@ final class BoxInputTests: XCTestCase {
         row.swipeLeft()
         element("entries.delete", in: app).tap()
         let notice = element("notice.text", in: app)
-        XCTAssertTrue(notice.label.contains("Deleted Medicham 7/15/13. Medicham: 3 of 8 copies meet a target."), notice.label)
+        XCTAssertTrue(notice.label.contains("Deleted Medicham 7/15/13. Medicham: 3 of 8 copies meet a target"), notice.label)
         element("notice.button", in: app).tap()
         XCTAssertTrue(row.waitForExistence(timeout: 20))
 
@@ -102,7 +102,7 @@ final class BoxInputTests: XCTestCase {
         XCTAssertTrue(element("import.skipped", in: app).label.contains("2 unreadable rows left out"))
         XCTAssertTrue(element("import.overcap", in: app).label.contains("already past the cap"))
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("of 63 Pokemon"))  // the three typed in are kept
+        XCTAssertTrue(element("box.summary", in: app).label.contains("63 Pokemon in all"))  // the three typed in are kept
     }
 
     /// The file arrives while a real quiz is on screen. The quiz goes on, and the import runs once it is closed.
@@ -118,7 +118,7 @@ final class BoxInputTests: XCTestCase {
         element("close", in: app).tap()
         XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("of 60 Pokemon"))
+        XCTAssertTrue(element("box.summary", in: app).label.contains("60 Pokemon in all"))
     }
 
     /// Settings hold nothing that could be lost, so they make way.
@@ -126,7 +126,7 @@ final class BoxInputTests: XCTestCase {
         let app = launch("-fixture", "empty", "-route", "settings:help", "-share", "box")
         XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("of 60 Pokemon"))
+        XCTAssertTrue(element("box.summary", in: app).label.contains("60 Pokemon in all"))
     }
 
     /// What is being typed in stays, and the page says what waits.
@@ -157,7 +157,7 @@ final class BoxInputTests: XCTestCase {
     }
 
     func testDamagedDataIsSaid() {
-        for (fixture, text, pokemon) in [("lost", "set aside on this phone, not deleted", nil), ("previous", "Your last change may be missing", "of 63 Pokemon")] {
+        for (fixture, text, pokemon) in [("lost", "set aside on this phone, not deleted", nil), ("previous", "Your last change may be missing", "63 Pokemon in all")] {
             let app = launch("-fixture", fixture)
             let alert = app.alerts.firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 20), fixture)
@@ -189,7 +189,7 @@ final class BoxInputTests: XCTestCase {
         XCTAssertTrue(element("oldapp.unreadable.0", in: app).label.contains("Azumarill"))
         app.navigationBars.buttons.firstMatch.tap()
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("of 12 Pokemon"))
+        XCTAssertTrue(element("box.summary", in: app).label.contains("12 Pokemon in all"))
     }
 
     /// From the targets tab, whatever the league, to what was not brought over.

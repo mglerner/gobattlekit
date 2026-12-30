@@ -12,7 +12,7 @@ extension View {
     /// A card in the colors of a species or a league, for the answer that a screen is for. Text on it is white.
     /// - Parameter symbol: Large and faint in the corner.
     public func heroCard(_ gradient: LinearGradient, symbol: String? = nil) -> some View {
-        padding(Spacing.l + 4)
+        padding(heroPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(.white)
             .background {
@@ -30,8 +30,11 @@ extension View {
     }
 
     /// Behind a whole screen: the canvas, with a glow at the top.
-    public func screenBackground(_ glow: Color = .brand) -> some View { background { ScreenBackground(glow: glow) } }
+    public func screenBackground(_ glow: Color = .brand, isSoft: Bool = false) -> some View { background { ScreenBackground(glow: glow, isSoft: isSoft) } }
 }
+
+/// Inside a hero card.
+public let heroPadding = Spacing.l + 4
 
 private struct CardShape: View {
     var body: some View {
@@ -43,13 +46,16 @@ private struct CardShape: View {
 
 public struct ScreenBackground: View {
     let glow: Color
+    /// Behind rows, which a strong glow swallows in dark mode.
+    let isSoft: Bool
+    @Environment(\.colorScheme) private var scheme
 
-    public init(glow: Color = .brand) { self.glow = glow }
+    public init(glow: Color = .brand, isSoft: Bool = false) { (self.glow, self.isSoft) = (glow, isSoft) }
 
     public var body: some View {
         ZStack(alignment: .top) {
             Color.canvas
-            LinearGradient(colors: [glow.opacity(0.2), glow.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 320)
+            LinearGradient(colors: [glow.opacity(isSoft && scheme == .dark ? 0.1 : 0.2), glow.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 320)
         }
         .ignoresSafeArea()
     }

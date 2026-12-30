@@ -44,7 +44,6 @@ struct QuizSummary<Question: QuizFace>: View {
                 }
             }
             .frame(width: 184, height: 184)
-            .overlay { if isBest { Celebration() } }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(run.score.percent ?? 0)%, \(run.score.points) of \(run.score.maxPoints) points")
             .accessibilityAddTraits(.isHeader)
@@ -57,6 +56,16 @@ struct QuizSummary<Question: QuizFace>: View {
             .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+        // Behind the ring and the words, and only on the card.
+        .background(alignment: .top) {
+            if isBest {
+                Celebration().frame(width: 184, height: 184)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(heroPadding)
+                    .clipShape(.rect(cornerRadius: Radius.card + 6, style: .continuous))
+                    .padding(-heroPadding)
+            }
+        }
         .heroCard(quiz.gradient, symbol: quiz.symbol)
     }
 
@@ -166,7 +175,7 @@ private struct Celebration: View {
     @State private var isOn = false
 
     var body: some View {
-        Burst(isOn).scaleEffect(1.8).task {
+        Burst(isOn, isOnHero: true).scaleEffect(1.8).task {
             try? await Task.sleep(for: .milliseconds(550))
             isOn = true
         }

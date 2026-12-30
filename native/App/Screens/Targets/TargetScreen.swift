@@ -70,6 +70,9 @@ private struct TargetPage: View {
                 if let search = detail.search { SearchCard(detail: detail, species: species, search: search) }
                 if !detail.spreads.isEmpty { SpreadsSection(spreads: detail.spreads) }
             }
+            if let source = target.checked.source, target.isMine || target.checked.provenance != .generated {
+                Text("Source: \(source)").typeRole(.note).foregroundStyle(.inkSoft).accessibilityIdentifier("target.source")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -99,9 +102,6 @@ private struct TargetPage: View {
                 if let summary = target.checked.target?.summary {
                     Text(target.checked.provenance == .generated ? model.game?.species.tidied(summary) ?? summary : summary)
                     if target.isMine { Text("Sharing leaves this note out.") }
-                }
-                if let source = target.checked.source, target.isMine || target.checked.provenance != .generated {
-                    Text("Source: \(source)")
                 }
             }
             .typeRole(.detail).foregroundStyle(.inkSoft)
@@ -189,7 +189,7 @@ private struct TargetLine: View {
             StatRuler([line], stats: best.copy.stats!.stats, others: known.filter { $0.copy.id != best.copy.id }.map { $0.copy.stats!.stats },
                       outcomes: best.copy.outcomes)
             Text("Large dot: \(best.copy.ivText), your highest \(line.stat == .hp ? "HP" : line.stat.label.lowercased())." + (known.count > 1 ? " Small dots: your other copies." : "")
-                + " Bar: the target, filled if that copy meets it.")
+                + " Bar above the line: the target, filled if that copy meets it.")
                 .typeRole(.note).foregroundStyle(.inkSoft)
         }
         .card()

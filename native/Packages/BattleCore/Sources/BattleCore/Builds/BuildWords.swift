@@ -133,8 +133,11 @@ public struct BuildAnswer: Hashable, Sendable {
     public let headline: String
     /// What to do in the game: "Power it up from level 20 to 29.5, for 1493 CP." Nil if there is nothing to do.
     public let action: String?
+    /// What `VerdictEngine` found for the copy that the headline names: "It misses all 4 targets." Always shown with the
+    /// headline, because being in a build says nothing about targets. Nil if there is no such copy.
+    public let targets: String?
     public let details: [String]
-    /// Those of `details` that the list of copies beside it does not show: why it is ahead, and every reservation.
+    /// Those of `details` that neither `targets` nor the list of copies beside it says: why it is ahead, and every reservation.
     public let shown: [String]
     /// For VoiceOver.
     public var spoken: String { ([headline] + [action].compactMap(\.self) + details).joined(separator: " ") }
@@ -161,6 +164,7 @@ public struct BuildAnswer: Hashable, Sendable {
                     : ["\(buddies.count == 1 ? "One is" : "\(buddies.count) are") above level \(levelText(league.maxLevel)), which only a best buddy reaches"
                         + (buddies.count == all.count ? "." : "; the others are over the CP cap.") + " The order is for level \(levelText(league.maxLevel))."]
                 shown = details
+                targets = nil
                 return
             }
             if all.count == 1 {
@@ -172,6 +176,7 @@ public struct BuildAnswer: Hashable, Sendable {
             action = nil
             details = Set(reasons).count == 1 ? [reasons[0]] : ["Each is already over the CP or level cap."]
             shown = details
+            targets = nil
             return
         }
 
@@ -204,12 +209,15 @@ public struct BuildAnswer: Hashable, Sendable {
             headline = "Build \(first.copy.ivs.text)\(first.reasons.contains(.levelUnknown) ? ", if it still fits" : "")."
         }
 
+        let onTargets: [String]
         if isTie {
+            onTargets = words.targets(sharedBy: best)
             let shared = words.shared(by: best, saysPlacement: first.placement != nil, isWithheld: isWithheld)
             details += shared
             restated = Set(shared.filter { $0 != words.text(.noBuildsKnown, about: first) })
             details += [words.moreWins(than: first, isNextNamed: false)].compactMap(\.self)
         } else {
+            onTargets = [words.text(words.strictReason(first), about: first) ?? words.mayMeet(first)].compactMap(\.self)
             let reasons = Set(first.reasons)
             for reason in [BuildReason.inBuild, .inWideBuildOnly, .inFamilyOnly, .noBuildsKnown] where reasons.contains(reason) {
                 if reason == .noBuildsKnown && isWithheld { continue }
@@ -226,8 +234,6 @@ public struct BuildAnswer: Hashable, Sendable {
         if !isTie {
             restated = [words.standing(first)]
             restated.formUnion([.inBuild, .inWideBuildOnly].compactMap { words.text($0, about: first) })
-            // Unless a target that it meets may be out of date, which a row does not say.
-            if checks[first.id]?.outdatedNote == nil, let targets = words.text(words.strictReason(first), about: first) { restated.insert(targets) }
         }
         // After "None of your copies" there is no "it".
         let isNamed = !headline.hasPrefix("None of")
@@ -235,7 +241,11 @@ public struct BuildAnswer: Hashable, Sendable {
             isNamed ? $0 : $0.replacing("Power it up", with: "Power \(first.copy.ivs.text) up")
         }
         self.details = details
-        shown = details.filter { !restated.contains($0) }
+        shown = details.filter { !restated.contains($0) && !onTargets.contains($0) }
+        // The gap to the closest is in the row of the copy.
+        let short = isTie || words.strictReason(first) != .missesEveryStrictTarget ? onTargets.joined(separator: " ")
+            : (words.strictShort(first) ?? "").lowercasedStart("It ") + "."
+        targets = onTargets.isEmpty ? nil : isNamed || !short.hasPrefix("It ") ? short : first.copy.ivs.text + short.dropFirst(2)
 
         func first(_ verdicts: [BuildRecommendation.Verdict]) -> String { verdicts[0].copy.ivs.text }
     }
@@ -266,6 +276,11 @@ extension BuildRecommendation {
               !before.best.contains(where: { $0.copy.ivs == now }) else { return nil }
         return "New first choice: \(now.text). It was \(old.text)."
     }
+}
+
+extension String {
+    /// "It misses all 4 targets" from "Misses all 4 targets".
+    fileprivate func lowercasedStart(_ start: String) -> String { start + prefix(1).lowercased() + dropFirst() }
 }
 
 /// One sentence for every reason, about one copy.
@@ -299,6 +314,25 @@ public struct BuildWords: Sendable {
         if count == 1 { return (isSaved ? "Your only copy" : "Would be your only copy") + " on the \(species) page\(doubt)." }
         let start = isSaved ? (isShared ? "Shares number" : "Number") : (isShared ? "Would share number" : "Would be number")
         return "\(start) \(place) of your \(count) on the \(species) page\(doubt)."
+    }
+
+    /// `placeOnPage` as a large figure with a line under it.
+    public struct PlaceFigure: Hashable, Sendable {
+        /// "#3 of 10"
+        public let figure: String
+        /// "It would have this place on the Azumarill page"
+        public let caption: String
+        /// What it is only so for. Always shown.
+        public let doubt: String?
+    }
+
+    /// Nil where `placeOnPage` is.
+    public func placeFigure(_ verdict: BuildRecommendation.Verdict) -> PlaceFigure? {
+        guard let place = verdict.place else { return nil }
+        let count = recommendation.verdicts.count, page = "on the \(species) page"
+        let doubt = verdict.reasons.contains(.levelUnknown) && verdict.built?.level != league.maxLevel ? "Only if it still fits: its level is unknown." : nil
+        if count == 1 { return PlaceFigure(figure: "Only copy", caption: "It would be your only one \(page).", doubt: doubt) }
+        return PlaceFigure(figure: "#\(place) of \(count)", caption: "It would \(verdict.reasons.contains(.tied) ? "share" : "have") this place \(page).", doubt: doubt)
     }
 
     /// Beside the wins of a copy that is not the first: "2 fewer than the first", "as many as the first".
@@ -488,6 +522,13 @@ public struct BuildWords: Sendable {
             sentences.append(text)
         }
         if let record = first.record { sentences.append("Each \(Self.wins(record)).".replacing(",.", with: ".")) }
+        return sentences + targets(sharedBy: best)
+    }
+
+    /// "Both miss every target."
+    func targets(sharedBy best: [BuildRecommendation.Verdict]) -> [String] {
+        let subject = best.count == 2 ? "Both" : "All \(best.count)"
+        var sentences: [String] = []
         let checked = best.compactMap { checks[$0.id] }.filter { !$0.targets.isEmpty }
         if checked.count == best.count {
             if checked.allSatisfy({ $0.metCount + $0.possibleCount == 0 }) {

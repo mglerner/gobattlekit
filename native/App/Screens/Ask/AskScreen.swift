@@ -202,7 +202,7 @@ private struct AskAnswerView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.well, in: .rect(cornerRadius: Radius.control, style: .continuous))
             }
-            Text(answer.picker.text).typeRole(.note).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs).accessibilityIdentifier("ask.picker")
+            Text(answer.pickerText).typeRole(.note).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs).accessibilityIdentifier("ask.picker")
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
