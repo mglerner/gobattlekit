@@ -23,7 +23,7 @@ import Testing
     }
 
     /// Every bundled target: the resource says what the TOML says, in its order, and gives Python's links and
-    /// share texts.
+    /// share texts. Only the credit that names no source for a reader is replaced.
     @Test func everyTarget() throws {
         let expected: Golden = try golden("target_bundled")
         let table = try gopvpsimSpecies()
@@ -42,7 +42,8 @@ import Testing
             let species = try #require(table.id(named: group.species).flatMap { table[$0] })
             let entry = try #require(targets[species.id])
             let items = try #require(entry.items(in: league))
-            #expect(entry.sources == group.sources)
+            #expect(entry.sources == (group.sources == "replay blob (no authored TOML)"
+                                      ? "gopvpsim deep dive, 2026-12-19" : group.sources))
             #expect(items.map(\.name) == group.targets.map(\.name))
             for (item, want) in zip(items, group.targets) {
                 let label: Comment = "\(group.species) \(group.league) \(want.name)"
@@ -85,6 +86,36 @@ import Testing
                 #expect(all.map(GoldenSearch.init) == group.all[cap], "\(group.species) \(group.league) \(maxLevel)")
             }
         }
+    }
+
+    /// Every target has a label, whose count is what the checker finds by the app's own rules.
+    @Test(arguments: 0..<stripes) func labels(stripe: Int) throws {
+        let table = try gopvpsimSpecies()
+        let bundled = try #require(BundledTargets(species: table))
+        for (index, entry) in bundled.targets.entries.enumerated() where index % Self.stripes == stripe {
+            let id = try #require(entry.id)
+            for league in League.allCases {
+                let checker = TargetChecker(species: table, league: league, maxLevel: league.maxLevel)
+                for item in entry.items(in: league) ?? [] {
+                    let name: Comment = "\(id.rawValue) \(league) \(item.name)"
+                    let target = try #require(item.target, name)
+                    let label = try #require(bundled.label(of: id, in: league, target: item.name), name)
+                    #expect(label.qualifying == checker.qualifying(target, for: id).count, name)
+                    #expect(label.qualifying > 0, name)
+
+                    let isGenerated = item.provenance(in: .bundled) == .generated
+                    #expect(isGenerated == (league == .great), name)
+                    #expect(label.tier == (isGenerated ? .strict : nil), name)
+                    #expect(label.dated == (isGenerated ? nil : "2026-06 or earlier"), name)
+                    #expect(label.isPossiblyOutdated == !isGenerated, name)
+                    if isGenerated {
+                        #expect([target.attack, target.defense, target.stamina].count { $0 != 0 } == 1, name)
+                        #expect(target.ivs == nil && target.onlyTop == nil, name)
+                    }
+                }
+            }
+        }
+        #expect(bundled.label(of: SpeciesID(rawValue: "tinkaton"), in: .great, target: "none") == nil)
     }
 
     @Test func vintage() throws {

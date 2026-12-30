@@ -7,9 +7,1253 @@
    "level_cap": 50
   }
  },
+ "labels": {
+  "tinkaton": {
+   "Great": {
+    "Gen bulk 145.10": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 143.72": {
+     "qualifying": 26,
+     "tier": "strict"
+    },
+    "Gen attack 113.54": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "corviknight": {
+   "Great": {
+    "Gen bulk 135.46": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen bulk 134.04": {
+     "qualifying": 46,
+     "tier": "strict"
+    },
+    "Gen attack 113.39": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "florges": {
+   "Great": {
+    "Gen bulk 146.78": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 145.65": {
+     "qualifying": 12,
+     "tier": "strict"
+    },
+    "Gen bulk 144.52": {
+     "qualifying": 79,
+     "tier": "strict"
+    },
+    "Gen attack 125.73": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   },
+   "Ultra": {
+    "Inadequance": {
+     "qualifying": 3,
+     "dated": "2026-06 or earlier"
+    }
+   },
+   "Master": {
+    "Basic": {
+     "qualifying": 36,
+     "dated": "2026-06 or earlier"
+    },
+    "Inadequance": {
+     "qualifying": 4,
+     "dated": "2026-06 or earlier"
+    }
+   }
+  },
+  "annihilape": {
+   "Great": {
+    "Gen bulk 107.85": {
+     "qualifying": 11,
+     "tier": "strict"
+    },
+    "Gen bulk 106.73": {
+     "qualifying": 46,
+     "tier": "strict"
+    },
+    "Gen attack 129.43": {
+     "qualifying": 25,
+     "tier": "strict"
+    }
+   }
+  },
+  "aegislash_blade": {
+   "Great": {
+    "Gen bulk 71.75": {
+     "qualifying": 25,
+     "tier": "strict"
+    },
+    "Gen attack 186.51": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "altaria": {
+   "Great": {
+    "Gen bulk 158.04": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen bulk 157.23": {
+     "qualifying": 8,
+     "tier": "strict"
+    },
+    "Gen bulk 155.66": {
+     "qualifying": 61,
+     "tier": "strict"
+    },
+    "Gen attack 110.27": {
+     "qualifying": 10,
+     "tier": "strict"
+    }
+   }
+  },
+  "altaria_shadow": {
+   "Great": {
+    "Gen bulk 131.70": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen bulk 130.60": {
+     "qualifying": 25,
+     "tier": "strict"
+    },
+    "Gen attack 132.32": {
+     "qualifying": 10,
+     "tier": "strict"
+    }
+   }
+  },
+  "azumarill": {
+   "Great": {
+    "Gen bulk 138.66": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 137.82": {
+     "qualifying": 13,
+     "tier": "strict"
+    },
+    "Gen bulk 136.99": {
+     "qualifying": 48,
+     "tier": "strict"
+    },
+    "Gen attack 101.32": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "clodsire": {
+   "Great": {
+    "Gen bulk 122.97": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen bulk 121.96": {
+     "qualifying": 30,
+     "tier": "strict"
+    },
+    "Gen attack 101.43": {
+     "qualifying": 6,
+     "tier": "strict"
+    }
+   }
+  },
+  "corsola_galarian": {
+   "Great": {
+    "Gen bulk 165.53": {
+     "qualifying": 53,
+     "tier": "strict"
+    },
+    "Gen bulk 164.69": {
+     "qualifying": 122,
+     "tier": "strict"
+    },
+    "Gen bulk 163.85": {
+     "qualifying": 221,
+     "tier": "strict"
+    },
+    "Gen attack 108.11": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "empoleon": {
+   "Great": {
+    "Gen bulk 120.07": {
+     "qualifying": 4,
+     "tier": "strict"
+    },
+    "Gen bulk 118.88": {
+     "qualifying": 19,
+     "tier": "strict"
+    },
+    "Gen attack 132.72": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "empoleon_shadow": {
+   "Great": {
+    "Gen bulk 100.06": {
+     "qualifying": 4,
+     "tier": "strict"
+    },
+    "Gen bulk 99.06": {
+     "qualifying": 19,
+     "tier": "strict"
+    },
+    "Gen attack 159.26": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "fearow": {
+   "Great": {
+    "Gen bulk 107.38": {
+     "qualifying": 5,
+     "tier": "strict"
+    },
+    "Gen bulk 106.47": {
+     "qualifying": 35,
+     "tier": "strict"
+    },
+    "Gen attack 141.00": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "feraligatr": {
+   "Great": {
+    "Gen bulk 122.17": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 121.27": {
+     "qualifying": 33,
+     "tier": "strict"
+    },
+    "Gen bulk 119.48": {
+     "qualifying": 249,
+     "tier": "strict"
+    },
+    "Gen attack 129.77": {
+     "qualifying": 28,
+     "tier": "strict"
+    }
+   }
+  },
+  "furret": {
+   "Great": {
+    "Gen bulk 109.05": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 108.24": {
+     "qualifying": 21,
+     "tier": "strict"
+    },
+    "Gen attack 124.61": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "guzzlord": {
+   "Great": {
+    "Gen bulk 67.50": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen attack 120.07": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "jellicent": {
+   "Great": {
+    "Gen bulk 128.91": {
+     "qualifying": 14,
+     "tier": "strict"
+    },
+    "Gen bulk 127.57": {
+     "qualifying": 99,
+     "tier": "strict"
+    },
+    "Gen bulk 126.82": {
+     "qualifying": 179,
+     "tier": "strict"
+    },
+    "Gen attack 113.87": {
+     "qualifying": 6,
+     "tier": "strict"
+    }
+   }
+  },
+  "kingdra": {
+   "Great": {
+    "Gen bulk 130.95": {
+     "qualifying": 10,
+     "tier": "strict"
+    },
+    "Gen bulk 129.89": {
+     "qualifying": 24,
+     "tier": "strict"
+    },
+    "Gen bulk 129.07": {
+     "qualifying": 111,
+     "tier": "strict"
+    },
+    "Gen attack 128.83": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "kingdra_shadow": {
+   "Great": {
+    "Gen bulk 109.12": {
+     "qualifying": 10,
+     "tier": "strict"
+    },
+    "Gen bulk 108.08": {
+     "qualifying": 40,
+     "tier": "strict"
+    },
+    "Gen attack 154.60": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "lapras": {
+   "Great": {
+    "Gen bulk 118.42": {
+     "qualifying": 13,
+     "tier": "strict"
+    },
+    "Gen bulk 117.16": {
+     "qualifying": 53,
+     "tier": "strict"
+    },
+    "Gen attack 110.25": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "malamar": {
+   "Great": {
+    "Gen bulk 120.22": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 118.89": {
+     "qualifying": 31,
+     "tier": "strict"
+    },
+    "Gen attack 125.65": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "mantine": {
+   "Great": {
+    "Gen bulk 171.87": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 170.35": {
+     "qualifying": 30,
+     "tier": "strict"
+    },
+    "Gen bulk 168.94": {
+     "qualifying": 87,
+     "tier": "strict"
+    },
+    "Gen attack 112.45": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "medicham": {
+   "Great": {
+    "Gen bulk 140.33": {
+     "qualifying": 138,
+     "tier": "strict"
+    },
+    "Gen bulk 139.48": {
+     "qualifying": 306,
+     "tier": "strict"
+    },
+    "Gen bulk 138.23": {
+     "qualifying": 543,
+     "tier": "strict"
+    },
+    "Gen attack 114.28": {
+     "qualifying": 21,
+     "tier": "strict"
+    }
+   }
+  },
+  "ninetales": {
+   "Great": {
+    "Gen bulk 139.63": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 138.27": {
+     "qualifying": 35,
+     "tier": "strict"
+    },
+    "Gen attack 122.23": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "ninetales_shadow": {
+   "Great": {
+    "Gen bulk 116.36": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen attack 146.67": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "quagsire": {
+   "Great": {
+    "Gen bulk 114.87": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 113.91": {
+     "qualifying": 33,
+     "tier": "strict"
+    },
+    "Gen attack 119.09": {
+     "qualifying": 4,
+     "tier": "strict"
+    }
+   }
+  },
+  "quagsire_shadow": {
+   "Great": {
+    "Gen bulk 95.73": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 94.92": {
+     "qualifying": 33,
+     "tier": "strict"
+    },
+    "Gen attack 142.91": {
+     "qualifying": 4,
+     "tier": "strict"
+    }
+   }
+  },
+  "sableye_shadow": {
+   "Great": {
+    "Gen bulk 105.73": {
+     "qualifying": 56,
+     "tier": "strict"
+    },
+    "Gen bulk 104.79": {
+     "qualifying": 160,
+     "tier": "strict"
+    },
+    "Gen bulk 103.63": {
+     "qualifying": 436,
+     "tier": "strict"
+    },
+    "Gen attack 156.83": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "stunfisk_galarian": {
+   "Great": {
+    "Gen bulk 130.30": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen bulk 129.11": {
+     "qualifying": 33,
+     "tier": "strict"
+    },
+    "Gen bulk 128.19": {
+     "qualifying": 80,
+     "tier": "strict"
+    },
+    "Gen attack 108.30": {
+     "qualifying": 4,
+     "tier": "strict"
+    }
+   }
+  },
+  "baxcalibur": {
+   "Ultra": {
+    "Bulk / R1 (1/15/15)": {
+     "qualifying": 1,
+     "dated": "2026-06 or earlier"
+    },
+    "General Bulk (def >= 120)": {
+     "qualifying": 1909,
+     "dated": "2026-06 or earlier"
+    }
+   },
+   "Master": {
+    "Hundo (15/15/15)": {
+     "qualifying": 1,
+     "dated": "2026-06 or earlier"
+    }
+   }
+  },
+  "aegislash_shield": {
+   "Great": {
+    "Gen bulk 241.16": {
+     "qualifying": 31,
+     "tier": "strict"
+    },
+    "Gen bulk 240.32": {
+     "qualifying": 75,
+     "tier": "strict"
+    },
+    "Gen bulk 239.48": {
+     "qualifying": 130,
+     "tier": "strict"
+    },
+    "Gen attack 90.47": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "annihilape_shadow": {
+   "Great": {
+    "Gen bulk 89.87": {
+     "qualifying": 11,
+     "tier": "strict"
+    },
+    "Gen bulk 88.94": {
+     "qualifying": 46,
+     "tier": "strict"
+    },
+    "Gen attack 155.32": {
+     "qualifying": 25,
+     "tier": "strict"
+    }
+   }
+  },
+  "araquanid": {
+   "Great": {
+    "Gen bulk 180.92": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 180.15": {
+     "qualifying": 7,
+     "tier": "strict"
+    },
+    "Gen bulk 179.37": {
+     "qualifying": 20,
+     "tier": "strict"
+    },
+    "Gen attack 104.87": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "araquanid_shadow": {
+   "Great": {
+    "Gen bulk 150.77": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 149.64": {
+     "qualifying": 13,
+     "tier": "strict"
+    },
+    "Gen bulk 148.50": {
+     "qualifying": 59,
+     "tier": "strict"
+    },
+    "Gen attack 125.84": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "blastoise": {
+   "Great": {
+    "Gen bulk 145.28": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 143.97": {
+     "qualifying": 9,
+     "tier": "strict"
+    },
+    "Gen attack 118.52": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "charjabug": {
+   "Great": {
+    "Gen bulk 140.41": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 139.61": {
+     "qualifying": 10,
+     "tier": "strict"
+    },
+    "Gen bulk 138.81": {
+     "qualifying": 30,
+     "tier": "strict"
+    },
+    "Gen attack 124.17": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "charjabug_shadow": {
+   "Great": {
+    "Gen bulk 117.01": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 116.04": {
+     "qualifying": 17,
+     "tier": "strict"
+    },
+    "Gen attack 149.00": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "clefable": {
+   "Great": {
+    "Gen bulk 115.83": {
+     "qualifying": 5,
+     "tier": "strict"
+    },
+    "Gen bulk 114.52": {
+     "qualifying": 58,
+     "tier": "strict"
+    },
+    "Gen bulk 113.72": {
+     "qualifying": 114,
+     "tier": "strict"
+    },
+    "Gen attack 123.68": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "corviknight_shadow": {
+   "Great": {
+    "Gen bulk 112.89": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen bulk 111.70": {
+     "qualifying": 46,
+     "tier": "strict"
+    },
+    "Gen attack 136.07": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "cradily": {
+   "Great": {
+    "Gen bulk 145.07": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 143.68": {
+     "qualifying": 26,
+     "tier": "strict"
+    },
+    "Gen attack 112.65": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "cramorant": {
+   "Great": {
+    "Gen bulk 124.69": {
+     "qualifying": 6,
+     "tier": "strict"
+    },
+    "Gen bulk 123.70": {
+     "qualifying": 16,
+     "tier": "strict"
+    },
+    "Gen bulk 122.59": {
+     "qualifying": 107,
+     "tier": "strict"
+    },
+    "Gen attack 129.28": {
+     "qualifying": 6,
+     "tier": "strict"
+    }
+   }
+  },
+  "deoxys_defense": {
+   "Great": {
+    "Gen bulk 237.25": {
+     "qualifying": 6,
+     "tier": "strict"
+    },
+    "Gen bulk 236.00": {
+     "qualifying": 17,
+     "tier": "strict"
+    },
+    "Gen bulk 235.18": {
+     "qualifying": 40,
+     "tier": "strict"
+    },
+    "Gen attack 105.53": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "dondozo": {
+   "Great": {
+    "Gen bulk 113.25": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 112.37": {
+     "qualifying": 49,
+     "tier": "strict"
+    },
+    "Gen bulk 110.89": {
+     "qualifying": 261,
+     "tier": "strict"
+    },
+    "Gen attack 109.74": {
+     "qualifying": 17,
+     "tier": "strict"
+    }
+   }
+  },
+  "dunsparce": {
+   "Great": {
+    "Gen bulk 114.08": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 113.28": {
+     "qualifying": 17,
+     "tier": "strict"
+    },
+    "Gen bulk 112.04": {
+     "qualifying": 99,
+     "tier": "strict"
+    },
+    "Gen attack 113.30": {
+     "qualifying": 4,
+     "tier": "strict"
+    }
+   }
+  },
+  "electrode_hisuian": {
+   "Great": {
+    "Gen bulk 133.80": {
+     "qualifying": 6,
+     "tier": "strict"
+    },
+    "Gen bulk 132.58": {
+     "qualifying": 39,
+     "tier": "strict"
+    },
+    "Gen bulk 131.34": {
+     "qualifying": 137,
+     "tier": "strict"
+    },
+    "Gen attack 131.34": {
+     "qualifying": 5,
+     "tier": "strict"
+    }
+   }
+  },
+  "hippowdon": {
+   "Great": {
+    "Gen bulk 118.36": {
+     "qualifying": 25,
+     "tier": "strict"
+    },
+    "Gen bulk 117.21": {
+     "qualifying": 95,
+     "tier": "strict"
+    },
+    "Gen bulk 116.45": {
+     "qualifying": 235,
+     "tier": "strict"
+    },
+    "Gen attack 122.41": {
+     "qualifying": 21,
+     "tier": "strict"
+    }
+   }
+  },
+  "hydreigon": {
+   "Great": {
+    "Gen bulk 106.76": {
+     "qualifying": 40,
+     "tier": "strict"
+    },
+    "Gen bulk 105.71": {
+     "qualifying": 148,
+     "tier": "strict"
+    },
+    "Gen attack 142.53": {
+     "qualifying": 6,
+     "tier": "strict"
+    }
+   }
+  },
+  "hydreigon_shadow": {
+   "Great": {
+    "Gen bulk 88.97": {
+     "qualifying": 40,
+     "tier": "strict"
+    },
+    "Gen bulk 88.09": {
+     "qualifying": 148,
+     "tier": "strict"
+    },
+    "Gen attack 171.03": {
+     "qualifying": 6,
+     "tier": "strict"
+    }
+   }
+  },
+  "lopunny": {
+   "Great": {
+    "Gen bulk 150.35": {
+     "qualifying": 4,
+     "tier": "strict"
+    },
+    "Gen bulk 149.05": {
+     "qualifying": 28,
+     "tier": "strict"
+    },
+    "Gen bulk 148.19": {
+     "qualifying": 63,
+     "tier": "strict"
+    },
+    "Gen attack 119.79": {
+     "qualifying": 5,
+     "tier": "strict"
+    }
+   }
+  },
+  "machamp_shadow": {
+   "Great": {
+    "Gen bulk 83.45": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 82.48": {
+     "qualifying": 91,
+     "tier": "strict"
+    },
+    "Gen attack 171.68": {
+     "qualifying": 6,
+     "tier": "strict"
+    }
+   }
+  },
+  "malamar_mega": {
+   "Great": {
+    "Gen bulk 136.17": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 135.02": {
+     "qualifying": 12,
+     "tier": "strict"
+    },
+    "Gen bulk 132.44": {
+     "qualifying": 387,
+     "tier": "strict"
+    },
+    "Gen attack 125.25": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "malamar_shadow": {
+   "Great": {
+    "Gen bulk 100.19": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 99.07": {
+     "qualifying": 31,
+     "tier": "strict"
+    },
+    "Gen attack 150.78": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "marowak": {
+   "Great": {
+    "Gen bulk 154.24": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 153.47": {
+     "qualifying": 8,
+     "tier": "strict"
+    },
+    "Gen bulk 152.51": {
+     "qualifying": 24,
+     "tier": "strict"
+    },
+    "Gen attack 118.26": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "marowak_shadow": {
+   "Great": {
+    "Gen bulk 128.53": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 127.74": {
+     "qualifying": 9,
+     "tier": "strict"
+    },
+    "Gen bulk 125.45": {
+     "qualifying": 195,
+     "tier": "strict"
+    },
+    "Gen attack 141.91": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "melmetal": {
+   "Great": {
+    "Gen bulk 109.00": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 107.81": {
+     "qualifying": 84,
+     "tier": "strict"
+    },
+    "Gen attack 126.75": {
+     "qualifying": 6,
+     "tier": "strict"
+    }
+   }
+  },
+  "mimikyu": {
+   "Great": {
+    "Gen bulk 147.16": {
+     "qualifying": 9,
+     "tier": "strict"
+    },
+    "Gen bulk 145.76": {
+     "qualifying": 67,
+     "tier": "strict"
+    },
+    "Gen bulk 144.36": {
+     "qualifying": 229,
+     "tier": "strict"
+    },
+    "Gen attack 129.51": {
+     "qualifying": 7,
+     "tier": "strict"
+    }
+   }
+  },
+  "minior_core": {
+   "Great": {
+    "Gen bulk 98.48": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen attack 155.82": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "muk_alolan": {
+   "Great": {
+    "Gen bulk 114.47": {
+     "qualifying": 8,
+     "tier": "strict"
+    },
+    "Gen bulk 113.24": {
+     "qualifying": 35,
+     "tier": "strict"
+    },
+    "Gen attack 123.38": {
+     "qualifying": 4,
+     "tier": "strict"
+    }
+   }
+  },
+  "pyukumuku": {
+   "Great": {
+    "Gen bulk 200.83": {
+     "qualifying": 230,
+     "tier": "strict"
+    },
+    "Gen bulk 199.99": {
+     "qualifying": 470,
+     "tier": "strict"
+    },
+    "Gen bulk 199.15": {
+     "qualifying": 717,
+     "tier": "strict"
+    },
+    "Gen attack 94.11": {
+     "qualifying": 161,
+     "tier": "strict"
+    }
+   }
+  },
+  "rillaboom": {
+   "Great": {
+    "Gen bulk 100.79": {
+     "qualifying": 30,
+     "tier": "strict"
+    },
+    "Gen bulk 100.03": {
+     "qualifying": 67,
+     "tier": "strict"
+    },
+    "Gen attack 139.90": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  },
+  "sableye": {
+   "Great": {
+    "Gen bulk 126.88": {
+     "qualifying": 56,
+     "tier": "strict"
+    },
+    "Gen bulk 126.13": {
+     "qualifying": 81,
+     "tier": "strict"
+    },
+    "Gen bulk 125.20": {
+     "qualifying": 273,
+     "tier": "strict"
+    },
+    "Gen attack 130.69": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "sableye_mega": {
+   "Great": {
+    "Gen bulk 172.50": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 171.07": {
+     "qualifying": 18,
+     "tier": "strict"
+    },
+    "Gen bulk 170.26": {
+     "qualifying": 46,
+     "tier": "strict"
+    },
+    "Gen attack 119.71": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "stunfisk": {
+   "Great": {
+    "Gen bulk 130.30": {
+     "qualifying": 3,
+     "tier": "strict"
+    },
+    "Gen bulk 128.89": {
+     "qualifying": 41,
+     "tier": "strict"
+    },
+    "Gen attack 108.30": {
+     "qualifying": 4,
+     "tier": "strict"
+    }
+   }
+  },
+  "thievul": {
+   "Great": {
+    "Gen bulk 125.39": {
+     "qualifying": 9,
+     "tier": "strict"
+    },
+    "Gen bulk 124.41": {
+     "qualifying": 24,
+     "tier": "strict"
+    },
+    "Gen bulk 123.55": {
+     "qualifying": 113,
+     "tier": "strict"
+    },
+    "Gen attack 128.59": {
+     "qualifying": 10,
+     "tier": "strict"
+    }
+   }
+  },
+  "toxapex": {
+   "Great": {
+    "Gen bulk 234.08": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 233.27": {
+     "qualifying": 6,
+     "tier": "strict"
+    },
+    "Gen bulk 232.46": {
+     "qualifying": 14,
+     "tier": "strict"
+    },
+    "Gen attack 99.74": {
+     "qualifying": 6,
+     "tier": "strict"
+    }
+   }
+  },
+  "umbreon": {
+   "Great": {
+    "Gen bulk 180.43": {
+     "qualifying": 1,
+     "tier": "strict"
+    },
+    "Gen bulk 179.54": {
+     "qualifying": 28,
+     "tier": "strict"
+    },
+    "Gen bulk 178.63": {
+     "qualifying": 79,
+     "tier": "strict"
+    },
+    "Gen attack 96.04": {
+     "qualifying": 10,
+     "tier": "strict"
+    }
+   }
+  },
+  "vigoroth": {
+   "Great": {
+    "Gen bulk 117.55": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 116.56": {
+     "qualifying": 11,
+     "tier": "strict"
+    },
+    "Gen attack 125.17": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "vigoroth_shadow": {
+   "Great": {
+    "Gen bulk 97.96": {
+     "qualifying": 2,
+     "tier": "strict"
+    },
+    "Gen bulk 97.13": {
+     "qualifying": 11,
+     "tier": "strict"
+    },
+    "Gen attack 150.21": {
+     "qualifying": 3,
+     "tier": "strict"
+    }
+   }
+  },
+  "wartortle": {
+   "Great": {
+    "Gen bulk 142.85": {
+     "qualifying": 51,
+     "tier": "strict"
+    },
+    "Gen bulk 142.00": {
+     "qualifying": 135,
+     "tier": "strict"
+    },
+    "Gen bulk 140.74": {
+     "qualifying": 275,
+     "tier": "strict"
+    },
+    "Gen attack 117.07": {
+     "qualifying": 1,
+     "tier": "strict"
+    }
+   }
+  }
+ },
  "targets": {
   "tinkaton": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 145.10": {
      "class": "generated",
@@ -38,7 +1282,7 @@
    }
   },
   "corviknight": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 135.46": {
      "class": "generated",
@@ -156,7 +1400,7 @@
    }
   },
   "annihilape": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 107.85": {
      "class": "generated",
@@ -185,7 +1429,7 @@
    }
   },
   "aegislash_blade": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 71.75": {
      "class": "generated",
@@ -206,7 +1450,7 @@
    }
   },
   "altaria": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 158.04": {
      "class": "generated",
@@ -243,7 +1487,7 @@
    }
   },
   "altaria_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 131.70": {
      "class": "generated",
@@ -272,7 +1516,7 @@
    }
   },
   "azumarill": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 138.66": {
      "class": "generated",
@@ -309,7 +1553,7 @@
    }
   },
   "clodsire": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 122.97": {
      "class": "generated",
@@ -338,7 +1582,7 @@
    }
   },
   "corsola_galarian": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 165.53": {
      "class": "generated",
@@ -375,7 +1619,7 @@
    }
   },
   "empoleon": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 120.07": {
      "class": "generated",
@@ -404,7 +1648,7 @@
    }
   },
   "empoleon_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 100.06": {
      "class": "generated",
@@ -433,7 +1677,7 @@
    }
   },
   "fearow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 107.38": {
      "class": "generated",
@@ -462,7 +1706,7 @@
    }
   },
   "feraligatr": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 122.17": {
      "class": "generated",
@@ -499,7 +1743,7 @@
    }
   },
   "furret": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 109.05": {
      "class": "generated",
@@ -528,7 +1772,7 @@
    }
   },
   "guzzlord": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 67.50": {
      "class": "generated",
@@ -549,7 +1793,7 @@
    }
   },
   "jellicent": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 128.91": {
      "class": "generated",
@@ -586,7 +1830,7 @@
    }
   },
   "kingdra": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 130.95": {
      "class": "generated",
@@ -623,7 +1867,7 @@
    }
   },
   "kingdra_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 109.12": {
      "class": "generated",
@@ -652,7 +1896,7 @@
    }
   },
   "lapras": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 118.42": {
      "class": "generated",
@@ -681,7 +1925,7 @@
    }
   },
   "malamar": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 120.22": {
      "class": "generated",
@@ -710,7 +1954,7 @@
    }
   },
   "mantine": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 171.87": {
      "class": "generated",
@@ -747,7 +1991,7 @@
    }
   },
   "medicham": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 140.33": {
      "class": "generated",
@@ -784,7 +2028,7 @@
    }
   },
   "ninetales": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 139.63": {
      "class": "generated",
@@ -813,7 +2057,7 @@
    }
   },
   "ninetales_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 116.36": {
      "class": "generated",
@@ -834,7 +2078,7 @@
    }
   },
   "quagsire": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 114.87": {
      "class": "generated",
@@ -863,7 +2107,7 @@
    }
   },
   "quagsire_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 95.73": {
      "class": "generated",
@@ -892,7 +2136,7 @@
    }
   },
   "sableye_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 105.73": {
      "class": "generated",
@@ -929,7 +2173,7 @@
    }
   },
   "stunfisk_galarian": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 130.30": {
      "class": "generated",
@@ -1005,7 +2249,7 @@
    }
   },
   "aegislash_shield": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 241.16": {
      "class": "generated",
@@ -1042,7 +2286,7 @@
    }
   },
   "annihilape_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 89.87": {
      "class": "generated",
@@ -1071,7 +2315,7 @@
    }
   },
   "araquanid": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 180.92": {
      "class": "generated",
@@ -1108,7 +2352,7 @@
    }
   },
   "araquanid_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 150.77": {
      "class": "generated",
@@ -1145,7 +2389,7 @@
    }
   },
   "blastoise": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 145.28": {
      "class": "generated",
@@ -1174,7 +2418,7 @@
    }
   },
   "charjabug": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 140.41": {
      "class": "generated",
@@ -1211,7 +2455,7 @@
    }
   },
   "charjabug_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 117.01": {
      "class": "generated",
@@ -1240,7 +2484,7 @@
    }
   },
   "clefable": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 115.83": {
      "class": "generated",
@@ -1277,7 +2521,7 @@
    }
   },
   "corviknight_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 112.89": {
      "class": "generated",
@@ -1306,7 +2550,7 @@
    }
   },
   "cradily": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 145.07": {
      "class": "generated",
@@ -1335,7 +2579,7 @@
    }
   },
   "cramorant": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 124.69": {
      "class": "generated",
@@ -1372,7 +2616,7 @@
    }
   },
   "deoxys_defense": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 237.25": {
      "class": "generated",
@@ -1409,7 +2653,7 @@
    }
   },
   "dondozo": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 113.25": {
      "class": "generated",
@@ -1446,7 +2690,7 @@
    }
   },
   "dunsparce": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 114.08": {
      "class": "generated",
@@ -1483,7 +2727,7 @@
    }
   },
   "electrode_hisuian": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 133.80": {
      "class": "generated",
@@ -1520,7 +2764,7 @@
    }
   },
   "hippowdon": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 118.36": {
      "class": "generated",
@@ -1557,7 +2801,7 @@
    }
   },
   "hydreigon": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 106.76": {
      "class": "generated",
@@ -1586,7 +2830,7 @@
    }
   },
   "hydreigon_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 88.97": {
      "class": "generated",
@@ -1615,7 +2859,7 @@
    }
   },
   "lopunny": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 150.35": {
      "class": "generated",
@@ -1652,7 +2896,7 @@
    }
   },
   "machamp_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 83.45": {
      "class": "generated",
@@ -1681,7 +2925,7 @@
    }
   },
   "malamar_mega": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 136.17": {
      "class": "generated",
@@ -1718,7 +2962,7 @@
    }
   },
   "malamar_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 100.19": {
      "class": "generated",
@@ -1747,7 +2991,7 @@
    }
   },
   "marowak": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 154.24": {
      "class": "generated",
@@ -1784,7 +3028,7 @@
    }
   },
   "marowak_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 128.53": {
      "class": "generated",
@@ -1821,7 +3065,7 @@
    }
   },
   "melmetal": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 109.00": {
      "class": "generated",
@@ -1850,7 +3094,7 @@
    }
   },
   "mimikyu": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 147.16": {
      "class": "generated",
@@ -1887,7 +3131,7 @@
    }
   },
   "minior_core": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 98.48": {
      "class": "generated",
@@ -1908,7 +3152,7 @@
    }
   },
   "muk_alolan": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 114.47": {
      "class": "generated",
@@ -1937,7 +3181,7 @@
    }
   },
   "pyukumuku": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 200.83": {
      "class": "generated",
@@ -1974,7 +3218,7 @@
    }
   },
   "rillaboom": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 100.79": {
      "class": "generated",
@@ -2003,7 +3247,7 @@
    }
   },
   "sableye": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 126.88": {
      "class": "generated",
@@ -2040,7 +3284,7 @@
    }
   },
   "sableye_mega": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 172.50": {
      "class": "generated",
@@ -2077,7 +3321,7 @@
    }
   },
   "stunfisk": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 130.30": {
      "class": "generated",
@@ -2106,7 +3350,7 @@
    }
   },
   "thievul": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 125.39": {
      "class": "generated",
@@ -2143,7 +3387,7 @@
    }
   },
   "toxapex": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 234.08": {
      "class": "generated",
@@ -2180,7 +3424,7 @@
    }
   },
   "umbreon": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 180.43": {
      "class": "generated",
@@ -2217,7 +3461,7 @@
    }
   },
   "vigoroth": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 117.55": {
      "class": "generated",
@@ -2246,7 +3490,7 @@
    }
   },
   "vigoroth_shadow": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 97.96": {
      "class": "generated",
@@ -2275,7 +3519,7 @@
    }
   },
   "wartortle": {
-   "sources": "replay blob (no authored TOML)",
+   "sources": "gopvpsim deep dive, 2026-12-19",
    "Great": {
     "Gen bulk 142.85": {
      "class": "generated",
