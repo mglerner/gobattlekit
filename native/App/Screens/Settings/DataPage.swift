@@ -30,7 +30,6 @@ struct DataPage: View {
                         if !value { await model.refreshGameData() }
                     }
                 })
-                .tint(.inkSoft)
                 .accessibilityIdentifier("settings.data.offline")
             } footer: {
                 FormNote("Offline only stops every download. The app works with what is on this phone.")

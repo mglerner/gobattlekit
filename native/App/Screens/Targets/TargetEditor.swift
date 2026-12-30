@@ -34,7 +34,7 @@ struct TargetEditor: View {
                     #endif
                 }
             } else {
-                Color.surface  // an empty view would never run the task below
+                Color.canvas  // an empty view would never run the task below
             }
         }
         .navigationTitle(title)
@@ -133,7 +133,7 @@ struct TargetEditor: View {
 
     private func form(_ draft: Binding<TargetDraft>) -> some View {
         let problems = model.game.map { draft.wrappedValue.problems(in: $0.species) } ?? [:]
-        return Form {
+        return Form { Rows {
             // At the largest sizes a bar over the keyboard would leave no room for the fields.
             if type.isAccessibilitySize { Section { PreviewText(preview: preview, draft: draft.wrappedValue) } }
             if draft.wrappedValue.replacesUnreadable {
@@ -192,7 +192,8 @@ struct TargetEditor: View {
                 if let source = draft.wrappedValue.source { footer("Source: \(source)").id("end") }
             }
             .id("end")
-        }
+        } }
+        .groupedLook()
         .scrollDismissesKeyboard(.interactively)
         // Here, because outside the inset it would replace the identifiers in there.
         .accessibilityIdentifier("editor")
@@ -200,12 +201,11 @@ struct TargetEditor: View {
             if !type.isAccessibilitySize {
                 HStack(spacing: Spacing.m) {
                     PreviewText(preview: preview, draft: draft.wrappedValue).frame(maxWidth: .infinity, alignment: .leading)
-                    if focus != nil { keyboardDone.buttonStyle(.bordered) }
+                    if focus != nil { keyboardDone.buttonStyle(.inline) }
                 }
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.m)
-                    .background(.surfaceRaised)
-                    .overlay(alignment: .top) { Rectangle().fill(.hairline).frame(height: 1) }
+                .background { Rectangle().fill(.card).shadow(color: .black.opacity(0.12), radius: 10, y: -2).ignoresSafeArea() }
             }
         }
     }
@@ -214,8 +214,8 @@ struct TargetEditor: View {
         Button("Done") { focus = nil }.accessibilityLabel("Close the keyboard").accessibilityIdentifier("editor.keyboard.done")
     }
 
-    private func header(_ text: String) -> some View { Text(text).foregroundStyle(.inkSoft) }
-    private func footer(_ text: String) -> some View { Text(text).foregroundStyle(.inkSoft) }
+    private func header(_ text: String) -> some View { FormHeader(text) }
+    private func footer(_ text: String) -> some View { FormNote(text) }
 
     @ViewBuilder private func problem(_ text: String?) -> some View {
         if let text {
@@ -303,7 +303,8 @@ private struct TargetSpeciesPicker: View {
             .accessibilityAddTraits(species.name == selection ? .isSelected : [])
             .accessibilityIdentifier("editor.species.\(species.id.rawValue)")
         }
-        .listStyle(.plain)
+        .listRowBackground(Color.card)
+        .groupedLook()
         .overlay { if shown.isEmpty && !search.isEmpty { ContentUnavailableView.search(text: search) } }
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Pokemon")
         .autocorrectionDisabled()

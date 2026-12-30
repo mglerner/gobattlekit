@@ -23,7 +23,7 @@ struct TargetImportScreen: View {
         let replacing = targets.filter { if case .replaces = $0.outcome { true } else { false } }
         let others = targets.filter { if case .rejected = $0.outcome { true } else { $0.outcome == .unchanged } }
         let chosen = new + replacing.filter { !kept.contains($0.id) }
-        Form {
+        Form { Rows {
             Section {
                 TextField("Paste the text here", text: $text, axis: .vertical)
                     .lineLimit(1...5)
@@ -36,7 +36,6 @@ struct TargetImportScreen: View {
                 PasteButton(payloadType: String.self) { texts in
                     Task { @MainActor in if let pasted = texts.first { text = pasted } }
                 }
-                .tint(.inkSoft)
                 .accessibilityIdentifier("import.paste")
             } footer: {
                 Text("From \"Copy for IV scanner\" on pogodives.com, or from Share in this app. Nothing is saved until you say so.")
@@ -55,7 +54,8 @@ struct TargetImportScreen: View {
             section("Will be added", new)
             section("Will replace yours", replacing)
             section("Will not be added", others)
-        }
+        } }
+        .groupedLook()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Import")
         .navigationBarTitleDisplayMode(.inline)
@@ -95,7 +95,7 @@ struct TargetImportScreen: View {
         guard !Task.isCancelled else { return }
         switch result {
         case .success(let targets): (self.targets, error) = (targets, nil)
-        case .failure(let reason): (targets, error) = ([], reason.message)
+        case .failure(let reason): (targets, error) = ([], reason.explanation)
         }
         kept = []
         read = text
@@ -106,7 +106,7 @@ struct TargetImportScreen: View {
             Section {
                 ForEach(targets) { row($0) }
             } header: {
-                Text("\(title) (\(targets.count))").foregroundStyle(.inkSoft)
+                FormHeader("\(title) (\(targets.count))")
             }
         }
     }
@@ -127,7 +127,6 @@ struct TargetImportScreen: View {
                     if isOn { kept.remove(target.id) } else { kept.insert(target.id) }
                 })
                 .typeRole(.body)
-                .tint(.inkSoft)
                 .accessibilityIdentifier("import.replace.\(target.id)")
             }
         }

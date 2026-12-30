@@ -8,7 +8,7 @@ struct EntriesScreen: View {
     @State private var isClearing = false
 
     var body: some View {
-        List {
+        List { Rows {
             Section {
                 if model.data.imported.isEmpty {
                     Text("Nothing imported.").typeRole(.body).foregroundStyle(.inkSoft)
@@ -61,14 +61,15 @@ struct EntriesScreen: View {
                     header("From the older app")
                 }
             }
-        }
+        } }
+        .groupedLook(model.league.accent)
         .navigationTitle("What is in your Box")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("entries")
     }
 
     private func header(_ title: String) -> some View {
-        Text(title).typeRole(.detail).foregroundStyle(.inkSoft).textCase(nil)
+        FormHeader(title)
     }
 
     /// Newest first, each with its verdict for every species it could be built as.

@@ -23,8 +23,9 @@ struct TargetScreen: View {
             }
         }
         .scrollPosition($scroll)
-        .navigationTitle(detail?.target.speciesName ?? "")
-        .navigationBarTitleDisplayMode(.large)
+        .screenBackground(detail?.target.species?.types.first?.fill ?? model.league.accent)
+        .navigationTitle("Target")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let target = detail?.target {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -76,15 +77,17 @@ private struct TargetPage: View {
     // MARK: What it asks
 
     private var requirement: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Text(target.checked.name).typeRole(.section).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("target.name")
-            if target.checked.target != nil {
-                Text(target.checked.asks).typeRole(.body).foregroundStyle(.ink).accessibilityIdentifier("target.asks")
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text("\(target.speciesName), \(target.league.label) League").typeRole(.rowName)
+                Text(target.checked.name).typeRole(.hero).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("target.name")
+                if target.checked.target != nil {
+                    Text(target.checked.asks).typeRole(.rowName).accessibilityIdentifier("target.asks")
+                }
+                if let rarity = target.rarity { Text(rarity).typeRole(.body).accessibilityIdentifier("target.rarity") }
             }
-            if let rarity = target.rarity {
-                Text(rarity).typeRole(.body).foregroundStyle(.ink).accessibilityIdentifier("target.rarity")
-            }
+            .heroCard(.hero(target.species?.types ?? [.normal]), symbol: "scope")
             if let disuse = target.disuse { aside(disuse).accessibilityIdentifier("target.disuse") }
             // The note for simulated targets says more than the warning.
             if let note = target.species.flatMap({ model.outdatedTargetsNote(for: $0.id, among: [target.checked], in: target.league) }) ?? target.warning {
@@ -92,8 +95,7 @@ private struct TargetPage: View {
             }
             if let caveat = detail.caveat { aside(caveat) }
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                // The title may be cut off, and the form matters.
-                Text("\(target.speciesName), \(target.league.label) League, up to level \(levelText(target.maxLevel)). \(provenance).")
+                Text("\(provenance). Checked up to level \(levelText(target.maxLevel)).")
                 if let summary = target.checked.target?.summary {
                     Text(target.checked.provenance == .generated ? model.game?.species.tidied(summary) ?? summary : summary)
                     if target.isMine { Text("Sharing leaves this note out.") }
@@ -113,9 +115,9 @@ private struct TargetPage: View {
     }
 
     private func aside(_ text: String) -> some View {
-        Text(text).typeRole(.detail).foregroundStyle(.ink)
-            .padding(.leading, Spacing.m)
-            .overlay(alignment: .leading) { Rectangle().fill(.quietMark).frame(width: 2) }
+        Label { Text(text).typeRole(.detail).foregroundStyle(.ink) } icon: { Image(systemName: "info.circle.fill").foregroundStyle(.brand) }
+            .card(padding: Spacing.m)
+            .accessibilityElement(children: .combine)
     }
 
     // MARK: The user's copies
@@ -128,7 +130,7 @@ private struct TargetPage: View {
                 Button("Switch to \(target.league.label) League") {
                     Task { [league = target.league] in await model.change { $0.preferences.selectedLeague = league } }
                 }
-                .typeRole(.rowName).buttonStyle(.bordered).controlSize(.large)
+                .buttonStyle(.outlined)
                 .accessibilityIdentifier("target.league")
             } else if target.use == .hidden {
                 Text("Not checked, because simulated targets are off.").typeRole(.body).foregroundStyle(.ink)
@@ -136,6 +138,7 @@ private struct TargetPage: View {
                 let tally = TargetTally(target.checked.id, verdict.copies)
                 Text(tally.sentence).typeRole(.body).foregroundStyle(.ink)
                     .accessibilityIdentifier("target.copies")
+                if let line { TargetLine(line: line, copies: verdict.copies, target: target.checked.id) }
                 if !(tally.met + tally.possible).isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         ForEach(tally.met + tally.possible) { copy in
@@ -146,21 +149,23 @@ private struct TargetPage: View {
                             .accessibilityElement(children: .combine)
                         }
                     }
+                    .card()
                 }
                 RouteLink(route: .pokemon(species.id)) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Open \(species.name)").typeRole(.rowName)
-                        Spacer(minLength: Spacing.s)
-                        Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(.quietMark).accessibilityHidden(true)
-                    }
-                    .foregroundStyle(.ink)
-                    .frame(minHeight: minimumTouchSize)
-                    .contentShape(.rect)
+                    LinkRow(title: "Open \(species.name)", detail: "Which copy to build", symbol: species.types.first?.symbol)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.row)
                 .accessibilityIdentifier("target.pokemon")
             }
         }
+    }
+
+    /// The stat that the target has a floor for. Nil if it has several or none, or if nothing was checked.
+    private var line: StatLine? {
+        let id = target.checked.id
+        let lines = verdict?.lines.filter { $0.ticks.contains { $0.id == id } } ?? []
+        guard lines.count == 1, let line = lines.first, verdict?.copies.contains(where: { $0.stats != nil }) == true else { return nil }
+        return StatLine(stat: line.stat, range: line.range, ticks: line.ticks.filter { $0.id == id })
     }
 
     /// "7/15/13, rank 12, now a Meditite"
@@ -168,6 +173,26 @@ private struct TargetPage: View {
         [copy.ivText, copy.rank.map { "rank \($0) of 4096" }, copy.evolvesFrom.map { "still \($0)" },
          copy.outcome(of: target.checked.id) == .metIfUnderCap ? "CP not entered" : nil,
          copy.isBestBuddy ? "a best buddy, checked up to level \(levelText(copy.maxLevel))" : nil].compactMap(\.self).joined(separator: ", ")
+    }
+}
+
+/// The copies along the stat that the target asks for.
+private struct TargetLine: View {
+    let line: StatLine
+    let copies: [CopyVerdict]
+    let target: String
+
+    var body: some View {
+        let known = copies.compactMap { copy in copy.stats.map { (copy: copy, value: line.stat.value(in: $0.stats)) } }
+        let best = known.max { $0.value < $1.value }!
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            StatRuler([line], stats: best.copy.stats!.stats, others: known.filter { $0.copy.id != best.copy.id }.map { $0.copy.stats!.stats },
+                      outcomes: best.copy.outcomes)
+            Text("Large dot: \(best.copy.ivText), your highest \(line.stat == .hp ? "HP" : line.stat.label.lowercased())." + (known.count > 1 ? " Small dots: your other copies." : "")
+                + " Bar: the target, filled if that copy meets it.")
+                .typeRole(.note).foregroundStyle(.inkSoft)
+        }
+        .card()
     }
 }
 
@@ -190,9 +215,9 @@ private struct SearchCard: View {
             if let link = detail.link {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Link(destination: link.url) {
-                        Label("See the spreads on pvpivs.com", systemImage: "arrow.up.right.square").typeRole(.rowName)
-                            .frame(minHeight: minimumTouchSize)
+                        Label("See the spreads on pvpivs.com", systemImage: "arrow.up.right")
                     }
+                    .buttonStyle(.outlined)
                     .accessibilityIdentifier("target.link")
                     if link.needsShadowBox {
                         Text("The site shows stats without the shadow bonus until you tick its Shadow box.")
@@ -209,7 +234,7 @@ private struct SearchCard: View {
         Text(search.text).typeRole(.body).foregroundStyle(.ink).textSelection(.enabled)
             .padding(Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.surfaceRaised, in: .rect(cornerRadius: 8))
+            .background(.well, in: .rect(cornerRadius: Radius.tile))
             .accessibilityIdentifier("target.search.text")
         Text(SearchVerdict.honesty(search)).typeRole(.body).foregroundStyle(.ink)
             .accessibilityIdentifier("target.search.honesty")
@@ -226,10 +251,9 @@ private struct SearchCard: View {
             UIPasteboard.general.string = search.text
             isCopied = true
         } label: {
-            Label(isCopied ? "Copied" : "Copy search string", systemImage: isCopied ? "checkmark" : "doc.on.doc").typeRole(.rowName)
+            Label(isCopied ? "Copied" : "Copy search string", systemImage: isCopied ? "checkmark" : "doc.on.doc")
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonStyle(.solid)
         .accessibilityIdentifier("target.search.copy")
         Text((["The game can only search by appraisal bars."] + detail.searchNotes).joined(separator: " "))
             .typeRole(.detail).foregroundStyle(.inkSoft)
@@ -246,14 +270,14 @@ private struct SpreadsSection: View {
         PageSection(spreads.count == 1 ? "The one IV spread that qualifies" : "IV spreads that qualify, best rank first") {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(spreads.prefix(count), id: \.rank) { spread in
-                    Divider()
+                    if spread.rank != spreads.first?.rank { Divider() }
                     SpreadRow(spread: spread)
                 }
-                Divider()
             }
+            .card()
             if count < spreads.count {
                 Button("Show \(min(50, spreads.count - count)) more of \(spreads.count)") { count += 50 }
-                    .typeRole(.rowName).buttonStyle(.bordered).controlSize(.large)
+                    .buttonStyle(.inline)
                     .accessibilityIdentifier("target.spreads.more")
             }
         }

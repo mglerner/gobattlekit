@@ -188,7 +188,7 @@ private struct NoticeBar: View {
         }
         .padding(.horizontal, Spacing.l)
         .padding(.vertical, Spacing.s)
-        .background(.surfaceRaised, in: .rect(cornerRadius: 12))
+        .background(.well, in: .rect(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.hairline) }
         .task(id: notice.id) {
             AccessibilityNotification.Announcement(notice.text).post()

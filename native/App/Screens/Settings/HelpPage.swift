@@ -103,7 +103,7 @@ struct HelpTopicPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.xl) {
+            VStack(alignment: .leading, spacing: Spacing.m) {
                 ForEach(topic.parts, id: \.self) { part in
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         if !part.title.isEmpty {
@@ -111,12 +111,22 @@ struct HelpTopicPage: View {
                         }
                         Text(part.text).typeRole(.body).foregroundStyle(.ink)
                     }
+                    .modifier(TopicPart(isOpening: part.title.isEmpty))
                 }
-                if let link = topic.link { WebLink(link.title, link.url).typeRole(.body) }
+                if let link = topic.link { WebLink(link.title, link.url).typeRole(.body).card() }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.l)
         }
+        .screenBackground()
         .settingsPage(topic.title, id: "settings.help.topic")
+    }
+}
+
+/// The opening stands on the page, and what follows in cards.
+private struct TopicPart: ViewModifier {
+    let isOpening: Bool
+    func body(content: Content) -> some View {
+        if isOpening { content.padding(.horizontal, Spacing.xs) } else { content.card() }
     }
 }

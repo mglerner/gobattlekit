@@ -29,11 +29,12 @@ struct SearchScreen: View {
                     Message(title: "Nothing found", id: "search.none",
                             text: "No Pokemon, no copy of yours and no target in \(model.league.label) League matches \"\(router.searchText)\".")
                 } else {
-                    ResultList(results: found.results, league: model.league).id(found.query)
+                    ResultList(results: found.results, league: model.league, library: model.targetLibrary).id(found.query)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .screenBackground(model.league.accent)
         .navigationTitle("Search")
         // A large title would come and go while the user types, and move the field.
         .navigationBarTitleDisplayMode(.inline)
@@ -74,11 +75,12 @@ struct SearchScreen: View {
 private struct ResultList: View {
     let results: SearchResults
     let league: League
+    let library: TargetLibrary?
 
     var body: some View {
-        List {
+        List { Rows {
             group("Pokemon", "species", results.species, first: 6) { hit in
-                RouteLink(route: .pokemon(hit.id), section: "species") { ResultRow(title: hit.species.name, detail: hit.detail) }
+                RouteLink(route: .pokemon(hit.id), section: "species") { ResultRow(title: hit.species.name, detail: hit.detail, types: hit.species.types) }
                     .accessibilityIdentifier("search.species.\(hit.id.rawValue)")
             }
             group("Your copies", "copies", results.copies, first: 5) { hit in
@@ -91,13 +93,13 @@ private struct ResultList: View {
                 }
             }
             group("Targets in \(league.label) League", "targets", results.targets, first: 5) { hit in
-                RouteLink(route: .pokemon(hit.species.id), section: hit.id) {
+                RouteLink(route: library?.ref(of: hit.target, for: hit.species.id, in: league).map(Route.target) ?? .pokemon(hit.species.id), section: hit.id) {
                     ResultRow(title: "\(hit.species.name): \(hit.target.name)", detail: hit.target.asks, note: hit.target.origin)
                 }
                 .accessibilityIdentifier("search.target.\(hit.id)")
             }
-        }
-        .listStyle(.plain)
+        } }
+        .groupedLook(league.accent)
         .scrollDismissesKeyboard(.immediately)
         .accessibilityIdentifier("search.results")
     }
@@ -124,12 +126,11 @@ private struct ResultGroup<Hit: Identifiable, Row: View>: View {
             ForEach(isCut ? Array(hits.prefix(first)) : hits) { row($0) }
             if isCut {
                 Button("Show all \(hits.count)") { showsAll = true }
-                    .typeRole(.rowName)
-                    .frame(minHeight: minimumTouchSize)
+                    .buttonStyle(.inline)
                     .accessibilityIdentifier("search.\(id).all")
             }
         } header: {
-            Text("\(title) (\(hits.count))").typeRole(.detail).foregroundStyle(.inkSoft).textCase(nil)
+            FormHeader("\(title) (\(hits.count))")
         }
     }
 }
@@ -138,12 +139,17 @@ private struct ResultRow: View {
     let title: String
     let detail: String
     var note: String?
+    var types: [PokemonType]?
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).typeRole(.rowName).foregroundStyle(.ink)
-            Text(detail).typeRole(.detail).foregroundStyle(.inkSoft)
-            if let note { Text(note).typeRole(.note).foregroundStyle(.inkSoft) }
+        HStack(spacing: Spacing.m) {
+            if let types, !type.isAccessibilitySize { TypeTile(types, size: 38) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).typeRole(.rowName).foregroundStyle(.ink)
+                Text(detail).typeRole(.detail).foregroundStyle(.inkSoft)
+                if let note { Text(note).typeRole(.note).foregroundStyle(.inkSoft) }
+            }
         }
         .padding(.vertical, Spacing.xs)
         .frame(minHeight: minimumTouchSize, alignment: .leading)
@@ -162,25 +168,25 @@ private struct RecentList: View {
             Message(title: "What you can find", id: "search.empty",
                     text: "Any Pokemon by name, with or without copies of your own. Your copies, also by IVs such as 7/15/13. Targets by name.")
         } else {
-            List {
+            List { Rows {
                 Section {
                     ForEach(recent, id: \.self) { text in
                         Button { search(text) } label: {
-                            Text(text).typeRole(.body).foregroundStyle(.ink)
+                            Label { Text(text).foregroundStyle(.ink) } icon: { Image(systemName: "clock.arrow.circlepath").foregroundStyle(.brand) }
+                                .typeRole(.body)
                                 .frame(maxWidth: .infinity, minHeight: minimumTouchSize, alignment: .leading)
                                 .contentShape(.rect)
                         }
                         .accessibilityIdentifier("search.recent.\(text)")
                     }
                     Button("Clear recent searches", action: clear)
-                        .typeRole(.detail).foregroundStyle(.inkSoft)
-                        .frame(minHeight: minimumTouchSize)
+                        .buttonStyle(.inline)
                         .accessibilityIdentifier("search.recent.clear")
                 } header: {
-                    Text("Recent").typeRole(.detail).foregroundStyle(.inkSoft).textCase(nil)
+                    FormHeader("Recent")
                 }
-            }
-            .listStyle(.plain)
+            } }
+            .groupedLook()
             .accessibilityIdentifier("search.recent")
         }
     }
@@ -197,7 +203,7 @@ private struct Message: View {
                 Text(title).typeRole(.section).foregroundStyle(.ink)
                 Text(text).typeRole(.body).foregroundStyle(.inkSoft)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
             .padding(Spacing.l)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(id)

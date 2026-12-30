@@ -9,28 +9,58 @@ struct ImportSummaryScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.xl) {
+            VStack(alignment: .leading, spacing: Spacing.m) {
                 if model.data.importedAt == nil {
                     Text("Nothing was imported yet.").typeRole(.body).foregroundStyle(.ink)
                 } else {
+                    let facts = model.importFacts
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        Text("\(model.data.imported.count) Pokemon imported").typeRole(.section).foregroundStyle(.ink)
+                        Text("\(model.data.imported.count) Pokemon imported").typeRole(.hero)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("import.count")
-                        if let text = replacedText { Text(text).typeRole(.body).foregroundStyle(.ink) }
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(model.importFacts) { fact in
-                            Divider()
-                            FactRow(fact: fact).padding(.vertical, Spacing.m)
+                        if let hits = facts.first(where: { $0.id == "hits" }) {
+                            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.gold).accessibilityHidden(true)
+                                Text("\(hits.title). \(hits.detail)")
+                            }
+                            .typeRole(.body)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("import.hits")
                         }
-                        Divider()
+                        if let text = replacedText { Text(text).typeRole(.detail) }
+                    }
+                    .heroCard(.hero(model.league), symbol: "tray.and.arrow.down.fill")
+                    Button("See your Box") { model.router.go(.push(.box, [])) }
+                        .buttonStyle(.solid)
+                        .accessibilityIdentifier("import.box")
+                    let best = model.results?.box.hits.prefix(3) ?? []
+                    if !best.isEmpty {
+                        VStack(alignment: .leading, spacing: Spacing.s) {
+                            GroupHeader("Start with")
+                            ForEach(best) { verdict in
+                                Button { model.router.go(.push(.box, [.pokemon(verdict.id)])) } label: {
+                                    HStack(spacing: Spacing.m) {
+                                        TypeTile(verdict.species.types)
+                                        LinkText(title: verdict.species.name, detail: verdict.headline)
+                                    }
+                                    .card(padding: Spacing.m)
+                                    .accessibilityElement(children: .combine)
+                                }
+                                .buttonStyle(.row)
+                                .accessibilityIdentifier("import.row.\(verdict.id.rawValue)")
+                            }
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        GroupHeader("What was left out")
+                        ForEach(facts.filter { $0.id != "hits" }) { FactRow(fact: $0).card(padding: Spacing.m) }
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.l)
         }
+        .screenBackground(model.league.accent)
         .navigationTitle("Import")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

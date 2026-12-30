@@ -116,6 +116,7 @@ struct OldAppScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.l)
         }
+        .screenBackground()
         .navigationTitle(showsReceipt ? "Brought over" : "Data of the older app")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -148,8 +149,8 @@ private struct QuestionPage: View {
                 : "Only what is new or changed is added. Anything you changed or deleted in this version stays as it is.")
                 .typeRole(.body).foregroundStyle(.inkSoft)
             VStack(alignment: .leading, spacing: Spacing.m) {
-                button("Bring it over", "oldapp.merge") { await answer(true) }
-                button(isLost ? "Start empty" : "Keep only what is here", "oldapp.decline") { await answer(false) }
+                button("Bring it over", "oldapp.merge") { await answer(true) }.buttonStyle(.solid)
+                button(isLost ? "Start empty" : "Keep only what is here", "oldapp.decline") { await answer(false) }.buttonStyle(.outlined)
             }
             .padding(.top, Spacing.s)
         }
@@ -161,9 +162,8 @@ private struct QuestionPage: View {
             isBusy = true
             Task { await action(); isBusy = false }
         } label: {
-            Text(title).typeRole(.rowName).frame(maxWidth: .infinity)
+            Text(title).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered).controlSize(.large)
         .accessibilityIdentifier(id)
     }
 }
@@ -176,29 +176,31 @@ private struct ReceiptPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Text(receipt.headline).typeRole(.section).foregroundStyle(.ink)
+                Text(receipt.headline).typeRole(.section)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("oldapp.headline")
-                Text(receipt.date.formatted(date: .abbreviated, time: .omitted)).typeRole(.detail).foregroundStyle(.inkSoft)
+                Text(receipt.date.formatted(date: .abbreviated, time: .omitted)).typeRole(.detail)
             }
+            .heroCard(.hero(.great), symbol: "tray.and.arrow.down")
             if !receipt.targets.unreadable.isEmpty {
                 let count = receipt.targets.unreadable.count
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     Text("\(count) \(count == 1 ? "target" : "targets") could not be read. Nothing is checked against \(count == 1 ? "it" : "them"). \(count == 1 ? "It is" : "They are") kept as \(count == 1 ? "it was" : "they were").")
                         .typeRole(.body).foregroundStyle(.ink)
                     Button { showUnreadable() } label: { Text(count == 1 ? "Show it" : "Show them").typeRole(.rowName) }
-                        .buttonStyle(.bordered).controlSize(.large)
+                        .buttonStyle(.outlined)
                         .accessibilityIdentifier("oldapp.unreadable")
                 }
+                .card()
             }
             if !receipt.notes.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(receipt.notes, id: \.self) { note in
-                        Divider()
+                        if note != receipt.notes.first { Divider() }
                         Text(note).typeRole(.body).foregroundStyle(.ink).padding(.vertical, Spacing.m)
                     }
-                    Divider()
                 }
+                .card(padding: Spacing.m)
             }
             ForEach(receipt.recoverable, id: \.file) { file in
                 if let count = file.targetCount, count > 0 {
@@ -209,10 +211,11 @@ private struct ReceiptPage: View {
                             Text("Done. Targets you already had were not changed.").typeRole(.detail).foregroundStyle(.inkSoft)
                         } else {
                             Button { Task { await model.recover(file.file) } } label: { Text("Add the ones you do not have").typeRole(.rowName) }
-                                .buttonStyle(.bordered).controlSize(.large)
+                                .buttonStyle(.outlined)
                                 .accessibilityIdentifier("oldapp.recover")
                         }
                     }
+                    .card()
                 }
             }
         }
@@ -310,8 +313,9 @@ private struct SetAsideTargets: View {
             .padding(.vertical, Spacing.xs)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("oldapp.unreadable.\(index)")
+            .listRowBackground(Color.card)
         }
-        .listStyle(.plain)
+        .groupedLook()
         .navigationTitle("Set aside")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem { ShareLink(item: text).accessibilityIdentifier("oldapp.share") } }

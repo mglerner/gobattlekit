@@ -22,9 +22,10 @@ struct TargetsScreen: View {
             if let targets, let shown {
                 TargetList(league: shown, targets: targets, search: search.trimmingCharacters(in: .whitespaces))
             } else {
-                Color.surface
+                Color.canvas
             }
         }
+        .screenBackground(model.league.accent)
         .navigationTitle("Targets")
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Pokemon or target name")
         .autocorrectionDisabled()
@@ -67,6 +68,7 @@ private struct TargetList: View {
     private struct Group: Identifiable {
         let species: String
         var targets: [LibraryTarget]
+        let copies: Int
         var id: String { species }
     }
 
@@ -78,43 +80,64 @@ private struct TargetList: View {
         let found = search.isEmpty ? ofFilter : ofFilter.filter {
             $0.speciesName.localizedStandardContains(search) || $0.checked.name.localizedStandardContains(search)
         }
+        let groups = groups(found), owned = groups.filter { $0.copies > 0 }, others = groups.filter { $0.copies == 0 }
         List {
-            Section {
-                picker
-                if ofFilter.isEmpty { empty } else { summary(ofFilter) }
-                if isSimulatedOff || filter == .simulated { simulatedSwitch }
-            }
-            .listRowSeparator(.hidden)
-            ForEach(groups(found)) { group in
+            Rows {
                 Section {
-                    ForEach(group.targets) { target in
-                        RouteLink(route: .target(target.ref)) { TargetRow(target: target) }
-                            .accessibilityIdentifier("targets.row.\(group.species).\(target.checked.name)")
-                            .swipeActions { if case .mine(let uid) = target.ref { ownActions(uid) } }
-                            .contextMenu { TargetActions(target: target) }
-                    }
-                } header: {
-                    Text(group.species).typeRole(.section).foregroundStyle(.ink).textCase(nil)
-                        .listRowInsets(.vertical, Spacing.xs)
+                    picker.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
+                    if ofFilter.isEmpty { empty } else { summary(ofFilter) }
+                    if isSimulatedOff || filter == .simulated { simulatedSwitch }
                 }
+                .listRowSeparator(.hidden)
+                sections(owned, title: "In your Box")
+                sections(others, title: owned.isEmpty ? nil : "Others")
+                if found.isEmpty && !ofFilter.isEmpty {
+                    Text("No target here matches \"\(search)\".").typeRole(.body).foregroundStyle(.ink)
+                        .listRowSeparator(.hidden)
+                        .accessibilityIdentifier("targets.nomatch")
+                }
+                if filter == .mine, search.isEmpty, let text = model.setAsideText { setAside(text) }
             }
-            if found.isEmpty && !ofFilter.isEmpty {
-                Text("No target here matches \"\(search)\".").typeRole(.body).foregroundStyle(.ink)
-                    .listRowSeparator(.hidden)
-                    .accessibilityIdentifier("targets.nomatch")
-            }
-            if filter == .mine, search.isEmpty, let text = model.setAsideText { setAside(text) }
         }
-        .listStyle(.plain)
+        .groupedLook(league.accent)
         .listSectionSpacing(Spacing.m)
     }
 
+    /// - Parameter title: Over the first of them.
+    private func sections(_ groups: [Group], title: String?) -> some View {
+        ForEach(groups) { group in
+            Section {
+                ForEach(group.targets) { target in
+                    RouteLink(route: .target(target.ref)) { TargetRow(target: target) }
+                        .accessibilityIdentifier("targets.row.\(group.species).\(target.checked.name)")
+                        .swipeActions { if case .mine(let uid) = target.ref { ownActions(uid) } }
+                        .contextMenu { TargetActions(target: target) }
+                }
+            } header: {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    if let title, group.id == groups.first?.id { Text(title).typeRole(.section).foregroundStyle(.ink) }
+                    HStack(spacing: Spacing.s) {
+                        if let types = group.targets.first?.species?.types, !type.isAccessibilitySize { TypeTile(types, size: 30) }
+                        Text(group.species).typeRole(.rowName).foregroundStyle(.ink)
+                        if group.copies > 0 {
+                            Spacer(minLength: 0)
+                            Text(group.copies == 1 ? "1 copy" : "\(group.copies) copies").typeRole(.note).foregroundStyle(.inkSoft)
+                        }
+                    }
+                }
+                .textCase(nil)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
     private func groups(_ targets: [LibraryTarget]) -> [Group] {
-        targets.reduce(into: []) { groups, target in
+        let copies = Dictionary((model.results?.box.all ?? []).map { ($0.id, $0.copies.count) }, uniquingKeysWith: { first, _ in first })
+        return targets.reduce(into: []) { groups, target in
             if groups.last?.species == target.speciesName {
                 groups[groups.count - 1].targets.append(target)
             } else {
-                groups.append(Group(species: target.speciesName, targets: [target]))
+                groups.append(Group(species: target.speciesName, targets: [target], copies: target.species.flatMap { copies[$0.id] } ?? 0))
             }
         }
     }
@@ -145,7 +168,9 @@ private struct TargetList: View {
         let counts = targets.filter { $0.label?.tier == .strict }.compactMap(\.qualifying)
         guard filter != .mine, !counts.isEmpty else { return nil }
         let few = counts.count { $0 <= 10 }
-        return "The simulated ones are strict: each is a floor for a single stat, and \(few) of the \(counts.count) are met by 10 or fewer of the 4096 IV spreads. Expect most of your copies to miss them."
+        let date = targets.lazy.compactMap { $0.checked.provenance == .generated ? $0.checked.vintage?.blobDate : nil }.first
+        return (date.map { "Simulated \(dateText($0)). " } ?? "")
+            + "\(few) of the \(counts.count) strict stat floors are met by 10 or fewer of the 4096 IV spreads. Expect most of your copies to miss them."
     }
 
     private var simulatedSwitch: some View {
@@ -154,7 +179,6 @@ private struct TargetList: View {
                 Task { await model.change { $0.preferences.showGeneratedTargets = value } }
             })
             .typeRole(.body)
-            .tint(.inkSoft)  // The app's tint is white in the dark, like the knob.
             .accessibilityIdentifier("targets.simulated")
             Text(isSimulatedOff ? "Off: they are not listed, checked or counted anywhere in the app."
                 : "Off also takes them out of the Box and every count.")
@@ -202,10 +226,10 @@ private struct TargetList: View {
     @ViewBuilder private var emptyButtons: some View {
         Button("New target") { model.router.sheet = .targetEditor(.new(species: nil)) }
             .accessibilityIdentifier("targets.empty.new")
-            .buttonStyle(.bordered).controlSize(.large)
+            .buttonStyle(.solid)
         Button("Import") { model.router.sheet = .targetImport("") }
             .accessibilityIdentifier("targets.empty.import")
-            .buttonStyle(.bordered).controlSize(.large)
+            .buttonStyle(.outlined)
     }
 
     // MARK: Rows
@@ -214,14 +238,7 @@ private struct TargetList: View {
     private func setAside(_ text: String) -> some View {
         Section {
             Button { model.router.sheet = .oldApp(.unreadable) } label: {
-                HStack(spacing: Spacing.s) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Set aside from the older app").typeRole(.rowName).foregroundStyle(.ink)
-                        Text(text).typeRole(.detail).foregroundStyle(.ink)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(.quietMark).accessibilityHidden(true)
-                }
+                HStack(spacing: Spacing.s) { LinkText(title: "Set aside from the older app", detail: text) }
                 .frame(minHeight: minimumTouchSize)
                 .contentShape(.rect)
             }
@@ -240,14 +257,37 @@ private struct TargetList: View {
 private struct TargetRow: View {
     let target: LibraryTarget
 
+    private var name: some View { Text(target.checked.name).typeRole(.rowName).foregroundStyle(.ink) }
+
+    /// The date of the simulated ones is over the list and on their pages.
+    private var origin: some View {
+        let text = switch target.checked.provenance {
+        case .generated: "Simulated"
+        case .expert: "Hand-picked"
+        case .user: "Your own"
+        }
+        return Text(text).typeRole(.note).foregroundStyle(.inkSoft).fixedSize()
+            .padding(.horizontal, Spacing.s).padding(.vertical, 2)
+            .background(.well, in: .capsule)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(target.checked.name).typeRole(.rowName).foregroundStyle(.ink)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.s) {
+                    name
+                    Spacer(minLength: 0)
+                    origin
+                }
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    name
+                    origin
+                }
+            }
             if target.checked.target != nil { Text(target.checked.asks).typeRole(.detail).foregroundStyle(.ink) }
-            if let rarity = target.rarity { Text(rarity).typeRole(.detail).foregroundStyle(.ink) }
+            if let rarity = target.rarity { Text(rarity).typeRole(.detail).foregroundStyle(.inkSoft) }
             if let disuse = target.disuse { Text(disuse).typeRole(.detail).foregroundStyle(.ink) }
-            Text(target.provenance + (target.warning.map { ". \($0)" } ?? ""))
-                .typeRole(.note).foregroundStyle(.inkSoft)
+            if let warning = target.warning { Text(warning).typeRole(.note).foregroundStyle(.inkSoft) }
         }
         .padding(.vertical, Spacing.xs)
         .frame(maxWidth: .infinity, minHeight: minimumTouchSize, alignment: .leading)
@@ -303,7 +343,7 @@ private struct NoticeBar: View {
                 }
                 .padding(.horizontal, Spacing.l)
                 .padding(.vertical, Spacing.s)
-                .background(.surfaceRaised, in: .rect(cornerRadius: 14))
+                .background(.well, in: .rect(cornerRadius: 14))
                 .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.hairline) }
                 .padding(Spacing.l)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

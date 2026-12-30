@@ -12,15 +12,15 @@ struct SpeciesPicker: View {
 
     var body: some View {
         let found = search.isEmpty ? all : all.filter { $0.name.localizedStandardContains(search) }
-        List {
+        List { Rows {
             if search.isEmpty && !owned.isEmpty {
                 Section { ForEach(owned, id: \.id) { row($0) } } header: { header("In your Box") }
                 Section { ForEach(found, id: \.id) { row($0) } } header: { header("All") }
             } else {
                 ForEach(found, id: \.id) { row($0) }
             }
-        }
-        .listStyle(.plain)
+        } }
+        .groupedLook()
         .overlay { if found.isEmpty && !search.isEmpty { ContentUnavailableView.search(text: search) } }
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Species")
         .autocorrectionDisabled()
@@ -40,12 +40,15 @@ struct SpeciesPicker: View {
     }
 
     private func header(_ title: String) -> some View {
-        Text(title).typeRole(.detail).foregroundStyle(.inkSoft).textCase(nil)
+        FormHeader(title)
     }
 
     private func row(_ species: Species) -> some View {
         Button { choose(species.id) } label: {
-            Text(species.name).typeRole(.body).foregroundStyle(.ink)
+            HStack(spacing: Spacing.m) {
+                TypeTile(species.types, size: 32)
+                Text(species.name).typeRole(.body).foregroundStyle(.ink)
+            }
                 .frame(maxWidth: .infinity, minHeight: minimumTouchSize, alignment: .leading)
                 .contentShape(.rect)
         }

@@ -12,14 +12,12 @@ struct SettingsScreen: View {
         SettingsForm("Settings", id: "settings") {
             Section {
                 Toggle("Best buddy levels", isOn: preference(\.bestBuddy))
-                    .tint(.inkSoft) // The app's tint is white in the dark, like the knob.
                     .accessibilityIdentifier("settings.bestbuddy")
             } footer: {
-                FormNote("On, every copy counts up to level 51 in Great and Ultra League, as it always does in Master League; off, only a copy already at level 50.5 or 51 does, because it must be a best buddy, and all others stop at level 50.")
+FormNote("On: every copy counts up to level 51 in Great and Ultra League. Off: up to level 50, except copies already above it. Master League always uses 51.")
             }
             Section {
                 Toggle("Simulated targets", isOn: preference(\.showGeneratedTargets))
-                    .tint(.inkSoft)
                     .accessibilityIdentifier("settings.simulated")
             } footer: {
                 FormNote("Targets computed from battle simulations, beside the hand-picked ones. Off also takes them out of the Box and every count.")
@@ -36,14 +34,14 @@ struct SettingsScreen: View {
                 FormHeader("Play used for matchups")
             }
             Section {
-                link("Game data and downloads", .data, "data")
-                link("Export and import", .backup, "backup")
+                link("Game data and downloads", .data, "data", "arrow.down.circle")
+                link("Export and import", .backup, "backup", "externaldrive")
             }
             Section {
-                link("Help", .help, "help")
-                link("Credits", .credits, "credits")
-                link("Legal", .legal, "legal")
-                link("About", .about, "about")
+                link("Help", .help, "help", "questionmark.circle")
+                link("Credits", .credits, "credits", "person.2")
+                link("Legal", .legal, "legal", "doc.text")
+                link("About", .about, "about", "info.circle")
             }
         }
         .navigationDestination(for: SettingsPage.self) { SettingsPageView(page: $0) }
@@ -58,8 +56,9 @@ struct SettingsScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func link(_ title: String, _ page: SettingsPage, _ id: String) -> some View {
-        NavigationLink(title, value: page).accessibilityIdentifier("settings.\(id)")
+    private func link(_ title: String, _ page: SettingsPage, _ id: String, _ symbol: String) -> some View {
+        NavigationLink(value: page) { Label { Text(title).foregroundStyle(.ink) } icon: { Image(systemName: symbol).foregroundStyle(.brand) } }
+            .accessibilityIdentifier("settings.\(id)")
     }
 
     private func preference<Value: Sendable>(_ path: WritableKeyPath<Preferences, Value> & Sendable) -> Binding<Value> {

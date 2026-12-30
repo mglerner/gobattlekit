@@ -51,10 +51,11 @@ struct SettingsForm<Content: View>: View {
     var body: some View {
         ScrollViewReader { scroll in
             Form {
-                content
+                Rows { content }
                 Color.clear.frame(height: 1).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     .accessibilityHidden(true).id("end")
             }
+            .groupedLook()
             #if DEBUG
             .task { Harness.scrollToEnd { scroll.scrollTo("end", anchor: .bottom) } }
             #endif
@@ -90,7 +91,7 @@ private struct SettingsPageBar: ViewModifier {
 struct FormHeader: View {
     let title: String
     init(_ title: String) { self.title = title }
-    var body: some View { Text(title).typeRole(.detail).foregroundStyle(.inkSoft).textCase(nil) }
+    var body: some View { Text(title).typeRole(.chip).foregroundStyle(.inkSoft).textCase(nil) }
 }
 
 struct FormNote: View {
@@ -109,7 +110,7 @@ struct WebLink: View {
     var body: some View {
         Link(destination: URL(string: url)!) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).underline()
+                Text(title)
                 Spacer(minLength: Spacing.s)
                 Image(systemName: "arrow.up.right").imageScale(.small).foregroundStyle(.quietMark).accessibilityHidden(true)
             }
