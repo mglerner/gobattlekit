@@ -130,14 +130,14 @@ private struct TargetPage: View {
             } else if target.use == .hidden {
                 Text("Not checked, because simulated targets are off.").typeRole(.body).foregroundStyle(.ink)
             } else if let verdict {
-                let meeting = verdict.copies.filter { copy in copy.targets.contains { $0.id == target.checked.id && $0.isMet } }
-                Text(copiesText(meeting.count, of: verdict.copies.count)).typeRole(.body).foregroundStyle(.ink)
+                let tally = TargetTally(target.checked.id, verdict.copies)
+                Text(tally.sentence).typeRole(.body).foregroundStyle(.ink)
                     .accessibilityIdentifier("target.copies")
-                if !meeting.isEmpty {
+                if !(tally.met + tally.possible).isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        ForEach(meeting) { copy in
+                        ForEach(tally.met + tally.possible) { copy in
                             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                                VerdictMark(.met).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                                VerdictMark(outcome: copy.outcome(of: target.checked.id) ?? .unreadable).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
                                 Text(copyText(copy)).typeRole(.body).foregroundStyle(.ink)
                             }
                             .accessibilityElement(children: .combine)
@@ -160,20 +160,10 @@ private struct TargetPage: View {
         }
     }
 
-    private func copiesText(_ meeting: Int, of all: Int) -> String {
-        switch (meeting, all) {
-        case (_, 0): "You have none in your box, nor anything that evolves into it."
-        case (0, 1): "Your one copy does not meet it."
-        case (1, 1): "Your one copy meets it."
-        case (0, _): "None of your \(all) copies meets it."
-        case (1, _): "1 of your \(all) copies meets it."
-        default: "\(meeting) of your \(all) copies meet it."
-        }
-    }
-
     /// "7/15/13, rank 12, now a Meditite"
     private func copyText(_ copy: CopyVerdict) -> String {
         [copy.ivText, copy.rank.map { "rank \($0) of 4096" }, copy.evolvesFrom.map { "still \($0)" },
+         copy.outcome(of: target.checked.id) == .metIfUnderCap ? "CP not entered" : nil,
          copy.isBestBuddy ? "a best buddy, checked up to level \(levelText(copy.maxLevel))" : nil].compactMap(\.self).joined(separator: ", ")
     }
 }

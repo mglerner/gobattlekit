@@ -219,6 +219,9 @@ public struct CopyVerdict: Sendable, Identifiable {
     public var stats: LeveledStats? { if case .fits(let stats, _) = build { stats } else { nil } }
     public var rank: Int? { if case .fits(_, let rank) = build { rank } else { nil } }
 
+    /// Nil if it was not checked against this one.
+    public func outcome(of target: String) -> TargetVerdict.Outcome? { targets.first { $0.id == target }?.outcome }
+
     public var closestMiss: TargetVerdict? {
         targets.filter { $0.distance != nil }.min { $0.distance! < $1.distance! }
     }
@@ -349,6 +352,65 @@ public struct SpeciesVerdict: Sendable, Identifiable {
         if targets.isEmpty { return "\(copies.count) \(copyWord)" }
         return "\(hitCount) of \(copies.count) \(copyWord) \(hitCount == 1 ? "meets" : "meet") a target"
             + (possibleCount == 0 ? "" : ", \(possibleCount) more if under the cap")
+    }
+}
+
+/// What the player's copies are to one target. A copy that was not checked is never counted as one that misses it.
+public struct TargetTally: Sendable {
+    public let met: [CopyVerdict]
+    /// They meet it only if they are not already past the cap.
+    public let possible: [CopyVerdict]
+    public let missed: [CopyVerdict]
+    /// Too high for the league, without a known level, or against a target that cannot be read.
+    public let unchecked: [CopyVerdict]
+
+    /// - Parameter id: The target's.
+    public init(_ id: String, _ copies: [CopyVerdict]) {
+        func outcome(_ copy: CopyVerdict) -> TargetVerdict.Outcome? { copy.outcome(of: id) }
+        met = copies.filter { outcome($0) == .met }
+        possible = copies.filter { outcome($0) == .metIfUnderCap }
+        missed = copies.filter { if case .missed = outcome($0) { true } else { false } }
+        unchecked = copies.filter { [nil, .unreadable].contains(outcome($0)) }
+    }
+
+    /// "None of your 3 copies is sure to meet it. 1 may, if it is not already past the cap. 1 was not checked: too high for the league, or level unknown."
+    public var sentence: String {
+        let all = met.count + possible.count + missed.count + unchecked.count
+        if all == 0 { return "You have none in your box, nor anything that evolves into it." }
+        if all == 1 {
+            if !met.isEmpty { return "Your one copy meets it." }
+            if !possible.isEmpty { return "Your one copy may meet it: only if it is not already past the cap." }
+            return missed.isEmpty ? "Your one copy was not checked: \(Self.whyUnchecked)." : "Your one copy does not meet it."
+        }
+        if unchecked.count == all { return "None of your \(all) copies was checked: \(Self.whyUnchecked)." }
+        var parts: [String] = []
+        switch met.count {
+        case 0 where possible.isEmpty && unchecked.isEmpty: parts.append("None of your \(all) copies meets it.")
+        case 0 where possible.isEmpty: parts.append(missed.count == 1 ? "The one copy that was checked does not meet it." : "None of the \(missed.count) copies that were checked meets it.")
+        case 0: parts.append("None of your \(all) copies is sure to meet it.")
+        case let count: parts.append("\(count) of your \(all) copies \(count == 1 ? "meets" : "meet") it.")
+        }
+        if !possible.isEmpty {
+            parts.append("\(possible.count) \(met.isEmpty ? "" : "more ")may, if \(possible.count == 1 ? "it is" : "they are") not already past the cap.")
+        }
+        return (parts + [uncheckedSentence].compactMap(\.self)).joined(separator: " ")
+    }
+
+    /// "2 were not checked: too high for the league, or level unknown." Nil if all were.
+    public var uncheckedSentence: String? {
+        unchecked.isEmpty ? nil : "\(unchecked.count) \(unchecked.count == 1 ? "was" : "were") not checked: \(Self.whyUnchecked)."
+    }
+
+    private static let whyUnchecked = "too high for the league, or level unknown"
+
+    /// Copies that do not surely meet it, those that may first, and what to say of those after the first `limit`:
+    /// "1 more copy may meet it. 4 more copies miss it."
+    public func others(limit: Int) -> (shown: [CopyVerdict], more: String?) {
+        let shown = Array((possible + missed).prefix(limit))
+        let mayBe = max(possible.count - limit, 0), misses = missed.count - max(shown.count - possible.count, 0)
+        let more = [mayBe == 0 ? nil : "\(mayBe) more \(mayBe == 1 ? "copy" : "copies") may meet it.",
+                    misses == 0 ? nil : "\(misses) more \(misses == 1 ? "copy misses" : "copies miss") it."].compactMap(\.self)
+        return (shown, more.isEmpty ? nil : more.joined(separator: " "))
     }
 }
 

@@ -61,21 +61,19 @@ struct StrictFloorsSection: View {
     }
 
     private func row(_ target: CheckedTarget) -> some View {
-        let results = copies.compactMap { copy in copy.targets.first { $0.id == target.id }.map { (copy: copy, result: $0) } }
-        let met = results.filter(\.result.isMet), missed = results.filter { !$0.result.isMet }
-        let unchecked = copies.count - results.count
+        let tally = TargetTally(target.id, copies), others = tally.others(limit: 3)
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(target.name).typeRole(.rowName).foregroundStyle(.ink)
             Text(target.asks).typeRole(.body).foregroundStyle(.ink)
             Text(verdict.rarity(of: target)).typeRole(.number).foregroundStyle(.ink)
-            if !met.isEmpty { line(VerdictMark(.met), "Met by \(met.map(\.copy.ivText).joined(separator: ", "))") }
-            ForEach(missed.prefix(3), id: \.copy.id) { line(VerdictMark(outcome: $0.result.outcome), "\($0.copy.ivText) \($0.result.sentence.lowercasedFirst)") }
-            if missed.count > 3 {
-                Text("\(missed.count - 3) more \(missed.count == 4 ? "copy misses" : "copies miss") it.").typeRole(.detail).foregroundStyle(.inkSoft)
+            if !tally.met.isEmpty { line(VerdictMark(.met), "Met by \(tally.met.map(\.ivText).joined(separator: ", "))") }
+            ForEach(others.shown) { copy in
+                if let result = copy.targets.first(where: { $0.id == target.id }) {
+                    line(VerdictMark(outcome: result.outcome), "\(copy.ivText) \(result.sentence.lowercasedFirst)")
+                }
             }
-            if unchecked > 0 {
-                line(VerdictMark(.unchecked), "\(unchecked) \(unchecked == 1 ? "copy was" : "copies were") not checked: too high, or level unknown")
-            }
+            if let more = others.more { Text(more).typeRole(.detail).foregroundStyle(.inkSoft) }
+            if let unchecked = tally.uncheckedSentence { line(VerdictMark(.unchecked), unchecked) }
             if let summary = target.target?.summary {
                 Text(target.provenance == .generated ? model.game?.species.tidied(summary) ?? summary : summary)
                     .typeRole(.detail).foregroundStyle(.inkSoft)

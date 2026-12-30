@@ -232,6 +232,37 @@ import Testing
         #expect(!BundledTargets.Vintage.outdatedNote(date: "x", hasChanged: false).contains("may no longer hold"))
     }
 
+    /// Not knowing is not missing.
+    @Test func tallies() throws {
+        let id = SpeciesID(rawValue: "azumarill"), engine = try engine()
+        let met = copy("Azumarill", [15, 0, 0]), misses = copy("Azumarill", [0, 15, 15])
+        let may = OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(species: "Azumarill", ivs: IVs(15, 0, 0)!))
+        let noLevel = copy("Azumarill", [15, 0, 0], level: .nan), high = copy("Azumarill", [15, 15, 15], level: 50)
+        func tally(_ copies: OwnedCopy...) throws -> TargetTally {
+            let page = try #require(engine.verdict(for: id, copies: copies))
+            return TargetTally(try #require(page.targets.first { $0.name == "Attack 101.32" }).id, page.copies)
+        }
+        func fresh(_ copy: OwnedCopy) -> OwnedCopy { OwnedCopy(updatedAt: .distantPast, pokemon: copy.pokemon) }
+        let why = "too high for the league, or level unknown."
+        #expect(try tally().sentence == "You have none in your box, nor anything that evolves into it.")
+        #expect(try tally(met).sentence == "Your one copy meets it.")
+        #expect(try tally(misses).sentence == "Your one copy does not meet it.")
+        #expect(try tally(may).sentence == "Your one copy may meet it: only if it is not already past the cap.")
+        #expect(try tally(noLevel).sentence == "Your one copy was not checked: " + why)
+        #expect(try tally(noLevel, high).sentence == "None of your 2 copies was checked: " + why)
+        #expect(try tally(misses, fresh(misses)).sentence == "None of your 2 copies meets it.")
+        #expect(try tally(misses, high).sentence == "The one copy that was checked does not meet it. 1 was not checked: " + why)
+        #expect(try tally(misses, may).sentence == "None of your 2 copies is sure to meet it. 1 may, if it is not already past the cap.")
+        #expect(try tally(met, may, misses, high, noLevel).sentence
+                == "1 of your 5 copies meets it. 1 more may, if it is not already past the cap. 2 were not checked: " + why)
+
+        let many = try tally(met, may, misses, fresh(misses), fresh(misses), fresh(misses), high)
+        #expect(many.others(limit: 3).shown.map(\.id).first == may.id && many.others(limit: 3).shown.count == 3)
+        #expect(many.others(limit: 3).more == "2 more copies miss it." && many.others(limit: 9).more == nil)
+        #expect(try tally(may, fresh(may), misses).others(limit: 1).more == "1 more copy may meet it. 1 more copy misses it.")
+        #expect(many.uncheckedSentence == "1 was not checked: " + why)
+    }
+
     @Test func coverage() throws {
         #expect(try League.allCases.map { try engine($0).speciesWithTargets.count } == [68, 2, 2])
     }
