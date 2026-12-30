@@ -50,9 +50,14 @@ OUTPUT.mkdir(parents=True, exist_ok=True)
 for league in ('great', 'ultra', 'master'):
     (OUTPUT / f'rankings_{league}.json').write_bytes(
         (GOLDENS / f'quiz_rankings_{league}.json').read_bytes())
+provenance = json.loads((GOLDENS / 'gopvpsim_manifest.json').read_text())
+if provenance['gamemaster_timestamp'] != gamemaster['timestamp']:
+    raise SystemExit('gopvpsim_manifest.json is about another gamemaster')
 (OUTPUT / 'data_dates.json').write_text(json.dumps({
     # PvPoke's own timestamp, and the days gopvpsim fetched its rankings.
     'gamemaster': gamemaster['timestamp'][:10],
+    # gopvpsim's hash of the untrimmed file, as in the targets' vintage.
+    'gamemaster_hash': provenance['gamemaster_hash'],
     'rankings': {league: manifest['files'][league]['cached_on']
                  for league in ('great', 'ultra', 'master')},
 }, indent=1) + '\n', encoding='ascii')
