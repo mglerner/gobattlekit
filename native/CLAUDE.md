@@ -29,13 +29,15 @@ Run as `make -C native <target>`.
 - `VerdictEngine` is the only place that decides whether a copy meets a target and what the gap is. Screens show its values and compute none.
 - Level cap: 50 in Great and Ultra, 51 in Master. 51 in the others is the "Best buddy levels" setting.
 - Color marks a difference you can act on. `gain` is a filled shape, `loss` a hollow one, and the tint is the text color. No gradients, emoji, sprites or haptics.
+- A running quiz (`model.isQuizActive`) is never interrupted: check it before `router.go`. The quiz rules and texts are in `BattleCore/Quiz`.
 - No fake data outside `Harness`. What is not built says so.
 
 ## Launch arguments (debug builds)
 
-- `-fixture`: `empty`, `box` (63 Pokemon and one user target), `big` (3000 Pokemon).
-- `-route`: `box`, `targets`, `practice`, `search`, `settings`, `pokemon:ID` with a PvPoke species id.
-- `-league great|ultra|master`, `-appearance light|dark`, `-textSize` (`AX5` is the largest accessibility size), `-scroll POINTS` (Pokemon page) or `-scroll end` (settings), `-noAnimations`, `-ready FILE` (written when the screen is done).
+- `-fixture`: `empty`, `box` (63 Pokemon and one user target), `big` (3000 Pokemon), `practice` (quizzes played before).
+- `-route`: `box`, `targets`, `practice`, `search`, `settings`, `pokemon:ID` with a PvPoke species id, `quiz:NAME` with a raw value of `PracticeQuiz`.
+- `-league great|ultra|master`, `-appearance light|dark`, `-textSize` (`AX5` is the largest accessibility size), `-scroll POINTS` (Pokemon page) or `-scroll end` (settings, a quiz), `-noAnimations`, `-ready FILE` (written when the screen is done).
+- `-seed NUMBER` (the same quiz questions every time), `-play right,wrong,next,end` (steps to play in a quiz, any order).
 
 An unknown fixture or route is an error on screen and in the shot command.
 
