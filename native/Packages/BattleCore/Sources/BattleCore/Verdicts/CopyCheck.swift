@@ -41,14 +41,16 @@ extension VerdictEngine {
     static func comparison(of copy: CopyVerdict, with others: [CopyVerdict]) -> String? {
         guard let rank = copy.rank, !others.isEmpty else { return nil }
         if let same = others.first(where: { $0.ivs == copy.ivs && $0.evolvesFrom == copy.evolvesFrom }) {
-            return "You already have one with these IVs" + (same.id == others[0].id ? ", and it is your best copy." : ".")
+            let isFirst = same.id == others[0].id && !same.reached.isEmpty
+            return "You already have one with these IVs" + (isFirst ? ", and none of your copies meets more targets." : ".")
         }
         guard let best = others.first, let bestRank = best.rank else {
             return "Your other copies could not be checked, so there is nothing to compare with."
         }
         let mine = copy.reached.map(\.target), its = best.reached.map(\.target)
         let onlyMine = mine.filter { !its.contains($0) }, onlyIts = its.filter { !mine.contains($0) }
-        let name = "your best copy, \(best.ivText)"
+        // By targets, then stat product. The Pokemon page orders by build, so this is not "your best copy".
+        let name = "your \(best.ivText)"
         func names(_ targets: [CheckedTarget]) -> String { CopyVerdict.list(targets.map(\.name)) }
         /// What the claim takes for granted: that the copy it favors is under the cap.
         func ifFits(mine: Bool, its: Bool) -> String {
@@ -57,18 +59,18 @@ extension VerdictEngine {
         }
         switch (onlyMine.isEmpty, onlyIts.isEmpty) {
         case (false, true):
-            return "Better than \(name): this one \(its.isEmpty ? "" : "also ")meets \(names(onlyMine))\(ifFits(mine: true, its: false))."
+            return "Meets more targets than \(name): this one \(its.isEmpty ? "" : "also ")meets \(names(onlyMine))\(ifFits(mine: true, its: false))."
         case (true, false):
-            return "Worse than \(name), which \(mine.isEmpty ? "" : "also ")meets \(names(onlyIts))\(ifFits(mine: false, its: true))."
+            return "Meets fewer targets than \(name), which \(mine.isEmpty ? "" : "also ")meets \(names(onlyIts))\(ifFits(mine: false, its: true))."
         case (false, false):
-            return "Not better or worse than \(name): only this one meets \(names(onlyMine)), only that one \(names(onlyIts))\(ifFits(mine: true, its: true))."
+            return "Meets other targets than \(name): only this one meets \(names(onlyMine)), only that one \(names(onlyIts))\(ifFits(mine: true, its: true))."
         case (true, true) where copy.maxLevel != best.maxLevel:
             // Their ranks are places in two different lists.
-            return "Not compared by rank with \(name): \(copy.isBestBuddy ? "this" : "that") one is checked as a best buddy, up to level 51."
+            return "Stat product not compared with \(name): \(copy.isBestBuddy ? "this" : "that") one is checked as a best buddy, up to level 51."
                 + (copy.targets.isEmpty ? "" : mine.isEmpty ? " Neither meets a target." : " Both meet the same targets.")
         case (true, true):
             let isBetter = rank < bestRank
-            return "\(isBetter ? "Better" : "Worse") than \(name), by rank only (\(rank) against \(bestRank))\(ifFits(mine: isBetter, its: !isBetter))."
+            return "\(isBetter ? "Higher" : "Lower") stat product than \(name) (rank \(rank) against \(bestRank))\(ifFits(mine: isBetter, its: !isBetter))."
                 + (copy.targets.isEmpty ? "" : mine.isEmpty ? " Neither meets a target." : " Both meet the same targets.")
         }
     }
