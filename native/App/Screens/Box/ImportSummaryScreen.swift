@@ -6,6 +6,7 @@ import SwiftUI
 struct ImportSummaryScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var type
     /// Nil while they are looked for. The rest does not wait for them.
     @State private var newFirst: [NewFirst]?
 
@@ -30,7 +31,7 @@ struct ImportSummaryScreen: View {
                             .accessibilityIdentifier("import.count")
                         if let text = standings?.wholeBoxText {
                             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                                Image(systemName: "hammer.fill").foregroundStyle(.gold).accessibilityHidden(true)
+                                if !type.isAccessibilitySize { Image(systemName: "hammer.fill").foregroundStyle(.gold).accessibilityHidden(true) }
                                 Text(text.tidy)
                             }
                             .typeRole(.rowName)
@@ -40,7 +41,7 @@ struct ImportSummaryScreen: View {
                         }
                         if let hits = facts.first(where: { $0.id == "hits" }) {
                             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                                Image(systemName: "scope").foregroundStyle(.gold).accessibilityHidden(true)
+                                if !type.isAccessibilitySize { Image(systemName: "scope").foregroundStyle(.gold).accessibilityHidden(true) }
                                 Text("\(hits.title) in \(model.league.label) League.")
                             }
                             .typeRole(.body)

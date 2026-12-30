@@ -70,12 +70,12 @@ import Testing
             OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(species: "Azumarill", cp: cp, ivs: ivs, level: level, gender: nil))
         }
         let one = met([copy(IVs(0, 15, 15)!)])
-        #expect(one.figure == "1 of 3" && one.text == "targets met by a Pokemon of yours" && one.doubt == "2 more cannot be checked")
+        #expect(one.figure == "1 of 3" && one.text == "targets met by a Pokemon of yours" && one.doubt == "2 targets cannot be checked")
         #expect(one.sentence(.mine(own[0].uid)) == "Met by 0/15/15" && one.sentence(.mine(own[1].uid)) == nil)
         #expect(met([]).figure == "0 of 3")
         #expect(met((0..<5).map { copy(IVs(0, 15, $0)!) }).sentence(.mine(own[0].uid))?.hasSuffix(" and 3 more") == true)
         let unsure = met([copy(IVs(0, 15, 15)!, level: .nan, cp: 0)])
-        #expect(unsure.met == 0 && unsure.doubt == "1 more if a copy is under the cap; 2 more cannot be checked")
+        #expect(unsure.met == 0 && unsure.doubt == "1 more if a copy is under the cap; 2 targets cannot be checked")
     }
 
     /// The labels count at level 50, so they must not be used at 51.

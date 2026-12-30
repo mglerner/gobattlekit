@@ -106,7 +106,7 @@ public struct TargetsMet: Sendable {
     public var doubt: String? {
         let parts = [possible == 0 ? nil : "\(possible) more if a copy is under the cap",
                      outdated == 0 ? nil : "\(outdated) of those met may be out of date",
-                     uncheckable == 0 ? nil : "\(uncheckable) more cannot be checked"].compactMap(\.self)
+                     uncheckable == 0 ? nil : "\(uncheckable) \(uncheckable == 1 ? "target" : "targets") cannot be checked"].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: "; ")
     }
     /// "Met by 7/15/13 and 2 more". Nil if none does.
