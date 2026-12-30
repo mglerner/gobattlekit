@@ -36,9 +36,8 @@ struct PracticeScreen: View {
         .listStyle(.plain)
         .navigationTitle("Practice")
         .holdsReadiness(while: quizzes == nil)
-        .task {
-            guard quizzes == nil, let game = model.game else { return }
-            quizzes = try? await Quizzes.load(species: game.species)  // a quiz that is opened says why not
+        .task(id: model.quizDataVersion) {
+            quizzes = try? await model.quizzes()  // a quiz that is opened says why not
         }
         .accessibilityIdentifier("practice")
     }
@@ -84,9 +83,8 @@ struct PracticeScreen: View {
     }
 
     private var source: String? {
-        guard let dates = model.game?.dates.rankings else { return nil }
-        let days = League.allCases.compactMap { league in dates[league.rawValue].map { (league.label, dateText($0)) } }
-        let text = Set(days.map(\.1)).count == 1 ? days[0].1 : days.map { "\($0.1) (\($0.0))" }.joined(separator: ", ")
-        return "Move counts and timing ask about Pokemon in the top \(Rankings.topCount) of PvPoke rankings as of \(text). The quizzes work without a connection."
+        let day = model.updates.status.rankingsDay
+        guard !day.isEmpty else { return nil }
+        return "Move counts and timing ask about Pokemon in the top \(Rankings.topCount) of PvPoke rankings as of \(dateText(day)). The quizzes work without a connection."
     }
 }

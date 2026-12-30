@@ -31,8 +31,8 @@ struct QuizCover: View {
         }
         .holdsReadiness(while: quizzes == nil && failure == nil)
         .task {
-            guard quizzes == nil, let game = model.game else { return }
-            do { quizzes = try await Quizzes.load(species: game.species) } catch { failure = "The game data could not be read. (\(error))" }
+            guard quizzes == nil else { return }  // a running quiz keeps its questions
+            do { quizzes = try await model.quizzes() } catch { failure = "The game data could not be read. (\(error))" }
         }
     }
 }

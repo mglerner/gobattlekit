@@ -14,6 +14,20 @@ extension AppModel {
     /// Whether a quiz covers the screen. Nothing may navigate away then: a shared file waits
     /// (`takeWaitingFile`), and a notice in the quiz says so.
     var isQuizActive: Bool { router.quiz != nil }
+
+    /// From the newest data on this phone.
+    func quizzes() async throws -> Quizzes {
+        guard let moves = await moves() else { throw GameData.Unreadable(file: PvPokeFile.gamemaster.name) }
+        var rankings: [League: Rankings] = [:]
+        for league in League.allCases {
+            guard let list = await self.rankings(league) else { throw GameData.Unreadable(file: PvPokeFile(rankings: league).name) }
+            rankings[league] = list
+        }
+        return try await Quizzes.make(rankings: rankings, moves: moves)
+    }
+
+    /// Changes with the data that `quizzes()` reads.
+    var quizDataVersion: String { "\(updates.gamemasterHash) \(updates.status.rankingsDay)" }
 }
 
 extension PracticeQuiz {
@@ -26,7 +40,7 @@ extension PracticeQuiz {
     }
 }
 
-/// The questions that the bundled data gives. Needs no network.
+/// The questions that the game data on this phone gives. Needs no network.
 struct Quizzes: Sendable {
     struct NoQuestions: Error {}
 
@@ -34,21 +48,8 @@ struct Quizzes: Sendable {
     let timing: TimingQuiz
     let types = TypeQuiz()
 
-    static func load(species: SpeciesTable) async throws -> Quizzes {
+    static func make(rankings: [League: Rankings], moves: Moves) async throws -> Quizzes {
         try await Task.detached {
-            func data(_ name: String) throws -> Data {
-                guard let url = Bundle.main.url(forResource: name, withExtension: "json") else {
-                    throw GameData.Unreadable(file: name)
-                }
-                return try Data(contentsOf: url)
-            }
-            guard let moves = Moves(gamemaster: try data("gamemaster")) else { throw GameData.Unreadable(file: "gamemaster") }
-            var rankings: [League: Rankings] = [:]
-            for league in League.allCases {
-                let file = "rankings_\(league.rawValue)"
-                guard let list = Rankings(try data(file), species: species) else { throw GameData.Unreadable(file: file) }
-                rankings[league] = list
-            }
             guard let timing = TimingQuiz(rankings: League.allCases.compactMap { rankings[$0] }, moves: moves) else { throw NoQuestions() }
             return Quizzes(moveCounts: rankings.compactMapValues { MoveCountQuiz(rankings: $0, moves: moves) }, timing: timing)
         }.value
