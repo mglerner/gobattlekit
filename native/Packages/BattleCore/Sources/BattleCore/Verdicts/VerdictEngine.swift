@@ -32,6 +32,7 @@ public struct VerdictEngine: Sendable {
     public let checker: TargetChecker
     /// For copies that are above the level cap of `checker` already. Nil if none can be.
     private let bestBuddyChecker: TargetChecker?
+    private let earlier: [SpeciesID: Set<SpeciesID>]
     private let sources: [(source: TargetSource, evolutions: [SpeciesID: [SpeciesID]])]
     private let dex: DexNumbers
 
@@ -41,6 +42,9 @@ public struct VerdictEngine: Sendable {
                                 maxLevel: bestBuddy ? League.bestBuddyMaxLevel : league.maxLevel)
         bestBuddyChecker = checker.maxLevel >= League.bestBuddyMaxLevel ? nil
             : TargetChecker(species: species, league: league, maxLevel: League.bestBuddyMaxLevel)
+        earlier = species.evolution.lines.values.reduce(into: [:]) { earlier, line in
+            for (position, id) in line.enumerated() { earlier[id, default: []].formUnion(line[..<position]) }
+        }
         self.dex = dex
         let checker = checker
         self.sources = sources.map { ($0, checker.evolutions(with: $0.set)) }
@@ -71,14 +75,19 @@ public struct VerdictEngine: Sendable {
 
     /// The whole box, with every copy in at least one place.
     public func box(_ copies: [OwnedCopy]) -> BoxVerdict {
-        var groups: [SpeciesID: [OwnedCopy]] = [:]
+        var species: Set<SpeciesID> = []
         var unrecognized: [OwnedCopy] = []
         for copy in copies {
             let places = builds(of: copy.pokemon)
             if places.isEmpty { unrecognized.append(copy) }
-            for id in places { groups[id, default: []].append(copy) }
+            species.formUnion(places)
         }
-        let verdicts = groups.compactMap { verdict(for: $0.key, copies: $0.value) }
+        // A row lists what the page of its species lists, also a copy that is checked as something else.
+        let bySpecies = Dictionary(grouping: copies) { checker.species.id(named: $0.pokemon.species) }
+        let verdicts = species.compactMap { id -> SpeciesVerdict? in
+            let near = earlier(than: id).union([id]).flatMap { bySpecies[$0] ?? [] }
+            return verdict(for: id, copies: self.copies(of: id, in: near))
+        }
             .sorted { ($0.species.name, $0.id.rawValue) < ($1.species.name, $1.id.rawValue) }
         return BoxVerdict(
             league: league,
@@ -115,9 +124,12 @@ public struct VerdictEngine: Sendable {
         return builds.isEmpty ? [current] : builds
     }
 
+    /// What can evolve into this species, whatever the gender. Also for one in the middle of a line, such as Wartortle.
+    public func earlier(than id: SpeciesID) -> Set<SpeciesID> { earlier[id] ?? [] }
+
     /// The copies that are this species or can evolve into it.
     public func copies(of id: SpeciesID, in all: [OwnedCopy]) -> [OwnedCopy] {
-        let line = checker.species.evolution.lines[id] ?? [id]
+        let line = earlier(than: id)
         return all.filter { copy in
             guard let current = checker.species.id(named: copy.pokemon.species) else { return false }
             if current == id { return true }

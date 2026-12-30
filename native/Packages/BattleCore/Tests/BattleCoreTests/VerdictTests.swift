@@ -66,6 +66,17 @@ import Testing
         }
     }
 
+    /// A row of the box counts the copies that the page of its species lists.
+    @Test(arguments: League.allCases) func rowsAndPagesListTheSame(league: League) throws {
+        let engine = try engine(league), copies = manyCopies
+        let box = engine.box(copies)
+        for row in box.hits + box.possible + box.misses + box.withoutTargets {
+            #expect(Set(row.copies.map(\.id)) == Set(engine.copies(of: row.id, in: copies).map(\.id)), "\(row.id)")
+        }
+        let squirtle = copy("Squirtle", [1, 2, 3])
+        #expect(engine.copies(of: SpeciesID(rawValue: "wartortle"), in: [squirtle]).count == 1)
+    }
+
     @Test func everyCopyHasAPlace() throws {
         let copies = manyCopies + [copy("Missingno", [1, 2, 3])]
         let box = try engine().box(copies)

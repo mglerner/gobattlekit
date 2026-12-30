@@ -46,8 +46,7 @@ struct SearchResults: Sendable {
         /// As many as its page will list. One that is checked as its evolution counts for itself too.
         func copyCount(_ id: SpeciesID) -> Int {
             if let known = verdict(id) { return known.copies.count }
-            let line = engine.checker.species.evolution.lines[id] ?? [id]
-            return engine.copies(of: id, in: Set(line + [id]).flatMap { owned[$0] ?? [] }).count
+            return engine.copies(of: id, in: engine.earlier(than: id).union([id]).flatMap { owned[$0] ?? [] }).count
         }
 
         if query.ivs == nil {
