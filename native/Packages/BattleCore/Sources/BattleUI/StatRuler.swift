@@ -4,9 +4,9 @@ import SwiftUI
 /// Three lines, one a stat: where a copy stands between the lowest and highest any spread can have, against
 /// the floors that the targets ask for.
 ///
-///     filled ink dot      this copy
+///     large filled dot    this copy
 ///     small hollow dots   the player's other copies
-///     tall blue bar       the floor of a target that it meets
+///     tall filled bar     the floor of a target that it meets
 ///     tall hollow bar     the floor of any other target
 ///
 /// What it meets is `VerdictEngine`'s answer. Past one floor, it can still miss the target for another reason.
@@ -15,7 +15,10 @@ public struct StatRuler: View {
     let stats: StatTriple
     let others: [StatTriple]
     let outcomes: [String: TargetVerdict.Outcome]
+    /// The dot starts at the low end and settles where the copy is; the floors fill after it.
+    @State private var isSettled = false
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// - Parameter outcomes: Of this copy, by target id. A target that is not in it counts as not checked.
     public init(_ lines: [StatLine], stats: StatTriple, others: [StatTriple] = [], outcomes: [String: TargetVerdict.Outcome]) {
@@ -47,33 +50,34 @@ public struct StatRuler: View {
                 .accessibilityValue(line.spoken(value, outcomes: outcomes))
             }
         }
+        .onAppear { withAnimation(reduceMotion ? nil : Motion.settle) { isSettled = true } }
     }
 
     private func track(_ line: StatLine, value: Double) -> some View {
         GeometryReader { geometry in
             let inset = Self.dot / 2, width = geometry.size.width - Self.dot, middle = geometry.size.height / 2
             let x = { (value: Double) in inset + width * line.position(value) }
-            Capsule().fill(.hairline).frame(height: 2).position(x: geometry.size.width / 2, y: middle)
+            Capsule().fill(.quietMark.opacity(0.35)).frame(height: 4).position(x: geometry.size.width / 2, y: middle)
             ForEach(others.indices, id: \.self) { index in
-                Circle().fill(.surface).stroke(.quietMark, lineWidth: 1).frame(width: 7, height: 7)
+                Circle().fill(.card).stroke(.quietMark, lineWidth: 1.5).frame(width: 8, height: 8)
                     .position(x: x(line.stat.value(in: others[index])), y: middle)
             }
             ForEach(line.ticks) { tick in
                 Group {
                     if outcomes[tick.id] == .met {
-                        Capsule().fill(.gain)
+                        Capsule().fill(.gain).opacity(isSettled || reduceMotion ? 1 : 0.2)
                     } else {
-                        Capsule().fill(.surface).stroke(.quietMark, lineWidth: 1)
+                        Capsule().fill(.card).stroke(.quietMark, lineWidth: 1.5)
                     }
                 }
-                .frame(width: 4, height: geometry.size.height)
+                .frame(width: 5, height: geometry.size.height)
                 .position(x: x(tick.value), y: middle)
             }
-            Circle().fill(.ink).stroke(.surface, lineWidth: 2).frame(width: Self.dot, height: Self.dot)
-                .position(x: x(value), y: middle)
+            Circle().fill(.brand).stroke(.card, lineWidth: 3).frame(width: Self.dot, height: Self.dot)
+                .position(x: isSettled || reduceMotion ? x(value) : inset, y: middle)
         }
         .frame(height: 24)
     }
 
-    private static let dot: CGFloat = 14
+    private static let dot: CGFloat = 18
 }

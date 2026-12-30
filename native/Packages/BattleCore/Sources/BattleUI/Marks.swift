@@ -26,28 +26,41 @@ public struct VerdictMark: View {
     }
 
     let kind: Kind
-    @ScaledMetric(relativeTo: .body) private var size = 20.0
+    /// Draws itself when it appears.
+    let draws: Bool
+    @ScaledMetric private var size: Double
+    @State private var drawn = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(_ kind: Kind) { self.kind = kind }
+    public init(_ kind: Kind, size: Double = 20, draws: Bool = false) {
+        (self.kind, self.draws) = (kind, draws)
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    }
 
-    public init(outcome: TargetVerdict.Outcome) {
-        kind = switch outcome {
+    public init(outcome: TargetVerdict.Outcome, size: Double = 20, draws: Bool = false) {
+        let kind: Kind = switch outcome {
         case .met: .met
         case .missed: .missed
         case .unreadable, .metIfUnderCap: .unchecked
         }
+        self.init(kind, size: size, draws: draws)
     }
+
+    private var progress: Double { draws && !reduceMotion ? drawn : 1 }
 
     public var body: some View {
         Group {
             switch kind {
             case .met:
-                Circle().fill(.gain).overlay {
-                    Image(systemName: "checkmark").resizable().scaledToFit().fontWeight(.bold)
-                        .foregroundStyle(.onGain).padding(size * 0.27)
+                ZStack {
+                    Circle().trim(from: 0, to: min(progress * 2, 1)).stroke(.gain, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
+                    Circle().fill(.gain).scaleEffect(min(max(progress * 2 - 0.7, 0), 1))
+                    Tick().trim(from: 0, to: min(max(progress * 2 - 1, 0), 1))
+                        .stroke(.onGain, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round, lineJoin: .round))
+                        .padding(size * 0.27)
                 }
             case .missed:
-                Circle().strokeBorder(.quietMark, lineWidth: 1.5)
+                Circle().trim(from: 0, to: progress).stroke(.quietMark, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
             case .count(let count):
                 Circle().strokeBorder(.ink, lineWidth: 1.5).overlay {
                     Text("\(count)").font(.system(size: size * 0.6, weight: .semibold)).monospacedDigit().foregroundStyle(.ink)
@@ -58,26 +71,107 @@ public struct VerdictMark: View {
             }
         }
         .frame(width: size, height: size)
+        .onAppear { if draws { withAnimation(.easeOut(duration: 0.55)) { drawn = 1 } } }
         .accessibilityHidden(true)  // the text beside it says the same
     }
+
+    private var line: Double { max(size * 0.075, 1.5) }
 }
 
-/// A Pokemon type: its name, and a small swatch of a color of our own.
-public struct TypeChip: View {
-    let type: PokemonType
-    @ScaledMetric(relativeTo: .subheadline) private var size = 11.0
-
-    public init(_ type: PokemonType) { self.type = type }
-
-    public var body: some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: size * 0.25).fill(type.swatch.color).frame(width: size, height: size)
-            Text(type.rawValue.capitalized).typeRole(.detail).foregroundStyle(.ink)
+private struct Tick: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY + rect.height * 0.06))
+            path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.36, y: rect.maxY - rect.height * 0.12))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.14))
         }
     }
 }
 
+/// A Pokemon type: its name and a symbol, on its color.
+public struct TypeChip: View {
+    let type: PokemonType
+    /// On a hero card, whose color is the type's already.
+    let isOnHero: Bool
+
+    public init(_ type: PokemonType, isOnHero: Bool = false) { (self.type, self.isOnHero) = (type, isOnHero) }
+
+    public var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: type.symbol).imageScale(.small)
+            Text(type.name)
+        }
+        .typeRole(.chip).foregroundStyle(.white)
+        .padding(.horizontal, 10).padding(.vertical, 4)
+        .background(isOnHero ? AnyShapeStyle(.black.opacity(0.22)) : AnyShapeStyle(type.fill), in: .capsule)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(type.name)
+    }
+}
+
+/// The symbol of a species' first type on the colors of both. Stands where other apps have a picture.
+public struct TypeTile: View {
+    let types: [PokemonType]
+    @ScaledMetric private var size: Double
+
+    public init(_ types: [PokemonType], size: Double = 44) {
+        self.types = types
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    }
+
+    public var body: some View {
+        let size = min(size, 60)
+        RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(LinearGradient.hero(types))
+            .overlay {
+                Image(systemName: (types.first ?? .normal).symbol).font(.system(size: size * 0.44, weight: .semibold)).foregroundStyle(.white)
+            }
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+extension LinearGradient {
+    /// White text can stand on it.
+    public static func hero(_ types: [PokemonType]) -> LinearGradient { LinearGradient(Palette.hero(types)) }
+    public static func hero(_ league: League) -> LinearGradient { LinearGradient(Palette.hero(league)) }
+
+    /// Of the two quizzes that are about no league.
+    public static let timing = LinearGradient(Palette.timing)
+    public static let typeQuiz = LinearGradient(Palette.typeQuiz)
+
+    private init(_ colors: [RGB]) {
+        self.init(colors: colors.map(\.color), startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
 extension PokemonType {
+    /// White text can stand on it.
+    public var fill: Color { swatch.light.deep.color }
+
+    /// Apple's symbols, not the game's.
+    public var symbol: String {
+        switch self {
+        case .normal: "circle.fill"
+        case .fire: "flame.fill"
+        case .water: "drop.fill"
+        case .electric: "bolt.fill"
+        case .grass: "leaf.fill"
+        case .ice: "snowflake"
+        case .fighting: "figure.martial.arts"
+        case .poison: "allergens.fill"
+        case .ground: "mountain.2.fill"
+        case .flying: "wind"
+        case .psychic: "eye.fill"
+        case .bug: "ladybug.fill"
+        case .rock: "hexagon.fill"
+        case .ghost: "theatermasks.fill"
+        case .dragon: "lizard.fill"
+        case .dark: "moon.fill"
+        case .steel: "shield.fill"
+        case .fairy: "sparkles"
+        }
+    }
+
     /// At least 3:1 against the surface in both modes, so that no type disappears.
     var swatch: Swatch {
         let (light, dark): (UInt32, UInt32) = switch self {

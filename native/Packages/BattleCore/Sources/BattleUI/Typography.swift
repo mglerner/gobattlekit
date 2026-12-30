@@ -2,6 +2,10 @@ import SwiftUI
 
 /// The type roles of the app. Apply with `typeRole(_:)`; every role follows Dynamic Type.
 public enum TypeRole: Hashable, Sendable, CaseIterable {
+    /// The name on a hero card.
+    case hero
+    /// The one number or answer that a screen is for.
+    case display
     /// A section of a page.
     case section
     /// Species in a row, target in a list.
@@ -11,6 +15,8 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
     case detail
     /// Provenance, legends, units.
     case note
+    /// Words on a chip.
+    case chip
     /// The IVs that name a copy.
     case figure
     /// Numbers in a row or on the ruler.
@@ -18,10 +24,12 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
 
     private var metrics: (size: CGFloat, style: Font.TextStyle) {
         switch self {
+        case .display: (44, .largeTitle)
+        case .hero: (32, .largeTitle)
         case .section: (22, .title2)
         case .rowName, .body: (17, .body)
         case .detail, .number: (15, .subheadline)
-        case .note: (13, .footnote)
+        case .note, .chip: (13, .footnote)
         case .figure: (20, .title3)
         }
     }
@@ -29,12 +37,14 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
     func font(at type: DynamicTypeSize) -> Font {
         let size = TypeScale.size(metrics.size, relativeTo: metrics.style, at: type)
         return switch self {
-        case .section: .system(size: size, weight: .bold)
-        case .rowName: .system(size: size, weight: .semibold)
+        case .display: .system(size: size, weight: .heavy, design: .rounded).monospacedDigit()
+        case .hero, .section: .system(size: size, weight: .bold, design: .rounded)
+        case .rowName: .system(size: size, weight: .semibold, design: .rounded)
         // Digits that line up also inside sentences.
         case .body, .detail, .note: .system(size: size).monospacedDigit()
-        case .figure: .system(size: size, weight: .semibold, design: .rounded).monospacedDigit()
-        case .number: .system(size: size, weight: .medium, design: .rounded).monospacedDigit()
+        case .chip: .system(size: size, weight: .semibold, design: .rounded)
+        case .figure: .system(size: size, weight: .bold, design: .rounded).monospacedDigit()
+        case .number: .system(size: size, weight: .semibold, design: .rounded).monospacedDigit()
         }
     }
 }
@@ -61,6 +71,8 @@ enum TypeScale {
 
     // xSmall, small, medium, large (default), xLarge, xxLarge, xxxLarge, accessibility 1 to 5
     private static let table: [Font.TextStyle: [CGFloat]] = [
+        // Grows less than Apple's, which starts from 34: these are bigger to begin with.
+        .largeTitle: [31, 32, 33, 34, 35, 36, 38, 41, 44, 47, 50, 53],
         .title2: [19, 20, 21, 22, 24, 26, 28, 34, 39, 44, 50, 56],
         .title3: [17, 18, 19, 20, 22, 24, 26, 31, 37, 43, 49, 55],
         .body: [14, 15, 16, 17, 19, 21, 23, 28, 33, 40, 47, 53],

@@ -1,7 +1,11 @@
+import BattleCore
 import SwiftUI
 
-// Color marks a difference you can act on; everything else is quiet. So `gain` and `loss` are the only
-// saturated colors, the app's tint is the text color, and type chips are the one small exception.
+// The colors start from those of the Python app (src/gobattlekit/theme.py): teal for actions, yellow for scores, navy
+// surfaces, and blue, gold and purple for the leagues. Each has a light and a dark variant here.
+//
+// Color says what a thing is (its type, its league) or what to do with it. What a verdict is, is always told by
+// shape as well: a gain is filled, a loss hollow.
 
 /// An opaque sRGB color as numbers, so that contrast can be computed and tested.
 struct RGB: Hashable, Sendable {
@@ -16,6 +20,21 @@ struct RGB: Hashable, Sendable {
         func linear(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
         return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
     }
+
+    /// Dark enough for white text on it.
+    var deep: RGB {
+        var color = self
+        while color.contrast(with: RGB(0xFFFFFF)) < 5.2 { color = RGB(color.r * 0.96, color.g * 0.96, color.b * 0.96) }
+        return color
+    }
+
+    init(_ r: Double, _ g: Double, _ b: Double) { (self.r, self.g, self.b) = (r, g, b) }
+
+    func mixed(with other: RGB, _ share: Double) -> RGB {
+        RGB(r + (other.r - r) * share, g + (other.g - g) * share, b + (other.b - b) * share)
+    }
+
+    var color: Color { Color(.sRGB, red: r, green: g, blue: b) }
 
     /// WCAG contrast ratio, 1 to 21.
     func contrast(with other: RGB) -> Double {
@@ -43,39 +62,84 @@ struct Swatch: Hashable, Sendable {
 }
 
 enum Palette {
-    // The first three repeat the iPhone's system colors, which iOS uses itself.
-    static let surface = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x000000))
-    static let surfaceRaised = Swatch(light: RGB(0xF2F2F7), dark: RGB(0x1C1C1E))
-    static let ink = Swatch(light: RGB(0x000000), dark: RGB(0xFFFFFF))
-    /// Darker than the system's secondary label, which is only 3.4:1 on white.
-    static let inkSoft = Swatch(light: RGB(0x5F5F66), dark: RGB(0xA3A3AB))
-    static let gain = Swatch(light: RGB(0x0B5CC4), dark: RGB(0x6FB2FF))
-    static let onGain = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x04203F))
-    static let loss = Swatch(light: RGB(0xA34A00), dark: RGB(0xFFA95C))
+    static let canvas = Swatch(light: RGB(0xEEF3F9), dark: RGB(0x06121F))
+    static let card = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x0F2538))
+    /// Inside a card: fields, tiles and keys.
+    static let well = Swatch(light: RGB(0xE7EEF6), dark: RGB(0x1B374F))
+    static let ink = Swatch(light: RGB(0x0D2137), dark: RGB(0xF5FAFF))
+    static let inkSoft = Swatch(light: RGB(0x4A5D73), dark: RGB(0xAEC1D4))
+    static let brand = Swatch(light: RGB(0x00738A), dark: RGB(0x2BD0E8))
+    static let onBrand = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x04212C))
+    static let gain = Swatch(light: RGB(0x0A7340), dark: RGB(0x4FDC92))
+    static let onGain = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x04281A))
+    static let loss = Swatch(light: RGB(0xA84300), dark: RGB(0xFFA766))
+    /// Fills only: streaks and best scores. Text on it is `onGold`.
+    static let gold = Swatch(light: RGB(0xFFCC00), dark: RGB(0xFFD22E))
+    static let onGold = Swatch(light: RGB(0x3A2B00), dark: RGB(0x3A2B00))
+    /// Gold for text and small marks.
+    static let goldInk = Swatch(light: RGB(0x7F5700), dark: RGB(0xFFD75A))
+    static let danger = Swatch(light: RGB(0xC22724), dark: RGB(0xFF8A85))
+
+    static func league(_ league: League) -> Swatch {
+        switch league {
+        case .great: Swatch(light: RGB(0x1565C0), dark: RGB(0x74B4FF))
+        case .ultra: Swatch(light: RGB(0x7F5700), dark: RGB(0xFFC145))
+        case .master: Swatch(light: RGB(0x6A1B9A), dark: RGB(0xD0A0FF))
+        }
+    }
+
+    /// The colors of a gradient that white text can stand on.
+    static func hero(_ league: League) -> [RGB] {
+        switch league {
+        case .great: [RGB(0x1565C0), RGB(0x0B7285)]
+        case .ultra: [RGB(0x9A5B00), RGB(0x8A3D12)]
+        case .master: [RGB(0x6A1B9A), RGB(0x34318F)]
+        }
+    }
+
+    static let timing = [RGB(0x6A3FB5), RGB(0x24408E)]
+    static let typeQuiz = [RGB(0xB3264F), RGB(0x6A1B7A)]
+
+    static func hero(_ types: [PokemonType]) -> [RGB] {
+        let first = (types.first ?? .normal).swatch.light.deep, navy = RGB(0x0D2137)
+        guard types.count > 1 else { return [first, first.mixed(with: navy, 0.55)] }
+        // Through navy, because blue and brown, say, meet in gray.
+        return [first, first.mixed(with: navy, 0.5), types[1].swatch.light.deep]
+    }
 }
 
 extension ShapeStyle where Self == Color {
-    #if os(iOS)
-    public static var surface: Color { Color(uiColor: .systemBackground) }
-    public static var surfaceRaised: Color { Color(uiColor: .secondarySystemBackground) }
-    public static var ink: Color { Color(uiColor: .label) }
-    #else
-    public static var surface: Color { Palette.surface.color }
-    public static var surfaceRaised: Color { Palette.surfaceRaised.color }
+    /// Behind everything.
+    public static var canvas: Color { Palette.canvas.color }
+    public static var card: Color { Palette.card.color }
+    /// Inside a card: fields, tiles and keys.
+    public static var well: Color { Palette.well.color }
     public static var ink: Color { Palette.ink.color }
-    #endif
     /// Notes and units.
     public static var inkSoft: Color { Palette.inkSoft.color }
-    /// A target met, a matchup gained. Always a filled shape.
+    /// What can be tapped, and this copy on the ruler.
+    public static var brand: Color { Palette.brand.color }
+    public static var onBrand: Color { Palette.onBrand.color }
+    /// A target met, a matchup gained, a right answer. Always a filled shape.
     public static var gain: Color { Palette.gain.color }
     /// On a `gain` fill.
     public static var onGain: Color { Palette.onGain.color }
     /// A matchup lost to another copy. Always a hollow shape. A missed target is not a loss: it is quiet text.
     public static var loss: Color { Palette.loss.color }
+    public static var gold: Color { Palette.gold.color }
+    public static var onGold: Color { Palette.onGold.color }
+    public static var goldInk: Color { Palette.goldInk.color }
+    /// Deletes something.
+    public static var danger: Color { Palette.danger.color }
     /// Rules and outlines.
-    public static var hairline: Color { ink.opacity(0.2) }
+    public static var hairline: Color { ink.opacity(0.13) }
     /// Marks that must be seen but not stand out: 3:1 against the surface or more.
-    public static var quietMark: Color { ink.opacity(0.55) }
+    public static var quietMark: Color { ink.opacity(0.6) }
+}
+
+extension League {
+    /// For text, symbols and thin marks.
+    public var accent: Color { Palette.league(self).color }
 }
 
 public enum Spacing {
@@ -83,7 +147,13 @@ public enum Spacing {
     public static let s: CGFloat = 8
     public static let m: CGFloat = 12
     public static let l: CGFloat = 16
-    public static let xl: CGFloat = 28
+    public static let xl: CGFloat = 24
+}
+
+public enum Radius {
+    public static let card: CGFloat = 22
+    public static let control: CGFloat = 16
+    public static let tile: CGFloat = 14
 }
 
 /// Smallest touch target.

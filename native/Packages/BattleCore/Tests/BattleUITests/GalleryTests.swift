@@ -10,7 +10,9 @@ import Testing
     @Test func tokens() throws {
         try gallery("tokens") {
             let tokens: [(String, Color)] = [("ink", .ink), ("inkSoft", .inkSoft), ("gain", .gain), ("loss", .loss),
-                                             ("hairline", .hairline), ("quietMark", .quietMark), ("surfaceRaised", .surfaceRaised)]
+                                             ("brand", .brand), ("gold", .gold), ("goldInk", .goldInk), ("danger", .danger), ("quietMark", .quietMark),
+                                             ("card", .card), ("well", .well), ("great", League.great.accent), ("ultra", League.ultra.accent),
+                                             ("master", League.master.accent)]
             ForEach(tokens, id: \.0) { name, color in
                 HStack {
                     Rectangle().fill(color).frame(width: 60, height: 24)
@@ -25,7 +27,26 @@ import Testing
         try gallery("marks") {
             HStack { VerdictMark(.met); VerdictMark(.missed); VerdictMark(.unchecked) }
             Hatch().stroke(.quietMark).frame(height: 24).clipped()
-            ForEach(PokemonType.allCases, id: \.self) { TypeChip($0) }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), alignment: .leading)], alignment: .leading) {
+                ForEach(PokemonType.allCases, id: \.self) { type in HStack { TypeTile([type]); TypeChip(type) } }
+            }
+        }
+    }
+
+    @Test func controls() throws {
+        try gallery("controls") {
+            Button("Check a Pokemon") {}.buttonStyle(.solid)
+            Button("Choose a file") {}.buttonStyle(.outlined)
+            Button("Show all 12 copies") {}.buttonStyle(.inline)
+            VStack(alignment: .leading) {
+                Text("Quagsire").typeRole(.hero)
+                HStack { TypeChip(.water, isOnHero: true); TypeChip(.ground, isOnHero: true) }
+                Text("Build 0/14/6").typeRole(.display)
+            }
+            .heroCard(.hero([.water, .ground]), symbol: "drop.fill")
+            Text("A card").card()
+            HStack { StreakBadge(0, label: "Streak 0"); StreakBadge(4, label: "Streak 4") }
+            ForEach(League.allCases, id: \.self) { Text($0.label).typeRole(.hero).heroCard(.hero($0), symbol: "timer") }
         }
     }
 
@@ -43,17 +64,30 @@ import Testing
         }
     }
 
-    /// 4.5:1 for text and 3:1 for marks, on both surfaces.
+    /// 4.5:1 for text and 3:1 for marks, on every surface.
     @Test func contrast() {
-        for (surface, name) in [(Palette.surface, "surface"), (Palette.surfaceRaised, "raised")] {
-            for (color, minimum) in [(Palette.ink, 4.5), (Palette.inkSoft, 4.5), (Palette.gain, 4.5), (Palette.loss, 4.5)]
-                + PokemonType.allCases.map({ ($0.swatch, 3.0) }) {
-                #expect(color.light.contrast(with: surface.light) >= minimum, "\(color) light on \(name)")
-                #expect(color.dark.contrast(with: surface.dark) >= minimum, "\(color) dark on \(name)")
-            }
+        func check(_ color: Swatch, on surface: Swatch, _ minimum: Double, _ name: String, line: SourceLocation = #_sourceLocation) {
+            #expect(color.light.contrast(with: surface.light) >= minimum, "\(name) light", sourceLocation: line)
+            #expect(color.dark.contrast(with: surface.dark) >= minimum, "\(name) dark", sourceLocation: line)
         }
-        #expect(Palette.onGain.light.contrast(with: Palette.gain.light) >= 4.5)
-        #expect(Palette.onGain.dark.contrast(with: Palette.gain.dark) >= 4.5)
+        let text = [("ink", Palette.ink), ("inkSoft", Palette.inkSoft), ("brand", Palette.brand), ("gain", Palette.gain), ("loss", Palette.loss),
+                    ("goldInk", Palette.goldInk), ("danger", Palette.danger)] + League.allCases.map { ($0.label, Palette.league($0)) }
+        for (surface, where_) in [(Palette.canvas, "canvas"), (Palette.card, "card"), (Palette.well, "well")] {
+            for (name, color) in text { check(color, on: surface, 4.5, "\(name) on \(where_)") }
+        }
+        for type in PokemonType.allCases { check(type.swatch, on: Palette.card, 3, type.name) }
+        check(Palette.onGain, on: Palette.gain, 4.5, "onGain")
+        check(Palette.onBrand, on: Palette.brand, 4.5, "onBrand")
+        check(Palette.onGold, on: Palette.gold, 4.5, "onGold")
+    }
+
+    /// White on every gradient, also between its colors.
+    @Test func whiteOnHeroes() {
+        let white = RGB(0xFFFFFF)
+        let heroes = PokemonType.allCases.flatMap { first in [Palette.hero([first])] + PokemonType.allCases.map { Palette.hero([first, $0]) } }
+        for colors in heroes + League.allCases.map({ Palette.hero($0) }) + [Palette.timing, Palette.typeQuiz] {
+            for (start, end) in zip(colors, colors.dropFirst()) { for share in stride(from: 0, through: 1, by: 0.25) { #expect(start.mixed(with: end, share).contrast(with: white) >= 4.5) } }
+        }
     }
 
     private func gallery(_ name: String, @ViewBuilder _ content: () -> some View) throws {
@@ -64,7 +98,7 @@ import Testing
         for (suffix, scheme, size) in [("", ColorScheme.light, DynamicTypeSize.large), ("-dark", .dark, .large), ("-AX5", .light, .accessibility5)] {
             let view = VStack(alignment: .leading, spacing: Spacing.m) { content() }
                 .padding(Spacing.l).frame(width: 390, alignment: .leading)
-                .foregroundStyle(.ink).background(.surface)
+                .foregroundStyle(.ink).background(.canvas)
                 .environment(\.colorScheme, scheme).environment(\.dynamicTypeSize, size)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
