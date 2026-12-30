@@ -58,6 +58,8 @@ both pokemon-reachable  -fixture builds -route pokemon:quagsire -scroll 1150
 shot pokemon-reachable-AX -fixture builds -route pokemon:quagsire -scroll 6500 -textSize AX5
 both pokemon-floors     -fixture builds -route pokemon:quagsire -scroll 2050
 shot pokemon-floors-AX  -fixture builds -route pokemon:quagsire -scroll 9500 -textSize AX5
+both pokemon-copy       -fixture builds -route pokemon:quagsire -openCopy 0/13/0
+shot pokemon-copy-AX    -fixture builds -route pokemon:quagsire -openCopy 0/13/0 -textSize AX5
 shot pokemon-end        -fixture builds -route pokemon:quagsire -scroll 9000
 shot pokemon-tie        -fixture builds -route pokemon:azumarill
 shot pokemon-one        -fixture builds -route pokemon:lapras
@@ -124,6 +126,7 @@ shot quiz-moves-AX    -fixture practice $great -textSize AX5
 both quiz-moves-wrong -fixture practice $great -play wrong
 both quiz-moves-right -fixture practice $great -play wrong,right
 shot quiz-moves-right-AX -fixture practice $great -play wrong,right -textSize AX5
+both quiz-streak      -fixture practice $great -play right,next,right,next,right,next,right
 shot quiz-moves-out   -fixture practice $great -play wrong,wrong,wrong
 shot quiz-moves-four  -fixture practice $great -play right,next,right,next,right,next,wrong,right
 shot quiz-moves-four-AX -fixture practice $great -play right,next,right,next,right,next -textSize AX5

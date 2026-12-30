@@ -62,6 +62,37 @@ final class BuildTests: XCTestCase {
         keep("a named difference", of: app)
     }
 
+    /// The Box row, the page and Check answer from the same recommendation.
+    func testBoxPageAndCheckAgree() {
+        for (fixture, species) in [("builds", ["azumarill", "clodsire", "corviknight", "lapras", "quagsire", "stunfisk_galarian"]), ("box", ["medicham", "altaria"])] {
+            for id in species {
+                var app = launch("-fixture", fixture, "-route", "box")
+                expect("box.summary", in: app)
+                let row = element("box.row.\(id)", in: app)
+                for _ in 0..<30 where !row.exists { app.swipeUp(velocity: .slow) }
+                XCTAssertTrue(row.waitForExistence(timeout: 5), id)
+                let shown = row.label
+                app = launch("-fixture", fixture, "-route", "pokemon:\(id)")
+                let answer = expect("pokemon.answer", in: app).label
+                let headline = answer.firstRange(of: ". ").map { String(answer[..<$0.lowerBound]) } ?? answer
+                XCTAssertTrue(shown.contains(headline), "\(id): the Box says \(shown), the page \(answer)")
+            }
+        }
+        let app = launch("-fixture", "builds", "-route", "check:quagsire,0/15/11")
+        let place = expect("check.place.quagsire", contains: "on the Quagsire page", in: app).label
+        let number = place.firstMatch(of: /number (\d+) of your (\d+)/)?.output.1 ?? "?"
+        element("check.save", in: app).tap()
+        expect("check.saved", in: app)
+        element("close", in: app).tap()
+        let row = element("box.row.quagsire", in: app)
+        reveal(row, in: app)
+        row.tap()
+        expect("pokemon.answer", in: app)
+        let copy = element("pokemon.copy.0/15/11", in: app)
+        reveal(copy, in: app)
+        XCTAssertTrue(copy.label.contains("Place \(number)"), "Check: \(place). The page: \(copy.label)")
+    }
+
     func testPicksCopiesToCompare() {
         let app = launch("-fixture", "builds", "-route", "pokemon:quagsire")
         expect("pokemon.answer", in: app)

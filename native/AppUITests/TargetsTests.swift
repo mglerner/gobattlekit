@@ -132,7 +132,8 @@ final class TargetsTests: XCTestCase {
         // It counts everywhere: only the user's own targets are left in the box.
         app.tabBars.buttons["Box"].tap()
         expect("box.summary", in: app)
-        wait("box.summary", contains: "Great League: 3 species with targets", in: app)
+        XCTAssertTrue(scroll(to: "box.coverage", in: app).label.contains("3 species with targets in Great League"))
+        for _ in 0..<5 { app.swipeDown(velocity: .fast) }
         keep("box without simulated", of: app)
         // The page of a Pokemon agrees with its row.
         let row = expect("box.row.medicham", in: app)

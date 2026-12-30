@@ -33,14 +33,15 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(row.label.contains("4 of 9 copies meet a target"), row.label)
         row.tap()
 
-        // The answer comes first. A copy opens and closes.
+        // The answer comes first. The best copy is open, and closes.
         XCTAssertTrue(element("pokemon.answer", in: app).waitForExistence(timeout: 20))
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'pokemon.copy.'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 20))
         while !first.isHittable || first.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(first.value as? String, "Open")
+        first.tap()
         XCTAssertEqual(first.value as? String, "Closed")
         first.tap()
-        XCTAssertEqual(first.value as? String, "Open")
         keep("copy open", of: app)
 
         let copy = element("pokemon.search.copy", in: app)
@@ -61,7 +62,11 @@ final class SmokeTests: XCTestCase {
         keep("league menu", of: app)
         ultra.tap()
         expect("box.row.baxcalibur", in: app)
-        XCTAssertTrue(element("box.summary", in: app).label.contains("Ultra League: 2 species with targets"))
+        let coverage = element("box.coverage", in: app)
+        for _ in 0..<20 where !coverage.exists { app.swipeUp() }
+        XCTAssertTrue(coverage.label.contains("2 species with targets in Ultra League"), coverage.label)
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
         element("box.row.florges", in: app).tap()
         expect("pokemon.copy.10/12/13", in: app)
     }

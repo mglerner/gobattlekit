@@ -17,6 +17,7 @@ import SwiftUI
 ///     -network NAME        what the servers do; see `StubNetwork`. Under a fixture there is never a real network
 ///     -backupFile NAME     export to and import from this file in tmp, without the system's file screens
 ///     -preset even         flat or one_one: the shields that count on a Pokemon page; see `BuildPreset`
+///     -openCopy 7/15/13    which copy's row is open on a Pokemon page
 ///     -matchupPlay pvpoke  or pogodives, as in the settings
 ///     -dive STATE          downloading, arriving, offline, notPublished, notOnPhone, unreadable; see `StubbedDives`
 ///     -gameDataChanged     as if the game data changed since the builds were computed

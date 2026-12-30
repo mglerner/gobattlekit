@@ -5,7 +5,8 @@ The SwiftUI rewrite of the app. iOS 27, iPhone only. The Python app in `../src` 
 ## Layout
 
 - `Packages/BattleCore/Sources/BattleCore`: all logic, Foundation only. `../../gopvpsim` is the authority on modelling; golden files (outputs recorded from the Python code) check it.
-- `Packages/BattleCore/Sources/BattleUI`: colors, type, spacing, marks and the stat ruler.
+- `Packages/BattleCore/Sources/BattleUI`: the design system: colors, type, spacing, cards, buttons, marks, rings and the stat ruler. `App/Screens/Parts.swift` has what several screens build from it.
+- `App/Assets.xcassets`: the icon, drawn by `tools/draw_icon.py`, and the accent color.
 - `App`: `Model` (the state), `Navigation` (routes and tabs), `Screens`, `Harness` (debug launch arguments and fixtures, which are made-up data), `Resources` (the PvPoke snapshot).
 - `App/Model/Data`: everything that is downloaded, through one `Transport`. PvPoke's files and pogodives.com's dives; screens use `AppModel+Data.swift`.
 - `AppTests`: tests of `Model/Data` and the search index. They are compiled into the test bundle and start no app.
@@ -33,7 +34,9 @@ Run as `make -C native <target>`.
 - Builds (`BuildWords`, `BuildPlacement`) and targets (`VerdictEngine`) are two facts. "Strict stat floor" is only said of a target whose tier is strict. Build 1 wide is not a build. Never blend them, and never say "meets" of a build. Sentences about them are templates in BattleCore, with tests.
 - Level cap: 50 in Great and Ultra, 51 in Master. 51 in the others is the "Best buddy levels" setting, and always for a copy that is above 50 already, whose verdict says so.
 - Newer game data withholds builds and wins of a species only if its own entry or that of an opponent changed in a way that a simulation reads (`SimulationChanges`, `SimulatedData`). What cannot be compared counts as changed.
-- Color marks a difference you can act on. `gain` is a filled shape, `loss` a hollow one, and the tint is the text color. No gradients, emoji, sprites or haptics.
+- Look: slick, fun, modern. The palette (`Tokens.swift`) grew out of the Python app's `theme.py`. Color may carry identity (type and league colors, on hero cards and tiles), but nothing is told by color alone: `gain` is a filled shape, `loss` a hollow one. The gallery tests check the contrast of every pair in light and dark; a new color goes in there. Reduce Motion turns every animation off. No emoji, no art, sprites or logos of the game, no haptics.
+- One solid button per screen, for what most people came to do; the others are `.outlined` or `.inline`. A row that leads elsewhere ends in `chevron.right`, one that opens in place in `chevron.down`, a menu in `chevron.up.chevron.down`.
+- The Box row, the Pokemon page and Check all answer from `BuildDesk`, with the preset in `BuildChoices.shared`. The Box never downloads for it.
 - A running quiz (`model.isQuizActive`, the only flag for it) is never interrupted: check it before `router.go`. A shared file waits for it in `Intake`. The quiz rules and texts are in `BattleCore/Quiz`.
 - Network: only `WebTransport` touches it, behind the "Offline only" gate, and never from tests, fixtures or a verdict or quiz path. What is fetched is written out in `DataPage`; keep the two the same.
 - No fake data outside `Harness`. What is not built says so.
@@ -48,7 +51,7 @@ Run as `make -C native <target>`.
 - `-seed NUMBER` (the same quiz questions every time), `-play right,wrong,next,end` (steps to play in a quiz, any order).
 - `-network`: `ok` (what a fixture gets by itself), `offline`, `stale`, `notFound`, `newer` (a later gamemaster, with Medicham changed), `newerElsewhere` (one with a change that no bundled simulation has), `updating` (never answers).
 - `-backupFile NAME`: export and import use this file in the app's tmp folder instead of the system's file screens.
-- Pokemon page: `-preset flat|even|one_one`, `-matchupPlay pvpoke|pogodives`, `-dive downloading|arriving|offline|notPublished|notOnPhone|unreadable`, `-gameDataChanged`, `-timings` (writes tmp/timings.txt).
+- Pokemon page: `-openCopy 7/15/13` (which row is open), `-preset flat|even|one_one`, `-matchupPlay pvpoke|pogodives`, `-dive downloading|arriving|offline|notPublished|notOnPhone|unreadable`, `-gameDataChanged`, `-timings` (writes tmp/timings.txt).
 
 An unknown fixture or route is an error on screen and in the shot command.
 
