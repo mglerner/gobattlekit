@@ -15,7 +15,8 @@ import Testing
     private func library(_ own: [UserTarget] = [], _ change: (inout Preferences) -> Void = { _ in }) -> TargetLibrary {
         var preferences = Preferences()
         change(&preferences)
-        return TargetLibrary(species: table, dex: Self.dex, bundled: Self.bundled, own: own, preferences: preferences)
+        return TargetLibrary(species: table, dex: Self.dex, bundled: Self.bundled, own: own, preferences: preferences,
+                             gamemasterHash: Self.bundled.vintages[.great]!.gamemasterHash)
     }
 
     private func id(_ text: String) -> SpeciesID { SpeciesID(rawValue: text) }
@@ -54,6 +55,26 @@ import Testing
         let target = try #require(library.target(ref))
         #expect(target.maxLevel == 51)
         #expect(target.qualifying == library.detail(ref)?.spreads.count)
+    }
+
+    /// With other game data, the count beside a target is the number of spreads listed under it, not what the label says.
+    @Test func countsFollowTheGameData() throws {
+        let text = String(decoding: try goldenData("gopvpsim_gamemaster"), as: UTF8.self)
+        let entry = try #require(text.firstRange(of: /"speciesId"\s*:\s*"medicham"/)), entryEnd = text.index(entry.upperBound, offsetBy: 2000, limitedBy: text.endIndex)!
+        let attack = try #require(text[entry.upperBound..<entryEnd].firstRange(of: /"atk"\s*:\s*121/))
+        let changed = Data(text.replacingCharacters(in: attack, with: "\"atk\": 124").utf8)
+        let newer = try #require(SpeciesTable(gamemaster: changed)), medicham = id("medicham")
+        #expect(newer[medicham]?.base.attack == 124)
+        let library = TargetLibrary(species: newer, dex: Self.dex, bundled: try #require(BundledTargets(species: newer)), own: [],
+                                    preferences: Preferences(), gamemasterHash: "newer", changed: [medicham])
+        let ref = TargetRef.bundled(medicham, .great, name: "Gen attack 114.28"), detail = try #require(library.detail(ref))
+        #expect(detail.target.label?.qualifying == 21 && detail.spreads.count == 193)
+        #expect(detail.target.rarity == "Strict stat floor: 193 of 4096 IV spreads qualify.")
+        #expect(library.targets(in: .great).first { $0.ref == ref }?.qualifying == 193)
+        #expect(detail.target.warning == "It may be out of date: the stats or types of Medicham have changed since.")
+        #expect(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10"))?.warning == nil)
+        #expect(self.library().target(ref)?.warning == nil)
+        #expect(self.library().target(.bundled(id("florges"), .ultra, name: "Inadequance"))?.warning == "It may be out of date: moves have changed since.")
     }
 
     @Test func ownTargetsAreNeverLeftOut() throws {

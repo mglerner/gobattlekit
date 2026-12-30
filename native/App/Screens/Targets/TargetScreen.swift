@@ -86,7 +86,10 @@ private struct TargetPage: View {
                 Text(rarity).typeRole(.body).foregroundStyle(.ink).accessibilityIdentifier("target.rarity")
             }
             if let disuse = target.disuse { aside(disuse).accessibilityIdentifier("target.disuse") }
-            if let warning = target.warning { aside(warning) }
+            // The note for simulated targets says more than the warning.
+            if let note = target.species.flatMap({ model.outdatedTargetsNote(for: $0.id, among: [target.checked], in: target.league) }) ?? target.warning {
+                aside(note).accessibilityIdentifier("target.outdated")
+            }
             if let caveat = detail.caveat { aside(caveat) }
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 // The title may be cut off, and the form matters.

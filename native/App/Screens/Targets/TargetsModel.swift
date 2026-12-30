@@ -27,7 +27,8 @@ enum TargetEditorStart: Hashable {
 extension AppModel {
     var targetLibrary: TargetLibrary? {
         game.map {
-            TargetLibrary(species: $0.species, dex: $0.dex, bundled: $0.bundled, own: data.targets, preferences: data.preferences)
+            TargetLibrary(species: $0.species, dex: $0.dex, bundled: $0.bundled, own: data.targets, preferences: data.preferences,
+                          gamemasterHash: updates.gamemasterHash, changed: updates.changedSpecies)
         }
     }
 
@@ -146,11 +147,6 @@ extension LibraryTarget {
         case (false, .generated): "Simulated, " + (checked.vintage.map { dateText($0.blobDate) } ?? "date unknown")
         case (false, _): "Hand-written, " + (label?.dated.map(Self.monthText) ?? "date unknown")
         }
-    }
-
-    /// Said wherever the target is, if it may no longer hold.
-    var warning: String? {
-        label?.isPossiblyOutdated == true ? "It may be out of date: moves have changed since." : nil
     }
 
     /// Why nothing is checked against it.

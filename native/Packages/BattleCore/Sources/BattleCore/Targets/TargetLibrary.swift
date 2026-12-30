@@ -27,7 +27,12 @@ public struct LibraryTarget: Sendable, Identifiable {
     /// The name in the file, which a shared target needs. `checked.name` is for the screen.
     public let storedName: String
     /// Only for a bundled target.
-    public let label: BundledTargets.Label?
+    public var label: BundledTargets.Label? { checked.label }
+    /// Said wherever the target is, if it may no longer hold.
+    public var warning: String? {
+        if label?.isPossiblyOutdated == true { return "It may be out of date: moves have changed since." }
+        return checked.mayBeOutdated ? "It may be out of date: the stats or types of \(speciesName) have changed since." : nil
+    }
     /// How many of the 4096 spreads meet it, powered up to `maxLevel`. Nil if it cannot be read or the species is
     /// not known.
     public let qualifying: Int?
@@ -97,8 +102,17 @@ public struct TargetLibrary: Sendable {
     public let preferences: Preferences
     private let dex: DexNumbers
     private let bundled: BundledTargets
+    private let bundledSource: TargetSource
+    /// The labels count spreads as they were in one gamemaster. With any other, spreads are counted again.
+    private let labelsHold: Bool
 
-    public init(species: SpeciesTable, dex: DexNumbers, bundled: BundledTargets, own: [UserTarget], preferences: Preferences) {
+    /// - Parameters:
+    ///   - gamemasterHash: Of the gamemaster that `species` is from, as in `BundledTargets.Vintage`.
+    ///   - changed: Species whose stats or types are not those of the bundled gamemaster.
+    public init(species: SpeciesTable, dex: DexNumbers, bundled: BundledTargets, own: [UserTarget], preferences: Preferences,
+                gamemasterHash: String?, changed: Set<SpeciesID> = []) {
+        bundledSource = TargetSource(bundled, changed: changed)
+        labelsHold = !bundled.vintages.isEmpty && bundled.vintages.values.allSatisfy { $0.gamemasterHash == gamemasterHash }
         self.species = species
         self.dex = dex
         self.bundled = bundled
@@ -110,7 +124,7 @@ public struct TargetLibrary: Sendable {
     /// the user's own are always there.
     public func targets(in league: League) -> [LibraryTarget] {
         var all = own(in: league)
-        let engine = engine(league, [TargetSource(bundled)])
+        let engine = engine(league, [bundledSource])
         for entry in bundled.targets.entries {
             if let id = entry.id { all += targets(of: id, engine).filter { $0.use == .checked } }
         }
@@ -123,7 +137,7 @@ public struct TargetLibrary: Sendable {
     public func target(_ ref: TargetRef) -> LibraryTarget? {
         switch ref {
         case .bundled(let id, let league, _):
-            targets(of: id, engine(league, [TargetSource(bundled)])).first { $0.ref == ref }
+            targets(of: id, engine(league, [bundledSource])).first { $0.ref == ref }
         case .mine(let uid):
             own.first { $0.uid == uid }.flatMap { target in own(in: target.league).first { $0.ref == ref } }
         }
@@ -162,14 +176,13 @@ public struct TargetLibrary: Sendable {
 
     private func targets(of id: SpeciesID, _ engine: VerdictEngine) -> [LibraryTarget] {
         guard let species = species[id], let items = bundled.targets[id]?.items(in: engine.league) else { return [] }
-        // The labels count at the normal level cap.
-        let counts = engine.checker.maxLevel == engine.league.maxLevel ? nil : engine.verdict(for: id, copies: [])?.qualifyingCounts
+        // The labels count at the normal level cap too.
+        let counts = labelsHold && engine.checker.maxLevel == engine.league.maxLevel ? nil : engine.verdict(for: id, copies: [])?.qualifyingCounts
         return zip(items, engine.targets(for: id)).map { item, checked in
-            let label = bundled.label(of: id, in: engine.league, target: item.name)
-            return LibraryTarget(
+            LibraryTarget(
                 ref: .bundled(id, engine.league, name: item.name), speciesName: species.name, species: species,
-                league: engine.league, checked: checked, storedName: item.name, label: label,
-                qualifying: checked.target == nil ? nil : counts.map { $0[checked.id] ?? 0 } ?? label?.qualifying,
+                league: engine.league, checked: checked, storedName: item.name,
+                qualifying: checked.target == nil ? nil : counts.map { $0[checked.id] ?? 0 } ?? checked.label?.qualifying,
                 maxLevel: engine.checker.maxLevel, use: use(checked), json: item.json)
         }
     }
@@ -188,7 +201,7 @@ public struct TargetLibrary: Sendable {
                                  source: target?.source, vintage: nil)
             return LibraryTarget(
                 ref: .mine(stored.uid), speciesName: stored.species, species: known, league: league, checked: checked,
-                storedName: stored.name, label: nil, qualifying: target == nil ? nil : verdict?.qualifyingCounts[checked.id],
+                storedName: stored.name, qualifying: target == nil ? nil : verdict?.qualifyingCounts[checked.id],
                 maxLevel: engine.checker.maxLevel, use: known == nil ? .unknownSpecies : use(checked), json: stored.spec)
         }
     }
