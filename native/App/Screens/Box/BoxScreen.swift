@@ -178,13 +178,15 @@ private struct SpeciesRow: View {
 /// The three ways in. No made-up Pokemon to look at.
 private struct EmptyBox: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     Text("Which of your Pokemon should you power up?").typeRole(.hero).accessibilityAddTraits(.isHeader)
-                    Text("Three taps for the IVs, and you have the answer.").typeRole(.body)
+                    // At the largest sizes the button should be on the first screen.
+                    if !type.isAccessibilitySize { Text("Three taps for the IVs, and you have the answer.").typeRole(.body) }
                 }
                 .heroCard(.hero(model.league), symbol: "chevron.up.2")
                 Button("Check a Pokemon") { model.router.sheet = .check(CheckRequest()) }

@@ -359,7 +359,8 @@ struct BuildChip: View {
             .foregroundStyle(isBuild ? .onBrand : .inkSoft)
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background {
-                if isBuild { Capsule().fill(.brand) } else if isNear { Capsule().strokeBorder(.quietMark, lineWidth: 1) } else { Capsule().fill(.well) }
+                let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)  // a capsule cuts into two lines of large text
+                if isBuild { shape.fill(.brand) } else if isNear { shape.strokeBorder(.quietMark, lineWidth: 1) } else { shape.fill(.well) }
             }
     }
 }

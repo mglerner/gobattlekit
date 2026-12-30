@@ -48,7 +48,7 @@ struct ImportSummaryScreen: View {
                             if newFirst.count > 5 { Text("And \(newFirst.count - 5) more.").typeRole(.note).foregroundStyle(.inkSoft) }
                         }
                     }
-                    let best = model.results?.box.hits.prefix(3) ?? []
+                    let best = model.results?.box.hits.filter { hit in newFirst?.contains { $0.id == hit.id } != true }.prefix(3) ?? []
                     if !best.isEmpty {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             GroupHeader("Start with")
