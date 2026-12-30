@@ -77,9 +77,10 @@ final class QuizRun<Question: QuizQuestion> {
         countdown = nil
     }
 
-    /// A touch anywhere stays on the answer, but not the second half of the double tap that gave it.
+    /// A touch anywhere stays on the answer, but not the second half of the double tap that gave it. That comes within
+    /// 250 ms; a touch after that is meant, though it is too soon for an answer or for "Next".
     func touch() {
-        if ContinuousClock.now >= ignoresTapsUntil { hold() }
+        if ContinuousClock.now >= ignoresTapsUntil - .milliseconds(100) { hold() }
     }
 
     func next() {
