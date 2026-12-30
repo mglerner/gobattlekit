@@ -37,7 +37,7 @@ import Testing
         }
     }
 
-    /// A full mark says all, a hollow one none.
+    /// A full mark says all, a hollow one with an x none.
     @Test func markBesideACount() {
         typealias Kind = VerdictMark.Kind
         #expect(Kind(met: 9, of: 9) == .met && Kind(met: 1, of: 1) == .met)
@@ -70,7 +70,7 @@ import Testing
             VStack(alignment: .leading) {
                 Text("Quagsire").typeRole(.hero)
                 HStack { TypeChip(.water, isOnHero: true); TypeChip(.ground, isOnHero: true) }
-                Text("Build 0/14/6").typeRole(.display)
+                Text("Power up 0/14/6").typeRole(.display)
             }
             .heroCard(.hero([.water, .ground]), symbol: "drop.fill")
             Text("A card").card()
@@ -83,13 +83,13 @@ import Testing
         func tick(_ name: String, _ value: Double) -> StatLine.Tick { .init(id: name, name: name, value: value) }
         let lines = [
             StatLine(stat: .attack, range: 91.2...106.4, ticks: [tick("Attack 101.32", 101.32)]),
-            StatLine(stat: .defense, range: 121.1...141.9, ticks: [tick("Bulk 136.99", 136.99), tick("Bulk 137.82", 137.82), tick("Bulk 138.66", 138.66)]),
+            StatLine(stat: .defense, range: 121.1...141.9, ticks: [tick("Defense 136.99", 136.99), tick("Defense 137.82", 137.82), tick("Defense 138.66", 138.66)]),
             StatLine(stat: .hp, range: 176...200, ticks: []),
         ]
         try gallery("ruler") {
             StatRuler(lines, stats: StatTriple(attack: 92.4, defense: 137.9, stamina: 193),
                       others: [StatTriple(attack: 104, defense: 124, stamina: 180), StatTriple(attack: 98, defense: 131, stamina: 191)],
-                      outcomes: ["Bulk 136.99": .met, "Bulk 137.82": .met])
+                      outcomes: ["Defense 136.99": .met, "Defense 137.82": .met])
         }
     }
 
@@ -105,6 +105,13 @@ import Testing
             for (name, color) in text { check(color, on: surface, 4.5, "\(name) on \(where_)") }
         }
         for type in PokemonType.allCases { check(type.swatch, on: Palette.card, 3, type.name) }
+        // The marks for missed (a circle with an x) and not checked.
+        for (surface, name) in [(Palette.canvas, "canvas"), (Palette.card, "card"), (Palette.well, "well")] {
+            for scheme in [\Swatch.light, \Swatch.dark] {
+                let under = surface[keyPath: scheme], mark = under.mixed(with: Palette.ink[keyPath: scheme], 0.6)  // as `quietMark`
+                #expect(mark.contrast(with: under) >= 3, "quietMark on \(name)")
+            }
+        }
         check(Palette.onGain, on: Palette.gain, 4.5, "onGain")
         check(Palette.onBrand, on: Palette.brand, 4.5, "onBrand")
         check(Palette.onGold, on: Palette.gold, 4.5, "onGold")

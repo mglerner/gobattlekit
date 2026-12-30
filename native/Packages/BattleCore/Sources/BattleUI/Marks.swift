@@ -17,7 +17,8 @@ public struct Hatch: Shape {
     }
 }
 
-/// Met, met in part, missed or not checked, told apart by shape before color: full with a tick, a slice, hollow, hatched.
+/// Met, met in part, missed or not checked, told apart by shape before color: full with a tick, a slice, hollow with a small x (so that it does not look like
+/// a box to tick), hatched.
 public struct VerdictMark: View {
     public enum Kind: Hashable, Sendable {
         case met, missed, unchecked
@@ -93,7 +94,10 @@ public struct VerdictMark: View {
                     Slice(share: min(max(share, 0.2), 0.8) * progress).fill(gain).padding(line * 1.9)
                 }
             case .missed:
-                Circle().trim(from: 0, to: progress).stroke(quiet, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
+                ZStack {
+                    Circle().trim(from: 0, to: min(progress * 2, 1)).stroke(quiet, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
+                    Cross().trim(from: 0, to: min(max(progress * 2 - 1, 0), 1)).stroke(quiet, style: StrokeStyle(lineWidth: line, lineCap: .round)).padding(size * 0.33)
+                }
             case .unchecked:
                 Hatch().stroke(quiet, lineWidth: 1.5).clipShape(.circle)
                     .overlay { Circle().strokeBorder(quiet, lineWidth: 1) }
@@ -131,6 +135,17 @@ private struct Tick: Shape {
             path.move(to: CGPoint(x: rect.minX, y: rect.midY + rect.height * 0.06))
             path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.36, y: rect.maxY - rect.height * 0.12))
             path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.14))
+        }
+    }
+}
+
+private struct Cross: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
         }
     }
 }
