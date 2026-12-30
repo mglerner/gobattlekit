@@ -158,6 +158,16 @@ final class TargetsTests: XCTestCase {
         XCTAssertTrue(!name.isEmpty && row.hasPrefix(name), "\(row) led to \(name)")
     }
 
+    /// New stats qualify other spreads, so the string to paste into the game must be another one.
+    func testNewerGameDataMakesANewSearchString() {
+        let before = scroll(to: "pokemon.search.honesty", in: launch("-fixture", "box", "-route", "pokemon:medicham")).label
+        let app = launch("-fixture", "box", "-network", "newer", "-route", "pokemon:medicham")
+        let after = scroll(to: "pokemon.search.honesty", in: app)
+        expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: after)
+        waitForExpectations(timeout: 20)
+        keep("search string of newer data", of: app)
+    }
+
     func testSearchFindsAPokemonAndItsTarget() {
         let app = launch("-fixture", "targets", "-route", "targets")
         expect("targets.summary", in: app)

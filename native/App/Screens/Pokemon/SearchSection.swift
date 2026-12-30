@@ -35,7 +35,7 @@ struct SearchSection: View {
             }
         }
         .holdsReadiness(while: result == nil)
-        .task(id: Request(chosen: chosen, targets: verdict.targets, maxLevel: verdict.maxLevel, league: verdict.league)) {
+        .task(id: Request(results: model.results?.id, chosen: chosen, targets: verdict.targets, maxLevel: verdict.maxLevel, league: verdict.league)) {
             let targets = verdict.targets.filter { chosen == nil || $0.id == chosen }, id = verdict.id
             guard let engine = model.results?.engine else { return }
             let result = await Task.detached { engine.search(for: id, targets: targets) }.value
@@ -46,6 +46,8 @@ struct SearchSection: View {
     }
 
     private struct Request: Hashable {
+        /// Other game data gives other stats, and so another string for the same targets.
+        let results: UUID?
         let chosen: String?
         let targets: [CheckedTarget]
         let maxLevel: Double
