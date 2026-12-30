@@ -119,16 +119,16 @@ final class TargetsTests: XCTestCase {
 
     func testFiltersAndSwitchesSimulatedTargetsOff() {
         let app = launch("-fixture", "targets", "-route", "targets")
-        expect("targets.row.Aegislash (Blade).Bulk 71.75", in: app)
+        expect("targets.row.Altaria.Bulk 158.04", in: app)
         let picker = element("targets.filter", in: app)
         picker.buttons["Mine"].tap()
         expect("targets.row.Azumarill.Bulk with a top rank", in: app)
-        XCTAssertFalse(element("targets.row.Aegislash (Blade).Bulk 71.75", in: app).exists)
+        XCTAssertFalse(element("targets.row.Altaria.Bulk 158.04", in: app).exists)
 
         picker.buttons["Simulated"].tap()
         expect("targets.simulated", in: app)
         app.switches["targets.simulated"].firstMatch.switches.firstMatch.tap()
-        XCTAssertFalse(element("targets.row.Aegislash (Blade).Bulk 71.75", in: app).waitForExistence(timeout: 2))
+        XCTAssertFalse(element("targets.row.Altaria.Bulk 158.04", in: app).waitForExistence(timeout: 2))
         // It counts everywhere: only the user's own targets are left in the box.
         app.tabBars.buttons["Box"].tap()
         expect("box.summary", in: app)

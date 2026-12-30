@@ -56,7 +56,7 @@ final class BoxInputTests: XCTestCase {
         wait(for: element("check.saved", in: app), label: "Saved 15/0/0.")
         element("close", in: app).tap()
         XCTAssertTrue(element("box.summary", in: app).label.contains("0 of 2 Pokemon meet a target"))
-        XCTAssertTrue(element("box.row.azumarill", in: app).label.contains("1 more if under the cap"))
+        wait(for: element("box.row.azumarill", in: app), label: "1 more if under the cap")
     }
 
     func testCPThatCannotBeIsNotSaved() {

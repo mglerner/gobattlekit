@@ -55,11 +55,15 @@ private struct BoxList: View {
                     .buttonStyle(.solid)
                     .padding(.top, Spacing.xs)
                     .accessibilityIdentifier("box.check")
-                species("Meet a target", box.hits)
-                species("May meet a target, CP not entered", box.possible)
-                species("Have targets, none met", box.misses)
-                species("Targets switched off", box.switchedOff)
-                species("No targets in this league", box.withoutTargets)
+                ForEach(rows) { row in
+                    switch row {
+                    case .group(let title, let count): GroupHeader(title, count: count)
+                    case .species(let verdict):
+                        RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict, preset: preset) }
+                            .buttonStyle(.row)
+                            .accessibilityIdentifier("box.row.\(verdict.id.rawValue)")
+                    }
+                }
                 if !box.unrecognized.isEmpty { unrecognized }
                 footer
             }
@@ -72,14 +76,23 @@ private struct BoxList: View {
                    pastCap: box.pastCap.count, league: box.league)
     }
 
-    @ViewBuilder private func species(_ title: String, _ verdicts: [SpeciesVerdict]) -> some View {
-        if !verdicts.isEmpty {
-            GroupHeader(title, count: verdicts.count)
-            ForEach(verdicts) { verdict in
-                RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict, preset: preset) }
-                    .buttonStyle(.row)
-                    .accessibilityIdentifier("box.row.\(verdict.id.rawValue)")
+    private enum Row: Identifiable {
+        case group(String, Int)
+        case species(SpeciesVerdict)
+
+        var id: String {
+            switch self {
+            case .group(let title, _): "group.\(title)"
+            case .species(let verdict): verdict.id.rawValue
             }
+        }
+    }
+
+    /// In one list, not one for each group: a lazy stack kept the old row on screen when a species changed its group.
+    private var rows: [Row] {
+        [("Meet a target", box.hits), ("May meet a target, CP not entered", box.possible), ("Have targets, none met", box.misses),
+         ("Targets switched off", box.switchedOff), ("No targets in this league", box.withoutTargets)].flatMap { title, verdicts in
+            verdicts.isEmpty ? [] : [.group(title, verdicts.count)] + verdicts.map(Row.species)
         }
     }
 
