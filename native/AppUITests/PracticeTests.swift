@@ -103,6 +103,66 @@ final class PracticeTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 10), .completed)
     }
 
+    // MARK: Against a team
+
+    /// The questions of seed 5: Mimikyu, Cramorant, Melmetal.
+    private static let teamAnswers = [("Normal attack into Mimikyu", "Resisted"), ("Shadow Sneak", "7"), ("Flying attack into Cramorant", "Neutral"),
+                                      ("Fly", "6"), ("Fighting attack into Melmetal", "Super effective")]
+
+    /// From the card through a whole round, with the calls in the form without a clock.
+    func testPlaysARoundAgainstATeam() {
+        let app = launch("-fixture", "empty", "-route", "practice", "-seed", "5", "-stillCalls")
+        XCTAssertTrue(element("practice.team.play", in: app).waitForExistence(timeout: 20))
+        element("practice.team.play", in: app).tap()
+        for (number, question) in Self.teamAnswers.enumerated() {
+            expect("quiz.prompt", question.0, in: app)
+            answer(question.1, in: app).tap()
+            expect("quiz.streak", "\(number + 1) in a row", in: app)
+        }
+        // A swipe down does not end the round.
+        expect("quiz.prompt", "Melmetal uses Thunder Shock", in: app)
+        app.swipeDown(velocity: .fast)
+        // "Show me" is a miss, and waits.
+        element("quiz.show", in: app).tap()
+        expect("quiz.reveal", "It takes", in: app)
+        element("quiz.next", in: app).tap()
+
+        expect("quiz.prompt", "Melmetal is attacking. Tap when Double Iron Bash is ready.", in: app)
+        for _ in 0..<4 { element("quiz.move", in: app).tap() }
+        element("quiz.ready", in: app).tap()
+        expect("quiz.prompt", "Tap when the next Double Iron Bash is ready.", in: app)
+        for _ in 0..<3 { element("quiz.move", in: app).tap() }
+        element("quiz.ready", in: app).tap()
+        expect("quiz.reveal", "One early: 28 of 35.", in: app)
+        element("quiz.next", in: app).tap()
+
+        expect("quiz.summary.score", "6 of 8 right the first time", in: app)
+        keep("team summary", of: app)
+        element("quiz.missed.1", in: app).tap()
+        XCTAssertEqual(element("quiz.missed.1", in: app).value as? String, "Open")
+        element("quiz.rematch", in: app).tap()
+        expect("quiz.prompt", "Mimikyu", in: app)
+        element("quiz.end", in: app).tap()  // nothing answered: no summary
+        // The three were played.
+        XCTAssertTrue(element("practice.team.play", in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Mimikyu"].exists)
+    }
+
+    /// The live pad with its clock: not tapping is late.
+    func testLiveCallRunsOut() {
+        let app = launch("-fixture", "empty", "-route", "quiz:team", "-seed", "5")
+        for question in Self.teamAnswers {
+            expect("quiz.prompt", question.0, in: app)
+            answer(question.1, in: app).tap()
+        }
+        expect("quiz.prompt", "Melmetal uses Thunder Shock", in: app)
+        element("quiz.show", in: app).tap()
+        expect("quiz.reveal", "It takes", in: app)
+        element("quiz.next", in: app).tap()
+        XCTAssertTrue(element("quiz.pad", in: app).waitForExistence(timeout: 5))
+        expect("quiz.reveal", "One late. It was ready after 4.", in: app)
+    }
+
     /// All answers can be reached, and the explanation read, in the largest text.
     func testLargestText() {
         let app = launch("-fixture", "empty", "-route", "quiz:move_count_great", "-seed", "5", "-textSize", "AX5")

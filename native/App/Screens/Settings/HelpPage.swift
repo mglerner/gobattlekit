@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Each topic explains its own terms where it first uses them, because it is opened alone.
 enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
-    case start, pokemon, targets, counts, timing, types
+    case start, pokemon, targets, team, counts, timing, types
 
     struct Part: Hashable {
         /// Empty for an opening paragraph.
@@ -20,6 +20,7 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
         case .start: "Getting started"
         case .pokemon: "Reading a Pokemon page"
         case .targets: "Targets, and your own"
+        case .team: "Practice: next team"
         case .counts: "Practice: move counts"
         case .timing: "Practice: when to throw"
         case .types: "Practice: type matchups"
@@ -31,6 +32,7 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
         case .start: "flag.checkered"
         case .pokemon: "list.number"
         case .targets: "scope"
+        case .team: "person.3.fill"
         case .counts: "bolt.fill"
         case .timing: "timer"
         case .types: "shield.lefthalf.filled"
@@ -64,6 +66,14 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
             Part("Simulated", "Others come from PoGoDives, which simulates battles for all 4096 spreads and finds the stats where results change. They are less tried in real battles. They are always marked with the day they were computed, and you can turn them off in the settings or in the Targets tab. Then they count nowhere."),
             Part("Your own", "In the Targets tab, New target asks for a species, a league and what you want: the lowest stats, only the top ranks, or only certain IVs. What you leave empty can be anything. Your copies are checked against it too. You can also copy a target that is there and change it."),
             Part("Sharing", "Share in the menu of a target makes a text, and Import reads it on another phone. Import also reads what Copy for IV scanner on pogodives.com copies."),
+        ]
+        case .team: [
+            Part("", "A round is \(Round.length) questions about three opponents from the top \(Rankings.topCount) of PvPoke's rankings, in the league that you chose at the top of the Practice tab. They have the moves that PvPoke lists for them."),
+            Part("How hard does it hit", "You see an attacking type and the types of the opponent. The answer is resisted, neutral or super effective. It is about types only, not about how strong the move is."),
+            Part("How many to charge", "How many of its fast moves the opponent needs before it has the energy for a charged move, from 0 energy. The first time you meet a pair of moves you see their energies."),
+            Part("Call it", "The opponent's fast moves land at the speed of a battle. Tap when the charged move is ready: after the fast move that makes it ready, and before the next one ends. The second time it starts with the energy that was left over. With Reduce Motion, VoiceOver or Switch Control you add the fast moves yourself, without a clock."),
+            Part("Missed questions", "A question about types or a count that you miss comes back once, if the round has questions left before the calls. The score counts only what was right the first time."),
+            Part("Not saved yet", "Rounds against a team are not kept when you close the app, nor is your streak in them. The other quizzes keep your results."),
         ]
         case .counts: [
             Part("", "Fast moves give energy, and charged moves cost it. If you know how many fast moves a charged move takes, you know when your opponent can throw it."),

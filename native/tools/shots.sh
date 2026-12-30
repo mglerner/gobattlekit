@@ -161,6 +161,44 @@ shot box-legacy       -fixture legacy -route box
 both practice         -fixture practice -route practice
 shot practice-fresh   -fixture empty -route practice -league ultra
 # Quizzes: a question, a wrong pick, the answer (found or not), the result.
+# A round against a team of three. Its questions: read, count; read, count; read, count, call, call again.
+team="-fixture practice -route quiz:team -seed 5"
+four=right,next,right,next,right,next,right,next
+calls=$four,right,next,right,next
+both team-hub         -fixture empty -route practice
+shot team-hub-ultra   -fixture practice -route practice -league ultra
+shot team-hub-master  -fixture empty -route practice -league master
+shot team-hub-AX      -fixture empty -route practice -textSize AX5
+both team-read        $team
+shot team-read-right  $team -play right
+shot team-read-missed $team -play wrong
+shot team-read-AX     $team -textSize AX5
+both team-count       $team -play right,next
+both team-count-right $team -play right,next,right
+shot team-count-few   $team -play right,next,few
+shot team-count-many  $team -play right,next,many
+shot team-count-shown $team -play right,next,show
+shot team-count-AX    $team -play right,next -textSize AX5
+shot team-count-missed-AX $team -play right,next,few -textSize AX5
+shot team-again       $team -play right,next,few,next,right,next,right,next
+shot team-again-back  $team -play right,next,few,next,right,next,right,next,right,next
+both team-call        $team -play $calls -laneTurn 5
+both team-call-flood  $team -play $calls,flood
+shot team-call-right  $team -play $calls,right
+shot team-call-early  $team -play $calls,early
+shot team-call-late   $team -play $calls,late
+shot team-call-again  $team -play $calls,right,next -laneTurn 3
+shot team-call-again-missed $team -play $calls,early,next -laneTurn 1
+shot team-call-still  $team -play $calls,move,move,move -stillCalls
+shot team-call-still-AX $team -play $calls,move,move -stillCalls -textSize AX5
+shot team-call-AX     $team -play $calls -laneTurn 5 -textSize AX5
+shot team-notice      $team -play right,next -share box
+shot team-count-XXXL  $team -play right,next,few -textSize XXXL
+shot team-read-XXXL   $team -play wrong -textSize XXXL
+both team-end         $team -play right,next,few,next,right,next,right,next,right,next,right,next,right,next,early,next,right,next
+shot team-end-perfect $team -play $calls,right,next,right,next
+shot team-end-early   $team -play right,next,right,next,wrong,end
+shot team-end-AX      $team -play right,next,few,next,right,next,right,next,right,next,right,next,right,next,early,next,right,next -textSize AX5
 great="-route quiz:move_count_great -seed 5"
 both quiz-moves       -fixture practice $great
 shot quiz-moves-AX    -fixture practice $great -textSize AX5
@@ -249,6 +287,7 @@ both help-start       -fixture box -route settings:help.start
 shot help-start-AX    -fixture box -route settings:help.start -textSize AX5
 shot help-pokemon     -fixture box -route settings:help.pokemon
 shot help-targets     -fixture box -route settings:help.targets
+shot help-team        -fixture box -route settings:help.team
 shot help-timing      -fixture box -route settings:help.timing
 both credits          -fixture box -route settings:credits
 shot credits-AX       -fixture box -route settings:credits -textSize AX5
