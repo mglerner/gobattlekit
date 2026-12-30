@@ -44,7 +44,8 @@ struct PgdxContainer {
         let sections: [Section]
     }
 
-    init(_ data: Data) throws(PgdxError) {
+    /// - Parameter headerOnly: Leaves the sections unread and unchecked, which are nearly all of the work.
+    init(_ data: Data, headerOnly: Bool = false) throws(PgdxError) {
         let preamble = 20, trailer = 8
         let bytes = [UInt8](data)
         func u32(at offset: Int) -> UInt32 {
@@ -74,6 +75,7 @@ struct PgdxContainer {
 
         let start = (headerEnd + 7) / 8 * 8
         guard start <= end, header.data_bytes == end - start else { throw .badHeader("wrong data length") }
+        if headerOnly { return }
         for section in header.sections {
             guard section.offset >= 0, section.stored_bytes >= 0, section.offset <= end - start,
                   section.stored_bytes <= end - start - section.offset

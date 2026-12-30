@@ -139,7 +139,7 @@ actor BuildDesk {
             }
             // The builds rest on the battles against all of the opponents.
             if let core {
-                changed = Self.changedOpponents(core, question.species, question.simulated)
+                changed = Self.changed(core.opponents, question.species, question.simulated, simulatedWith: core.stamps.gamemasterHash)
                 if !changed.isEmpty { missing = .gameDataChanged }
             }
             if !changed.isEmpty { core = nil }
@@ -168,7 +168,7 @@ actor BuildDesk {
     }
 
     /// The species of a box by what the builds say of them, as their pages do.
-    func standings(_ box: BoxVerdict, _ preset: BuildPreset, _ species: SpeciesTable, _ simulated: SimulatedData) async -> BoxStandings {
+    func standings(_ box: BoxVerdict, _ preset: BuildPreset, _ species: SpeciesTable, _ simulated: SimulatedData) -> BoxStandings {
         #if DEBUG
         let start = ContinuousClock.now
         defer { Harness.time("standings", since: start) }
@@ -183,8 +183,8 @@ actor BuildDesk {
             } else if simulated.currentHash != hash {
                 // The page also holds them back for a changed opponent, and who those are is in the matchups.
                 let key = Held(id: id, league: league, gameData: simulated.currentHash)
-                if heldForOpponents[key] == nil, case .ready(let dive) = BundledDives.state(in: league, known), let core = try? await dive.load() {
-                    heldForOpponents[key] = !Self.changedOpponents(core, species, simulated).isEmpty
+                if heldForOpponents[key] == nil, let opponents = BundledDives.opponents(in: league, known) {
+                    heldForOpponents[key] = !Self.changed(opponents, species, simulated, simulatedWith: hash).isEmpty
                 }
                 if heldForOpponents[key] == true { held.insert(id) }
             }
@@ -224,7 +224,7 @@ actor BuildDesk {
         let hash = core.stamps.gamemasterHash, simulated = question.simulated
         // The species is often one of its own opponents.
         let changed = (simulated.affects(question.id, core.moveset, simulatedWith: hash) ? [species.name] : [])
-            + Self.changedOpponents(core, question.species, question.simulated).filter { $0 != species.name }
+            + Self.changed(core.opponents, question.species, question.simulated, simulatedWith: hash).filter { $0 != species.name }
         guard let comparison = DiveComparison(chosen.map(\.diveCopy), in: core, play: play) else { return nil }
         return CompareFacts(species: species, league: question.league, play: play, comparison: comparison, copies: chosen,
                             builds: bundled?.builds(for: question.id, in: question.league),
@@ -233,10 +233,10 @@ actor BuildDesk {
                             isOlder: simulated.currentHash != hash)
     }
 
-    private static func changedOpponents(_ core: DiveCore, _ species: SpeciesTable, _ simulated: SimulatedData) -> [String] {
-        core.opponents.filter { opponent in
+    private static func changed(_ opponents: [DiveOpponent], _ species: SpeciesTable, _ simulated: SimulatedData, simulatedWith hash: String) -> [String] {
+        opponents.filter { opponent in
             simulated.affects(species.id(species: opponent.species, shadow: opponent.isShadow), opponent.moveset,
-                                       simulatedWith: core.stamps.gamemasterHash)
+                                       simulatedWith: hash)
         }.map(\.name)
     }
 
