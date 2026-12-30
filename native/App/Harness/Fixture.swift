@@ -136,7 +136,7 @@ enum Fixture: String {
 
 extension GameData {
     /// What comes with the app.
-    static func bundledOnly() throws -> GameData { try GameData(gamemaster: PvPokeLibrary.Bundled.inApp().data(.gamemaster)) }
+    static func bundledOnly() throws -> GameData { try GameData(PvPokeLibrary.Bundled.inApp()) }
 }
 
 /// A file as Poke Genie shares it: iOS puts it in the Inbox and gives the app its address.

@@ -35,7 +35,7 @@ struct SearchResults: Sendable {
     var isEmpty: Bool { species.isEmpty && copies.isEmpty && targets.isEmpty }
 
     /// Blocking.
-    init(_ query: SearchQuery, index: SearchIndex, results: AppModel.Results, copies: [OwnedCopy]) {
+    init(_ query: SearchQuery, index: SearchIndex, results: Results, copies: [OwnedCopy]) {
         let engine = results.engine, league = engine.league.label
         /// Of the species that have copies in the box.
         var verdicts: [SpeciesID: SpeciesVerdict?] = [:]

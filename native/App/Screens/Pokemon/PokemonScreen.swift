@@ -28,14 +28,14 @@ struct PokemonScreen: View {
     }
 
     private func load() async {
-        guard let question = model.question(about: id) else { return }
+        guard let question = model.question(about: id), let results = model.results?.id else { return }
         let builds = await BuildDesk.shared.builds(for: id, in: question.league)
         for await state in dives.dive(for: id, in: question.league, builds: builds) {
             let facts = await BuildDesk.shared.facts(question, state)
             guard !Task.isCancelled else { return }
             if facts?.verdict.league != self.facts?.verdict.league { picked = nil }
             self.facts = facts
-            if let facts { BoxAnswers.shared.add(facts, model) }
+            if let facts { BoxAnswers.shared.add(facts, of: results, model) }
         }
         #if DEBUG
         Harness.scroll($scroll)

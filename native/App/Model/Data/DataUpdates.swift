@@ -27,15 +27,10 @@ final class DataUpdates {
     private(set) var problem: DownloadProblem?
     private(set) var diveProblem: DownloadProblem?
 
-    /// gopvpsim's hash of the gamemaster in use, as in `BundledTargets.Vintage`.
-    private(set) var gamemasterHash = ""
-    /// For which species the simulations in the app still hold. Nil until the data is open.
-    private(set) var simulated: SimulatedData?
-    /// Species whose stats or types are not those of the gamemaster in the app.
-    private(set) var changedSpecies: Set<SpeciesID> = []
-
     @ObservationIgnored private let environment: DownloadEnvironment
     @ObservationIgnored private let gate: Gate
+    /// Of the game data that was given out last. Screens ask `AppModel.game`, which has it once its verdicts are there.
+    @ObservationIgnored private var gamemasterHash = ""
     @ObservationIgnored private var pvpoke: PvPokeLibrary?
     @ObservationIgnored private var dives: DiveLibrary?
     @ObservationIgnored private var diveTasks: [DiveRequest: Task<DiveAvailability, Never>] = [:]
@@ -57,13 +52,13 @@ final class DataUpdates {
         dives = DiveLibrary(folder: folder.appending(path: "dives"), bundle: Bundle.main.resourceURL, transport: gate,
                             now: environment.now)
         let prepare = environment.prepare
-        let snapshot = try await Task.detached {
+        let game = try await Task.detached {
             try prepare(folder)
-            return try GameSnapshot(pvpoke)
+            return try GameData(pvpoke)
         }.value
-        adopt(snapshot)
+        gamemasterHash = game.simulated.currentHash
         await readStatus()
-        return snapshot.game
+        return game
     }
 
     /// Asks PvPoke for newer files, at most once a day unless `force`. Gives the new game data if there is any.
@@ -80,13 +75,13 @@ final class DataUpdates {
         if force { diveProblem = await dives.refreshList() }
 
         let known = gamemasterHash
-        let snapshot = await Task.detached { () -> GameSnapshot? in
+        let game = await Task.detached { () -> GameData? in
             guard let hash = try? pvpoke.currentGamemaster().hash, hash != known else { return nil }
-            return try? GameSnapshot(pvpoke)
+            return try? GameData(pvpoke)
         }.value
-        if let snapshot { adopt(snapshot) }
+        if let game { gamemasterHash = game.simulated.currentHash }
         await readStatus()
-        return snapshot?.game
+        return game
     }
 
     func dive(_ request: DiveRequest, in species: SpeciesTable) async -> DiveAvailability {
@@ -105,12 +100,6 @@ final class DataUpdates {
     func data(_ file: PvPokeFile) async throws -> Data {
         guard let pvpoke else { throw GameData.Unreadable(file: file.name) }
         return try await Task.detached { try pvpoke.current(file).data }.value
-    }
-
-    private func adopt(_ snapshot: GameSnapshot) {
-        gamemasterHash = snapshot.hash
-        changedSpecies = snapshot.changedSpecies
-        simulated = snapshot.simulated
     }
 
     private func readStatus() async {
@@ -132,53 +121,43 @@ final class DataUpdates {
     }
 }
 
-/// The game data made from one gamemaster, and how it compares with the one in the app.
-private struct GameSnapshot: Sendable {
-    let game: GameData
-    let hash: String
-    let changedSpecies: Set<SpeciesID>
-    let simulated: SimulatedData
-
-    /// Blocking.
-    init(_ pvpoke: PvPokeLibrary) throws {
-        let own = try pvpoke.bundled.data(.gamemaster)
-        let (copy, hash) = try pvpoke.currentGamemaster()
-        let snapshotHash = pvpoke.bundled.gamemasterHash
-        if copy.isDownloaded {
-            if let game = try? GameData(gamemaster: copy.data) {
-                self.game = game
-                self.hash = hash
-                let before = SpeciesTable(gamemaster: own)
-                changedSpecies = Set(game.species.all.filter { new in
-                    before?[new.id].map { $0.base != new.base || $0.types != new.types } ?? true
-                }.map(\.id))
-                simulated = SimulatedData(snapshotHash: snapshotHash, currentHash: hash,
-                                          changes: hash == snapshotHash ? nil : SimulationChanges(from: own, to: copy.data))
-                return
-            }
-            // It could be read when it was saved, by another version of the app perhaps.
-            pvpoke.cache(.gamemaster).remove()
-        }
-        game = try GameData(gamemaster: own)
-        self.hash = pvpoke.bundled.gamemasterHash
-        changedSpecies = []
-        simulated = SimulatedData(snapshotHash: snapshotHash, currentHash: snapshotHash, changes: nil)
-    }
-}
-
 extension GameData {
     private static func resource(_ name: String) throws -> Data {
         guard let url = Bundle.main.url(forResource: name, withExtension: "json") else { throw Unreadable(file: name) }
         return try Data(contentsOf: url)
     }
 
+    /// The newest on this phone, and how it compares with the one in the app. Blocking.
+    fileprivate init(_ pvpoke: PvPokeLibrary) throws {
+        let (copy, hash) = try pvpoke.currentGamemaster()
+        if copy.isDownloaded {
+            let own = try pvpoke.bundled.data(.gamemaster), snapshotHash = pvpoke.bundled.gamemasterHash
+            let changes = hash == snapshotHash ? nil : SimulationChanges(from: own, to: copy.data)
+            if let game = try? GameData(gamemaster: copy.data, since: SpeciesTable(gamemaster: own),
+                                        SimulatedData(snapshotHash: snapshotHash, currentHash: hash, changes: changes)) {
+                self = game
+                return
+            }
+            // It could be read when it was saved, by another version of the app perhaps.
+            pvpoke.cache(.gamemaster).remove()
+        }
+        try self.init(pvpoke.bundled)
+    }
+
+    /// The one in the app.
+    init(_ bundled: PvPokeLibrary.Bundled) throws {
+        let hash = bundled.gamemasterHash, own = try bundled.data(.gamemaster)
+        try self.init(gamemaster: own, since: SpeciesTable(gamemaster: own), SimulatedData(snapshotHash: hash, currentHash: hash, changes: nil))
+    }
+
     /// The app's own targets on some gamemaster.
-    init(gamemaster: Data) throws {
+    private init(gamemaster: Data, since before: SpeciesTable?, _ simulated: SimulatedData) throws {
         guard let species = SpeciesTable(gamemaster: gamemaster),
               let dex = DexNumbers(gamemaster: gamemaster, species: species) else { throw Unreadable(file: "gamemaster") }
         guard let bundled = BundledTargets(species: species) else { throw Unreadable(file: "bundled targets") }
-        self.init(species: species, dex: dex, bundled: bundled,
-                  dates: try JSONDecoder().decode(Dates.self, from: Self.resource("data_dates")))
+        let changed = species.all.filter { new in before?[new.id].map { $0.base != new.base || $0.types != new.types } ?? true }
+        self.init(species: species, dex: dex, bundled: bundled, dates: try JSONDecoder().decode(Dates.self, from: Self.resource("data_dates")),
+                  changedSpecies: Set(changed.map(\.id)), simulated: simulated)
     }
 
     fileprivate static func bundledFiles() throws -> PvPokeLibrary.Bundled {

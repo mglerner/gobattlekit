@@ -15,23 +15,14 @@ final class AppModel {
         case failed(String)
     }
 
-    /// Verdicts for one state of the data and the settings.
-    struct Results: Sendable {
-        /// New each time, for views that load something of their own.
-        let id = UUID()
-        let engine: VerdictEngine
-        let box: BoxVerdict
-        /// How many species have targets, for the league picker.
-        let coverage: [League: Int]
-    }
-
     let router = Router()
     /// Imports, and the data of the Python app; see Screens/Box.
     let intake = Intake()
     /// Downloads of game data and dives; see `Model/Data`.
     let updates: DataUpdates
     private(set) var phase = Phase.opening
-    private(set) var game: GameData?
+    /// The game data that `results` are from. Newer data gets here together with its verdicts.
+    var game: GameData? { results?.game }
     /// As last read from the store.
     private(set) var data = UserData()
     /// Stays at the previous answer while a new one is worked out. Not nil once `phase` is `ready`.
@@ -47,6 +38,8 @@ final class AppModel {
 
     @ObservationIgnored let environment: AppEnvironment
     @ObservationIgnored private(set) var store: UserDataStore?
+    /// What the next `results` are worked out from.
+    @ObservationIgnored private var newestGame: GameData?
     @ObservationIgnored private var generation = 0
 
     init(environment: AppEnvironment) {
@@ -69,7 +62,7 @@ final class AppModel {
             // The question about the older app's data says that this app's was lost.
             loss = intake.oldAppPage == .question ? nil : DataLoss(opening)
             data = try await store.load()
-            self.game = game
+            newestGame = game
             self.store = store
             await refresh()
             phase = .ready
@@ -110,9 +103,9 @@ final class AppModel {
         Task { await change { _ in } }
     }
 
-    /// Works with other game data from now on.
+    /// Works with other game data as soon as its verdicts are there.
     func use(_ game: GameData) async {
-        self.game = game
+        newestGame = game
         await refresh()
     }
 
@@ -142,25 +135,14 @@ final class AppModel {
 
     private func refresh() async {
         updates.setOfflineOnly(data.preferences.offlineOnly)
-        guard let game else { return }
+        guard let game = newestGame else { return }
         generation += 1
-        let mine = generation, data = data, changed = updates.changedSpecies
+        let mine = generation, data = data
         isSettled = false
-        let results = await Task.detached(priority: .userInitiated) { Self.results(game, data, changed) }.value
+        let results = await Task.detached(priority: .userInitiated) { Results(game, data) }.value
         guard mine == generation else { return }  // a later change is on its way
         self.results = results
         isSettled = true
-    }
-
-    private nonisolated static func results(_ game: GameData, _ data: UserData, _ changed: Set<SpeciesID>) -> Results {
-        var sources = [TargetSource(user: data.targets, species: game.species), TargetSource(game.bundled, changed: changed)]
-        if !data.preferences.showGeneratedTargets { sources = sources.map { $0.droppingGenerated() } }
-        let engines = Dictionary(uniqueKeysWithValues: League.allCases.map {
-            ($0, VerdictEngine(species: game.species, dex: game.dex, league: $0, bestBuddy: data.preferences.bestBuddy, sources: sources))
-        })
-        let engine = engines[data.preferences.selectedLeague]!
-        return Results(engine: engine, box: engine.box(data.imported + data.manual),
-                       coverage: engines.mapValues(\.speciesWithTargets.count))
     }
 }
 

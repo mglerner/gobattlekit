@@ -54,9 +54,9 @@ struct SearchScreen: View {
 
     private func search() async {
         let query = query
-        guard !query.isEmpty, model.isSettled, let results = model.results, let species = model.game?.species else { return }
+        guard !query.isEmpty, model.isSettled, let results = model.results else { return }
         let copies = model.data.imported + model.data.manual
-        let hash = model.updates.gamemasterHash
+        let species = results.game.species, hash = results.game.simulated.currentHash
         let known = index.flatMap { $0.hash == hash ? $0.names : nil }
         let answer = await Task.detached(priority: .userInitiated) {
             let index = known ?? SearchIndex(species)

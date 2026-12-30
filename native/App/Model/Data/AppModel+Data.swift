@@ -30,12 +30,12 @@ extension AppModel {
 
     /// The vintage of a league's simulated targets, if the app now works with other game data than they do.
     func outdatedTargets(in league: League) -> BundledTargets.Vintage? {
-        game?.bundled.vintages[league].flatMap { $0.gamemasterHash == updates.gamemasterHash ? nil : $0 }
+        game?.outdatedTargets(in: league)
     }
 
     /// For the page of a species that has simulated targets from other game data. Nil if there is nothing to say.
     func outdatedTargetsNote(for id: SpeciesID, among targets: [CheckedTarget], in league: League) -> String? {
         guard let vintage = outdatedTargets(in: league), targets.contains(where: { $0.vintage != nil }) else { return nil }
-        return BundledTargets.Vintage.outdatedNote(date: dateText(vintage.blobDate), hasChanged: updates.changedSpecies.contains(id))
+        return BundledTargets.Vintage.outdatedNote(date: dateText(vintage.blobDate), hasChanged: game?.changedSpecies.contains(id) == true)
     }
 }

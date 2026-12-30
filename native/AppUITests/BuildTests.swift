@@ -152,9 +152,12 @@ final class BuildTests: XCTestCase {
         for arguments in [["-network", "newer"], ["-league", "master"]] {
             app = launch("-fixture", "box", "-route", "box", arguments[0], arguments[1])
             let summary = expect("box.summary", contains: "meet a target", in: app)
-            // The newer data arrives while the Box is on screen, so its builds may go a moment later.
-            let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT label CONTAINS 'build'"), object: summary)
-            XCTAssertEqual(XCTWaiter().wait(for: [hidden], timeout: 20), .completed, summary.label)
+            if arguments[0] == "-network" {
+                // The newer data arrives while the Box is on screen. Its note and the end of the builds come together.
+                let newer = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'out of date'"), object: summary)
+                XCTAssertEqual(XCTWaiter().wait(for: [newer], timeout: 20), .completed, summary.label)
+            }
+            XCTAssertFalse(summary.label.contains("build"), summary.label)
             // Only for the newer game data, in which Medicham changed.
             XCTAssertEqual(summary.label.contains("Some targets may be out of date."), arguments[0] == "-network", summary.label)
         }

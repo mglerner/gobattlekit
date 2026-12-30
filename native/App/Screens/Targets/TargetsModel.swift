@@ -21,7 +21,7 @@ extension AppModel {
     var targetLibrary: TargetLibrary? {
         game.map {
             TargetLibrary(species: $0.species, dex: $0.dex, bundled: $0.bundled, own: data.targets, preferences: data.preferences,
-                          gamemasterHash: updates.gamemasterHash, changed: updates.changedSpecies)
+                          gamemasterHash: $0.simulated.currentHash, changed: $0.changedSpecies)
         }
     }
 

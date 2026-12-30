@@ -27,7 +27,7 @@ extension AppModel {
     }
 
     /// Changes with the data that `quizzes()` reads.
-    var quizDataVersion: String { "\(updates.gamemasterHash) \(updates.status.rankingsDay)" }
+    var quizDataVersion: String { "\(game?.simulated.currentHash ?? "") \(updates.status.rankingsDay)" }
 }
 
 extension PracticeQuiz {

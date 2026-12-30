@@ -255,9 +255,9 @@ actor BuildDesk {
 extension AppModel {
     /// Nil until the data is open and the verdicts are up to date.
     func question(about id: SpeciesID) -> BuildDesk.Question? {
-        guard isSettled, let results, let game, let simulated = updates.simulatedNow else { return nil }
+        guard isSettled, let results else { return nil }
         return .init(id: id, league: results.engine.league, box: data.imported + data.manual, engine: results.engine,
-                     species: game.species, simulated: simulated)
+                     species: results.game.species, simulated: results.game.simulatedNow)
     }
 
     /// Changes whenever the answer to a question could: every change of the data, the settings or the game data makes new
@@ -271,9 +271,10 @@ extension AppModel {
     }
 }
 
-extension DataUpdates {
-    var simulatedNow: SimulatedData? {
-        guard var simulated else { return nil }
+extension GameData {
+    /// With what the harness says of it.
+    @MainActor var simulatedNow: SimulatedData {
+        var simulated = simulated
         #if DEBUG
         simulated.isAllChanged = Harness.isSet("-gameDataChanged")
         #endif
@@ -304,24 +305,26 @@ final class BoxAnswers {
     func standings(_ preset: BuildPreset, _ model: AppModel) -> BoxStandings? { results == model.results?.id ? groups[preset] : nil }
 
     func loadStandings(_ preset: BuildPreset, _ model: AppModel) async {
-        guard standings(preset, model) == nil, model.isSettled, let now = model.results, let game = model.game, let simulated = model.updates.simulatedNow else { return }
-        let found = await BuildDesk.shared.standings(now.box, preset, game.species, simulated)
+        guard standings(preset, model) == nil, model.isSettled, let now = model.results else { return }
+        let found = await BuildDesk.shared.standings(now.box, preset, now.game.species, now.game.simulatedNow)
         guard now.id == model.results?.id else { return }
         if results != now.id { (rows, groups, results) = ([:], [:], now.id) }
         groups[preset] = found
     }
 
     func load(_ id: SpeciesID, _ preset: BuildPreset, _ model: AppModel) async {
-        guard text(for: id, preset, model) == nil, let question = model.question(about: id) else { return }
+        guard text(for: id, preset, model) == nil, let question = model.question(about: id), let results = model.results?.id else { return }
         let builds = await BuildDesk.shared.builds(for: id, in: question.league)
         guard let facts = await BuildDesk.shared.facts(question, BundledDives.state(in: question.league, builds)), !Task.isCancelled else { return }
-        add(facts, model)
+        add(facts, of: results, model)
     }
 
     /// Also from the page, which may know more by now.
-    func add(_ facts: PokemonFacts, _ model: AppModel) {
-        guard model.isSettled, facts.verdict.league == model.league else { return }
-        if results != model.results?.id { (rows, groups, results) = ([:], [:], model.results?.id) }
+    /// - Parameter asked: The results that the question was from. An answer that comes after them is not kept: it may name a build
+    ///   that newer game data hides.
+    func add(_ facts: PokemonFacts, of asked: UUID, _ model: AppModel) {
+        guard model.isSettled, asked == model.results?.id else { return }
+        if results != asked { (rows, groups, results) = ([:], [:], asked) }
         for (preset, recommendation) in facts.recommendations {
             rows[Key(id: facts.verdict.id, preset: preset)] = facts.answer(preset)?.row(recommendation, missing: facts.missing)
         }
