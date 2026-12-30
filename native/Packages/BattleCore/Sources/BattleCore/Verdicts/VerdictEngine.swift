@@ -93,14 +93,30 @@ public struct VerdictEngine: Sendable {
         return builds.isEmpty ? [current] : builds
     }
 
+    /// The copies that are this species or can evolve into it.
+    public func copies(of id: SpeciesID, in all: [OwnedCopy]) -> [OwnedCopy] {
+        let line = checker.species.evolution.lines[id] ?? [id]
+        return all.filter { copy in
+            guard let current = checker.species.id(named: copy.pokemon.species) else { return false }
+            if current == id { return true }
+            return line.contains(current) && checker.species[current]?.isShadow == checker.species[id]?.isShadow
+                && checker.allowsGender(of: copy.pokemon, as: id)
+        }
+    }
+
     /// - Parameter copies: Copies of the species, or of what evolves into it: see `builds(of:)`.
     public func verdict(for id: SpeciesID, copies: [OwnedCopy]) -> SpeciesVerdict? {
         guard let species = checker.species[id], let ranks = checker.rankTable(of: id) else { return nil }
         let targets = targets(for: id)
+        let all = IVs.all.compactMap { ivs in checker.stats(of: id, ivs).map { (ivs: ivs, stats: $0.stats) } }
+        let counts = targets.map { target in
+            (target.id, all.count { target.target?.matches($0.stats, $0.ivs, rank: ranks.rank(of: $0.ivs)) ?? false })
+        }
         return SpeciesVerdict(
             species: species, league: league, maxLevel: checker.maxLevel, targets: targets,
             copies: copies.map { verdict(on: $0, as: species, targets, ranks) }.sorted(by: Self.precedes),
-            lines: lines(for: id, targets),
+            lines: Self.lines(all.map(\.stats), targets),
+            qualifyingCounts: Dictionary(counts, uniquingKeysWith: { first, _ in first }),
             caveat: Self.caveat(for: id))
     }
 
@@ -149,8 +165,7 @@ public struct VerdictEngine: Sendable {
         return shortfalls.isEmpty ? .unreadable : .missed(shortfalls)
     }
 
-    private func lines(for id: SpeciesID, _ targets: [CheckedTarget]) -> [StatLine] {
-        let all = IVs.all.compactMap { checker.stats(of: id, $0)?.stats }
+    private static func lines(_ all: [StatTriple], _ targets: [CheckedTarget]) -> [StatLine] {
         return Stat.allCases.compactMap { stat in
             let ticks = targets.compactMap { target -> StatLine.Tick? in
                 guard let floor = target.target.map(stat.floor), floor > 0, floor.isFinite else { return nil }

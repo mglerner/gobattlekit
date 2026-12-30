@@ -156,4 +156,49 @@ import Testing
         #expect(verdict.lines[2].ticks.isEmpty)
         #expect(verdict.lines[1].position(verdict.lines[1].range.upperBound) == 1)
     }
+
+    @Test func whatATargetAsks() throws {
+        let engine = try engine(user: [
+            target("Medicham", "Floors", #"{"attack": 105.5, "stamina": 130}"#),
+            target("Medicham", "Listed", #"{"ivs": [[5, 15, 15], [0, 1, 2]]}"#),
+            target("Medicham", "Top", #"{"onlytop": 5}"#),
+        ], bundled: false)
+        let asks = engine.targets(for: SpeciesID(rawValue: "medicham")).map { ($0.name, $0.asks) }
+        #expect(Dictionary(uniqueKeysWithValues: asks) == [
+            "Floors": "Attack 105.50 or more; HP 130 or more.",
+            "Listed": "IVs 5/15/15, 0/1/2.",
+            "Top": "Rank 5 or better.",
+        ])
+    }
+
+    /// The count beside each target is the number of spreads that the checker lets through.
+    @Test func spreadCounts() throws {
+        let engine = try engine()
+        for name in ["tinkaton", "azumarill"] {
+            let id = SpeciesID(rawValue: name)
+            let verdict = try #require(engine.verdict(for: id, copies: []))
+            #expect(!verdict.targets.isEmpty && verdict.qualifyingCounts.count == verdict.targets.count)
+            for target in verdict.targets {
+                let spec = try #require(target.target)
+                #expect(verdict.qualifyingCounts[target.id] == engine.checker.qualifying(anyOf: [spec], for: id).count)
+            }
+        }
+    }
+
+    @Test func shortSentences() throws {
+        let verdict = try #require(engine().verdict(for: SpeciesID(rawValue: "azumarill"), copies: [
+            copy("Azumarill", [0, 15, 15]), copy("Marill", [15, 0, 0]), copy("Azumarill", [15, 15, 15], level: 50)]))
+        let texts = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.ivText, $0.shortSentence) })
+        #expect(texts["15/0/0"] == "Meets Attack 101.32.")
+        #expect(texts["0/15/15"] == "Misses Bulk 136.99 by 0.42 defense.")
+        #expect(texts["15/15/15"]?.hasSuffix("above 1500. Not checked.") == true)
+    }
+
+    /// What a Pokemon page lists: the species, what evolves into it, and never the other of shadow and not.
+    @Test func copiesOfASpecies() throws {
+        let copies = ["Azumarill", "Marill", "Medicham", "Marill (Shadow)", "Missingno"].map { copy($0, [1, 2, 3]) }
+        let engine = try engine()
+        #expect(engine.copies(of: SpeciesID(rawValue: "azumarill"), in: copies).map(\.pokemon.species) == ["Azumarill", "Marill"])
+        #expect(engine.copies(of: SpeciesID(rawValue: "marill"), in: copies).map(\.pokemon.species) == ["Marill"])
+    }
 }

@@ -137,7 +137,7 @@ public struct TargetChecker: Sendable {
     }
 
     /// Species that differ by gender are "X" for males and "X (Female)". An unknown gender may be either.
-    private func allowsGender(of pokemon: OwnedPokemon, as id: SpeciesID) -> Bool {
+    func allowsGender(of pokemon: OwnedPokemon, as id: SpeciesID) -> Bool {
         guard let gender = pokemon.gender, let name = species[id]?.name else { return true }
         let suffix = " (Female)"
         if name.hasSuffix(suffix) { return gender == .female }

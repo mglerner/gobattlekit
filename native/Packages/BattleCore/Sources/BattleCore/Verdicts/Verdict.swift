@@ -50,6 +50,21 @@ public struct CheckedTarget: Hashable, Sendable, Identifiable {
     public let source: String?
     /// The simulations behind it. Nil for a target written by a person, whose date is unknown.
     public let vintage: BundledTargets.Vintage?
+
+    /// "Defense 145.10 or more."
+    public var asks: String {
+        guard let target else { return "This target cannot be read, so nothing is checked against it." }
+        var parts = Stat.allCases.compactMap { stat -> String? in
+            let floor = stat.floor(in: target)
+            return floor == 0 ? nil : "\(stat.label) \(stat.text(floor)) or more"
+        }
+        if let top = target.onlyTop { parts.append("Rank \(top) or better") }
+        if let ivs = target.ivs {
+            let list = ivs.prefix(6).map { "\($0.attack)/\($0.defense)/\($0.stamina)" }.joined(separator: ", ")
+            parts.append("IVs \(list)" + (ivs.count > 6 ? " and \(ivs.count - 6) more" : ""))
+        }
+        return parts.isEmpty ? "Any IVs." : parts.joined(separator: "; ") + "."
+    }
 }
 
 /// What keeps a copy from meeting a target.
@@ -160,6 +175,18 @@ public struct CopyVerdict: Sendable, Identifiable {
         targets.filter { $0.distance != nil }.min { $0.distance! < $1.distance! }
     }
 
+    /// The sentence without the misses if there is a hit, and without the count if there is none. For lists.
+    public var shortSentence: String {
+        guard case .fits = build, let miss = closestMiss ?? targets.first(where: { !$0.isMet }) else { return sentence }
+        if metCount > 0 { return "Meets \(Self.list(targets.filter(\.isMet).map(\.target.name)))." }
+        guard case .missed(let shortfalls) = miss.outcome else { return sentence }
+        return "Misses \(miss.target.name)" + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
+    }
+
+    private static func list(_ names: [String]) -> String {
+        names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+    }
+
     /// "Meets Bulk 138.66. Closest miss: Attack 101.32, by 0.42 attack."
     public var sentence: String {
         switch build {
@@ -176,7 +203,7 @@ public struct CopyVerdict: Sendable, Identifiable {
         let met = targets.filter(\.isMet).map(\.target.name)
         let missed = targets.filter { !$0.isMet }
         if missed.isEmpty { return met.count == 1 ? "Meets \(met[0])." : "Meets all \(met.count) targets." }
-        let start = met.isEmpty ? "" : "Meets " + met.formatted(.list(type: .and).locale(Locale(identifier: "en_US"))) + ". "
+        let start = met.isEmpty ? "" : "Meets \(Self.list(met)). "
         if missed.count == 1 {
             guard case .missed(let shortfalls) = missed[0].outcome else { return start + "\(missed[0].target.name) cannot be read." }
             return start + "Misses \(missed[0].target.name)" + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
@@ -226,6 +253,8 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     public let copies: [CopyVerdict]
     /// Attack, defense, HP.
     public let lines: [StatLine]
+    /// How many of the 4096 IV spreads meet each target, by target id.
+    public let qualifyingCounts: [String: Int]
     /// Something about this species that the numbers leave out.
     public let caveat: String?
 
