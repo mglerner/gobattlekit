@@ -30,7 +30,7 @@ Run as `make -C native <target>`.
 - Lock: every `xcodebuild` and `simctl` call goes through `/Users/mglerner/coding/cocktail/tools/xc-lock.sh`, at that path. It is one lock for the whole machine and picks the simulator (`$SIM`). Never copy it, never name a simulator or say `booted`, never erase one: slot 1 holds a real library of the cocktail app.
 - Bundle id (the name iOS knows an app by): `com.mglerner.gobattlekit.dev`. Never `com.mglerner.gobattlekit`: that is the live app, and a build with its id would replace it and touch its data.
 - `VerdictEngine` is the only place that decides whether a copy meets a target and what the gap is. Screens show its values and compute none.
-- Builds (`BuildWords`, `BuildPlacement`) and strict stat floors (`VerdictEngine`) are two facts. Never blend them, and never say "meets" of a build. Sentences about them are templates in BattleCore, with tests.
+- Builds (`BuildWords`, `BuildPlacement`) and targets (`VerdictEngine`) are two facts. "Strict stat floor" is only said of a target whose tier is strict. Build 1 wide is not a build. Never blend them, and never say "meets" of a build. Sentences about them are templates in BattleCore, with tests.
 - Level cap: 50 in Great and Ultra, 51 in Master. 51 in the others is the "Best buddy levels" setting, and always for a copy that is above 50 already, whose verdict says so.
 - Newer game data withholds builds and wins of a species only if its own entry or that of an opponent changed in a way that a simulation reads (`SimulationChanges`, `SimulatedData`). What cannot be compared counts as changed.
 - Color marks a difference you can act on. `gain` is a filled shape, `loss` a hollow one, and the tint is the text color. No gradients, emoji, sprites or haptics.

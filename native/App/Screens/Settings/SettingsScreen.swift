@@ -22,7 +22,7 @@ struct SettingsScreen: View {
                     .tint(.inkSoft)
                     .accessibilityIdentifier("settings.simulated")
             } footer: {
-                FormNote("Targets computed from battle simulations, beside those written by people. Off also takes them out of the Box and every count.")
+                FormNote("Targets computed from battle simulations, beside the hand-picked ones. Off also takes them out of the Box and every count.")
             }
             Section {
                 Picker("Play used for matchups", selection: preference(\.play)) {

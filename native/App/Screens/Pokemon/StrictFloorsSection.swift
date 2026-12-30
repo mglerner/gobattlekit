@@ -100,11 +100,11 @@ struct StrictFloorsSection: View {
 }
 
 extension CheckedTarget {
-    /// "Simulated, Dec 19, 2026", or who wrote it.
+    /// "Simulated, Dec 19, 2026", or who picked it.
     var origin: String {
         switch provenance {
         case .generated: "Simulated, " + (vintage.map { "\(dateText($0.blobDate)), for level \(levelText($0.levelCap))" } ?? "date unknown")
-        case .expert: "Written by a person"
+        case .expert: "Hand-picked"
         case .user: "Your own"
         }
     }

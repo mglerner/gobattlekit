@@ -182,7 +182,7 @@ private struct TargetList: View {
                 Text("No simulated targets in \(league.label) League").typeRole(.section).foregroundStyle(.ink)
                 Text("The simulations that come with this app are for Great League.").typeRole(.body).foregroundStyle(.ink)
             case .handwritten:
-                Text("No hand-written targets in \(league.label) League").typeRole(.section).foregroundStyle(.ink)
+                Text("No hand-picked targets in \(league.label) League").typeRole(.section).foregroundStyle(.ink)
                 Text("Those that come with the app are for Ultra and Master League.").typeRole(.body).foregroundStyle(.ink)
             case .all:
                 Text("No targets in \(league.label) League").typeRole(.section).foregroundStyle(.ink)

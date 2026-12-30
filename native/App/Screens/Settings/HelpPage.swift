@@ -53,7 +53,7 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
         ]
         case .targets: [
             Part("", "A target is what a Pokemon must have to be worth building for one purpose: a minimum attack, defense or stamina at its level for the league, a list of spreads, or a rank. A spread is one set of three IVs, the hidden bonuses from 0 to 15, such as 7/15/13."),
-            Part("Written by people", "Some targets were worked out by players who published them. The credits name their sources."),
+            Part("Hand-picked", "Some targets were picked by a person, from published advice or from simulations. The credits name their sources."),
             Part("Simulated", "Others come from PoGoDives, which simulates battles for all 4096 spreads and finds the stats where results change. They are less tried in real battles. They are always marked with the day they were computed, and you can turn them off in the settings or in the Targets tab. Then they count nowhere."),
             Part("How strict they are", "Many targets are met by only a few spreads, so a box of good Pokemon may meet none. The app says how many of the 4096 meet each one, and how close yours come. Touch a target for the spreads that meet it."),
             Part("Your own", "In the Targets tab, New target asks for a species, a league and what you want: the lowest stats, only the top ranks, or only certain IVs. What you leave empty can be anything. Your copies are checked against it too. You can also copy a target that is there and change it."),

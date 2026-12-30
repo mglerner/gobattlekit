@@ -132,20 +132,20 @@ extension TargetFilter {
         case .all: "All"
         case .mine: "Mine"
         case .simulated: "Simulated"
-        case .handwritten: "Hand-written"
+        case .handwritten: "Hand-picked"
         }
     }
 }
 
 extension LibraryTarget {
-    /// Who says so and as of when: "Simulated, Dec 19, 2026", "Hand-written, June 2026 or earlier".
+    /// Who says so and as of when: "Simulated, Dec 19, 2026", "Hand-picked, June 2026 or earlier".
     var provenance: String {
         switch (isMine, checked.provenance) {
         case (true, .generated): "Your own, marked as simulated, date unknown"
         case (true, .expert): "Your own, marked as an expert's"
         case (true, .user): "Your own"
         case (false, .generated): "Simulated, " + (checked.vintage.map { dateText($0.blobDate) } ?? "date unknown")
-        case (false, _): "Hand-written, " + (label?.dated.map(Self.monthText) ?? "date unknown")
+        case (false, _): "Hand-picked, " + (label?.dated.map(Self.monthText) ?? "date unknown")
         }
     }
 

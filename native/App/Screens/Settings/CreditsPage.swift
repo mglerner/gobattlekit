@@ -17,7 +17,7 @@ struct CreditsPage: View {
     /// The people behind the targets file's `sources`, without its notes on how the file was made.
     private static let credits = [
         "florges": "Inadequance, \"A Deep Dive into Chilling Water Florges!\" on YouTube",
-        "baxcalibur": "DragapultSim, Great League spreads for the June 2026 Frigibax Community Day; PoGoDives, June 20, 2026",
+        "baxcalibur": "PoGoDives, June 20, 2026",
     ]
 
     var body: some View {
@@ -62,7 +62,7 @@ struct LegalPage: View {
             Section {
                 WebLink("Privacy policy", "https://mglerner.com/gobattlekit/privacy.html")
             } footer: {
-                FormNote("No accounts and no tracking. Your data stays on this phone unless you export it.")
+                FormNote("No accounts and no tracking. Your data stays on this phone unless you export or share it, or open pogodives.com or pvpivs.com from a page here, which takes along what that page is about.")
             }
         }
     }

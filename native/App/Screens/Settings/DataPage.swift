@@ -60,7 +60,7 @@ struct DataPage: View {
             } header: {
                 FormHeader("Simulated targets")
             } footer: {
-                FormNote("They come with the app and change only when the app is updated. So do the targets written by people, whose dates are not known.")
+                FormNote("They come with the app and change only when the app is updated. So do the hand-picked targets, which are from June 2026 or earlier.")
             }
 
             Section {
@@ -73,7 +73,8 @@ struct DataPage: View {
             Section {
                 Text("Once a day, from PvPoke's files at raw.githubusercontent.com: species, moves and rankings.")
                 Text("From pogodives.com, when battle results that did not come with the app are first needed: the list of what it has, and the file for that Pokemon.")
-                Text("Nothing about you is sent: no name or identifier, none of your Pokemon, their IVs or your targets. As with any download, the server sees your internet address, and pogodives.com which species' file is asked for.")
+                Text("Downloads send nothing about you: no name or identifier, none of your Pokemon, their IVs or your targets. As with any download, the server sees your internet address, and pogodives.com which species' file is asked for.")
+                Text("Two links take something along when you touch them, so that the site receives it: Open on pogodives.com, the IVs of up to six of your copies; See the spreads on pvpivs.com, what the target asks for.")
             } header: {
                 FormHeader("What is downloaded")
             }
