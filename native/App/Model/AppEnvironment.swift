@@ -5,6 +5,8 @@ import Foundation
 struct AppEnvironment: Sendable {
     /// The folder of the `UserDataStore`.
     var folder: @Sendable () -> URL
+    /// Where the Python app kept its files, and where iOS puts files that other apps share.
+    var documents: @Sendable () -> URL = { .documentsDirectory }
     /// Runs once, before the data is first read.
     var prepare: @Sendable (UserDataStore) async throws -> Void
 

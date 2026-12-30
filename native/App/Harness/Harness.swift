@@ -10,6 +10,8 @@ import SwiftUI
 ///     -appearance dark     or light
 ///     -textSize AX5        XS S M L XL XXL XXXL AX1 to AX5
 ///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings
+///     -import NAME         share a file with the app before it is open; see `ImportFixture`
+///     -quizRunning         as if a quiz were under way
 ///     -noAnimations        for pictures
 ///     -ready TOKEN         write tmp/ready-TOKEN once everything is on screen
 @MainActor
@@ -40,6 +42,11 @@ enum Harness {
     static func run(_ model: AppModel) async {
         applyTraits()
         if arguments.contains("-noAnimations") { UIView.setAnimationsEnabled(false) }
+        model.intake.isQuizRunning = arguments.contains("-quizRunning")
+        if let name = value("-import") {
+            if let file = ImportFixture(rawValue: name) { model.receive(file.write(in: model.environment.documents())) }
+            else { complaints.append("unknown import \(name)") }
+        }
         while model.phase != .ready {
             if case .failed(let reason) = model.phase { return report("the data did not open: \(reason)") }
             try? await Task.sleep(for: .milliseconds(30))
@@ -97,10 +104,12 @@ enum Harness {
 
     /// A misspelled id would give a picture of an empty page that looks like a bug in it.
     private static func exists(_ destination: Destination, _ model: AppModel) -> Bool {
+        if case .sheet(.check(let request)) = destination { return request.species.map { model.game?.species[$0] != nil } ?? true }
         guard case .push(_, let routes) = destination else { return true }
         return routes.allSatisfy { route in
             switch route {
             case .pokemon(let id): model.game?.species[id] != nil
+            case .entries: true
             }
         }
     }

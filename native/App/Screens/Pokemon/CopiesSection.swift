@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Each copy as one line and a sentence; an open one also shows its ruler and every target.
 struct CopiesSection: View {
+    @Environment(AppModel.self) private var model
     let verdict: SpeciesVerdict
     /// Nil until the user taps: then the first copy is open, except at the largest text sizes, where it would
     /// push all the others off the screen.
@@ -38,11 +39,18 @@ struct CopiesSection: View {
                         .accessibilityIdentifier("pokemon.copies.all")
                 }
             }
+            Button { model.router.sheet = .check(CheckRequest(species: verdict.id)) } label: {
+                Text("Check \(verdict.copies.isEmpty ? "one" : "another one")").typeRole(.rowName)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .accessibilityIdentifier("pokemon.check")
         }
     }
 }
 
 private struct CopyRow: View {
+    @Environment(AppModel.self) private var model
     let copy: CopyVerdict
     let verdict: SpeciesVerdict
     let isOpen: Bool
@@ -96,11 +104,16 @@ private struct CopyRow: View {
         if let rank = copy.rank { Text(verbatim: "Rank \(rank) of 4096").typeRole(.number).foregroundStyle(.ink) }
     }
 
-    /// "Level 20, 681 CP now. 1499 CP at level 43.5."
+    private var isTypedIn: Bool { model.data.manual.contains { $0.id == copy.id } }
+
+    /// "Level 20, 681 CP now. 1499 CP at level 43.5." After "Typed in." if it was not imported.
     private var facts: String {
         let pokemon = copy.copy.pokemon
-        var text = copy.evolvesFrom.map { "\($0), " } ?? ""
-        if case .unknownLevel = copy.build { text += "\(pokemon.cp) CP now." } else {
+        var text = isTypedIn ? "Typed in. " : ""
+        text += copy.evolvesFrom.map { "\($0), " } ?? ""
+        if pokemon.hasNoCP {
+            text += "CP and level not known."
+        } else if case .unknownLevel = copy.build { text += "\(pokemon.cp) CP now." } else {
             text += "\(copy.evolvesFrom == nil ? "Level" : "level") \(levelText(pokemon.level)), \(pokemon.cp) CP now."
         }
         if let stats = copy.stats, stats.level != pokemon.level {
@@ -112,28 +125,15 @@ private struct CopyRow: View {
     @ViewBuilder private func details(_ stats: StatTriple) -> some View {
         let others = verdict.copies.filter { $0.id != copy.id }.compactMap { $0.stats?.stats }
         StatRuler(verdict.lines, stats: stats, others: others)
-        ForEach(TargetGroup.groups(copy.targets, by: \.target)) { group in
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                Text(group.title).typeRole(.note).foregroundStyle(.inkSoft)
-                ForEach(group.members) { result in
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                        VerdictMark(outcome: result.outcome).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(result.target.name).foregroundStyle(.ink)
-                                Spacer()
-                                Text(result.sentence).foregroundStyle(result.isMet ? .ink : .inkSoft)
-                            }
-                            VStack(alignment: .leading) {
-                                Text(result.target.name).foregroundStyle(.ink)
-                                Text(result.sentence).foregroundStyle(.inkSoft)
-                            }
-                        }
-                        .typeRole(.detail)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
+        TargetResults(copy: copy, verdict: verdict)
+        if isTypedIn {
+            HStack(spacing: Spacing.m) {
+                Button { model.router.sheet = .check(CheckRequest(editing: copy.copy, in: model.game)) } label: { Text("Change").typeRole(.rowName) }
+                    .accessibilityIdentifier("pokemon.copy.edit")
+                Button { Task { await model.deleteManual(copy.copy) } } label: { Text("Delete").typeRole(.rowName) }
+                    .accessibilityIdentifier("pokemon.copy.delete")
             }
+            .buttonStyle(.bordered)
         }
         Text(legend(hasOthers: !others.isEmpty)).typeRole(.note).foregroundStyle(.inkSoft)
     }
@@ -141,5 +141,42 @@ private struct CopyRow: View {
     private func legend(hasOthers: Bool) -> String {
         "Solid dot: this copy at its level for this league." + (hasOthers ? " Small dots: your other copies." : "")
             + (verdict.lines.contains { !$0.ticks.isEmpty } ? " Bars: target floors, filled when reached." : "")
+    }
+}
+
+/// Every target of a copy with its gap, and how few spreads have none.
+struct TargetResults: View {
+    let copy: CopyVerdict
+    let verdict: SpeciesVerdict
+
+    var body: some View {
+        ForEach(TargetGroup.groups(copy.targets, by: \.target)) { group in
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text(group.title).typeRole(.note).foregroundStyle(.inkSoft)
+                ForEach(group.members) { result in
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                        VerdictMark(outcome: result.outcome).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                        VStack(alignment: .leading, spacing: 0) {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(result.target.name).foregroundStyle(.ink)
+                                    Spacer()
+                                    Text(result.sentence).foregroundStyle(result.isMet ? .ink : .inkSoft)
+                                }
+                                VStack(alignment: .leading) {
+                                    Text(result.target.name).foregroundStyle(.ink)
+                                    Text(result.sentence).foregroundStyle(.inkSoft)
+                                }
+                            }
+                            .typeRole(.detail)
+                            let count = verdict.qualifyingCounts[result.target.id] ?? 0
+                            Text("\(count) of 4096 IV spreads \(count == 1 ? "meets" : "meet") it")
+                                .typeRole(.note).foregroundStyle(.inkSoft)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
     }
 }

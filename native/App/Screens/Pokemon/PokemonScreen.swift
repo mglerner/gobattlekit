@@ -18,7 +18,7 @@ struct PokemonScreen: View {
         .navigationBarTitleDisplayMode(.large)
         .holdsReadiness(while: verdict == nil || verdict?.league != model.league)
         // Again after any change to the data, the league or the settings.
-        .task(id: model.results?.engine.league.rawValue.appending("\(model.data.preferences)")) {
+        .task(id: model.results?.id) {
             verdict = await model.verdict(for: id)
             #if DEBUG
             Harness.scroll($scroll)

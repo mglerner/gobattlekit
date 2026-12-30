@@ -10,23 +10,44 @@ enum Fixture: String {
     case box
     /// 3000 imported Pokemon of several hundred species.
     case big
+    /// What a player who used the Python app finds on the first launch: its files, and nothing of this app's.
+    case legacy
+    /// The same with damaged files and targets.
+    case legacyDamaged = "legacy-damaged"
+    /// Brought over before, and then the Python app was used again.
+    case legacyChanged = "legacy-changed"
+    /// This app's own data was lost, and the Python app's files are still there.
+    case legacyLost = "legacy-lost"
 
     var environment: AppEnvironment {
         let folder = FileManager.default.temporaryDirectory.appending(path: "fixture-\(rawValue)")
-        return AppEnvironment(folder: { folder }) { store in
-            // The store reads nothing before its first call, which is below.
-            if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
-            try await self.fill(store)
+        let documents = folder.appending(path: "Documents")
+        // Now, because the harness may put a shared file there before the data is opened.
+        try? FileManager.default.removeItem(at: folder)
+        return AppEnvironment(folder: { folder }, documents: { documents }) { store in
+            guard !FileManager.default.fileExists(atPath: folder.appending(path: "user-data.json").path) else { throw CocoaError(.fileWriteFileExists) }
+            try await self.fill(store, folder)
         }
     }
 
-    private func fill(_ store: UserDataStore) async throws {
+    private func fill(_ store: UserDataStore, _ folder: URL) async throws {
         let date = Date(timeIntervalSince1970: 1_798_500_000)  // 28 December 2026
         switch self {
         case .empty: break
+        case .legacy: try write(legacyFixture, in: folder)
+        case .legacyDamaged: try write(legacyDamagedFixture, in: folder)
+        case .legacyChanged:
+            try write(legacyFixture, in: folder)
+            let names = try GameData.load().species.evolutionLineNames
+            _ = try await LegacyMigration(documents: folder.appending(path: "Documents"), evolutionLines: names).run(store)
+            try write(["Documents/gobattlekit_cache/user_thresholds.json":
+                #"{"Medicham": {"Great": {"Added later": {"attack": 105.5, "defense": 0, "stamina": 0}}}}"#], in: folder)
+        case .legacyLost:
+            try write(legacyFixture, in: folder)
+            try write(["user-data.json": "damaged"], in: folder)
         case .box:
             try await store.update { data in
-                data.replaceImported(with: PokeGenieCSV(Data(boxFixtureCSV.utf8))!.pokemon, at: date)
+                data.replaceImported(with: PokeGenieCSV(Data(boxFixtureCSV.utf8))!.pokemon, skippedRows: 0, at: date)
                 data.addManual(OwnedPokemon(species: "Medicham", cp: 1431, ivs: IVs(7, 15, 13)!, level: 47), at: date)
                 data.addManual(OwnedPokemon(species: "Jellicent", cp: 1080, ivs: IVs(1, 15, 12)!, level: 19), at: date)
                 data.addManual(OwnedPokemon(species: "Lapras", cp: 1290, ivs: IVs(10, 11, 15)!, level: 19.5), at: date)
@@ -51,8 +72,40 @@ enum Fixture: String {
                 csv += "\(species[id]!.name),Normal,,\(cp),\(ivs.attack),\(ivs.defense),\(ivs.stamina),\(level.level),0,0\n"
             }
             let pokemon = PokeGenieCSV(Data(csv.utf8))!.pokemon
-            try await store.update { $0.replaceImported(with: pokemon, at: date) }
+            try await store.update { $0.replaceImported(with: pokemon, skippedRows: 0, at: date) }
         }
+    }
+
+    /// Files by path, dated June 2026.
+    private func write(_ files: [String: String], in folder: URL) throws {
+        for (path, text) in files {
+            let file = folder.appending(path: path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: file)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_780_000_000)], ofItemAtPath: file.path)
+        }
+    }
+}
+
+/// A file as Poke Genie shares it: iOS puts it in the Inbox and gives the app its address.
+enum ImportFixture: String {
+    /// 60 readable rows and two that are not.
+    case box
+    /// A picture by the name of a CSV.
+    case damaged
+    /// Only a header.
+    case empty
+
+    @MainActor func write(in documents: URL) -> URL {
+        let data = switch self {
+        case .box: Data((boxFixtureCSV + "\n61,Azumarill,Normal,,,,,,,,,,,\n62,Azumarill,Normal,,,900,120,16,0,0,20,20,0,0\n").utf8)
+        case .damaged: Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00])
+        case .empty: Data(boxFixtureCSV.prefix { $0 != "\n" }.utf8)
+        }
+        let inbox = documents.appending(path: "Inbox"), file = inbox.appending(path: "poke_genie_export.csv")
+        try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        try? data.write(to: file)
+        return file
     }
 }
 #endif

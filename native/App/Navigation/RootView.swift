@@ -17,6 +17,7 @@ struct RootView: View {
         // Color is kept for verdicts, so controls are in the text color.
         .tint(.ink)
         .task { await model.open() }
+        .onOpenURL { model.receive($0) }
         .alert("Not done", isPresented: Binding { model.problem != nil } set: { if !$0 { model.problem = nil } }) {
             Button("OK") {}
         } message: {
@@ -37,10 +38,14 @@ private struct MainView: View {
             Tab(value: AppTab.search, role: .search) { TabStack(tab: .search) { SearchScreen() } }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(item: $router.sheet) { sheet in
+        .modifier(IntakeHost())
+        .sheet(item: $router.sheet, onDismiss: { Task { await model.takeWaitingFile() } }) { sheet in
             NavigationStack {
                 switch sheet {
                 case .settings: SettingsScreen()
+                case .check(let request): CheckScreen(request: request)
+                case .importSummary: ImportSummaryScreen()
+                case .oldApp(let page): OldAppScreen(page: page)
                 }
             }
         }
@@ -55,7 +60,7 @@ private struct TabStack<Root: View>: View {
 
     var body: some View {
         NavigationStack(path: model.router.path(tab)) {
-            root.zoomScope()
+            root.noticeHost().zoomScope()
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { LeaguePicker() }
                     ToolbarItem(placement: .topBarTrailing) {
@@ -67,8 +72,10 @@ private struct TabStack<Root: View>: View {
                     Group {
                         switch entry.route {
                         case .pokemon(let id): PokemonScreen(id: id)
+                        case .entries: EntriesScreen()
                         }
                     }
+                    .noticeHost()
                     .zoomScope()
                     .zoomDestination(from: entry.zoom)
                     .toolbar { ToolbarItem(placement: .topBarTrailing) { LeaguePicker() } }

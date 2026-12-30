@@ -17,6 +17,8 @@ final class AppModel {
 
     /// Verdicts for one state of the data and the settings.
     struct Results: Sendable {
+        /// New each time, for views that load something of their own.
+        let id = UUID()
         let engine: VerdictEngine
         let box: BoxVerdict
         /// How many species have targets, for the league picker.
@@ -24,6 +26,8 @@ final class AppModel {
     }
 
     let router = Router()
+    /// Imports, and the data of the Python app; see Screens/Box.
+    let intake = Intake()
     private(set) var phase = Phase.opening
     private(set) var game: GameData?
     /// As last read from the store.
@@ -35,8 +39,8 @@ final class AppModel {
     /// Something the user asked for did not work. The root view shows it as an alert.
     var problem: String?
 
-    @ObservationIgnored private let environment: AppEnvironment
-    @ObservationIgnored private var store: UserDataStore?
+    @ObservationIgnored let environment: AppEnvironment
+    @ObservationIgnored private(set) var store: UserDataStore?
     @ObservationIgnored private var generation = 0
 
     init(environment: AppEnvironment) { self.environment = environment }
@@ -51,6 +55,7 @@ final class AppModel {
             let game = try await Task.detached { try GameData.load() }.value
             let store = UserDataStore(folder: environment.folder())
             try await environment.prepare(store)
+            await bringOverOldApp(store, game)
             data = try await store.load()
             self.game = game
             self.store = store
@@ -61,15 +66,18 @@ final class AppModel {
         }
     }
 
-    /// The only way to write: saves the change, then brings the verdicts up to date.
-    func change(_ change: @escaping @Sendable (inout UserData) throws -> Void) async {
-        guard let store else { return }
+    /// The only way to write: saves the change, then brings the verdicts up to date. False if it was not saved.
+    @discardableResult
+    func change(_ change: @escaping @Sendable (inout UserData) throws -> Void) async -> Bool {
+        guard let store else { return false }
         do {
             try await store.update(change)
             data = try await store.load()
             await refresh()
+            return true
         } catch {
             problem = "That could not be saved. Nothing was changed. (\(error))"
+            return false
         }
     }
 
