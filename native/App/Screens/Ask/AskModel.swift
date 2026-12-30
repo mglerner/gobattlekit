@@ -12,7 +12,7 @@ protocol AskModel: Sendable {
 struct SystemAskModel: AskModel {
     private static let instructions = """
         You help a Pokemon GO player with a question about their copies of one Pokemon. Copies are named by three numbers, such as 0/14/6. \
-        You get a numbered list of facts. Pick the facts that answer the question, the most important first, and at most \(AskAnswer.maxFacts). \
+        You get a numbered list of facts. Pick the facts that answer the question by their names, such as f1, the most important first, and at most \(AskAnswer.maxFacts). \
         Do not calculate, and do not judge which copy is better: the facts say it.
         Framing: "recommend" with one copy if the question asks which to choose, "compare" with two copies if it is about two, \
         "explain" for any other question, "cannotAnswer" if no fact is about what is asked.
@@ -35,8 +35,10 @@ struct SystemAskModel: AskModel {
             DynamicGenerationSchema(name: "Fact", anyOf: named.map(\.name)),
         ])
         let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: Self.instructions)
+        // The instructions say what the schema does, and there is little room: 4096 tokens for all of it.
         let content = try await session.respond(to: "Facts:\n\(list)\n\nQuestion: \(facts.question)", schema: schema,
-                                                options: GenerationOptions(samplingMode: .greedy)).content
+                                                options: GenerationOptions(samplingMode: .greedy),
+                                                contextOptions: ContextOptions(includeSchemaInPrompt: false)).content
 
         let copies = try content.value([String].self, forProperty: "copies")
         let ids = try content.value([String].self, forProperty: "facts").compactMap { name in named.first { $0.name == name }?.fact.id }

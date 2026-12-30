@@ -231,6 +231,16 @@ import Testing
         }
     }
 
+    /// The on-device model reads all that can be picked, and has room for 4096 tokens: a token is about three characters.
+    @Test func theFactsFitTheModel() throws {
+        for page in try Self.pages() {
+            for question in Self.questions {
+                let length = page.facts(question).pickable.reduce(0) { $0 + $1.sentence.count + ($1.subject?.count ?? 0) + 8 }
+                #expect(length < 10_000, "\(page.species): \(length)")
+            }
+        }
+    }
+
     /// Also if it is far down the order.
     @Test func theCheapestCopyIsSetAgainstTheFirst() throws {
         let copies = ["0/15/15@20", "0/14/15@20", "0/15/14@20", "0/13/15@20", "0/15/13@20", "15/0/14@30"]
