@@ -14,7 +14,7 @@ import Testing
         data.setTarget(species: "Flab\u{E9}b\u{E9}", league: .ultra, name: "\"a\"\n", spec: spec)
         data.unreadableTargets = [LegacyTarget(species: "X", league: nil, name: nil, value: .number("NaN"))]
         data.prunedTargets = [LegacyTarget(species: "Marill", league: "Great", name: "x", value: spec)]
-        data.replaceImported(with: [mon("Azumarill"), mon("Odd", level: .nan), mon("Odd", level: -.infinity)])
+        data.replaceImported(with: [mon("Azumarill"), mon("Odd", level: .nan), mon("Odd", level: -.infinity)], skippedRows: 3)
         data.addManual(mon("Ninetales (Alolan) (Shadow)"))
         data.preferences.showGeneratedTargets = false
         data.preferences.setSkipsIntro("iv_checker", true)
@@ -32,8 +32,10 @@ import Testing
         return session.score
     }
 
-    /// Version 1 was the same without the practice history.
-    @Test func readsSchemaVersion1() async throws {
+    /// Version 1 had neither the count of skipped rows nor the practice history. During development there were
+    /// also files of version 2 with only one of them.
+    @Test(arguments: [(1, ["skippedRows", "practiceHistory"]), (2, ["skippedRows"]), (2, ["practiceHistory"])])
+    func olderFilesAreRead(_ version: Int, _ missing: [String]) async throws {
         let container = try Container()
         try await container.store().update { fill(&$0) }
         let data = try await container.store().load()
@@ -41,19 +43,24 @@ import Testing
         guard var document = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
               var fields = document["data"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
         #expect(document["schemaVersion"] as? Int == 2)
-        #expect(fields.removeValue(forKey: "practiceHistory") != nil)
-        document["schemaVersion"] = 1
+        for field in missing { #expect(fields.removeValue(forKey: field) != nil) }
+        document["schemaVersion"] = version
         document["data"] = fields
         try JSONSerialization.data(withJSONObject: document).write(to: container.storeFile)
 
         let store = container.store()
         let old = try await store.load()
         #expect(try await store.opening() == .normal)
-        #expect(old.practiceHistory == nil)
+        #expect(old.skippedRows == (missing.contains("skippedRows") ? nil : 3))
+        #expect(old.practiceHistory == (missing.contains("practiceHistory") ? nil : data.practiceHistory))
         #expect(old.targets == data.targets && old.imported == data.imported && old.manual == data.manual)
-        #expect(old.preferences == data.preferences && old.migration == data.migration)
-        try await store.update { $0.recordPractice(.types, score: playedScore(), results: [PracticeResult(PracticeItem(.typeEffectiveness, ["fire", "ice"]), isFirstTry: true)], isReview: false) }
-        #expect(try await container.store().load().practiceHistory?[.types]?.sessions == 1)
+        #expect(old.importedAt == data.importedAt && old.preferences == data.preferences && old.migration == data.migration)
+        try await store.update { data in
+            data.recordPractice(.types, score: playedScore(), results: [PracticeResult(PracticeItem(.typeEffectiveness, ["fire", "ice"]), isFirstTry: true)], isReview: false)
+            data.addManual(mon("New"))
+        }
+        let saved = try await container.store().load()
+        #expect(saved.practiceHistory?[.types]?.sessions == 1 && saved.manual.count == 2)
     }
 
     @Test func savedDataReadsBackTheSame() async throws {
@@ -64,12 +71,23 @@ import Testing
         let store = container.store()
         try await store.update { fill(&$0) }
         let data = try await store.load()
+        #expect(data.skippedRows == 3)
         #expect(data.imported[1].pokemon.level.isNaN && data.imported[2].pokemon.level == -.infinity)
         #expect(data.targets[0].spec.text == #"{"attack":0.0,"defense":143,"ivs":[[0,15,15]]}"#)
         #expect(data.manual[0].pokemon.name == "Ninetales (Alolan)" && data.manual[0].pokemon.isShadow)
         let reopened = container.store()
         #expect(try await reopened.load() == data)
         #expect(try await reopened.opening() == .normal)
+    }
+
+    @Test func deletedManualEntryCanBePutBack() {
+        var data = UserData()
+        for name in ["A", "B", "C"] { data.addManual(mon(name)) }
+        let all = data.manual
+        data.removeManual(all[1].uid)
+        data.restoreManual(all[1], at: 1)
+        data.restoreManual(all[1], at: 1)
+        #expect(data.manual == all)
     }
 
     @Test func targetsHaveUniqueNames() throws {

@@ -16,13 +16,16 @@ public struct UserData: Codable, Equatable, Sendable {
     public private(set) var imported: [OwnedCopy] = []
     /// When `imported` was exported or imported. Nil if there never was an import.
     public private(set) var importedAt: Date?
+    /// Rows of that file that could not be read. Nil if there never was an import, or if it was made with
+    /// schema version 1, which did not have this.
+    public private(set) var skippedRows: Int?
     /// Pokemon the user typed in.
     public private(set) var manual: [OwnedCopy] = []
 
     public var preferences = Preferences()
     /// What was taken from the old app's files. Nil until that was done.
     public var migration: MigrationRecord?
-    /// Nil until a quiz was finished; new in schema version 2.
+    /// Nil until a quiz was finished. Not in schema version 1.
     public private(set) var practiceHistory: PracticeHistory?
 
     public init() {}
@@ -65,9 +68,10 @@ public struct UserData: Codable, Equatable, Sendable {
 
     // MARK: Pokemon
 
-    public mutating func replaceImported(with pokemon: [OwnedPokemon], at date: Date = Date()) {
+    public mutating func replaceImported(with pokemon: [OwnedPokemon], skippedRows: Int? = nil, at date: Date = Date()) {
         imported = pokemon.map { OwnedCopy(updatedAt: date, pokemon: $0) }
         importedAt = date
+        self.skippedRows = skippedRows
     }
 
     public mutating func addManual(_ pokemon: OwnedPokemon, at date: Date = Date()) {
@@ -81,7 +85,13 @@ public struct UserData: Codable, Equatable, Sendable {
 
     public mutating func removeManual(_ uid: UUID) { manual.removeAll { $0.uid == uid } }
 
-    public mutating func clearImported() { imported = [] }
+    /// Puts back what `removeManual` took away, at its old place.
+    public mutating func restoreManual(_ copy: OwnedCopy, at index: Int) {
+        guard !manual.contains(where: { $0.uid == copy.uid }) else { return }
+        manual.insert(copy, at: min(index, manual.count))
+    }
+
+    public mutating func clearImported() { (imported, skippedRows) = ([], nil) }
 }
 
 public enum UserDataError: Error, Equatable {
@@ -191,6 +201,14 @@ extension OwnedPokemon {
         self.init(name: isShadow ? String(species.dropLast(suffix.count)) : species, form: "", cp: cp, ivs: ivs,
                   level: level, isShadow: isShadow, isLucky: false, gender: gender)
     }
+
+    /// A Pokemon the user typed in without its CP, so that its level is not known either.
+    public init(species: String, ivs: IVs, gender: Gender? = nil) {
+        self.init(species: species, cp: 0, ivs: ivs, level: .nan, gender: gender)
+    }
+
+    /// Entered without a CP. A PokeGenie row without one is unreadable, so this is never an imported Pokemon.
+    public var hasNoCP: Bool { cp == 0 }
 
     /// Text that is equal for two Pokemon exactly if every field is.
     var canonical: String {

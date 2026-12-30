@@ -5,11 +5,16 @@ enum AppTab: String, Hashable, CaseIterable { case box, targets, practice, searc
 /// Screens pushed on a tab's stack. Any of them can be pushed on any tab.
 enum Route: Hashable {
     case pokemon(SpeciesID)
+    /// What is in the box and where it came from.
+    case entries
 }
 
 /// One at a time, over whatever tab is showing.
 enum Sheet: Hashable, Identifiable {
     case settings
+    case check(CheckRequest)
+    case importSummary
+    case oldApp(OldAppPage)
 
     var id: Self { self }
 }
@@ -30,6 +35,12 @@ enum Destination: Hashable {
         case ("quiz", let name?):
             guard let quiz = PracticeQuiz(rawValue: name) else { return nil }
             self = .quiz(QuizRequest(quiz: quiz))
+        case ("entries", nil): self = .push(.box, [.entries])
+        case ("check", let pin): self = .sheet(.check(CheckRequest(pin ?? "")))
+        case ("import", nil): self = .sheet(.importSummary)
+        case ("receipt", nil): self = .sheet(.oldApp(.receipt))
+        case ("unreadable", nil): self = .sheet(.oldApp(.unreadable))
+        case ("oldapp", nil): self = .sheet(.oldApp(.question))
         case (let name?, nil):
             guard let tab = AppTab(rawValue: name) else { return nil }
             self = .tab(tab)

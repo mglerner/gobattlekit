@@ -11,8 +11,8 @@ struct QuizRequest: Hashable, Identifiable {
 }
 
 extension AppModel {
-    /// Whether a quiz covers the screen. Nothing may navigate away then: an import that arrives is taken in
-    /// quietly, without `router.go`.
+    /// Whether a quiz covers the screen. Nothing may navigate away then: a shared file waits
+    /// (`takeWaitingFile`), and a notice in the quiz says so.
     var isQuizActive: Bool { router.quiz != nil }
 }
 

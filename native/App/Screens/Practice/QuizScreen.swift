@@ -92,6 +92,7 @@ private struct QuizFlow<Question: QuizFace>: View {
                 QuizScreen(run: run)
             }
         }
+        .noticeHost()
         .navigationTitle(name.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

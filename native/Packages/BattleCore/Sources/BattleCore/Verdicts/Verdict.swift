@@ -95,6 +95,8 @@ public enum Shortfall: Hashable, Sendable {
 public struct TargetVerdict: Hashable, Sendable, Identifiable {
     public enum Outcome: Hashable, Sendable {
         case met
+        /// Its CP is not known. It meets the target unless it is already past the league's cap.
+        case metIfUnderCap
         /// Every condition that fails, never empty.
         case missed([Shortfall])
         /// The target cannot be read, so nothing meets it.
@@ -111,6 +113,7 @@ public struct TargetVerdict: Hashable, Sendable, Identifiable {
     public var sentence: String {
         switch outcome {
         case .met: "Met"
+        case .metIfUnderCap: "Met, if it is not already past the cap"
         case .unreadable: "This target cannot be read, so it was not checked"
         case .missed(let shortfalls): Self.capitalized(Self.miss(shortfalls))
         }
@@ -144,7 +147,8 @@ public struct TargetVerdict: Hashable, Sendable, Identifiable {
 /// Made only by `VerdictEngine`. Screens show it and work out nothing themselves.
 public struct CopyVerdict: Sendable, Identifiable {
     public enum Build: Hashable, Sendable {
-        /// Powered up as far as the league allows, with its stat product rank among all spreads.
+        /// Powered up as far as the league allows, with its stat product rank among all spreads. If
+        /// `mayBePastCap`, that is only so if the copy is not past the cap already.
         case fits(LeveledStats, rank: Int)
         /// Its CP in this league's form is over the cap already. No target was checked.
         case overCP(Int)
@@ -160,6 +164,8 @@ public struct CopyVerdict: Sendable, Identifiable {
     public let build: Build
     /// In the order of the target file. Empty if nothing was checked.
     public let targets: [TargetVerdict]
+    /// It was entered without a CP, and a copy with these IVs can be past the cap.
+    public let mayBePastCap: Bool
     let builtAs: String
     let league: League
     let maxLevel: Double
@@ -167,7 +173,13 @@ public struct CopyVerdict: Sendable, Identifiable {
     public var id: UUID { copy.uid }
     public var ivs: IVs { copy.pokemon.ivs }
     public var ivText: String { "\(ivs.attack)/\(ivs.defense)/\(ivs.stamina)" }
+    /// Not counting those that it meets only if it is under the cap.
     public var metCount: Int { targets.count(where: \.isMet) }
+    /// Targets met only if the copy is not already past the cap.
+    public var possibleCount: Int { targets.count { $0.outcome == .metIfUnderCap } }
+    /// The targets met, for certain or if it is under the cap.
+    var reached: [TargetVerdict] { targets.filter { $0.isMet || $0.outcome == .metIfUnderCap } }
+    private var condition: String { possibleCount > 0 ? ", if it is not already past the cap" : "" }
     public var stats: LeveledStats? { if case .fits(let stats, _) = build { stats } else { nil } }
     public var rank: Int? { if case .fits(_, let rank) = build { rank } else { nil } }
 
@@ -178,12 +190,12 @@ public struct CopyVerdict: Sendable, Identifiable {
     /// The sentence without the misses if there is a hit, and without the count if there is none. For lists.
     public var shortSentence: String {
         guard case .fits = build, let miss = closestMiss ?? targets.first(where: { !$0.isMet }) else { return sentence }
-        if metCount > 0 { return "Meets \(Self.list(targets.filter(\.isMet).map(\.target.name)))." }
+        if !reached.isEmpty { return "Meets \(Self.list(reached.map(\.target.name)))\(condition)." }
         guard case .missed(let shortfalls) = miss.outcome else { return sentence }
         return "Misses \(miss.target.name)" + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
     }
 
-    private static func list(_ names: [String]) -> String {
+    static func list(_ names: [String]) -> String {
         names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
     }
 
@@ -200,10 +212,10 @@ public struct CopyVerdict: Sendable, Identifiable {
             break
         }
         guard !targets.isEmpty else { return "No targets for \(builtAs) in this league." }
-        let met = targets.filter(\.isMet).map(\.target.name)
-        let missed = targets.filter { !$0.isMet }
-        if missed.isEmpty { return met.count == 1 ? "Meets \(met[0])." : "Meets all \(met.count) targets." }
-        let start = met.isEmpty ? "" : "Meets \(Self.list(met)). "
+        let met = reached.map(\.target.name)
+        let missed = targets.filter { target in !reached.contains { $0.id == target.id } }
+        if missed.isEmpty { return "Meets " + (met.count == 1 ? met[0] : "all \(met.count) targets") + condition + "." }
+        let start = met.isEmpty ? "" : "Meets \(Self.list(met))\(condition). "
         if missed.count == 1 {
             guard case .missed(let shortfalls) = missed[0].outcome else { return start + "\(missed[0].target.name) cannot be read." }
             return start + "Misses \(missed[0].target.name)" + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
@@ -260,12 +272,15 @@ public struct SpeciesVerdict: Sendable, Identifiable {
 
     public var id: SpeciesID { species.id }
     public var hitCount: Int { copies.count { $0.metCount > 0 } }
+    /// Copies without a CP that meet a target only if they are not already past the cap.
+    public var possibleCount: Int { copies.count { $0.metCount == 0 && $0.possibleCount > 0 } }
 
-    /// "2 of 5 copies meet a target".
+    /// "2 of 5 copies meet a target". "2 of 5 copies meet a target, 1 more if it is under the cap".
     public var headline: String {
         let copyWord = copies.count == 1 ? "copy" : "copies"
         if targets.isEmpty { return "\(copies.count) \(copyWord)" }
         return "\(hitCount) of \(copies.count) \(copyWord) \(hitCount == 1 ? "meets" : "meet") a target"
+            + (possibleCount == 0 ? "" : ", \(possibleCount) more if under the cap")
     }
 }
 
@@ -274,6 +289,8 @@ public struct BoxVerdict: Sendable {
     public let league: League
     /// Species with at least one copy that meets a target, by name.
     public let hits: [SpeciesVerdict]
+    /// Species where a copy may meet a target, but its CP is not known, by name.
+    public let possible: [SpeciesVerdict]
     /// Species with targets that no copy meets, by name.
     public let misses: [SpeciesVerdict]
     /// Species without targets in this league, by name.
@@ -283,9 +300,12 @@ public struct BoxVerdict: Sendable {
     public let copyCount: Int
     /// Copies that meet a target. One that could evolve into two species with targets counts once.
     public let hitCopyCount: Int
+    /// Copies already past the league's CP or level cap as whatever they could be built as. Not checked, and
+    /// listed with the others of their species.
+    public let pastCap: Set<UUID>
 
     public subscript(id: SpeciesID) -> SpeciesVerdict? {
-        (hits + misses + withoutTargets).first { $0.id == id }
+        (hits + possible + misses + withoutTargets).first { $0.id == id }
     }
 }
 

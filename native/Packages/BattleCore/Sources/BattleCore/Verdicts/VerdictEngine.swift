@@ -1,3 +1,5 @@
+import Foundation
+
 /// A set of targets to check against, and where it comes from.
 public struct TargetSource: Sendable {
     public let set: TargetSet
@@ -74,11 +76,24 @@ public struct VerdictEngine: Sendable {
         return BoxVerdict(
             league: league,
             hits: verdicts.filter { $0.hitCount > 0 },
-            misses: verdicts.filter { !$0.targets.isEmpty && $0.hitCount == 0 },
+            possible: verdicts.filter { $0.hitCount == 0 && $0.possibleCount > 0 },
+            misses: verdicts.filter { !$0.targets.isEmpty && $0.hitCount == 0 && $0.possibleCount == 0 },
             withoutTargets: verdicts.filter { $0.targets.isEmpty },
             unrecognized: unrecognized,
             copyCount: copies.count,
-            hitCopyCount: Set(verdicts.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).count)
+            hitCopyCount: Set(verdicts.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).count,
+            pastCap: pastCap(verdicts))
+    }
+
+    private func pastCap(_ verdicts: [SpeciesVerdict]) -> Set<UUID> {
+        var (past, other): (Set<UUID>, Set<UUID>) = ([], [])
+        for copy in verdicts.flatMap(\.copies) {
+            switch copy.build {
+            case .overCP, .overLevel: past.insert(copy.id)
+            case .fits, .unknownLevel: other.insert(copy.id)
+            }
+        }
+        return past.subtracting(other)
     }
 
     /// The species a copy is shown under: what it is checked as, or itself if there is nothing to check.
@@ -134,16 +149,29 @@ public struct VerdictEngine: Sendable {
         let pokemon = copy.pokemon
         let build = build(pokemon, as: species, ranks)
         var results: [TargetVerdict] = []
+        let mayBePastCap = pokemon.hasNoCP && canBePastCap(species, pokemon.ivs)
         if case .fits(let stats, let rank) = build {
-            results = targets.map { TargetVerdict(target: $0, outcome: outcome(of: $0.target, stats.stats, pokemon.ivs, rank)) }
+            results = targets.map { target in
+                let outcome = outcome(of: target.target, stats.stats, pokemon.ivs, rank)
+                // A miss stays one: past the cap it would not be checked at all.
+                return TargetVerdict(target: target, outcome: outcome == .met && mayBePastCap ? .metIfUnderCap : outcome)
+            }
         }
         let current = checker.species.id(named: pokemon.species)
         return CopyVerdict(copy: copy, evolvesFrom: current == species.id ? nil : pokemon.species, build: build,
-                           targets: results, builtAs: species.name, league: league, maxLevel: checker.maxLevel)
+                           targets: results, mayBePastCap: mayBePastCap, builtAs: species.name, league: league, maxLevel: checker.maxLevel)
+    }
+
+    /// Whether some level gives these IVs more than the league allows.
+    private func canBePastCap(_ species: Species, _ ivs: IVs) -> Bool {
+        checker.maxLevel < League.bestBuddyMaxLevel
+            || IVMath.cp(species.base, ivs, at: CPMultiplier.table.last!) > league.maxCP
     }
 
     private func build(_ pokemon: OwnedPokemon, as species: Species, _ ranks: RankTable) -> CopyVerdict.Build {
-        guard let level = CPMultiplier.table.first(where: { $0.level == pokemon.level }) else { return .unknownLevel }
+        // Without a CP: as if it were under the cap. `mayBePastCap` says that this was assumed.
+        guard let level = pokemon.hasNoCP ? CPMultiplier.table[0]
+            : CPMultiplier.table.first(where: { $0.level == pokemon.level }) else { return .unknownLevel }
         if level.level > checker.maxLevel { return .overLevel(level.level) }
         guard let stats = checker.stats(of: species.id, pokemon.ivs, from: level.level),
               let rank = ranks.rank(of: pokemon.ivs)
@@ -178,8 +206,9 @@ public struct VerdictEngine: Sendable {
     }
 
     /// The first differs in how much it can do, then in rank; unchecked copies go last, in their given order.
-    private static func precedes(_ a: CopyVerdict, _ b: CopyVerdict) -> Bool {
+    static func precedes(_ a: CopyVerdict, _ b: CopyVerdict) -> Bool {
         if a.metCount != b.metCount { return a.metCount > b.metCount }
+        if a.possibleCount != b.possibleCount { return a.possibleCount > b.possibleCount }
         return (a.rank ?? .max) < (b.rank ?? .max)
     }
 

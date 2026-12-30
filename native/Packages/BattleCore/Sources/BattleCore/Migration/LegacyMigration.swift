@@ -332,7 +332,7 @@ public struct LegacyMigration: Sendable {
         }
 
         if let best {
-            data.replaceImported(with: best.csv.pokemon, at: best.date)
+            data.replaceImported(with: best.csv.pokemon, skippedRows: best.csv.skippedRows, at: best.date)
             receipt.imported = best.rows
             receipt.imported?.brought = best.csv.pokemon.count
         }
