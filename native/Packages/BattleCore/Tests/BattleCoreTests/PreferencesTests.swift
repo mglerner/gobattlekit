@@ -19,4 +19,13 @@ import Testing
         read.play = .pogodives
         #expect(read == Preferences())
     }
+
+    @Test func theAskSwitchIsOnUntilTurnedOff() throws {
+        var preferences = Preferences()
+        #expect(preferences.asksModel)
+        preferences.asksModel = false
+        #expect(try !JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences)).asksModel)
+        preferences.asksModel = true
+        #expect(preferences == Preferences())
+    }
 }
