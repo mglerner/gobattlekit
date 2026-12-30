@@ -11,7 +11,7 @@ import Testing
 
     /// Sentences, never the name of an error.
     @Test func failuresAreSentences() {
-        #expect(openFailureText(UserDataStore.StoreError.newerSchema(3)).hasPrefix("It was saved by a newer version of this app."))
+        #expect(openFailureText(UserDataStore.StoreError.newerSchema(3)).hasPrefix("The data was saved by a newer version of this app."))
         #expect(openFailureText(GameData.Unreadable(file: "gamemaster")).hasPrefix("A file that comes with the app"))
         #expect(openFailureText(CocoaError(.fileWriteOutOfSpace)).hasPrefix("There is no space left"))
         for error in [CocoaError(.fileReadNoPermission), UserDataStore.StoreError.newerSchema(3), GameData.Unreadable(file: "x")] as [any Error] {

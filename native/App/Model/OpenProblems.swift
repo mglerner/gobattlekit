@@ -26,7 +26,7 @@ enum DataLoss {
 /// Why the app could not open, in whole sentences.
 func openFailureText(_ error: any Error) -> String {
     switch error {
-    case UserDataStore.StoreError.newerSchema: "It was saved by a newer version of this app. Update the app, then open it again."
+    case UserDataStore.StoreError.newerSchema: "The data was saved by a newer version of this app. Update the app, then open it again."
     case is GameData.Unreadable, is DecodingError: "A file that comes with the app is missing or damaged. Your own data is not affected. An update of the app should bring it back."
     case let error as CocoaError where error.code == .fileWriteOutOfSpace: "There is no space left on this phone. Free some, then try again."
     default: "The phone did not let the app read or write its files. This can happen right after a restart, before the phone is unlocked. Try again in a moment."

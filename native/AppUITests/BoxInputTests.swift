@@ -135,6 +135,8 @@ final class BoxInputTests: XCTestCase {
         let notice = element("notice.text", in: app)
         XCTAssertTrue(notice.label.contains("when you close this page"), notice.label)
         XCTAssertTrue(notice.isHittable)
+        let save = element("check.save", in: app)
+        XCTAssertTrue(save.isHittable && !save.frame.intersects(notice.frame), "The notice covers the button")
         element("check.sentence.azumarill", in: app)
         element("close", in: app).tap()
         XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
@@ -167,7 +169,7 @@ final class BoxInputTests: XCTestCase {
 
     func testDataOfANewerVersionIsNotOpened() {
         let app = launch("-fixture", "newer-data")
-        XCTAssertTrue(app.staticTexts["Nothing was changed. It was saved by a newer version of this app. Update the app, then open it again."]
+        XCTAssertTrue(app.staticTexts["Nothing was changed. The data was saved by a newer version of this app. Update the app, then open it again."]
             .waitForExistence(timeout: 20))
     }
 

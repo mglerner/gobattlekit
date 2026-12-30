@@ -24,7 +24,7 @@ enum Fixture: String {
     case legacyTargets = "legacy-targets"
     /// This app's own data was lost, and there never was a Python app.
     case lost
-    /// The last save of `box` was damaged, and the one before it, without the user's own target, is there.
+    /// `box`, but the save after it, which deleted the user's own target, is damaged.
     case previous
     /// The data was saved by a newer version of the app, so it does not open.
     case newerData = "newer-data"

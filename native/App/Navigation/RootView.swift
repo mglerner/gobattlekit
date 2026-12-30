@@ -61,16 +61,18 @@ private struct MainView: View {
         .modifier(IntakeHost())
         .sheet(item: $router.sheet, onDismiss: uncovered) { sheet in
             NavigationStack {
-                switch sheet {
-                case .settings(let page): SettingsScreen(page: page)
-                case .check(let request): CheckScreen(request: request)
-                case .importSummary: ImportSummaryScreen()
-                case .oldApp(let page): OldAppScreen(page: page)
-                case .targetEditor(let start): TargetEditor(start: start)
-                case .targetImport(let text): TargetImportScreen(text: text)
+                Group {
+                    switch sheet {
+                    case .settings(let page): SettingsScreen(page: page)
+                    case .check(let request): CheckScreen(request: request)
+                    case .importSummary: ImportSummaryScreen()
+                    case .oldApp(let page): OldAppScreen(page: page)
+                    case .targetEditor(let start): TargetEditor(start: start)
+                    case .targetImport(let text): TargetImportScreen(text: text)
+                    }
                 }
+                .noticeHost(on: .sheet)  // inside the stack, or it would cover the buttons at the bottom of a page
             }
-            .noticeHost(on: .sheet)
             .problemAlert(on: .sheet)
             .onAppear { router.isCovered = true }
         }
