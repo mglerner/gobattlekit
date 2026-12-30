@@ -22,8 +22,8 @@ let buildsFixture: [(species: String, copies: [String])] = [
     // Nothing published in Great League; stat floors only in Ultra League.
     ("Gyarados", ["0/2/5@12.5", "8/5/7@8"]),
     ("Baxcalibur", ["1/15/15@25", "8/12/3@20"]),
-    // Builds in Ultra League, whose matchups are not bundled.
-    ("Talonflame", ["1/14/15@30", "10/8/11@25"]),
+    // Builds in Ultra League: in two of them, near one, in none. Florges is over 2500 CP.
+    ("Talonflame", ["1/14/15@30", "10/8/11@25", "12/13/13@25", "6/12/12@28"]),
     ("Fletchling", ["2/15/13@20"]),
     ("Florges", ["15/15/15@30", "10/12/13@35"]),
 ]

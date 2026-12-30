@@ -125,6 +125,34 @@ import Testing
         #expect(try make("azumarill", copies: []).answer == nil)
     }
 
+    /// Every limit, count and name is that of Ultra League.
+    @Test func ultra() throws {
+        let talonflame = try dive(Fixture.talonflame), id = "talonflame_shadow"
+        let primary = try spread(.primary, of: id, .ultra), wide = try spread(.wide, of: id, .ultra), outside = try spread(.outside, of: id, .ultra)
+        let a = try make(id, .ultra, dive: talonflame, copies: [primary + "@25", wide + "@25", outside + "@25"])
+        #expect(a.recommendation.diveUse == .used)
+        #expect(a.answer!.headline == "Power up \(primary)." && a.words.text(.inBuild, about: a[primary]) == "It is in Build 1 (all shields).")
+        let record = try #require(a[primary].record)
+        #expect(record.total == 76 * 9 && a.answer!.details.contains { $0.hasPrefix("It wins \(record.wins) of 684 simulated battles") })
+        #expect(a[primary].built!.cp > 1500 && a[primary].built!.cp <= 2500 && a.answer!.action!.hasSuffix(" for \(a[primary].built!.cp) CP."))
+        // Many species of this league stop at level 50, not at the limit: no word of the limit then.
+        let capped = try make(id, .ultra, dive: talonflame, copies: ["15/15/15@50"])
+        #expect(capped.answer!.headline == "Use 15/15/15." && !capped.answer!.spoken.contains("limit"))
+        let high = try make("florges", .ultra, copies: ["15/15/15@50"])
+        #expect(high.answer!.headline == "Your one copy, 15/15/15, is too high for Ultra League.")
+        #expect(high.words.text(.tooHighForLeague, about: high["15/15/15"])!.hasSuffix(" CP. The limit is 2500."))
+        #expect(try make(id, .ultra, .evenShields, dive: talonflame, copies: [primary]).recommendation.verdicts[0].record!.total == 76 * 3)
+        // A dive of one league counts for no copy in the other.
+        #expect(try make(id, .great, dive: talonflame, copies: [primary]).recommendation.diveUse == .refused(.differentDive))
+        #expect(try make("azumarill", .ultra, copies: ["0/15/15"]).answer!.details.contains("The app has no builds for Azumarill in Ultra League."))
+        for reason in MissingWins.allCases {
+            for text in [reason.sentence(species: "Talonflame", league: .ultra), reason.comparison(species: "Talonflame", league: .ultra)] {
+                #expect(!text.contains("Great") && !text.contains("Master"))
+            }
+        }
+        #expect(MissingWins.notPublished.sentence(species: "Medicham", league: .ultra) == "No simulated matchups are published for Medicham in Ultra League.")
+    }
+
     @Test func order() throws {
         let azumarill = try dive(Fixture.azumarill)
         let builds = try #require(bundledBuilds.builds(for: SpeciesID(rawValue: "azumarill"), in: .great)?.presets[.allShields])
@@ -411,6 +439,10 @@ import Testing
                 if verdict.reasons.contains(.inBuild), strict == .missesEveryStrictTarget { inBuildButMissing += 1 }
             }
             let answer = try #require(made.answer), best = made.recommendation.best
+            let other = page.league == .great ? ["Ultra League", "2500 CP", "limit is 2500"] : ["Great League", "1500 CP", "limit is 1500"]
+            for text in [answer.spoken] + made.recommendation.verdicts.flatMap({ verdict in BuildReason.allCases.compactMap { made.words.text($0, about: verdict) } }) {
+                #expect(other.allSatisfy { !text.contains($0) }, "\(page.league) \(text)")
+            }
             for word in ["best possible", "perfect", "optimal", "guarantee"] {
                 #expect(!answer.spoken.localizedCaseInsensitiveContains(word))
             }

@@ -93,6 +93,32 @@ final class BuildTests: XCTestCase {
         XCTAssertTrue(copy.label.contains("Place \(number)"), "Check: \(place). The page: \(copy.label)")
     }
 
+    /// Ultra League has the same with builds and wins of its own, without a download.
+    func testUltraLeague() {
+        var app = launch("-fixture", "builds", "-route", "box", "-league", "ultra")
+        expect("box.summary", contains: "in a build", in: app)
+        let row = element("box.row.talonflame", in: app)
+        reveal(row, in: app)
+        let shown = row.label
+        row.tap()
+        let answer = expect("pokemon.answer", contains: "of 684 simulated battles", in: app).label
+        XCTAssertTrue(answer.hasPrefix("Power up 12/13/13.") && shown.contains("Power up 12/13/13 (Build 1)."), "\(shown) / \(answer)")
+        XCTAssertFalse(element("pokemon.wins.missing", in: app).exists)
+        let compare = expect("pokemon.compare", in: app)
+        reveal(compare, in: app)
+        compare.tap()
+        expect("compare.summary", contains: "of 684 simulated battles", in: app)
+
+        app = launch("-fixture", "builds", "-route", "pokemon:florges", "-league", "ultra")
+        let high = expect("pokemon.copy.15/15/15", in: app)
+        XCTAssertTrue(high.label.contains("Over 2500 CP"), high.label)
+        // Published for Ultra League only, and for this species not even there.
+        app = launch("-fixture", "builds", "-route", "pokemon:baxcalibur", "-league", "ultra")
+        expect("pokemon.wins.missing", contains: "No simulated matchups are published for Baxcalibur in Ultra League.", in: app)
+        app = launch("-fixture", "builds", "-route", "check:talonflame,13/13/13", "-league", "ultra")
+        expect("check.place.talonflame", contains: "of your", in: app)
+    }
+
     func testPicksCopiesToCompare() {
         let app = launch("-fixture", "builds", "-route", "pokemon:quagsire")
         expect("pokemon.answer", in: app)

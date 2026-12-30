@@ -37,6 +37,8 @@ shot box-AX           -fixture box -route box -textSize AX5
 both box-empty        -fixture empty -route box
 shot box-empty-AX     -fixture empty -route box -textSize AX5
 shot box-ultra        -fixture box -route box -league ultra
+both box-ultra-builds -fixture builds -route box -league ultra
+shot box-ultra-withheld -fixture builds -route box -league ultra -gameDataChanged
 both box-master       -fixture box -route box -league master
 both box-withheld     -fixture box -route box -network newer
 shot box-withheld-AX  -fixture box -route box -network newer -textSize AX5
@@ -74,7 +76,11 @@ shot pokemon-bestbuddy  -fixture builds -route pokemon:sableye
 shot pokemon-nolevel    -fixture builds -route pokemon:jellicent
 shot pokemon-neither    -fixture builds -route pokemon:gyarados
 shot pokemon-floorsonly -fixture builds -route pokemon:baxcalibur -league ultra
-shot pokemon-ultra      -fixture builds -route pokemon:talonflame -league ultra
+both pokemon-ultra      -fixture builds -route pokemon:talonflame -league ultra
+shot pokemon-ultra-AX   -fixture builds -route pokemon:talonflame -league ultra -textSize AX5
+shot pokemon-ultra-high -fixture builds -route pokemon:florges -league ultra
+shot pokemon-ultra-copies -fixture builds -route pokemon:talonflame -league ultra -scroll 750
+shot pokemon-ultra-builds -fixture builds -route pokemon:talonflame -league ultra -scroll 2000
 shot pokemon-master     -fixture builds -route pokemon:florges -league master
 shot pokemon-evolves    -fixture builds -route pokemon:wooper
 both pokemon-downloading -fixture builds -route pokemon:quagsire -dive downloading
@@ -93,6 +99,7 @@ shot compare-six        -fixture builds -route compare:quagsire:0/14/6,1/15/8,0/
 shot compare-same       -fixture builds -route compare:azumarill:1/14/11,1/14/12
 shot compare-high       -fixture builds -route compare:stunfisk_galarian:0/15/11,12/7/10
 shot compare-pvpoke     -fixture box -route compare:medicham:7/15/13,9/15/10 -matchupPlay pvpoke
+shot compare-ultra      -fixture builds -route compare:talonflame:12/13/13,6/12/12 -league ultra
 shot compare-offline    -fixture box -route compare:medicham:7/15/13,9/15/10 -dive offline
 # Questions about copies: one stub model per state, see StubAskModel.
 first="-fixture builds -route ask:quagsire -askQuestion Which_one_should_I_power_up_first?"
