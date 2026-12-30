@@ -37,6 +37,7 @@ goldens:
 	../.venv/bin/python ../tools/golden/generate_target_goldens.py
 	../.venv/bin/python ../tools/golden/generate_quiz_goldens.py
 	../.venv/bin/python ../tools/golden/generate_migration_fixtures.py
+	../.venv/bin/python ../tools/golden/generate_legacy_fixture.py
 
 # Rewrite the gopvpsim golden files from ../gopvpsim, which is only read. The gamemaster stays frozen
 # unless the script is run with --refresh-snapshot.
