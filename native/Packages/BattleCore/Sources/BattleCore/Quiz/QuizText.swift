@@ -20,7 +20,7 @@ extension MoveCountQuestion {
         }
         let enough = count * fast.energyGain
         if count == 1 { return facts }
-        return facts + " \(count) give \(enough), \(count - 1) only \(enough - fast.energyGain)."
+        return facts + " That makes \(enough) after \(count), but only \(enough - fast.energyGain) after \(count - 1)."
     }
 }
 
@@ -35,7 +35,7 @@ extension MoveCountAnswer {
 }
 
 extension TimingQuestion {
-    public var prompt: String { "After which of your fast moves is the best time to throw a charged move?" }
+    public var prompt: String { "How many fast moves should you use before you throw a charged move?" }
 
     /// How many turns into one of the opponent's fast moves the user's `count`th one ends, if both began together.
     public func turnsIntoTheirs(after count: Int) -> Int { count * yours.turns % theirs.turns }
@@ -49,8 +49,8 @@ extension TimingQuestion {
         }
         let into = turnsIntoTheirs(after: pattern.start)
         let first = pattern.start == 1 ? "your first fast move" : "\(pattern.start) of your fast moves"
-        return "After \(first), theirs is \(turnsText(into)) into its \(theirs). Yours never end later in theirs than that, "
-            + "so throwing then gives away the fewest turns. The same comes round after every \(pattern.step) of yours."
+        return "After \(first), theirs is \(turnsText(into)) into its \(theirs). None of yours ends later in theirs, "
+            + "so throwing then gives away the fewest turns. It comes round again every \(pattern.step) of yours."
     }
 }
 
@@ -76,7 +76,8 @@ extension TypeQuestion {
     public var prompt: String { "How effective is a \(attacker.name) attack against a \(defender.name) type?" }
 
     public var explanation: String {
-        "\(attacker.name) against \(defender.name): \(correctAnswer.text.lowercased()), \(correctAnswer.multiplierText) damage."
+        correctAnswer == .neutral ? "\(attacker.name) attacks do normal damage to \(defender.name) types."
+            : "\(attacker.name) attacks do \(correctAnswer.multiplierText) damage to \(defender.name) types."
     }
 }
 

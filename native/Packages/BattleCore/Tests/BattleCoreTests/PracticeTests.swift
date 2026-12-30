@@ -125,7 +125,7 @@ import Testing
             }
         }
         #expect(TimingQuestion(yours: move(5), theirs: move(4)).explanation
-            == "After 3 of your fast moves, theirs is 3 turns into its 4. Yours never end later in theirs than that, so throwing then gives away the fewest turns. The same comes round after every 4 of yours.")
+            == "After 3 of your fast moves, theirs is 3 turns into its 4. None of yours ends later in theirs, so throwing then gives away the fewest turns. It comes round again every 4 of yours.")
         #expect(TimingQuestion(yours: move(4), theirs: move(2)).explanation
             == "Your 4 turns are a multiple of their 2, so every one of yours ends together with one of theirs.")
     }
@@ -135,7 +135,7 @@ import Testing
         let ids = ["azumarill", "BUBBLE", "PLAY_ROUGH"]
         let first = try #require(quiz.question(for: PracticeItem(.firstCharge, ids)))
         #expect(first.prompt == "How many times must Azumarill use Bubble to charge Play Rough?")
-        #expect(first.explanation == "Bubble gives 11 energy, Play Rough costs 60. 6 give 66, 5 only 55.")
+        #expect(first.explanation == "Bubble gives 11 energy, Play Rough costs 60. That makes 66 after 6, but only 55 after 5.")
         let four = try #require(quiz.question(for: PracticeItem(.chargeSequence, ids)))
         #expect(four.correctAnswer.text == "6, 5, 6, 5")
         #expect(four.explanation == "Bubble gives 11 energy, Play Rough costs 60. Energy left over counts towards the next one.")
@@ -144,6 +144,7 @@ import Testing
 
     @Test func multipliers() {
         #expect(Effectiveness.allCases.map(\.multiplierText) == ["0.391x", "0.625x", "1x", "1.6x"])
+        #expect(TypeQuestion(attacker: .grass, defender: .dragon).explanation == "Grass attacks do 0.625x damage to Dragon types.")
         #expect(ChargeTiming.pattern(TimingPattern(start: 2, step: 3)).text == "2, 5, 8, 11, ...")
     }
 }
