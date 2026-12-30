@@ -602,13 +602,13 @@ public struct BoxVerdict: Sendable {
         let hits = Set(all.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).intersection(copies).count
         return "\(hits) of the \(checked) checked \(hits == 1 ? "meets" : "meet") a target"
     }
-    /// "63 Pokemon in your Box: 45 checked against targets, 9 over 1500 CP, 9 without targets". The numbers add up. The app has
-    /// a style of its own for large ones.
+    /// "63 Pokemon in your Box. Not checked: 9 over 1500 CP, 9 without targets". With the checked ones of `hitFigure` the numbers add
+    /// up. The app has a style of its own for large ones.
     public func countText(_ number: (Int) -> String = { "\($0)" }) -> String {
         let checked = checkedCopies.count, all = "\(number(copyCount)) Pokemon in your Box"
         if checked == copyCount { return all + (copyCount < 2 ? "" : ", all checked against targets") }
-        return all + ": " + [(checked, "checked against targets"), (pastCap.count, overText(pastCap, number)), (withoutLevel, "without a known level"),
-                             (withoutTargetsCount, "without targets"), (unrecognized.count, "not recognized")]
+        return all + ". Not checked: " + [(pastCap.count, overText(pastCap, number)), (withoutLevel, "without a known level"),
+                                          (withoutTargetsCount, "without targets"), (unrecognized.count, "not recognized")]
             .filter { $0.0 > 0 }.map { "\(number($0.0)) \($0.1)" }.joined(separator: ", ")
     }
     /// After a number of copies that are too high: "over 1500 CP (2 once evolved)", because a Marill is not over it itself.

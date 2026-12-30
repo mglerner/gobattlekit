@@ -177,13 +177,14 @@ import Testing
         let both = try engine(user: [target("Marill", "Mine", #"{"stamina": 1}"#)]).box([copy("Marill", [15, 0, 0])])
         #expect(both.hits.count == 2 && both.hitText(among: both.checkedCopies) == "1 of the 1 checked meets a target")
 
-        #expect(box.countText() == "6 Pokemon in your Box: 3 checked against targets, 1 over 1500 CP, 1 without targets, 1 not recognized")
-        #expect(try engine().box([hit, untargeted]).countText() == "2 Pokemon in your Box: 1 checked against targets, 1 without targets")
+        #expect(box.countText() == "6 Pokemon in your Box. Not checked: 1 over 1500 CP, 1 without targets, 1 not recognized")
+        #expect(box.hitFigure == "2 of 3")  // and 3 not checked are the 6
+        #expect(try engine().box([hit, untargeted]).countText() == "2 Pokemon in your Box. Not checked: 1 without targets")
         #expect(try engine().box([hit, miss]).countText() == "2 Pokemon in your Box, all checked against targets")
         // One reason for each, and they add up.
         let every = try engine().box([hit, high, copy("Marill", [15, 15, 15], level: 50), copy("Azumarill", [1, 1, 1], level: .nan), untargeted, unknown])
-        #expect(every.countText() == "6 Pokemon in your Box: 1 checked against targets, 2 over 1500 CP (1 once evolved), 1 without a known level, 1 without targets, 1 not recognized")
-        #expect(box.countText { "<\($0)>" } == "<6> Pokemon in your Box: <3> checked against targets, <1> over 1500 CP, <1> without targets, <1> not recognized")
+        #expect(every.countText() == "6 Pokemon in your Box. Not checked: 2 over 1500 CP (1 once evolved), 1 without a known level, 1 without targets, 1 not recognized")
+        #expect(box.countText { "<\($0)>" } == "<6> Pokemon in your Box. Not checked: <1> over 1500 CP, <1> without targets, <1> not recognized")
         #expect(BoxVerdict.outdatedText == "Some targets may be out of date")
     }
 

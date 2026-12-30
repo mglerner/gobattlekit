@@ -23,7 +23,7 @@ extension BuildPreset {
     /// What it counts.
     public var explanation: String {
         switch self {
-        case .allShields: "All 9 shield scenarios count, from 0 to 2 shields on each side."
+        case .allShields: "All 9 shield scenarios count: 0 to 2 shields each."
         case .evenShields: "Only battles with the same number of shields on both sides count: 0v0, 1v1 and 2v2."
         case .oneShield: "Only battles with 1 shield on each side count."
         }

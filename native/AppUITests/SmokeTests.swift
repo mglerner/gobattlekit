@@ -94,7 +94,7 @@ final class SmokeTests: XCTestCase {
         let app = launch("-fixture", "box", "-textSize", "AX5")
         expect("box.summary", in: app)
         // The largest figures of the page are read out, and the button is big enough and on the screen.
-        XCTAssertTrue(element("box.summary", in: app).label.contains("63 Pokemon in all"))
+        XCTAssertTrue(element("box.summary", in: app).label.contains("63 Pokemon in your Box"))
         let check = element("box.check", in: app)
         for _ in 0..<6 where !check.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(check.isHittable && check.frame.height >= 44)
@@ -102,7 +102,7 @@ final class SmokeTests: XCTestCase {
 
         // A row grows downwards, never past the edge, and still leads to the answer.
         let row = element("box.row.azumarill", in: app)
-        for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !row.exists || row.frame.midY > app.frame.maxY - 150 { app.swipeUp(velocity: .slow) }  // its middle is what a tap hits
         assertFits(row, in: app)
         XCTAssertGreaterThan(row.frame.height, 150)
         keep("box rows AX5", of: app)

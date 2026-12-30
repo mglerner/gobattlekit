@@ -218,13 +218,14 @@ struct PresetPicker: View {
         }
         .accessibilityIdentifier("pokemon.preset")
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("Shields").typeRole(.chip).foregroundStyle(.inkSoft).accessibilityHidden(true)  // the picker says it
+            Text("Shields").typeRole(.chip).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs).accessibilityHidden(true)  // the picker says it
             if type.isAccessibilitySize {
                 picker.pickerStyle(.menu).labelsHidden().padding(.leading, -Spacing.m).frame(minHeight: minimumTouchSize)
             } else {
                 picker.pickerStyle(.segmented)
             }
             Text(choices.preset.explanation).typeRole(.note).foregroundStyle(.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Spacing.xs)
                 .accessibilityIdentifier("pokemon.preset.explanation")
         }
     }
@@ -326,7 +327,7 @@ private struct CopyRow: View {
         if let record = verdict.record {
             Text("Wins \(record.wins) of \(record.total) simulated battles" + (words.winsBesideFirst(verdict).map { ", \($0)" } ?? "")).typeRole(.number).foregroundStyle(.ink)
         } else if verdict.place == nil {
-            Text(check?.isBestBuddy == true ? "Best buddy: not ranked, as this order stops at level 50" : "Over \(page.league.maxCP) CP\(check?.evolvesFrom == nil ? "" : " as \(page.species.name)")").typeRole(.detail).foregroundStyle(.inkSoft)
+            Text(verbatim: check?.isBestBuddy == true ? "Best buddy: not ranked, as this order stops at level 50" : "Over \(page.league.maxCP) CP\(check?.evolvesFrom == nil ? "" : " as \(page.species.name)")").typeRole(.detail).foregroundStyle(.inkSoft)
         } else if let missing, missing != .notPublished {
             Text(missing.short).typeRole(.detail).foregroundStyle(.inkSoft)
         }
