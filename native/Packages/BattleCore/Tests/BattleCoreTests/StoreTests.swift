@@ -21,6 +21,39 @@ import Testing
         data.preferences.selectedLeague = .master
         data.preferences.bestBuddy = true
         data.migration = MigrationRecord()
+        data.recordPractice(.timing, score: playedScore(), results: [PracticeResult(PracticeItem(.timing, ["A", "B"]), isFirstTry: false)],
+                            isReview: false)
+    }
+
+    private func playedScore() -> QuizScore {
+        var random = QuizRandom()
+        var session = QuizSession(TypeQuiz(), using: &random)
+        session.answer(session.question.correctAnswer)
+        return session.score
+    }
+
+    /// Version 1 was the same without the practice history.
+    @Test func readsSchemaVersion1() async throws {
+        let container = try Container()
+        try await container.store().update { fill(&$0) }
+        let data = try await container.store().load()
+        let bytes = try Data(contentsOf: container.storeFile)
+        guard var document = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+              var fields = document["data"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
+        #expect(document["schemaVersion"] as? Int == 2)
+        #expect(fields.removeValue(forKey: "practiceHistory") != nil)
+        document["schemaVersion"] = 1
+        document["data"] = fields
+        try JSONSerialization.data(withJSONObject: document).write(to: container.storeFile)
+
+        let store = container.store()
+        let old = try await store.load()
+        #expect(try await store.opening() == .normal)
+        #expect(old.practiceHistory == nil)
+        #expect(old.targets == data.targets && old.imported == data.imported && old.manual == data.manual)
+        #expect(old.preferences == data.preferences && old.migration == data.migration)
+        try await store.update { $0.recordPractice(.types, score: playedScore(), results: [PracticeResult(PracticeItem(.typeEffectiveness, ["fire", "ice"]), isFirstTry: true)], isReview: false) }
+        #expect(try await container.store().load().practiceHistory?[.types]?.sessions == 1)
     }
 
     @Test func savedDataReadsBackTheSame() async throws {
@@ -110,14 +143,14 @@ import Testing
     }
 
     @Test func newerSchemaIsNeverOverwritten() async throws {
-        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":2,"data":{"what":"ever"}}"#.utf8)
+        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":3,"data":{"what":"ever"}}"#.utf8)
         for (other, isCurrent) in [(nil, true), (Data("bad".utf8), false)] as [(Data?, Bool)] {
             let container = try Container()
             try container.write(newer, to: isCurrent ? container.storeFile : container.previousFile)
             if let other { try container.write(other, to: container.storeFile) }
             let store = container.store()
-            await #expect(throws: UserDataStore.StoreError.newerSchema(2)) { try await store.load() }
-            await #expect(throws: UserDataStore.StoreError.newerSchema(2)) { try await store.update { fill(&$0) } }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.load() }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.update { fill(&$0) } }
             #expect(try Data(contentsOf: isCurrent ? container.storeFile : container.previousFile) == newer)
             #expect(try DiskFiles().names(in: container.storeFolder)?.count == (isCurrent ? 1 : 2))
         }
@@ -128,12 +161,12 @@ import Testing
         try await store.update { fill(&$0) }
         let data = try await store.load()
         try newer.write(to: container.storeFile)
-        await #expect(throws: UserDataStore.StoreError.newerSchema(2)) { try await store.update { $0.clearImported() } }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.update { $0.clearImported() } }
         #expect(try Data(contentsOf: container.storeFile) == newer)
         #expect(try await store.load() == data)
         try Data("other".utf8).write(to: container.storeFile)
         await #expect(throws: UserDataStore.StoreError.changedOnDisk) { try await store.update { $0.clearImported() } }
-        await #expect(throws: UserDataStore.StoreError.newerSchema(2)) { try await store.importBackup(newer) }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.importBackup(newer) }
     }
 
     @Test func fileThatCannotBeReadIsNotTakenForDamaged() async throws {

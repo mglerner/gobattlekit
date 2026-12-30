@@ -51,10 +51,37 @@ shot pokemon-caveat   -fixture empty -route pokemon:aegislash_blade
 shot pokemon-long     -fixture box -route pokemon:corsola_galarian -textSize XXXL
 shot pokemon-listed   -fixture box -route pokemon:florges -league master
 both targets          -fixture box -route targets
-both practice         -fixture box -route practice
+both practice         -fixture practice -route practice
+shot practice-fresh   -fixture empty -route practice -league ultra
+# Quizzes: a question, a wrong pick, the answer (found or not), the result.
+great="-route quiz:move_count_great -seed 5"
+both quiz-moves       -fixture practice $great
+shot quiz-moves-AX    -fixture practice $great -textSize AX5
+both quiz-moves-wrong -fixture practice $great -play wrong
+both quiz-moves-right -fixture practice $great -play wrong,right
+shot quiz-moves-right-AX -fixture practice $great -play wrong,right -textSize AX5
+shot quiz-moves-out   -fixture practice $great -play wrong,wrong,wrong
+shot quiz-moves-four  -fixture practice $great -play right,next,right,next,right,next,wrong,right
+shot quiz-moves-four-AX -fixture practice $great -play right,next,right,next,right,next -textSize AX5
+both quiz-timing      -fixture practice -route quiz:timing -seed 6 -play wrong
+shot quiz-timing-AX   -fixture practice -route quiz:timing -seed 6 -textSize AX5
+both quiz-timing-right -fixture practice -route quiz:timing -seed 6 -play right,next,wrong,right
+shot quiz-timing-right-AX -fixture practice -route quiz:timing -seed 6 -play right,next,wrong,right -textSize AX5
+shot quiz-timing-same -fixture practice -route quiz:timing -seed 6 -play right
+both quiz-types       -fixture practice -route quiz:type -seed 9
+shot quiz-moves-end-AX -fixture practice $great -play wrong -scroll end -textSize AX5
+shot quiz-timing-end-AX -fixture practice -route quiz:timing -seed 6 -play right,next,wrong,right -scroll end -textSize AX5
+shot quiz-types-end-AX -fixture practice -route quiz:type -seed 9 -scroll end -textSize AX5
+shot quiz-types-XXXL  -fixture practice -route quiz:type -seed 9 -textSize XXXL
+shot quiz-timing-XXXL -fixture practice -route quiz:timing -seed 6 -play right,next,wrong,right -textSize XXXL
+shot quiz-types-AX    -fixture practice -route quiz:type -seed 9 -textSize AX5
+both quiz-types-wrong -fixture practice -route quiz:type -seed 9 -play right,next,wrong
+both quiz-summary     -fixture practice $great -play right,next,wrong,right,next,wrong,wrong,wrong,end
+shot quiz-summary-AX  -fixture practice $great -play right,next,wrong,right,next,wrong,wrong,wrong,end -textSize AX5
+shot quiz-summary-perfect -fixture empty -route quiz:type -seed 9 -play right,next,right,end
 both search           -fixture box -route search
 shot targets-AX       -fixture box -route targets -textSize AX5
-shot practice-AX      -fixture box -route practice -textSize AX5
+shot practice-AX      -fixture practice -route practice -textSize AX5
 shot search-AX        -fixture box -route search -textSize AX5
 both settings         -fixture box -route settings
 shot settings-AX      -fixture box -route settings -textSize AX5

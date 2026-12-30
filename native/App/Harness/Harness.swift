@@ -9,7 +9,9 @@ import SwiftUI
 ///     -league NAME         great, ultra or master
 ///     -appearance dark     or light
 ///     -textSize AX5        XS S M L XL XXL XXXL AX1 to AX5
-///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings
+///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings or a quiz
+///     -seed NUMBER         the same quiz questions every time
+///     -play right,next,... plays a quiz: right, wrong, next or end
 ///     -noAnimations        for pictures
 ///     -ready TOKEN         write tmp/ready-TOKEN once everything is on screen
 @MainActor
@@ -60,8 +62,29 @@ enum Harness {
         }
         guard value("-ready") != nil else { return }
         // Let the new screen appear first, so that it can place its holds.
-        repeat { try? await Task.sleep(for: .milliseconds(700)) } while !model.isSettled || holds > 0
+        repeat { try? await Task.sleep(for: .milliseconds(700)) } while !model.isSettled || holds > 0 || !isQuizPlayed
         report(complaints.joined(separator: "; "))
+    }
+
+    static var quizSeed: UInt64? {
+        guard let text = value("-seed") else { return nil }
+        if UInt64(text) == nil { complaints.append("unknown seed \(text)") }
+        return UInt64(text)
+    }
+
+    static var quizSteps: [String] {
+        let steps = value("-play")?.split(separator: ",").map(String.init) ?? []
+        for step in steps where !["right", "wrong", "next", "end"].contains(step) { complaints.append("unknown step \(step)") }
+        return steps
+    }
+
+    /// Set once the steps of `-play` are done, which a picture must wait for.
+    private static var isQuizPlayed = value("-play") == nil
+
+    static func quizDidPlay() { isQuizPlayed = true }
+
+    static func quizIsPlayed() async {
+        while !isQuizPlayed { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
     /// For a screen's own scroll position, once it has something to scroll.
@@ -71,10 +94,10 @@ enum Harness {
         settle { position.wrappedValue.scrollTo(y: y) }
     }
 
-    /// For a form, which cannot scroll by points: `-scroll end`.
+    /// For a form or a quiz, which cannot scroll by points: `-scroll end`.
     static func scrollToEnd(_ scroll: @escaping @MainActor () -> Void) {
         guard let text = value("-scroll") else { return }
-        guard text == "end" else { return complaints.append("settings only scroll to the end, not \(text)") }
+        guard text == "end" else { return complaints.append("settings and quizzes only scroll to the end, not \(text)") }
         settle(scroll)
     }
 

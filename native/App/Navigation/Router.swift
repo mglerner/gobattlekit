@@ -19,6 +19,8 @@ final class Router {
     var tab = AppTab.box
     private var paths: [AppTab: [PathEntry]] = [:]
     var sheet: Sheet?
+    /// Covers everything until the user closes it. `go` leaves it alone.
+    var quiz: QuizRequest?
 
     func path(_ tab: AppTab) -> Binding<[PathEntry]> {
         Binding { self.paths[tab, default: []] } set: { new in
@@ -37,6 +39,9 @@ final class Router {
             self.tab = tab
             paths[tab] = routes.map { PathEntry(route: $0) }
         case .sheet(let sheet): self.sheet = sheet
+        case .quiz(let request):
+            tab = .practice
+            quiz = request
         }
     }
 }

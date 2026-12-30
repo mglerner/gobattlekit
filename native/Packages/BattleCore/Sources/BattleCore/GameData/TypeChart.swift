@@ -1,8 +1,17 @@
-/// How well an attack of one type hits a defender of one type. Not a damage multiplier: those are
-/// 1.6, 1, 0.625 and 0.390625.
+/// How well an attack of one type hits a defender of one type.
 public enum Effectiveness: Hashable, CaseIterable, Sendable {
     /// Ascending, the order of the quiz's answers.
     case doubleResisted, notVeryEffective, neutral, superEffective
+
+    /// What it does to the damage, as in gopvpsim.
+    public var multiplier: Double {
+        switch self {
+        case .doubleResisted: 0.390625
+        case .notVeryEffective: 0.625
+        case .neutral: 1
+        case .superEffective: 1.6
+        }
+    }
 }
 
 public enum PokemonType: String, CaseIterable, Sendable {
