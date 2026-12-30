@@ -109,10 +109,11 @@ public struct BuildAnswer: Hashable, Sendable {
     ///
     /// - Parameters:
     ///   - checks: What `VerdictEngine` says of each copy, by the copy's id.
+    ///   - advice: What `VerdictEngine` says of powering up each copy, by the copy's id. Nothing means `.asItIs`.
     ///   - isWithheld: Builds exist but are not shown; the page says so once.
     public init?(_ recommendation: BuildRecommendation, species: String, league: League,
-                 checks: [String: CopyVerdict], isWithheld: Bool = false) {
-        let words = BuildWords(recommendation, species: species, league: league, checks: checks)
+                 checks: [String: CopyVerdict], advice: [String: PowerUpAdvice] = [:], isWithheld: Bool = false) {
+        let words = BuildWords(recommendation, species: species, league: league, checks: checks, advice: advice)
         let all = recommendation.verdicts, best = recommendation.best
         guard !all.isEmpty else { return nil }
         guard let first = best.first else {
@@ -184,7 +185,7 @@ public struct BuildAnswer: Hashable, Sendable {
         }
         // After "None of your copies" there is no "it".
         let isNamed = !headline.hasPrefix("None of")
-        action = isTie ? nil : words.text(.needsPowerUp, about: first).map {
+        action = isTie ? nil : words.powerUp(first).map {
             isNamed ? $0 : $0.replacing("Power it up", with: "Power \(first.copy.ivs.text) up")
         }
         self.details = details
@@ -199,9 +200,31 @@ public struct BuildWords: Sendable {
     let species: String
     let league: League
     let checks: [String: CopyVerdict]
+    let advice: [String: PowerUpAdvice]
 
-    public init(_ recommendation: BuildRecommendation, species: String, league: League, checks: [String: CopyVerdict]) {
-        (self.recommendation, self.species, self.league, self.checks) = (recommendation, species, league, checks)
+    public init(_ recommendation: BuildRecommendation, species: String, league: League, checks: [String: CopyVerdict],
+                advice: [String: PowerUpAdvice] = [:]) {
+        (self.recommendation, self.species, self.league, self.checks, self.advice) = (recommendation, species, league, checks, advice)
+    }
+
+    /// What to do in the game. Never the power-up to its own cap of one that should evolve first.
+    func powerUp(_ verdict: BuildRecommendation.Verdict) -> String? {
+        switch advice[verdict.id] {
+        case .evolveFirst(let text): text
+        case .ifKept(let name): text(.needsPowerUp, about: verdict).map { $0.dropLast() + ", if you keep it as \(name)." }
+        case .asItIs, nil: text(.needsPowerUp, about: verdict)
+        }
+    }
+
+    /// For a row: "Level 20 to 43.5, for 1499 CP."
+    public func levelFact(_ verdict: BuildRecommendation.Verdict) -> String? {
+        guard let built = verdict.built else { return nil }
+        let level = verdict.copy.level
+        if case .evolveFirst = advice[verdict.id] { return level.map { "Level \(levelText($0)) now." } ?? "Level unknown." }
+        if let level, level < built.level { return "Level \(levelText(level)) to \(levelText(built.level)), for \(built.cp) CP." }
+        if let level { return "At its level, \(levelText(level)): \(built.cp) CP." }
+        let cp = checks[verdict.id]?.copy.pokemon.cp ?? 0
+        return (cp > 0 ? "\(cp) CP now, level" : "Level and CP") + " unknown. Would be \(built.cp) CP at level \(levelText(built.level))."
     }
 
     /// What `VerdictEngine` says about the targets, as a reason. Nil if it did not check them.
@@ -306,6 +329,7 @@ public struct BuildWords: Sendable {
     /// "7/15/13 needs the least power-up, level 47 to 49: in no build, 5 fewer wins."
     func closestToItsLevel(than first: BuildRecommendation.Verdict) -> String? {
         func levels(_ verdict: BuildRecommendation.Verdict) -> Double? {
+            if case .evolveFirst = advice[verdict.id] { return nil }
             guard verdict.place != nil, let level = verdict.copy.level, let built = verdict.built else { return nil }
             return built.level - level
         }

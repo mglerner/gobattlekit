@@ -103,6 +103,33 @@ import Testing
         #expect(meditite.limit == nil)
     }
 
+    /// A pre-evolution is never told to power up to its own cap, which would put it over the cap once evolved.
+    @Test func evolvesFirst() throws {
+        let engine = try engine()
+        func advice(_ pokemon: OwnedPokemon, _ id: String, _ engine: VerdictEngine, hasBuilds: Bool = false) -> PowerUpAdvice {
+            engine.powerUpAdvice(for: pokemon, as: SpeciesID(rawValue: id), hasBuilds: hasBuilds)
+        }
+        let mankey = low("Mankey", ivs(5, 15, 15))
+        guard case .evolveFirst(let text) = advice(mankey, "mankey", engine) else { Issue.record("no advice"); return }
+        let built = try #require(engine.checker.stats(of: SpeciesID(rawValue: "annihilape"), ivs(5, 15, 15)))
+        #expect(text == "Evolve first: as Annihilape it fits Great League up to level \(levelText(built.level)), at \(built.cp) CP.")
+        #expect(advice(mankey, "primeape", engine) == .evolveFirst(text))
+        let high = OwnedPokemon(species: "Mankey", cp: 1200, ivs: ivs(5, 15, 15), level: 48)
+        #expect(advice(high, "mankey", engine) == .evolveFirst("As Annihilape it is already too high for Great League."))
+        // Without a CP, whether it fits depends on that.
+        guard case .evolveFirst(let unknown) = advice(OwnedPokemon(species: "Mankey", ivs: ivs(5, 15, 15)), "mankey", engine) else { Issue.record("no advice"); return }
+        #expect(unknown.hasPrefix(text + " Fits as Annihilape if this Mankey's CP is "))
+        // Several final forms, and none.
+        #expect(advice(low("Eevee", ivs(1, 2, 3)), "eevee", engine) == .evolveFirst("Evolve first: power-up advice is for the final form."))
+        for final in ["annihilape", "medicham", "charizard", "azumarill"] {
+            #expect(advice(low(try #require(species[SpeciesID(rawValue: final)]).name, ivs(1, 2, 3)), final, engine) == .asItIs, "\(final)")
+        }
+        // Some are played as they are.
+        #expect(!engine.targets(for: SpeciesID(rawValue: "charjabug")).isEmpty)
+        #expect(advice(low("Charjabug", ivs(1, 2, 3)), "charjabug", engine) == .ifKept(as: "Charjabug"))
+        #expect(advice(mankey, "mankey", engine, hasBuilds: true) == .ifKept(as: "Mankey"))
+    }
+
     @Test func pastTheCapIsCounted() throws {
         let built = copy(OwnedPokemon(species: "Azumarill", cp: 1700, ivs: ivs(15, 15, 15), level: 50))
         let buddy = copy(OwnedPokemon(species: "Medicham", cp: 1431, ivs: ivs(0, 14, 14), level: 51))

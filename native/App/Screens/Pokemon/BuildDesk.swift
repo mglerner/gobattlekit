@@ -13,6 +13,8 @@ struct PokemonFacts: Sendable {
     let missing: MissingWins?
     /// Of the dive, for a link to the site. Empty without one.
     let opponents: [MetaExplorerLink.Pokemon]
+    /// What powering up means for each copy, by id.
+    let advice: [String: PowerUpAdvice]
     /// What it can still evolve into that has builds in this league.
     let evolvesInto: [Species]
     /// The species whose game data changed since the simulations, if builds and wins are withheld for that.
@@ -133,6 +135,9 @@ actor BuildDesk {
         return PokemonFacts(
             verdict: verdict, builds: answer.changed.isEmpty ? known : nil, vintage: bundled?.vintage, recommendations: answer.recommendations,
             missing: dive == nil ? missing : answer.missing, opponents: answer.opponents,
+            advice: Dictionary(uniqueKeysWithValues: verdict.copies.map {
+                ($0.id.uuidString, question.engine.powerUpAdvice(for: $0.copy.pokemon, as: id, hasBuilds: known != nil))
+            }),
             evolvesInto: bundled?.buildable(from: id, in: league, species: question.species)
                 .filter { $0 != id }.compactMap { question.species[$0] } ?? [],
             changed: answer.changed, isOlder: question.simulated.currentHash != hash)

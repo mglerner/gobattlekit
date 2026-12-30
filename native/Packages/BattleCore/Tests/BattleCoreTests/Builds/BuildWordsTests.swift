@@ -210,6 +210,25 @@ import Testing
         #expect(!(try make("azumarill", copies: ["0/15/15@35", "12/10/9@38"]).answer!.spoken.contains("least power-up")))
     }
 
+    /// The answer and the rows of a species that evolves further.
+    @Test func evolvesFirst() throws {
+        let made = try make("wooper", withBuilds: false, copies: ["12/1/8@23", "0/15/15@50"])
+        func answer(_ advice: PowerUpAdvice?) -> (BuildAnswer, [String]) {
+            let all = Dictionary(uniqueKeysWithValues: made.recommendation.verdicts.compactMap { copy in advice.map { (copy.id, $0) } })
+            let words = BuildWords(made.recommendation, species: "Wooper", league: .great, checks: made.checks, advice: all)
+            return (BuildAnswer(made.recommendation, species: "Wooper", league: .great, checks: made.checks, advice: all)!,
+                    made.recommendation.verdicts.map { words.levelFact($0)! })
+        }
+        let (first, rows) = answer(.evolveFirst("Evolve first: test."))
+        #expect(first.action == "Evolve first: test." && !first.spoken.contains("Power"))
+        #expect(!first.spoken.contains("least power-up") && Set(rows) == ["Level 23 now.", "Level 50 now."])
+        #expect(answer(nil).1.contains("Level 23 to 50, for 624 CP."))
+
+        let one = try make("charjabug", copies: ["0/15/15@20"]), id = one.recommendation.verdicts[0].id
+        let kept = BuildAnswer(one.recommendation, species: "Charjabug", league: .great, checks: one.checks, advice: [id: .ifKept(as: "Charjabug")])!
+        #expect(kept.action!.hasPrefix("Power it up from level 20 to ") && kept.action!.hasSuffix(" CP, if you keep it as Charjabug."))
+    }
+
     // MARK: Honesty
 
     /// Builds come before wins, so a copy further down can win more. Whenever one does, the answer says so.

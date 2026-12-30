@@ -73,7 +73,7 @@ extension VerdictEngine {
         }
     }
 
-    private func limit(of pokemon: OwnedPokemon, as final: Species) -> CopyCheck.EvolutionLimit? {
+    func limit(of pokemon: OwnedPokemon, as final: Species) -> CopyCheck.EvolutionLimit? {
         guard let id = checker.species.id(named: pokemon.species), id != final.id, let current = checker.species[id],
               let level = checker.stats(of: final.id, pokemon.ivs)?.level, level < checker.maxLevel,
               let index = CPMultiplier.index(of: level) else { return nil }

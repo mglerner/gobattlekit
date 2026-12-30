@@ -19,8 +19,8 @@ struct WhichToBuildSection: View {
 
     var body: some View {
         let checks = facts.checks
-        let words = BuildWords(recommendation, species: species.name, league: league, checks: checks)
-        let answer = BuildAnswer(recommendation, species: species.name, league: league, checks: checks,
+        let words = BuildWords(recommendation, species: species.name, league: league, checks: checks, advice: facts.advice)
+        let answer = BuildAnswer(recommendation, species: species.name, league: league, checks: checks, advice: facts.advice,
                                  isWithheld: facts.missing == .gameDataChanged)
         VStack(alignment: .leading, spacing: Spacing.l) {
             if let answer {
@@ -332,7 +332,6 @@ private struct CopyRow: View {
 
     /// "Rank 43. Level 20 to 43.5, for 1499 CP."
     private var facts: String {
-        let level = verdict.copy.level, cp = check?.copy.pokemon.cp ?? 0
         var parts: [String] = []
         if let check, model.isTypedIn(check.copy) { parts.append("Typed in.") }
         if verdict.reasons.contains(.tied) { parts.append("Tied.") }
@@ -342,15 +341,7 @@ private struct CopyRow: View {
             parts.append(reason)
         } else {
             if let rank = verdict.rank { parts.append("Rank \(rank).") }
-            if let built = verdict.built {
-                if let level, level < built.level {
-                    parts.append("Level \(levelText(level)) to \(levelText(built.level)), for \(built.cp) CP.")
-                } else if let level {
-                    parts.append("At its level, \(levelText(level)): \(built.cp) CP.")
-                } else {
-                    parts.append((cp > 0 ? "\(cp) CP now, level" : "Level and CP") + " unknown. Would be \(built.cp) CP at level \(levelText(built.level)).")
-                }
-            }
+            parts += [words.levelFact(verdict)].compactMap(\.self)
         }
         if let note = check?.bestBuddyNote, check?.targets.isEmpty == false { parts.append("Targets: " + note.lowercasedFirst) }
         return parts.joined(separator: " ")
