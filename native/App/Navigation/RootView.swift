@@ -41,6 +41,8 @@ private struct MainView: View {
             NavigationStack {
                 switch sheet {
                 case .settings: SettingsScreen()
+                case .targetEditor(let start): TargetEditor(start: start)
+                case .targetImport(let text): TargetImportScreen(text: text)
                 }
             }
         }
@@ -67,6 +69,7 @@ private struct TabStack<Root: View>: View {
                     Group {
                         switch entry.route {
                         case .pokemon(let id): PokemonScreen(id: id)
+                        case .target(let ref): TargetScreen(ref: ref)
                         }
                     }
                     .zoomScope()
