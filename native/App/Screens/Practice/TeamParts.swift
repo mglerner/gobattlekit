@@ -217,12 +217,9 @@ struct DrillTile<Label: View>: View {
     var isOnStage = false
     let action: () -> Void
     @ViewBuilder let label: Label
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // Copies, so that the keyframes do not carry the generic type.
-        let kind = kind, moves = hasMotion && !reduceMotion
-        return Button(action: action) {
+        Button(action: action) {
             label.foregroundStyle(ink)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .topTrailing) {
@@ -231,19 +228,7 @@ struct DrillTile<Label: View>: View {
         }
         .buttonStyle(DrillTileStyle(kind: kind, isOnStage: isOnStage))
         .disabled(kind != .open)
-        .keyframeAnimator(initialValue: Pose(), trigger: kind) { view, pose in
-            view.scaleEffect(pose.scale).offset(x: pose.x)
-        } keyframes: { _ in
-            KeyframeTrack(\.scale) {
-                CubicKeyframe(moves && kind == .right ? 1.07 : 1, duration: 0.09)
-                SpringKeyframe(1, duration: 0.25, spring: .bouncy)
-            }
-            KeyframeTrack(\.x) {
-                CubicKeyframe(moves && kind == .wrong ? -7 : 0, duration: 0.06)
-                CubicKeyframe(moves && kind == .wrong ? 6 : 0, duration: 0.08)
-                CubicKeyframe(0, duration: 0.09)
-            }
-        }
+        .modifier(AnswerMotion(kind: kind))
         .zIndex(kind == .right ? 1 : 0)
         .accessibilityValue(kind == .right ? "Right answer" : kind == .wrong ? "Wrong" : "")
     }
@@ -260,8 +245,30 @@ struct DrillTile<Label: View>: View {
     private var mark: String? { kind == .right ? "checkmark" : kind == .wrong ? "xmark" : nil }
 }
 
-/// Outside `DrillTile`, so that its key paths do not carry the generic type into the keyframe closures.
-private struct Pose { var scale = 1.0, x = 0.0 }
+/// The right answer jumps, a wrong one shakes its head. Outside `DrillTile`, so that the closures do not carry its generic type.
+private struct AnswerMotion: ViewModifier {
+    let kind: TileKind
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Pose { var scale = 1.0, x = 0.0 }
+
+    func body(content: Content) -> some View {
+        let moves = hasMotion && !reduceMotion
+        return content.keyframeAnimator(initialValue: Pose(), trigger: kind) { view, pose in
+            view.scaleEffect(pose.scale).offset(x: pose.x)
+        } keyframes: { _ in
+            KeyframeTrack(\.scale) {
+                CubicKeyframe(moves && kind == .right ? 1.07 : 1, duration: 0.09)
+                SpringKeyframe(1, duration: 0.25, spring: .bouncy)
+            }
+            KeyframeTrack(\.x) {
+                CubicKeyframe(moves && kind == .wrong ? -7 : 0, duration: 0.06)
+                CubicKeyframe(moves && kind == .wrong ? 6 : 0, duration: 0.08)
+                CubicKeyframe(0, duration: 0.09)
+            }
+        }
+    }
+}
 
 /// Gives way within a frame, and comes back with a little spring.
 private struct DrillTileStyle: ButtonStyle {
