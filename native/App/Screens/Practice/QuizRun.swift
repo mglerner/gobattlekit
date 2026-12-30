@@ -77,6 +77,11 @@ final class QuizRun<Question: QuizQuestion> {
         countdown = nil
     }
 
+    /// A touch anywhere stays on the answer, but not the second half of the double tap that gave it.
+    func touch() {
+        if ContinuousClock.now >= ignoresTapsUntil { hold() }
+    }
+
     func next() {
         guard ContinuousClock.now >= ignoresTapsUntil, isRevealed else { return }
         goOn()

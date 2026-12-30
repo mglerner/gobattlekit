@@ -199,7 +199,7 @@ private struct QuizScreen<Question: QuizFace>: View {
         }
         .background(.surface)
         // Any touch stops the clock.
-        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in run.hold() }, isEnabled: run.countdown != nil)
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in run.touch() }, isEnabled: run.countdown != nil)
         .onChange(of: scenePhase) { if scenePhase != .active { run.hold() } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("quiz")
