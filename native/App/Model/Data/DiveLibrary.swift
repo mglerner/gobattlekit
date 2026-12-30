@@ -34,8 +34,9 @@ actor DiveLibrary {
     static let site = URL(string: "https://pogodives.com/meta/data/")!
 
     private let folder: URL
-    /// Where the app's own files are, by the names they are published under.
+    /// Where the app's own files are, by the names they are published under. Their list has a name of its own.
     private let bundle: URL?
+    static let bundledListName = "dives_manifest.json"
     private let transport: any Transport
     private let now: @Sendable () -> Date
     private let capacity: Int
@@ -53,7 +54,10 @@ actor DiveLibrary {
         let list = await manifest(force: false)
         guard let manifest = list.manifest else { return .unavailable(list.problem ?? .unreadable) }
         let wanted: @Sendable (DiveManifest) -> [DiveFile] = { Self.file(for: request, in: $0, species).map { [$0] } ?? [] }
-        guard let file = wanted(manifest).first else { return .notPublished }
+        guard let file = wanted(manifest).first else {
+            // The app's own list has only what comes with the app, so it cannot say that.
+            return list.isPublished ? .notPublished : .unavailable(list.problem ?? .unreadable)
+        }
         if let known = await stored(file) { return known }
 
         do {
@@ -75,9 +79,9 @@ actor DiveLibrary {
     }
 
     /// The dives on this phone.
-    func usage() -> (files: Int, bytes: Int, listCheckedAt: Date?) {
+    func usage() -> (files: Int, bytes: Int) {
         let sizes = localSizes()
-        return (sizes.count, sizes.values.reduce(0, +), manifestCache.open()?.header.checkedAt)
+        return (sizes.count, sizes.values.reduce(0, +))
     }
 
     // MARK: -
@@ -90,14 +94,15 @@ actor DiveLibrary {
         }
     }
 
-    private func manifest(force: Bool) async -> (manifest: DiveManifest?, problem: DownloadProblem?) {
-        if !force, let loaded, now() < loaded.until { return (loaded.manifest, nil) }
+    /// - Returns: `isPublished` is false for the list of the app's own files.
+    private func manifest(force: Bool) async -> (manifest: DiveManifest?, isPublished: Bool, problem: DownloadProblem?) {
+        if !force, let loaded, now() < loaded.until { return (loaded.manifest, true, nil) }
         let (data, problem) = await download(Self.site.appending(path: DiveManifest.fileName), into: manifestCache, force: force,
                                              by: transport, now: now, isReadable: { (try? DiveManifest($0)) != nil })
-        let own = data ?? bundle.flatMap { try? Data(contentsOf: $0.appending(path: DiveManifest.fileName)) }
-        guard let manifest = own.flatMap({ try? DiveManifest($0) }) else { return (nil, problem) }
+        let own = data ?? bundle.flatMap { try? Data(contentsOf: $0.appending(path: Self.bundledListName)) }
+        guard let manifest = own.flatMap({ try? DiveManifest($0) }) else { return (nil, false, problem) }
         if problem == nil { loaded = (manifest, now() + CachedDownload.timeToLive) }
-        return (manifest, problem)
+        return (manifest, data != nil, problem)
     }
 
     /// A good copy of the file from this phone. A damaged one is removed.

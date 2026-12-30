@@ -13,16 +13,7 @@ extension AppModel {
     /// too. Downloads them if they are not on this phone.
     func dive(for id: SpeciesID, league: League, movesetIndex: Int = 0) async -> DiveAvailability {
         guard let game else { return .unavailable(.unreadable) }
-        return await updates.dive(diveRequest(id, league, movesetIndex), in: game.species)
-    }
-
-    /// Whether `dive(for:league:)` is at work on this one.
-    func isLoadingDive(for id: SpeciesID, league: League, movesetIndex: Int = 0) -> Bool {
-        updates.loadingDives.contains(diveRequest(id, league, movesetIndex))
-    }
-
-    private func diveRequest(_ id: SpeciesID, _ league: League, _ movesetIndex: Int) -> DiveRequest {
-        DiveRequest(species: id, league: league, movesetIndex: movesetIndex)
+        return await updates.dive(DiveRequest(species: id, league: league, movesetIndex: movesetIndex), in: game.species)
     }
 
     /// PvPoke's rankings in use: the newest on this phone.
