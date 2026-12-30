@@ -10,6 +10,8 @@ enum Fixture: String {
     case box
     /// 3000 imported Pokemon of several hundred species.
     case big
+    /// An empty box, but quizzes played before.
+    case practice
 
     var environment: AppEnvironment {
         let folder = FileManager.default.temporaryDirectory.appending(path: "fixture-\(rawValue)")
@@ -32,6 +34,26 @@ enum Fixture: String {
                 data.addManual(OwnedPokemon(species: "Lapras", cp: 1290, ivs: IVs(10, 11, 15)!, level: 19.5), at: date)
                 data.setTarget(species: "Medicham", league: .great, name: "My bulky one",
                                spec: RawJSON(#"{"attack": 105, "defense": 137.5, "stamina": 0}"#)!, at: date)
+            }
+        case .practice:
+            try await store.update { data in
+                func play(_ quiz: PracticeQuiz, right: Int, missed: [PracticeItem], daysAgo: Double) {
+                    var random = QuizRandom()
+                    var session = QuizSession(TypeQuiz(), using: &random)
+                    for index in 0..<right + missed.count {
+                        let question = session.question
+                        session.answer(index < right ? question.correctAnswer : question.options.first { $0 != question.correctAnswer }!)
+                        session.advance(using: &random)
+                    }
+                    let results = (0..<right).map { PracticeResult(PracticeItem(.timing, ["\($0)"]), isFirstTry: true) }
+                        + missed.map { PracticeResult($0, isFirstTry: false) }
+                    data.recordPractice(quiz, score: session.score, results: results, isReview: false, at: date - daysAgo * 86400)
+                }
+                play(.moveCountGreat, right: 17, missed: [PracticeItem(.firstCharge, ["azumarill", "BUBBLE", "PLAY_ROUGH"]),
+                                                          PracticeItem(.chargeSequence, ["altaria", "DRAGON_BREATH", "MOONBLAST"]),
+                                                          PracticeItem(.firstCharge, ["blastoise", "BITE", "HYDRO_CANNON"])], daysAgo: 0)
+                play(.timing, right: 9, missed: [PracticeItem(.timing, ["DRAGON_TAIL", "THUNDER_FANG"])], daysAgo: 6)
+                play(.types, right: 24, missed: [], daysAgo: 20)
             }
         case .big:
             let species = try GameData.load().species

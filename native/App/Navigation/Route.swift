@@ -19,6 +19,7 @@ enum Destination: Hashable {
     case tab(AppTab)
     case push(AppTab, [Route])
     case sheet(Sheet)
+    case quiz(QuizRequest)
 
     /// "name" or "name:argument"; nil if it is not one of them. The list is in native/CLAUDE.md.
     init?(_ text: String) {
@@ -26,6 +27,9 @@ enum Destination: Hashable {
         switch (parts.first, parts.count > 1 ? parts[1] : nil) {
         case ("pokemon", let id?): self = .push(.box, [.pokemon(SpeciesID(rawValue: id))])
         case ("settings", nil): self = .sheet(.settings)
+        case ("quiz", let name?):
+            guard let quiz = PracticeQuiz(rawValue: name) else { return nil }
+            self = .quiz(QuizRequest(quiz: quiz))
         case (let name?, nil):
             guard let tab = AppTab(rawValue: name) else { return nil }
             self = .tab(tab)

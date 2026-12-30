@@ -44,6 +44,7 @@ private struct MainView: View {
                 }
             }
         }
+        .fullScreenCover(item: $router.quiz) { QuizCover(request: $0) }
     }
 }
 
