@@ -21,7 +21,7 @@ SHOT_ARGS = -fixture $(FIXTURE) -route '$(ROUTE)' $(if $(DARK),-appearance dark)
 SOURCES := $(shell find App Config $(PACKAGE)/Sources $(PACKAGE)/Package.swift project.yml -type f -not -name .DS_Store)
 BUILT := build/.built
 
-.PHONY: test test-release goldens goldens-gopvpsim build build-release run shot shots uitest
+.PHONY: test test-release goldens goldens-gopvpsim build build-release device run shot shots uitest
 
 test:
 	swift test --package-path $(PACKAGE)
@@ -54,6 +54,26 @@ build:
 build-release:
 	@mkdir -p build
 	$(LOCK) $(XCODEBUILD) -quiet -configuration Release build
+
+# The app as it would ship, signed for development and put on a phone:
+#     make device DEVICE=<UDID from `xcrun devicectl list devices`>
+# With the development id it sits beside the App Store app. LIVE=1 gives it the live id and name: it then
+# REPLACES the App Store app on that phone and takes over its data, and the old version cannot be put back
+# without deleting the app. Only when the owner asks for exactly that.
+TEAM ?= MF55GHNQC2
+DEVICE_ID := $(if $(LIVE),com.mglerner.gobattlekit,com.mglerner.gobattlekit.dev)
+DEVICE_NAME := $(if $(LIVE),GoBattleKit,GoBattleKit Dev)
+DEVICE_APP := $(DD)/Build/Products/Release-iphoneos/GoBattleKit.app
+device:
+	@test -n "$(DEVICE)" || { echo "make device DEVICE=<UDID>"; exit 64; }
+	@mkdir -p build
+	$(LOCK) --build sh -c 'xcodegen generate --quiet && exec xcodebuild -project GoBattleKit.xcodeproj \
+		-scheme GoBattleKit -configuration Release -destination "generic/platform=iOS" -derivedDataPath $(DD) \
+		-allowProvisioningUpdates DEVELOPMENT_TEAM=$(TEAM) CODE_SIGN_STYLE=Automatic \
+		APP_ID=$(DEVICE_ID) APP_DISPLAY_NAME="$(DEVICE_NAME)" -quiet build'
+	@id=$$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' $(DEVICE_APP)/Info.plist); \
+		[ "$$id" = "$(DEVICE_ID)" ] || { echo "built $$id, wanted $(DEVICE_ID): not installed"; exit 1; }
+	xcrun devicectl device install app --device $(DEVICE) $(DEVICE_APP)
 
 # Builds only when a source file is newer than the last good build.
 $(BUILT): $(SOURCES)

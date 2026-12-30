@@ -2,4 +2,6 @@
 APP_DISPLAY_NAME = GoBattleKit Dev
 // The development app. NEVER com.mglerner.gobattlekit: that is the live App Store app, and a build with its id
 // would replace it on a phone and touch its data. tools/simulator.sh refuses anything but this id.
-PRODUCT_BUNDLE_IDENTIFIER = com.mglerner.gobattlekit.dev
+// Only `make device LIVE=1`, which the owner asks for by name, sets another id and name.
+APP_ID = com.mglerner.gobattlekit.dev
+PRODUCT_BUNDLE_IDENTIFIER = $(APP_ID)
