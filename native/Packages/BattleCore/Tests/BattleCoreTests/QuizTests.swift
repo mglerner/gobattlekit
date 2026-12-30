@@ -58,8 +58,9 @@ private protocol PlayedQuestion: Decodable {
             }
 
             func allRankings() throws -> [Rankings] {
-                try rankings?.map { try #require(Rankings(Data($0.utf8), species: gopvpsimSpecies())) }
-                    ?? ["great", "ultra", "master"].map(quizRankings)
+                try rankings?.map {
+                    try #require(Rankings(Data($0.utf8), species: gopvpsimSpecies(), order: .legacyRating))
+                } ?? ["great", "ultra", "master"].map { try quizRankings($0, order: .legacyRating) }
             }
         }
         struct MoveCount: PlayedQuestion {
@@ -183,7 +184,7 @@ private protocol PlayedQuestion: Decodable {
     }
 
     @Test func timing() throws {
-        let rankings = try ["great", "ultra", "master"].map(quizRankings)
+        let rankings = try ["great", "ultra", "master"].map { try quizRankings($0) }
         let asked = questions(20_000, try #require(TimingQuiz(rankings: rankings, moves: quizMoves())), seed: 2)
         #expect(abs(share(asked) { $0.correctAnswer == .doesNotMatter } - 0.3) < 0.015)
         for (question, next) in zip(asked, asked.dropFirst()) {
@@ -196,6 +197,29 @@ private protocol PlayedQuestion: Decodable {
         let counts = Dictionary(grouping: asked) { [$0.attacker, $0.defender] }.mapValues(\.count)
         #expect(counts.count == 324)
         #expect(counts.values.allSatisfy { 50...150 ~= $0 })
+    }
+
+    /// The first questions of a seed, from PvPoke's order. Update them if the rankings snapshot changes.
+    @Test func pinnedQuestions() throws {
+        let rankings = try ["great", "ultra", "master"].map { try quizRankings($0) }
+        let counts = try rankings.map { ranking in
+            questions(5, try #require(MoveCountQuiz(rankings: ranking, moves: quizMoves())), seed: 5)
+                .map { "\($0.species.id.rawValue) \($0.fast.id) \($0.charged.id)" }
+        }
+        #expect(counts == [
+            ["azumarill BUBBLE PLAY_ROUGH", "altaria DRAGON_BREATH MOONBLAST", "gourgeist_large INCINERATE SEED_BOMB",
+             "blastoise BITE HYDRO_CANNON", "aegislash_shield AEGISLASH_CHARGE_PSYCHO_CUT SHADOW_BALL"],
+            ["cresselia PSYCHO_CUT MOONBLAST", "snorlax_shadow PSYWAVE BODY_SLAM",
+             "articuno_shadow POWDER_SNOW HURRICANE", "turtonator INCINERATE BRUTAL_SWING",
+             "crustle FURY_CUTTER X_SCISSOR"],
+            ["enamorus_therian FAIRY_WIND MOONBLAST", "reshiram_shadow DRAGON_BREATH FUSION_FLARE",
+             "zacian_hero QUICK_ATTACK PLAY_ROUGH", "gyarados DRAGON_BREATH AQUA_TAIL",
+             "raikou THUNDER_SHOCK AURA_SPHERE"],
+        ])
+        let timing = questions(5, try #require(TimingQuiz(rankings: rankings, moves: quizMoves())), seed: 6)
+            .map { "\($0.yours.id) \($0.theirs.id)" }
+        #expect(timing == ["CONFUSION MUD_SHOT", "DRAGON_TAIL THUNDER_FANG", "SCRATCH WATERFALL",
+                           "VOLT_SWITCH METAL_CLAW", "SNARL WING_ATTACK"])
     }
 
     @Test func sameSeedSameQuiz() {

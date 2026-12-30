@@ -11,19 +11,24 @@ public struct RankedSpecies: Hashable, Sendable {
     public let moveset: [String]
 }
 
-/// The best species of a league, as the Python app picks them.
+/// The best species of a league. The quizzes ask about these.
 public struct Rankings: Sendable {
+    public enum Order: Sendable {
+        /// PvPoke's own, as on its site: by its `score`, which is the order of the file.
+        case pvpoke
+        /// By falling `rating`, equals in file order, as the Python app does. Only for comparing with it.
+        case legacyRating
+    }
+
     public static let topCount = 100
 
-    /// At most `topCount`, by falling `rating`; equals stay in file order.
-    ///
-    /// That is not PvPoke's own order: its site, and the file, go by another field, `score`.
+    /// At most `topCount`, best first.
     public let top: [RankedSpecies]
     /// Entries left out because a field was missing or of the wrong type.
     public let skipped: Int
 
     /// Nil if the data is not a JSON list.
-    public init?(_ data: Data, species: SpeciesTable) {
+    public init?(_ data: Data, species: SpeciesTable, order: Order = .pvpoke) {
         struct Entry: Decodable {
             let speciesId: String
             let speciesName: String?
@@ -31,10 +36,13 @@ public struct Rankings: Sendable {
             let moveset: [String]?
         }
         guard let list = try? JSONDecoder().decode(TolerantList<Entry>.self, from: data) else { return nil }
-        let ranked = list.elements.enumerated().sorted {
+        let ranked = switch order {
+        case .pvpoke: list.elements
+        case .legacyRating: list.elements.enumerated().sorted {
             ($1.element.rating, $0.offset) < ($0.element.rating, $1.offset)
+        }.map(\.element)
         }
-        top = ranked.prefix(Self.topCount).map { _, entry in
+        top = ranked.prefix(Self.topCount).map { entry in
             let id = SpeciesID(rawValue: entry.speciesId)
             return RankedSpecies(id: id, name: species[id]?.name ?? entry.speciesName ?? entry.speciesId,
                                  rating: entry.rating, moveset: entry.moveset ?? [])

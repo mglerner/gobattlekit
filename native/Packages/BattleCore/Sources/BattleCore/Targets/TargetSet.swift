@@ -132,7 +132,25 @@ public struct BundledTargets: Sendable {
         }
     }
 
+    /// What to say about a target beyond its conditions. Not part of `Target`, which is what users share.
+    public struct Label: Decodable, Hashable, Sendable {
+        public enum Tier: String, Decodable, Sendable {
+            /// One stat floor, at the strongest matchup anchors that any spread reaches or the next group
+            /// below. Usually few spreads qualify, but not always: show `qualifying`.
+            case strict
+        }
+
+        /// How many of the 4096 spreads meet the target at the league's `maxLevel`.
+        public let qualifying: Int
+        /// Nil for a target picked by a person.
+        public let tier: Tier?
+        /// When the target was written, such as "2026-06 or earlier", if it may be out of date since.
+        public let dated: String?
+        public var isPossiblyOutdated: Bool { dated != nil }
+    }
+
     public let targets: TargetSet
+    private let labels: [String: [String: [String: Label]]]
     /// Only for leagues with generated targets.
     public let vintages: [League: Vintage]
 
@@ -141,15 +159,24 @@ public struct BundledTargets: Sendable {
         guard let url = Bundle.module.url(forResource: "bundled_targets", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let members = RawJSON(String(decoding: data, as: UTF8.self))?["targets"]?.members,
-              let vintages = try? JSONDecoder().decode(Header.self, from: data).vintage else { return nil }
+              let header = try? JSONDecoder().decode(Header.self, from: data) else { return nil }
         targets = TargetSet(members.map { member in
             let known = species[SpeciesID(rawValue: member.key)]
             return TargetSet.Entry(key: member.key, id: known?.id, json: member.value)
         })
-        self.vintages = Dictionary(uniqueKeysWithValues: vintages.compactMap { name, vintage in
+        self.vintages = Dictionary(uniqueKeysWithValues: header.vintage.compactMap { name, vintage in
             League(rawValue: name).map { ($0, vintage) }
         })
+        labels = header.labels
     }
 
-    private struct Header: Decodable { let vintage: [String: Vintage] }
+    /// The label of a bundled target; nil if there is no such target.
+    public func label(of id: SpeciesID, in league: League, target name: String) -> Label? {
+        labels[id.rawValue]?[league.label]?[name]
+    }
+
+    private struct Header: Decodable {
+        let vintage: [String: Vintage]
+        let labels: [String: [String: [String: Label]]]
+    }
 }

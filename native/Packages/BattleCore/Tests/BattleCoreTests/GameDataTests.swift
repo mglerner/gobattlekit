@@ -8,8 +8,8 @@ func quizMoves() throws -> Moves {
     try #require(Moves(gamemaster: goldenData("quiz_gamemaster")))
 }
 
-func quizRankings(_ league: String) throws -> Rankings {
-    try #require(Rankings(goldenData("quiz_rankings_\(league)"), species: gopvpsimSpecies()))
+func quizRankings(_ league: String, order: Rankings.Order = .pvpoke) throws -> Rankings {
+    try #require(Rankings(goldenData("quiz_rankings_\(league)"), species: gopvpsimSpecies(), order: order))
 }
 
 @Suite struct MovesTests {
@@ -121,13 +121,28 @@ func quizRankings(_ league: String) throws -> Rankings {
 }
 
 @Suite struct RankingsTests {
-    @Test func topHundred() throws {
+    /// The rankings files are committed in PvPoke's order, which this pins.
+    @Test(arguments: [
+        ("great", ["melmetal", "mimikyu", "cramorant", "quagsire_shadow", "quagsire"]),
+        ("ultra", ["tinkaton", "corviknight", "clefable", "zygarde_complete", "corviknight_shadow"]),
+        ("master", ["palkia_origin", "zacian_crowned_sword", "kyurem_white", "metagross", "kyogre"]),
+    ])
+    func pvpokeOrder(league: String, first: [String]) throws {
+        struct Entry: Decodable { let speciesId: String }
+        let file: [Entry] = try golden("quiz_rankings_\(league)")
+        let top = try quizRankings(league).top.map(\.id.rawValue)
+        #expect(Array(top.prefix(5)) == first)
+        #expect(top == file.prefix(100).map(\.speciesId))
+        #expect(try top != quizRankings(league, order: .legacyRating).top.map(\.id.rawValue))
+    }
+
+    @Test func legacyTopHundred() throws {
         struct Case: Decodable { let name: String; let entries: String?; let top: [String] }
         let cases: [Case] = try golden("quiz_top100")
         #expect(cases.count == 6)
         for c in cases {
             let data = try c.entries.map { Data($0.utf8) } ?? goldenData("quiz_rankings_\(c.name)")
-            let rankings = try #require(Rankings(data, species: gopvpsimSpecies()), "\(c.name)")
+            let rankings = try #require(Rankings(data, species: gopvpsimSpecies(), order: .legacyRating), "\(c.name)")
             #expect(rankings.top.map(\.id.rawValue) == c.top, "\(c.name)")
             #expect(rankings.skipped == (c.name == "malformed" ? 7 : 0), "\(c.name)")
         }
