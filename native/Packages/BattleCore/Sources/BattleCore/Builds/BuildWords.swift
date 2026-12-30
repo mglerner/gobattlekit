@@ -1,7 +1,7 @@
 import Foundation
 
 // Fixed sentences around the facts of a `BuildRecommendation`. Nothing here judges: whether a copy meets a
-// strict floor is `VerdictEngine`'s answer, where it sits among the builds is `BuildPlacement`'s.
+// target is `VerdictEngine`'s answer, where it sits among the builds is `BuildPlacement`'s.
 
 extension IVs {
     /// "0/14/8"
@@ -96,7 +96,7 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
 
 /// The recommendation in words: a headline, and sentences that say why.
 ///
-/// "Meets" and "misses" are only ever said about strict stat floors, and only as `VerdictEngine` found.
+/// "Meets" and "misses" are only ever said about targets, and only as `VerdictEngine` found.
 public struct BuildAnswer: Hashable, Sendable {
     public let headline: String
     /// What to do in the game: "Power it up from level 20 to 29.5, for 1493 CP." Nil if there is nothing to do.
@@ -204,7 +204,7 @@ public struct BuildWords: Sendable {
         (self.recommendation, self.species, self.league, self.checks) = (recommendation, species, league, checks)
     }
 
-    /// What `VerdictEngine` says about the strict floors, as a reason. Nil if it did not check them.
+    /// What `VerdictEngine` says about the targets, as a reason. Nil if it did not check them.
     public func strictReason(_ verdict: BuildRecommendation.Verdict) -> BuildReason? {
         guard let check = checks[verdict.id], case .fits = check.build else { return nil }
         if check.targets.isEmpty { return .noStrictTargets }
@@ -212,20 +212,20 @@ public struct BuildWords: Sendable {
         return check.possibleCount > 0 ? nil : .missesEveryStrictTarget
     }
 
-    /// For a copy without a CP, which could be past the cap: "It may meet 1 of 4 strict stat floors: only if it is not already past the cap."
+    /// For a copy without a CP, which could be past the cap: "It may meet 1 of 4 targets: only if it is not already past the cap."
     func mayMeet(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard let check = checks[verdict.id], check.metCount == 0, check.possibleCount > 0 else { return nil }
-        return "It may meet \(check.possibleCount) of \(check.targets.count) strict stat floors: only if it is not already past the cap."
+        return "It may meet \(check.possibleCount) of \(check.targets.count) targets: only if it is not already past the cap."
     }
 
-    /// For a row beside the build: "Meets 1 of 4 floors". Nil if there is nothing to say.
+    /// For a row beside the build: "Meets 1 of 4 targets". Nil if there is nothing to say.
     public func strictShort(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard let check = checks[verdict.id], !check.targets.isEmpty else { return nil }
         let count = check.targets.count
-        if mayMeet(verdict) != nil { return "May meet \(check.possibleCount) of \(count) floors" }
+        if mayMeet(verdict) != nil { return "May meet \(check.possibleCount) of \(count) targets" }
         switch strictReason(verdict) {
-        case .meetsStrictTarget: return count == 1 ? "Meets the one floor" : count == check.metCount ? "Meets \(count == 2 ? "both" : "all \(count)") floors" : "Meets \(check.metCount) of \(count) floors"
-        case .missesEveryStrictTarget: return count == 1 ? "Misses the one floor" : "Misses \(count == 2 ? "both" : "all \(count)") floors"
+        case .meetsStrictTarget: return count == 1 ? "Meets the one target" : count == check.metCount ? "Meets \(count == 2 ? "both" : "all \(count)") targets" : "Meets \(check.metCount) of \(count) targets"
+        case .missesEveryStrictTarget: return count == 1 ? "Misses the one target" : "Misses \(count == 2 ? "both" : "all \(count)") targets"
         default: return nil
         }
     }
@@ -247,14 +247,15 @@ public struct BuildWords: Sendable {
         case .meetsStrictTarget:
             guard let check else { return nil }
             let names = check.targets.filter(\.isMet).map(\.target.name).formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
-            return check.targets.count == 1 ? "It meets the one strict stat floor, \(names)."
-                : "It meets \(check.metCount) of \(check.targets.count) strict stat floors\(check.metCount == 1 ? ", \(names)" : "")."
+            let old = check.outdatedNote.map { " " + $0 } ?? ""
+            return check.targets.count == 1 ? "It meets the one target, \(names)." + old
+                : "It meets \(check.metCount) of \(check.targets.count) targets\(check.metCount == 1 ? ", \(names)" : "")." + old
         case .missesEveryStrictTarget:
             guard let check else { return nil }
-            guard let closest = check.closestMiss else { return "It misses every strict stat floor." }
+            guard let closest = check.closestMiss else { return "It misses every target." }
             let gap = closest.sentence.dropFirst("Misses ".count)
-            return check.targets.count == 1 ? "It misses the one strict stat floor, \(closest.target.name), \(gap)."
-                : "It misses every strict stat floor. The closest is \(closest.target.name), missed \(gap)."
+            return check.targets.count == 1 ? "It misses the one target, \(closest.target.name), \(gap)."
+                : "It misses every target. The closest is \(closest.target.name), missed \(gap)."
         case .noStrictTargets: return NoTargets.sentence(species, league, switchedOff: check?.switchedOffCount ?? 0)
 
         case .tooHighForLeague:
@@ -375,11 +376,11 @@ public struct BuildWords: Sendable {
         let checked = best.compactMap { checks[$0.id] }.filter { !$0.targets.isEmpty }
         if checked.count == best.count {
             if checked.allSatisfy({ $0.metCount + $0.possibleCount == 0 }) {
-                sentences.append("\(subject) miss every strict stat floor.")
+                sentences.append("\(subject) miss every target.")
             } else {
                 sentences += zip(best, checked).map {
-                    $1.possibleCount > 0 ? "\($0.copy.ivs.text) may meet \($1.possibleCount) of \($1.targets.count) strict stat floors: only if it is not already past the cap."
-                        : "\($0.copy.ivs.text) \($1.metCount > 0 ? "meets \($1.metCount) of \($1.targets.count)" : "misses all \($1.targets.count)") strict stat floors."
+                    $1.possibleCount > 0 ? "\($0.copy.ivs.text) may meet \($1.possibleCount) of \($1.targets.count) targets: only if it is not already past the cap."
+                        : "\($0.copy.ivs.text) \($1.metCount > 0 ? "meets \($1.metCount) of \($1.targets.count)" : "misses all \($1.targets.count)") targets."
                 }.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
             }
         }

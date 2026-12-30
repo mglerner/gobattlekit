@@ -8,21 +8,34 @@ public struct TargetSource: Sendable {
     public let vintages: [League: BundledTargets.Vintage]
     /// The set as it was before `droppingGenerated()`, so that nobody says that there is nothing. Nil if nothing was dropped.
     private let whole: TargetSet?
+    private let bundled: BundledTargets?
+    /// Species whose own game data is not what the generated targets were computed with.
+    private let changed: Set<SpeciesID>
 
-    public init(_ bundled: BundledTargets) { self.init(bundled.targets, .bundled, bundled.vintages, whole: nil) }
+    public init(_ bundled: BundledTargets, changed: Set<SpeciesID> = []) {
+        self.init(bundled.targets, .bundled, bundled.vintages, whole: nil, bundled: bundled, changed: changed)
+    }
 
     public init(user targets: [UserTarget], species: SpeciesTable) {
         self.init(TargetSet(targets, species: species), .user, [:], whole: nil)
     }
 
-    private init(_ set: TargetSet, _ origin: TargetSet.Origin, _ vintages: [League: BundledTargets.Vintage], whole: TargetSet?) {
+    private init(_ set: TargetSet, _ origin: TargetSet.Origin, _ vintages: [League: BundledTargets.Vintage], whole: TargetSet?,
+                 bundled: BundledTargets? = nil, changed: Set<SpeciesID> = []) {
         (self.set, self.origin, self.vintages, self.whole) = (set, origin, vintages, whole)
+        (self.bundled, self.changed) = (bundled, changed)
     }
 
     /// For a user who switched the simulated targets off.
     public func droppingGenerated() -> TargetSource {
-        TargetSource(set.droppingGenerated(), origin, vintages, whole: whole ?? set)
+        TargetSource(set.droppingGenerated(), origin, vintages, whole: whole ?? set, bundled: bundled, changed: changed)
     }
+
+    func label(of id: SpeciesID, in league: League, target name: String) -> BundledTargets.Label? {
+        bundled?.label(of: id, in: league, target: name)
+    }
+
+    func hasChanged(_ id: SpeciesID) -> Bool { changed.contains(id) }
 
     func droppedCount(for id: SpeciesID, in league: League) -> Int {
         whole.map { ($0[id]?.items(in: league)?.count ?? 0) - (set[id]?.items(in: league)?.count ?? 0) } ?? 0
@@ -83,7 +96,9 @@ public struct VerdictEngine: Sendable {
                     name: provenance == .generated ? Self.shownName(item.name) : item.name,
                     target: item.target, provenance: provenance,
                     source: item.target?.source ?? source.set[id]?.sources,
-                    vintage: provenance == .generated ? source.vintages[league] : nil)
+                    vintage: provenance == .generated ? source.vintages[league] : nil,
+                    label: source.label(of: id, in: league, target: item.name),
+                    hasChangedSince: provenance == .generated && source.hasChanged(id))
             }
         }
     }

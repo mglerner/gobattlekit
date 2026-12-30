@@ -121,16 +121,16 @@ final class AppModel {
         updates.setOfflineOnly(data.preferences.offlineOnly)
         guard let game else { return }
         generation += 1
-        let mine = generation, data = data
+        let mine = generation, data = data, changed = updates.changedSpecies
         isSettled = false
-        let results = await Task.detached(priority: .userInitiated) { Self.results(game, data) }.value
+        let results = await Task.detached(priority: .userInitiated) { Self.results(game, data, changed) }.value
         guard mine == generation else { return }  // a later change is on its way
         self.results = results
         isSettled = true
     }
 
-    private nonisolated static func results(_ game: GameData, _ data: UserData) -> Results {
-        var sources = [TargetSource(user: data.targets, species: game.species), TargetSource(game.bundled)]
+    private nonisolated static func results(_ game: GameData, _ data: UserData, _ changed: Set<SpeciesID>) -> Results {
+        var sources = [TargetSource(user: data.targets, species: game.species), TargetSource(game.bundled, changed: changed)]
         if !data.preferences.showGeneratedTargets { sources = sources.map { $0.droppingGenerated() } }
         let engines = Dictionary(uniqueKeysWithValues: League.allCases.map {
             ($0, VerdictEngine(species: game.species, dex: game.dex, league: $0, bestBuddy: data.preferences.bestBuddy, sources: sources))

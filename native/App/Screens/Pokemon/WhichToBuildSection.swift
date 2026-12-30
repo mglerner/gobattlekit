@@ -159,10 +159,10 @@ struct WhichToBuildSection: View {
         .accessibilityIdentifier("pokemon.basis")
     }
 
-    /// The player's setting changes the stat floors but not the published builds.
+    /// The player's setting changes the targets' verdicts but not the published builds.
     private var levelNote: String? {
         facts.verdict.maxLevel > league.maxLevel
-            ? "Strict stat floors are checked at level \(levelText(facts.verdict.maxLevel)), as you set for best buddies. The order of the copies is for level \(levelText(league.maxLevel))."
+            ? "Targets are checked at level \(levelText(facts.verdict.maxLevel)), as you set for best buddies. The order of the copies is for level \(levelText(league.maxLevel))."
             : nil
     }
 }
@@ -218,7 +218,7 @@ struct PresetPicker: View {
     }
 }
 
-/// One copy: where it sits among the builds beside whether it meets a strict floor, its wins, rank and level.
+/// One copy: where it sits among the builds beside which targets it meets, its wins, rank and level.
 private struct CopyRow: View {
     @Environment(AppModel.self) private var model
     enum Pick { case off, open, picked, unavailable }
@@ -313,7 +313,7 @@ private struct CopyRow: View {
         }
     }
 
-    /// The build and the strict floors: two facts, never one.
+    /// The build and the targets: two facts, never one.
     @ViewBuilder private var sideBySide: some View {
         if verdict.place != nil, let placement = verdict.placement { BuildChip(placement: placement) }
         if let floors = words.strictShort(verdict) {
@@ -352,12 +352,12 @@ private struct CopyRow: View {
                 }
             }
         }
-        if let note = check?.bestBuddyNote, check?.targets.isEmpty == false { parts.append("Strict floors: " + note.lowercasedFirst) }
+        if let note = check?.bestBuddyNote, check?.targets.isEmpty == false { parts.append("Targets: " + note.lowercasedFirst) }
         return parts.joined(separator: " ")
     }
 }
 
-/// Where a spread sits among the builds. Quiet on purpose: it is not a strict floor met.
+/// Where a spread sits among the builds. Quiet on purpose: it is not a target met.
 struct BuildChip: View {
     let placement: BuildPlacement
 
@@ -369,7 +369,7 @@ struct BuildChip: View {
     }
 }
 
-/// An open copy: its stats against the floors, and every strict target with its result.
+/// An open copy: its stats against the floors, and every target with its result.
 private struct CopyDetails: View {
     @Environment(AppModel.self) private var model
     let check: CopyVerdict
@@ -380,7 +380,7 @@ private struct CopyDetails: View {
         let others = page.copies.filter { $0.id != check.id }.compactMap { $0.stats?.stats }
         VStack(alignment: .leading, spacing: Spacing.m) {
             StatRuler(page.lines, stats: stats, others: others)
-            if !check.targets.isEmpty { Text("Strict stat floors").typeRole(.rowName).foregroundStyle(.ink) }
+            if !check.targets.isEmpty { Text("Targets").typeRole(.rowName).foregroundStyle(.ink) }
             TargetResults(copy: check, verdict: page)
             if model.isTypedIn(check.copy) {
                 HStack(spacing: Spacing.m) {

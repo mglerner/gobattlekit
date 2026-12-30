@@ -34,7 +34,7 @@ private struct BoxList: View {
     private var coverage: String {
         let count = League.coverageText(model.results?.coverage[box.league] ?? 0).lowercasedFirst
         let date = model.data.preferences.showGeneratedTargets ? model.game?.bundled.vintages[box.league]?.blobDate : nil
-        return "\(box.league.label) League: \(count)" + (date.map { ", simulated ones as of \(dateText($0))" } ?? "") + "."
+        return "\(box.league.label) League: \(count)" + (date.map { ", simulated ones as of \(dateText($0))" + (model.outdatedTargets(in: box.league) == nil ? "" : ", from older game data than the app now uses") } ?? "") + "."
             + (box.hasSwitchedOff ? " " + NoTargets.switchedOffNote : "")
     }
 

@@ -27,8 +27,7 @@ struct TargetResults: View {
                                 }
                             }
                             .typeRole(.detail)
-                            let count = verdict.qualifyingCounts[result.target.id] ?? 0
-                            Text("\(count) of 4096 IV spreads \(count == 1 ? "meets" : "meet") it")
+                            Text(verdict.rarity(of: result.target))
                                 .typeRole(.note).foregroundStyle(.inkSoft)
                         }
                     }

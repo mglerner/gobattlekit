@@ -41,9 +41,7 @@ public struct LibraryTarget: Sendable, Identifiable {
     /// "Strict stat floor: 3 of 4096 IV spreads qualify." ALWAYS shown with a target, because most bundled ones are
     /// out of reach of a typical copy.
     public var rarity: String? {
-        guard let qualifying else { return nil }
-        let count = Self.rarity(qualifying, maxLevel: maxLevel)
-        return label?.tier == .strict ? "Strict stat floor: \(count.prefix(1).lowercased())\(count.dropFirst())" : count
+        qualifying.map { checked.rarity($0, maxLevel: maxLevel) }
     }
 
     static func rarity(_ qualifying: Int, maxLevel: Double) -> String {

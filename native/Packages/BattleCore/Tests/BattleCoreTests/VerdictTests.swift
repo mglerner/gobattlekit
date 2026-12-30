@@ -209,6 +209,29 @@ import Testing
         #expect(!engine(.ultra, [all.droppingGenerated()]).box(copies).hasSwitchedOff)  // none are simulated there
     }
 
+    /// What a copy meets may not hold anymore, and only a floor of that tier is called strict.
+    @Test func outdatedAndStrict() throws {
+        let bax = SpeciesID(rawValue: "baxcalibur"), page = try #require(engine(.ultra).verdict(for: bax, copies: [
+            copy("Baxcalibur", [3, 10, 6]), copy("Baxcalibur", [15, 0, 0])]))
+        #expect(page.copies[0].shortSentence == "Meets General Bulk (def >= 120). That target may be out of date.")
+        #expect(page.copies[1].metCount == 0 && page.copies[1].outdatedNote == nil)
+        #expect(page.copies[0].sentence.hasSuffix("That target may be out of date."))
+        #expect(page.targets.map(page.rarity) == ["Only 1 of 4096 IV spreads qualifies.", "1909 of 4096 IV spreads qualify."])
+
+        let medicham = SpeciesID(rawValue: "medicham"), dex = try #require(DexNumbers(gamemaster: goldenData("gopvpsim_gamemaster"), species: species))
+        func first(_ changed: Set<SpeciesID>) throws -> CopyVerdict {
+            let engine = VerdictEngine(species: species, dex: dex, league: .great, bestBuddy: false,
+                                       sources: [TargetSource(bundled, changed: changed), TargetSource(user: [target("Medicham", "Any", "{}")], species: species)])
+            let page = try #require(engine.verdict(for: medicham, copies: [copy("Medicham", [7, 15, 13])]))
+            #expect(page.targets.map(page.rarity).count { $0.hasPrefix("Strict stat floor: ") } == 4)
+            #expect(page.rarity(of: page.targets.last!) == "4096 of 4096 IV spreads qualify.")
+            return page.copies[0]
+        }
+        #expect(try first([]).outdatedNote == nil && first([bax]).outdatedNote == nil)
+        #expect(try first([medicham]).shortSentence == "Meets Bulk 139.48, Bulk 138.23, and Any. Bulk 139.48 and Bulk 138.23 may be out of date.")
+        #expect(!BundledTargets.Vintage.outdatedNote(date: "x", hasChanged: false).contains("may no longer hold"))
+    }
+
     @Test func coverage() throws {
         #expect(try League.allCases.map { try engine($0).speciesWithTargets.count } == [68, 2, 2])
     }

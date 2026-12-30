@@ -48,8 +48,28 @@ public struct CheckedTarget: Hashable, Sendable, Identifiable {
     public let provenance: TargetSet.Provenance
     /// Credit, if any was given.
     public let source: String?
-    /// The simulations behind it. Nil for a target written by a person, whose date is unknown.
+    /// The simulations behind it. Nil for a target picked by a person.
     public let vintage: BundledTargets.Vintage?
+    /// Only for a bundled target.
+    public let label: BundledTargets.Label?
+    /// Its species' stats or types are not those that it was computed with.
+    let hasChangedSince: Bool
+
+    init(id: String, name: String, target: Target?, provenance: TargetSet.Provenance, source: String?,
+         vintage: BundledTargets.Vintage?, label: BundledTargets.Label? = nil, hasChangedSince: Bool = false) {
+        (self.id, self.name, self.target, self.provenance, self.source) = (id, name, target, provenance, source)
+        (self.vintage, self.label, self.hasChangedSince) = (vintage, label, hasChangedSince)
+    }
+
+    /// Wherever a copy is said to meet it, this is said too.
+    public var mayBeOutdated: Bool { hasChangedSince || label?.isPossiblyOutdated == true }
+
+    /// "Strict stat floor: 3 of 4096 IV spreads qualify." ALWAYS shown with a target, because many are out of reach of a
+    /// typical copy. Only some are strict stat floors: others are loose, or a list of IVs.
+    func rarity(_ qualifying: Int, maxLevel: Double) -> String {
+        let count = LibraryTarget.rarity(qualifying, maxLevel: maxLevel)
+        return label?.tier == .strict ? "Strict stat floor: \(count.prefix(1).lowercased())\(count.dropFirst())" : count
+    }
 
     /// "Defense 145.10 or more."
     public var asks: String {
@@ -178,6 +198,14 @@ public struct CopyVerdict: Sendable, Identifiable {
         isBestBuddy ? "It is at level \(levelText(copy.pokemon.level)), so it must be a best buddy: checked up to level \(levelText(maxLevel))." : nil
     }
 
+    /// "That target may be out of date." About the targets that `sentence` says are met. Nil if there is no doubt.
+    public var outdatedNote: String? {
+        let old = reached.filter(\.target.mayBeOutdated).map(\.target.name)
+        if old.isEmpty { return nil }
+        if old.count < reached.count { return "\(Self.list(old)) may be out of date." }
+        return old.count == 1 ? "That target may be out of date." : "Those targets may be out of date."
+    }
+
     public var id: UUID { copy.uid }
     public var ivs: IVs { copy.pokemon.ivs }
     public var ivText: String { "\(ivs.attack)/\(ivs.defense)/\(ivs.stamina)" }
@@ -202,8 +230,8 @@ public struct CopyVerdict: Sendable, Identifiable {
     public var sentence: String { noted(longVerdict) }
 
     private func noted(_ text: String) -> String {
-        guard case .fits = build, let bestBuddyNote else { return text }
-        return text + " " + bestBuddyNote
+        guard case .fits = build else { return text }
+        return ([text] + [outdatedNote, bestBuddyNote].compactMap(\.self)).joined(separator: " ")
     }
 
     private var shortVerdict: String {
@@ -305,6 +333,8 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     public let caveat: String?
 
     public var id: SpeciesID { species.id }
+    /// "Strict stat floor: 3 of 4096 IV spreads qualify."
+    public func rarity(of target: CheckedTarget) -> String { target.rarity(qualifyingCounts[target.id] ?? 0, maxLevel: maxLevel) }
     /// Why there is nothing to check against. Nil if there is.
     public var noTargets: String? {
         targets.isEmpty ? NoTargets.sentence(species.name, league, switchedOff: switchedOffCount) : nil

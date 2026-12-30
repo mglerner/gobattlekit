@@ -43,10 +43,8 @@ extension AppModel {
     }
 
     /// For the page of a species that has simulated targets from other game data. Nil if there is nothing to say.
-    func outdatedTargetsNote(for id: SpeciesID) -> String? {
-        guard let vintage = outdatedTargets(in: league),
-              results?.engine.targets(for: id).contains(where: { $0.provenance == .generated }) == true else { return nil }
-        return "The simulated targets were computed \(dateText(vintage.blobDate)), against older game data than the app now uses."
-            + (updates.changedSpecies.contains(id) ? " Its stats or types have changed since, so they may no longer hold." : "")
+    func outdatedTargetsNote(for id: SpeciesID, among targets: [CheckedTarget], in league: League) -> String? {
+        guard let vintage = outdatedTargets(in: league), targets.contains(where: { $0.vintage != nil }) else { return nil }
+        return BundledTargets.Vintage.outdatedNote(date: dateText(vintage.blobDate), hasChanged: updates.changedSpecies.contains(id))
     }
 }

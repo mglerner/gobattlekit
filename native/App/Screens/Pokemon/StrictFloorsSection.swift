@@ -20,7 +20,7 @@ struct TargetGroup<Member: Identifiable>: Identifiable {
     }
 }
 
-/// What each strict target asks for, how few spreads reach it, and by how much each copy misses.
+/// What each target asks for, how few spreads reach it, and by how much each copy misses.
 struct StrictFloorsSection: View {
     @Environment(AppModel.self) private var model
     let verdict: SpeciesVerdict
@@ -29,10 +29,10 @@ struct StrictFloorsSection: View {
 
     var body: some View {
         let library = model.targetLibrary
-        PageSection("Strict stat floors") {
-            Text("Each asks for certain stats, which often only a few spreads reach. A copy meets one or it does not; being in a build changes nothing here.")
+        PageSection("Targets") {
+            Text("Each asks for certain stats, IVs or a rank. Often only a few spreads reach a strict stat floor. A copy meets a target or it does not; being in a build changes nothing here.")
                 .typeRole(.body).foregroundStyle(.ink)
-            if let note = model.outdatedTargetsNote(for: verdict.species.id) {
+            if let note = model.outdatedTargetsNote(for: verdict.species.id, among: verdict.targets, in: verdict.league) {
                 Text(note).typeRole(.detail).foregroundStyle(.inkSoft).accessibilityIdentifier("pokemon.outdated")
             }
             ForEach(TargetGroup.groups(verdict.targets, by: \.self)) { group in
@@ -67,7 +67,7 @@ struct StrictFloorsSection: View {
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(target.name).typeRole(.rowName).foregroundStyle(.ink)
             Text(target.asks).typeRole(.body).foregroundStyle(.ink)
-            Text(rarity(target)).typeRole(.number).foregroundStyle(.ink)
+            Text(verdict.rarity(of: target)).typeRole(.number).foregroundStyle(.ink)
             if !met.isEmpty { line(VerdictMark(.met), "Met by \(met.map(\.copy.ivText).joined(separator: ", "))") }
             ForEach(missed.prefix(3), id: \.copy.id) { line(VerdictMark(outcome: $0.result.outcome), "\($0.copy.ivText) \($0.result.sentence.lowercasedFirst)") }
             if missed.count > 3 {
@@ -83,8 +83,8 @@ struct StrictFloorsSection: View {
             if let source = target.source, target.provenance != .generated {
                 Text("Source: \(source)").typeRole(.detail).foregroundStyle(.inkSoft)
             }
-            if let dated = dated(target) {
-                Text("Written \(dated), so it may be out of date.").typeRole(.detail).foregroundStyle(.ink)
+            if let dated = target.label?.dated {
+                Text("Picked \(dated), so it may be out of date.").typeRole(.detail).foregroundStyle(.ink)
             }
         }
         .padding(.vertical, Spacing.m)
@@ -99,20 +99,6 @@ struct StrictFloorsSection: View {
         }
     }
 
-    private func rarity(_ target: CheckedTarget) -> String {
-        switch verdict.qualifyingCounts[target.id] ?? 0 {
-        case 0: "No IV spread meets it at level \(levelText(verdict.maxLevel))"
-        case 1: "Only 1 of 4096 IV spreads meets it"
-        case let count: "\(count) of 4096 IV spreads meet it"
-        }
-    }
-
-    /// The bundled file says so of targets that a person wrote some time ago.
-    private func dated(_ target: CheckedTarget) -> String? {
-        let parts = target.id.split(separator: ".", maxSplits: 1).map(String.init)
-        guard parts.count == 2, parts[0] == "bundled" else { return nil }
-        return model.game?.bundled.label(of: verdict.id, in: verdict.league, target: parts[1])?.dated
-    }
 }
 
 extension CheckedTarget {

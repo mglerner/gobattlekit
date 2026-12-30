@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The groups of spreads that pogodives.com calls builds, in its own words, with the player's copies in each.
 ///
-/// Reachable on purpose, and nothing to do with the strict floors: the two are never one list.
+/// Reachable on purpose, and nothing to do with the targets: the two are never one list.
 struct BuildsSection: View {
     let builds: SpeciesBuilds
     let vintage: BuildVintage
@@ -14,7 +14,7 @@ struct BuildsSection: View {
 
     var body: some View {
         PageSection("Reachable builds") {
-            Text("From pogodives.com, for \(preset == .oneShield ? "1v1 only" : preset.label.lowercased()). A build is a group of IV spreads that all win a certain set of matchups; in the others they can differ. Being in one does not mean that a copy meets a strict stat floor.")
+            Text("From pogodives.com, for \(preset == .oneShield ? "1v1 only" : preset.label.lowercased()). A build is a group of IV spreads that all win a certain set of matchups; in the others they can differ. Being in one does not mean that a copy meets a target.")
                 .typeRole(.body).foregroundStyle(.ink)
             if let shown = builds.presets[preset] {
                 VStack(alignment: .leading, spacing: 0) {

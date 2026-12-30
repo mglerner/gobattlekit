@@ -100,8 +100,8 @@ import Testing
         #expect(a.words.text(.tooHighForLeague, about: a["0/14/15"]) == "It is already 1597 CP, over the cap of 1500.")
         // Without a CP: a miss is one at any level, a hit only if the copy is not past the cap.
         #expect(a.words.strictReason(a["15/0/0"]) == nil)
-        #expect(a.words.mayMeet(a["15/0/0"]) == "It may meet 1 of 4 strict stat floors: only if it is not already past the cap.")
-        #expect(a.words.strictShort(a["15/0/0"]) == "May meet 1 of 4 floors")
+        #expect(a.words.mayMeet(a["15/0/0"]) == "It may meet 1 of 4 targets: only if it is not already past the cap.")
+        #expect(a.words.strictShort(a["15/0/0"]) == "May meet 1 of 4 targets")
         #expect(a.words.strictReason(a["8/15/15"]) == .missesEveryStrictTarget)
         // A best buddy under the CP cap fits the league, though not this order.
         let buddy = try make("medicham", copies: ["0/14/14@51"])
@@ -183,12 +183,18 @@ import Testing
     @Test func strictFloors() throws {
         let a = try make("medicham", copies: ["15/0/0", "0/15/15"])
         #expect(a.words.strictReason(a["0/15/15"]) == .meetsStrictTarget)
-        #expect(a.words.text(.meetsStrictTarget, about: a["0/15/15"])! == "It meets 3 of 4 strict stat floors.")
+        #expect(a.words.text(.meetsStrictTarget, about: a["0/15/15"])! == "It meets 3 of 4 targets.")
         let none = try make("gyarados", copies: ["0/15/15"])
         #expect(none.words.text(.noStrictTargets, about: none["0/15/15"]) == "There are no targets for Gyarados in Great League.")
         #expect(none.words.strictShort(none["0/15/15"]) == nil)
+        // Hand-picked targets are loose, or lists of IVs, and old: neither "strict" nor without a caveat.
+        let picked = try make("baxcalibur", .ultra, copies: ["1/15/15", "8/12/3"])
+        #expect(picked.words.text(.meetsStrictTarget, about: picked["1/15/15"]) == "It meets 2 of 2 targets. Those targets may be out of date.")
+        #expect(picked.words.text(.meetsStrictTarget, about: picked["8/12/3"])
+                == "It meets 1 of 2 targets, General Bulk (def >= 120). That target may be out of date.")
+        #expect(!picked.answer!.spoken.localizedCaseInsensitiveContains("strict"))
         let miss = try make("medicham", copies: ["8/8/8"])
-        #expect(miss.words.text(.missesEveryStrictTarget, about: miss["8/8/8"])!.hasPrefix("It misses every strict stat floor. The closest is "))
+        #expect(miss.words.text(.missesEveryStrictTarget, about: miss["8/8/8"])!.hasPrefix("It misses every target. The closest is "))
     }
 
     /// A copy that is nearly finished is worth knowing about, with what it gives up.

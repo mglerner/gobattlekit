@@ -126,6 +126,15 @@ public struct BundledTargets: Sendable {
         public let engineHash: String
         public let levelCap: Double
 
+        /// For pages that show these targets while the app works with other game data.
+        /// - Parameters:
+        ///   - date: `blobDate` as the reader writes dates.
+        ///   - hasChanged: The species' own stats or types are different now.
+        public static func outdatedNote(date: String, hasChanged: Bool) -> String {
+            "The simulated targets were computed \(date), against older game data than the app now uses."
+                + (hasChanged ? " Its stats or types have changed since, so they may no longer hold." : "")
+        }
+
         enum CodingKeys: String, CodingKey {
             case blobDate = "blob_date", gamemasterHash = "gamemaster_hash", engineHash = "engine_hash"
             case levelCap = "level_cap"
