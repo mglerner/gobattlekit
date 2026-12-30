@@ -29,7 +29,7 @@ Run as `make -C native <target>`.
 - Lock: every `xcodebuild` and `simctl` call goes through `/Users/mglerner/coding/cocktail/tools/xc-lock.sh`, at that path. It is one lock for the whole machine and picks the simulator (`$SIM`). Never copy it, never name a simulator or say `booted`, never erase one: slot 1 holds a real library of the cocktail app.
 - Bundle id (the name iOS knows an app by): `com.mglerner.gobattlekit.dev`. Never `com.mglerner.gobattlekit`: that is the live app, and a build with its id would replace it and touch its data.
 - `VerdictEngine` is the only place that decides whether a copy meets a target and what the gap is. Screens show its values and compute none.
-- Level cap: 50 in Great and Ultra, 51 in Master. 51 in the others is the "Best buddy levels" setting.
+- Level cap: 50 in Great and Ultra, 51 in Master. 51 in the others is the "Best buddy levels" setting, and always for a copy that is above 50 already, whose verdict says so.
 - Color marks a difference you can act on. `gain` is a filled shape, `loss` a hollow one, and the tint is the text color. No gradients, emoji, sprites or haptics.
 - A running quiz (`model.isQuizActive`, the only flag for it) is never interrupted: check it before `router.go`. A shared file waits for it in `Intake`. The quiz rules and texts are in `BattleCore/Quiz`.
 - Network: only `WebTransport` touches it, behind the "Offline only" gate, and never from tests, fixtures or a verdict or quiz path. What is fetched is written out in `DataPage`; keep the two the same.

@@ -68,6 +68,12 @@ import Testing
         let built = OwnedPokemon(species: "Azumarill", cp: 1700, ivs: ivs(15, 15, 15), level: 50)
         #expect(try compare(built, [rankOne]) == nil)
         #expect(try compare(rankOne, [built])?.contains("could not be checked") == true)
+        // Ranks at two level caps are not compared.
+        let buddy = OwnedPokemon(species: "Medicham", cp: 1431, ivs: ivs(0, 14, 14), level: 51)
+        let own = UserTarget(updatedAt: .distantPast, species: "Medicham", league: .great, name: "Any", spec: .object([]))
+        let any = try self.engine(user: [own], bundled: false)
+        #expect(any.check(low("Medicham", ivs(0, 15, 14)), among: [copy(buddy)]).first?.comparison
+            == "Not compared by rank with your best copy, 0/14/14: that one is checked as a best buddy, up to level 51. Both meet the same targets.")
         // Medicham has nothing to do with it.
         #expect(try compare(attacker, [low("Medicham", ivs(0, 15, 15))]) == nil)
     }
@@ -100,7 +106,7 @@ import Testing
         let built = copy(OwnedPokemon(species: "Azumarill", cp: 1700, ivs: ivs(15, 15, 15), level: 50))
         let buddy = copy(OwnedPokemon(species: "Medicham", cp: 1431, ivs: ivs(0, 14, 14), level: 51))
         let box = try engine().box([built, buddy, copy(low("Azumarill", ivs(0, 15, 15)))])
-        #expect(box.pastCap == [built.id, buddy.id] && box.copyCount == 3)
+        #expect(box.pastCap == [built.id] && box.copyCount == 3)
         #expect(try engine(.ultra).box([built]).pastCap.isEmpty)
     }
 

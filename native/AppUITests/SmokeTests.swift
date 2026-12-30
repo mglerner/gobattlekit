@@ -30,7 +30,7 @@ final class SmokeTests: XCTestCase {
         let app = launch("-fixture", "box")
         let row = element("box.row.medicham", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 20))
-        XCTAssertTrue(row.label.contains("3 of 9 copies meet a target"), row.label)
+        XCTAssertTrue(row.label.contains("4 of 9 copies meet a target"), row.label)
         row.tap()
 
         // The first copy is open; the second opens and closes.
@@ -71,7 +71,7 @@ final class SmokeTests: XCTestCase {
         expect("settings.bestbuddy", in: app)
         app.switches["settings.bestbuddy"].firstMatch.switches.firstMatch.tap()
         element("close", in: app).tap()
-        // The level 51 copy now counts, and so does one that needed the extra level.
+        // The level 51 copy counts either way. One more needed the extra level.
         let row = element("box.row.medicham", in: app)
         expectation(for: NSPredicate(format: "label CONTAINS '5 of 9 copies'"), evaluatedWith: row)
         waitForExpectations(timeout: 20)

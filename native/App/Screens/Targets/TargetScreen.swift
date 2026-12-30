@@ -179,7 +179,8 @@ private struct TargetPage: View {
 
     /// "7/15/13, rank 12, now a Meditite"
     private func copyText(_ copy: CopyVerdict) -> String {
-        [copy.ivText, copy.rank.map { "rank \($0) of 4096" }, copy.evolvesFrom.map { "still \($0)" }].compactMap(\.self).joined(separator: ", ")
+        [copy.ivText, copy.rank.map { "rank \($0) of 4096" }, copy.evolvesFrom.map { "still \($0)" },
+         copy.isBestBuddy ? "a best buddy, checked up to level \(levelText(copy.maxLevel))" : nil].compactMap(\.self).joined(separator: ", ")
     }
 }
 

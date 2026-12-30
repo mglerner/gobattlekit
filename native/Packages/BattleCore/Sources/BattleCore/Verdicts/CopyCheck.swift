@@ -62,6 +62,10 @@ extension VerdictEngine {
             return "Worse than \(name), which \(mine.isEmpty ? "" : "also ")meets \(names(onlyIts))\(ifFits(mine: false, its: true))."
         case (false, false):
             return "Not better or worse than \(name): only this one meets \(names(onlyMine)), only that one \(names(onlyIts))\(ifFits(mine: true, its: true))."
+        case (true, true) where copy.maxLevel != best.maxLevel:
+            // Their ranks are places in two different lists.
+            return "Not compared by rank with \(name): \(copy.isBestBuddy ? "this" : "that") one is checked as a best buddy, up to level 51."
+                + (copy.targets.isEmpty ? "" : mine.isEmpty ? " Neither meets a target." : " Both meet the same targets.")
         case (true, true):
             let isBetter = rank < bestRank
             return "\(isBetter ? "Better" : "Worse") than \(name), by rank only (\(rank) against \(bestRank))\(ifFits(mine: isBetter, its: !isBetter))."

@@ -152,8 +152,6 @@ public struct CopyVerdict: Sendable, Identifiable {
         case fits(LeveledStats, rank: Int)
         /// Its CP in this league's form is over the cap already. No target was checked.
         case overCP(Int)
-        /// It is above the level cap, as only a best buddy can be. No target was checked.
-        case overLevel(Double)
         /// The file has no usable level.
         case unknownLevel
     }
@@ -168,7 +166,15 @@ public struct CopyVerdict: Sendable, Identifiable {
     public let mayBePastCap: Bool
     let builtAs: String
     let league: League
-    let maxLevel: Double
+    /// The highest level it was powered up to, if its CP allowed.
+    public let maxLevel: Double
+    /// It is above the league's level cap already, so it was checked and ranked up to 51 instead. `sentence` says so.
+    public let isBestBuddy: Bool
+
+    /// "It is at level 50.5, so it must be a best buddy: checked up to level 51." Nil for all others.
+    public var bestBuddyNote: String? {
+        isBestBuddy ? "It is at level \(levelText(copy.pokemon.level)), so it must be a best buddy: checked up to level \(levelText(maxLevel))." : nil
+    }
 
     public var id: UUID { copy.uid }
     public var ivs: IVs { copy.pokemon.ivs }
@@ -188,10 +194,20 @@ public struct CopyVerdict: Sendable, Identifiable {
     }
 
     /// The sentence without the misses if there is a hit, and without the count if there is none. For lists.
-    public var shortSentence: String {
-        guard case .fits = build, let miss = closestMiss ?? targets.first(where: { !$0.isMet }) else { return sentence }
+    public var shortSentence: String { noted(shortVerdict) }
+
+    /// "Meets Bulk 138.66. Closest miss: Attack 101.32, by 0.42 attack."
+    public var sentence: String { noted(longVerdict) }
+
+    private func noted(_ text: String) -> String {
+        guard case .fits = build, let bestBuddyNote else { return text }
+        return text + " " + bestBuddyNote
+    }
+
+    private var shortVerdict: String {
+        guard case .fits = build, let miss = closestMiss ?? targets.first(where: { !$0.isMet }) else { return longVerdict }
         if !reached.isEmpty { return "Meets \(Self.list(reached.map(\.target.name)))\(condition)." }
-        guard case .missed(let shortfalls) = miss.outcome else { return sentence }
+        guard case .missed(let shortfalls) = miss.outcome else { return longVerdict }
         return "Misses \(miss.target.name)" + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
     }
 
@@ -199,13 +215,10 @@ public struct CopyVerdict: Sendable, Identifiable {
         names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
     }
 
-    /// "Meets Bulk 138.66. Closest miss: Attack 101.32, by 0.42 attack."
-    public var sentence: String {
+    private var longVerdict: String {
         switch build {
         case .overCP(let cp):
             return "Already \(cp) CP as \(builtAs), above \(league.maxCP). Not checked."
-        case .overLevel(let level):
-            return "Level \(levelText(level)) is above the level \(levelText(maxLevel)) cap; only a best buddy gets there. Not checked."
         case .unknownLevel:
             return "Its level could not be read. Not checked."
         case .fits:
@@ -240,8 +253,8 @@ public struct StatLine: Hashable, Sendable, Identifiable {
     }
 
     public let stat: Stat
-    /// From the lowest to the highest that any spread has at its level for this league, widened if a floor is
-    /// outside that.
+    /// From the lowest to the highest that any spread has at its level for this league, widened if a floor or a
+    /// copy is outside that.
     public let range: ClosedRange<Double>
     /// Ascending.
     public let ticks: [Tick]
@@ -300,7 +313,7 @@ public struct BoxVerdict: Sendable {
     public let copyCount: Int
     /// Copies that meet a target. One that could evolve into two species with targets counts once.
     public let hitCopyCount: Int
-    /// Copies already past the league's CP or level cap as whatever they could be built as. Not checked, and
+    /// Copies already past the league's CP cap as whatever they could be built as. Not checked, and
     /// listed with the others of their species.
     public let pastCap: Set<UUID>
 

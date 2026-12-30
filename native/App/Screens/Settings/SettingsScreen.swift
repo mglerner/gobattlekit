@@ -15,7 +15,7 @@ struct SettingsScreen: View {
                     .tint(.inkSoft) // The app's tint is white in the dark, like the knob.
                     .accessibilityIdentifier("settings.bestbuddy")
             } footer: {
-                FormNote("Counts to level 51, which only a best buddy reaches, in Great and Ultra League too; Master League always does.")
+                FormNote("On, every copy counts up to level 51 in Great and Ultra League, as it always does in Master League; off, only a copy already at level 50.5 or 51 does, because it must be a best buddy, and all others stop at level 50.")
             }
             Section {
                 Toggle("Simulated targets", isOn: preference(\.showGeneratedTargets))

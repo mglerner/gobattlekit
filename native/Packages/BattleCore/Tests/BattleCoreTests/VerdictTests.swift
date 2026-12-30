@@ -47,7 +47,11 @@ import Testing
     @Test(arguments: League.allCases, [false, true]) func agreesWithTheChecker(league: League, bestBuddy: Bool) throws {
         let engine = try engine(league, bestBuddy: bestBuddy)
         let copies = manyCopies
-        let hits = engine.checker.hits(for: copies.map(\.pokemon), targets: bundled.targets)
+        // Those above the level cap already are best buddies, which the matcher checks at its own cap of 51.
+        let isAbove = { (copy: OwnedCopy) in copy.pokemon.level > engine.checker.maxLevel }
+        let buddies = TargetChecker(species: species, league: league, maxLevel: League.bestBuddyMaxLevel)
+        let hits = engine.checker.hits(for: copies.filter { !isAbove($0) }.map(\.pokemon), targets: bundled.targets)
+            .merging(buddies.hits(for: copies.filter(isAbove).map(\.pokemon), targets: bundled.targets), uniquingKeysWith: +)
         let box = engine.box(copies)
         #expect(Set(box.hits.map(\.id)) == Set(hits.keys))
         for verdict in box.hits {
@@ -89,8 +93,10 @@ import Testing
         }
         #expect(try sentence([5, 15, 15]) == "Meets all 2 targets.")
         #expect(try sentence([15, 0, 0]).hasPrefix("Meets none of 2 targets. "))
-        #expect(try sentence([5, 15, 15], level: 50.5)
-            == "Level 50.5 is above the level 50 cap; only a best buddy gets there. Not checked.")
+        // This spread is over 1500 CP there, whoever's buddy it is.
+        #expect(try sentence([5, 15, 15], level: 50.5).hasSuffix(" CP as Medicham, above 1500. Not checked."))
+        #expect(try sentence([0, 14, 14], level: 50.5).hasPrefix("Meets none of 2 targets. "))
+        #expect(try sentence([0, 14, 14], level: 50.5).hasSuffix(" It is at level 50.5, so it must be a best buddy: checked up to level 51."))
         #expect(try sentence([5, 15, 15], level: .nan) == "Its level could not be read. Not checked.")
 
         let azumarill = try self.engine(bundled: true)
@@ -131,8 +137,43 @@ import Testing
 
     @Test func bestBuddyLevels() throws {
         let copies = [copy("Medicham", [0, 14, 14], level: 51)], own = [target("Medicham", "Mine", #"{"stamina": 1}"#)]
-        #expect(try engine(user: own).box(copies).hits.isEmpty)
-        #expect(try engine(bestBuddy: true, user: own).box(copies).hits.count == 1)
+        for setting in [false, true] {
+            let box = try engine(bestBuddy: setting, user: own).box(copies)
+            #expect(box.hits.count == 1 && box.pastCap.isEmpty)
+            let copy = try #require(box.hits.first?.copies.first)
+            // With the setting on, every copy is checked like that, so there is nothing to say.
+            #expect(copy.isBestBuddy == !setting && (copy.bestBuddyNote == nil) == setting)
+            #expect(copy.maxLevel == 51 && copy.stats?.level == 51)
+        }
+    }
+
+    /// With the setting off, a copy above level 50 gets the same verdict as with it on; one at 50 stays at 50.
+    @Test func bestBuddyLevelIsCheckedAt51() throws {
+        let off = try engine(), on = try engine(bestBuddy: true), id = SpeciesID(rawValue: "medicham")
+        for spread in [[0, 14, 14], [1, 14, 14], [2, 15, 14]] {
+            func verdict(_ engine: VerdictEngine, _ level: Double) throws -> CopyVerdict {
+                try #require(engine.verdict(for: id, copies: [copy("Medicham", spread, level: level)])?.copies.first)
+            }
+            for level in [50.5, 51] {
+                let a = try verdict(off, level), b = try verdict(on, level)
+                #expect(a.stats == b.stats && a.rank == b.rank && a.targets == b.targets && a.stats?.level == 51)
+                #expect(a.sentence == b.sentence + " It is at level \(levelText(level)), so it must be a best buddy: checked up to level 51.")
+                #expect(a.shortSentence.hasSuffix("up to level 51.") && b.bestBuddyNote == nil)
+            }
+            let normal = try verdict(off, 50)
+            #expect(!normal.isBestBuddy && normal.stats?.level == 50 && normal.bestBuddyNote == nil)
+            // 51.5 is no level.
+            #expect(try verdict(off, 51.5).build == .unknownLevel)
+        }
+        // Over the CP cap is still over, and Master has nothing above its cap.
+        let over = try #require(off.verdict(for: SpeciesID(rawValue: "azumarill"), copies: [copy("Azumarill", [15, 15, 15], level: 51)])?.copies.first)
+        #expect(over.sentence.hasSuffix("above 1500. Not checked."))
+        let florges = try #require(engine(.master).verdict(for: SpeciesID(rawValue: "florges"), copies: [copy("Florges", [15, 15, 15], level: 51)])?.copies.first)
+        #expect(!florges.isBestBuddy)
+        // The ruler reaches as far as the copy does.
+        let page = try #require(off.verdict(for: id, copies: [copy("Medicham", [0, 14, 14], level: 51)]))
+        let stats = try #require(page.copies.first?.stats?.stats)
+        for line in page.lines { #expect(line.range.contains(line.stat.value(in: stats))) }
     }
 
     @Test func coverage() throws {

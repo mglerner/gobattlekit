@@ -72,7 +72,7 @@ final class BoxInputTests: XCTestCase {
         row.swipeLeft()
         element("entries.delete", in: app).tap()
         let notice = element("notice.text", in: app)
-        XCTAssertTrue(notice.label.contains("Deleted Medicham 7/15/13. Medicham: 2 of 8 copies meet a target."), notice.label)
+        XCTAssertTrue(notice.label.contains("Deleted Medicham 7/15/13. Medicham: 3 of 8 copies meet a target."), notice.label)
         element("notice.button", in: app).tap()
         XCTAssertTrue(row.waitForExistence(timeout: 20))
 

@@ -23,10 +23,15 @@ public struct TargetSource: Sendable {
 
 /// The only maker of verdicts: one league, one level cap, one choice of targets.
 ///
+/// The one exception to the level cap: at a cap of 50, a copy that is above it already, at 50.5 or 51, must be a best
+/// buddy. It is checked and ranked at a cap of 51, and its verdict says so.
+///
 /// Which species a copy is checked as, and what meets a target, is `TargetChecker`'s rule, applied to each
 /// source of targets apart; a copy is then a hit if it is one in any source.
 public struct VerdictEngine: Sendable {
     public let checker: TargetChecker
+    /// For copies that are above the level cap of `checker` already. Nil if none can be.
+    private let bestBuddyChecker: TargetChecker?
     private let sources: [(source: TargetSource, evolutions: [SpeciesID: [SpeciesID]])]
     private let dex: DexNumbers
 
@@ -34,6 +39,8 @@ public struct VerdictEngine: Sendable {
     public init(species: SpeciesTable, dex: DexNumbers, league: League, bestBuddy: Bool, sources: [TargetSource]) {
         checker = TargetChecker(species: species, league: league,
                                 maxLevel: bestBuddy ? League.bestBuddyMaxLevel : league.maxLevel)
+        bestBuddyChecker = checker.maxLevel >= League.bestBuddyMaxLevel ? nil
+            : TargetChecker(species: species, league: league, maxLevel: League.bestBuddyMaxLevel)
         self.dex = dex
         let checker = checker
         self.sources = sources.map { ($0, checker.evolutions(with: $0.set)) }
@@ -89,7 +96,7 @@ public struct VerdictEngine: Sendable {
         var (past, other): (Set<UUID>, Set<UUID>) = ([], [])
         for copy in verdicts.flatMap(\.copies) {
             switch copy.build {
-            case .overCP, .overLevel: past.insert(copy.id)
+            case .overCP: past.insert(copy.id)
             case .fits, .unknownLevel: other.insert(copy.id)
             }
         }
@@ -127,10 +134,17 @@ public struct VerdictEngine: Sendable {
         let counts = targets.map { target in
             (target.id, all.count { target.target?.matches($0.stats, $0.ivs, rank: ranks.rank(of: $0.ivs)) ?? false })
         }
+        let bestBuddyRanks = copies.contains { isAboveLevelCap($0.pokemon) } ? bestBuddyChecker?.rankTable(of: id) : nil
+        let verdicts = copies.map { copy in
+            if let bestBuddyChecker, let bestBuddyRanks, isAboveLevelCap(copy.pokemon) {
+                return verdict(on: copy, as: species, targets, bestBuddyRanks, bestBuddyChecker)
+            }
+            return verdict(on: copy, as: species, targets, ranks, checker)
+        }
         return SpeciesVerdict(
             species: species, league: league, maxLevel: checker.maxLevel, targets: targets,
-            copies: copies.map { verdict(on: $0, as: species, targets, ranks) }.sorted(by: Self.precedes),
-            lines: Self.lines(all.map(\.stats), targets),
+            copies: verdicts.sorted(by: Self.precedes),
+            lines: Self.lines(all.map(\.stats) + verdicts.compactMap { $0.stats?.stats }, targets),
             qualifyingCounts: Dictionary(counts, uniquingKeysWith: { first, _ in first }),
             caveat: Self.caveat(for: id))
     }
@@ -144,10 +158,15 @@ public struct VerdictEngine: Sendable {
 
     // MARK: -
 
+    /// Only a best buddy gets there. A level that no Pokemon has is not above the cap.
+    private func isAboveLevelCap(_ pokemon: OwnedPokemon) -> Bool {
+        !pokemon.hasNoCP && pokemon.level > checker.maxLevel && CPMultiplier.index(of: pokemon.level) != nil
+    }
+
     private func verdict(on copy: OwnedCopy, as species: Species, _ targets: [CheckedTarget],
-                         _ ranks: RankTable) -> CopyVerdict {
+                         _ ranks: RankTable, _ checker: TargetChecker) -> CopyVerdict {
         let pokemon = copy.pokemon
-        let build = build(pokemon, as: species, ranks)
+        let build = build(pokemon, as: species, ranks, checker)
         var results: [TargetVerdict] = []
         let mayBePastCap = pokemon.hasNoCP && canBePastCap(species, pokemon.ivs)
         if case .fits(let stats, let rank) = build {
@@ -159,20 +178,20 @@ public struct VerdictEngine: Sendable {
         }
         let current = checker.species.id(named: pokemon.species)
         return CopyVerdict(copy: copy, evolvesFrom: current == species.id ? nil : pokemon.species, build: build,
-                           targets: results, mayBePastCap: mayBePastCap, builtAs: species.name, league: league, maxLevel: checker.maxLevel)
+                           targets: results, mayBePastCap: mayBePastCap, builtAs: species.name, league: league,
+                           maxLevel: checker.maxLevel, isBestBuddy: checker.maxLevel > self.checker.maxLevel)
     }
 
     /// Whether some level gives these IVs more than the league allows.
     private func canBePastCap(_ species: Species, _ ivs: IVs) -> Bool {
-        checker.maxLevel < League.bestBuddyMaxLevel
-            || IVMath.cp(species.base, ivs, at: CPMultiplier.table.last!) > league.maxCP
+        IVMath.cp(species.base, ivs, at: CPMultiplier.table.last!) > league.maxCP
     }
 
-    private func build(_ pokemon: OwnedPokemon, as species: Species, _ ranks: RankTable) -> CopyVerdict.Build {
+    private func build(_ pokemon: OwnedPokemon, as species: Species, _ ranks: RankTable,
+                       _ checker: TargetChecker) -> CopyVerdict.Build {
         // Without a CP: as if it were under the cap. `mayBePastCap` says that this was assumed.
         guard let level = pokemon.hasNoCP ? CPMultiplier.table[0]
             : CPMultiplier.table.first(where: { $0.level == pokemon.level }) else { return .unknownLevel }
-        if level.level > checker.maxLevel { return .overLevel(level.level) }
         guard let stats = checker.stats(of: species.id, pokemon.ivs, from: level.level),
               let rank = ranks.rank(of: pokemon.ivs)
         else { return .overCP(IVMath.cp(species.base, pokemon.ivs, at: level)) }

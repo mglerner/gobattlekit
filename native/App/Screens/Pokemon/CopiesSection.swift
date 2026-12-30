@@ -72,6 +72,8 @@ private struct CopyRow: View {
                         // Without targets there is nothing to say about them once a copy.
                         if !(verdict.targets.isEmpty && copy.stats != nil) {
                             Text(copy.sentence).typeRole(.body).foregroundStyle(.ink)
+                        } else if let note = copy.bestBuddyNote {
+                            Text(note).typeRole(.body).foregroundStyle(.ink)
                         }
                     }
                     Spacer(minLength: 0)
