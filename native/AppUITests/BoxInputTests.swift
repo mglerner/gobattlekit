@@ -123,6 +123,17 @@ final class BoxInputTests: XCTestCase {
         XCTAssertTrue(element("box.summary", in: app).label.contains("of 12 Pokemon"))
     }
 
+    /// From the targets tab, whatever the league, to what was not brought over.
+    func testSetAsideTargetsAreInTheTargetsTab() {
+        let app = launch("-fixture", "legacy-damaged", "-route", "targets:mine", "-league", "ultra")
+        let row = element("targets.setaside", in: app)
+        for _ in 0..<6 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.label.contains("could not be read."), row.label)
+        XCTAssertTrue(row.label.contains("Nothing is checked against them."), row.label)
+        row.tap()
+        XCTAssertTrue(element("oldapp.unreadable.0", in: app).label.contains("Azumarill"))
+    }
+
     func testOldDataThatChangedIsAskedAbout() {
         let app = launch("-fixture", "legacy-changed")
         element("oldapp.merge", in: app).tap()

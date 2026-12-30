@@ -6,7 +6,7 @@ import SwiftUI
 enum OldAppPage: Hashable {
     /// What was brought over.
     case receipt
-    /// Opened at the list of targets that could not be read.
+    /// Opened at the list of targets that were set aside.
     case unreadable
     /// Whether to bring over the files as they are now.
     case question
@@ -59,7 +59,27 @@ extension AppModel {
 
     /// Everything that was ever brought over, newest first, without the times there was nothing.
     fileprivate var receipts: [Receipt] { (data.migration?.receipts ?? []).reversed().filter { !$0.isEmpty } }
-    fileprivate var unreadable: [Receipt.Unreadable] { receipts.flatMap(\.targets.unreadable) }
+
+    /// The targets of the older app that this one keeps but does not use. What they are is in the user's data; why is in
+    /// the receipts, which may be missing after an import from another phone.
+    fileprivate var setAside: [SetAsideTarget] {
+        let reasons = receipts.flatMap(\.targets.unreadable)
+        return data.unreadableTargets.map { target in
+            SetAsideTarget(target: target, reason: reasons.first { $0.target == target }?.shownReason ?? "It could not be read.")
+        } + data.prunedTargets.map {
+            SetAsideTarget(target: $0, reason: "The older app had made this copy for a pre-evolution by mistake.")
+        }
+    }
+
+    /// "8 could not be read. 2 were copies it had made ..." Nil if there are none.
+    var setAsideText: String? {
+        let unreadable = data.unreadableTargets.count, pruned = data.prunedTargets.count
+        let parts = [unreadable == 0 ? nil : "\(unreadable) could not be read.",
+                     pruned == 0 ? nil : pruned == 1 ? "1 was a copy it had made for a pre-evolution by mistake."
+                         : "\(pruned) were copies it had made for pre-evolutions by mistake."].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " ") + " Nothing is checked against \(unreadable + pruned == 1 ? "it" : "them")."
+    }
+
     /// The store was lost, rather than the old files changed: then nothing was ever brought over.
     fileprivate var isFirstQuestion: Bool { data.migration?.receipts.isEmpty ?? true }
 }
@@ -105,7 +125,7 @@ struct OldAppScreen: View {
         }
         // The question is asked again at the next launch if it is not answered.
         .interactiveDismissDisabled(!showsReceipt)
-        .navigationDestination(isPresented: $showsUnreadable) { UnreadableTargets(all: model.unreadable) }
+        .navigationDestination(isPresented: $showsUnreadable) { SetAsideTargets(all: model.setAside) }
         .accessibilityIdentifier("oldapp")
     }
 }
@@ -268,9 +288,14 @@ extension Receipt.Unreadable {
     }
 }
 
-/// The unreadable targets as the old app had them, so that nothing the user wrote is lost.
-private struct UnreadableTargets: View {
-    let all: [Receipt.Unreadable]
+private struct SetAsideTarget {
+    let target: LegacyTarget
+    let reason: String
+}
+
+/// The targets that were not brought over as the old app had them, so that nothing the user wrote is lost.
+private struct SetAsideTargets: View {
+    let all: [SetAsideTarget]
 
     var body: some View {
         List(all.indices, id: \.self) { index in
@@ -279,7 +304,7 @@ private struct UnreadableTargets: View {
                 Text(entry.target.species).typeRole(.rowName).foregroundStyle(.ink)
                 Text([entry.target.league, entry.target.name].compactMap(\.self).joined(separator: ", "))
                     .typeRole(.detail).foregroundStyle(.ink)
-                Text(entry.shownReason).typeRole(.detail).foregroundStyle(.ink)
+                Text(entry.reason).typeRole(.detail).foregroundStyle(.ink)
                 Text(entry.target.value.text).typeRole(.note).foregroundStyle(.inkSoft)
             }
             .padding(.vertical, Spacing.xs)
@@ -287,7 +312,7 @@ private struct UnreadableTargets: View {
             .accessibilityIdentifier("oldapp.unreadable.\(index)")
         }
         .listStyle(.plain)
-        .navigationTitle("Not readable")
+        .navigationTitle("Set aside")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem { ShareLink(item: text).accessibilityIdentifier("oldapp.share") } }
     }
@@ -295,7 +320,7 @@ private struct UnreadableTargets: View {
     private var text: String {
         all.map { entry in
             [entry.target.species, entry.target.league, entry.target.name].compactMap(\.self).joined(separator: ", ")
-                + "\n\(entry.shownReason)\n\(entry.target.value.text)"
+                + "\n\(entry.reason)\n\(entry.target.value.text)"
         }.joined(separator: "\n\n")
     }
 }

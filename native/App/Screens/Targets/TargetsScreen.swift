@@ -13,6 +13,8 @@ struct TargetsScreen: View {
     private struct Request: Equatable {
         let own: [UserTarget]
         let preferences: Preferences
+        /// For new game data.
+        let results: UUID?
     }
 
     var body: some View {
@@ -34,7 +36,7 @@ struct TargetsScreen: View {
         .accessibilityIdentifier("targets")  // before the overlay, or it would replace the identifiers in there
         .overlay(alignment: .bottom) { NoticeBar() }
         .holdsReadiness(while: targets == nil || shown != model.league)
-        .task(id: Request(own: model.data.targets, preferences: model.data.preferences)) {
+        .task(id: Request(own: model.data.targets, preferences: model.data.preferences, results: model.results?.id)) {
             guard let library = model.targetLibrary else { return }
             let league = model.league
             let targets = await Task.detached { library.targets(in: league) }.value
@@ -101,6 +103,7 @@ private struct TargetList: View {
                     .listRowSeparator(.hidden)
                     .accessibilityIdentifier("targets.nomatch")
             }
+            if filter == .mine, search.isEmpty, let text = model.setAsideText { setAside(text) }
         }
         .listStyle(.plain)
         .listSectionSpacing(Spacing.m)
@@ -206,6 +209,27 @@ private struct TargetList: View {
     }
 
     // MARK: Rows
+
+    /// Of any league: some have none that is known.
+    private func setAside(_ text: String) -> some View {
+        Section {
+            Button { model.router.sheet = .oldApp(.unreadable) } label: {
+                HStack(spacing: Spacing.s) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Set aside from the older app").typeRole(.rowName).foregroundStyle(.ink)
+                        Text(text).typeRole(.detail).foregroundStyle(.ink)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(.quietMark).accessibilityHidden(true)
+                }
+                .frame(minHeight: minimumTouchSize)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("targets.setaside")
+        }
+    }
 
     @ViewBuilder private func ownActions(_ uid: UUID) -> some View {
         Button("Delete", systemImage: "trash", role: .destructive) { Task { await model.deleteTarget(uid) } }
