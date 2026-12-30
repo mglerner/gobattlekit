@@ -228,10 +228,10 @@ private final class Maker {
             add("least", .cost, "\(which), \(names[least.verdict.id]!) takes the least stardust to its level for \(league.label) League: "
                 + "\(PowerUpCost.grouped(least.cost.stardust))\(same > 1 ? ", as \(same - 1 == 1 ? "does one other" : "do \(same - 1) others")" : "").",
                 costNotes(least.verdict) + costs.map { luckyNote($0.verdict) })
-            // For a question about cost. Only where the headline says "Build".
+            // For a question about cost. Only of a first choice in a build.
             if order.best.count == 1, let first = costs.first(where: { $0.verdict.id == order.best[0].id }), first.verdict.placement?.tier.isBuild == true {
                 let cheapest = costs.count == placed.count ? "The cheapest" : "The cheapest whose cost is known"
-                add("headline.cost", .order, "Build \(names[first.verdict.id]!) for \(PowerUpCost.grouped(first.cost.stardust)) stardust. "
+                add("headline.cost", .order, "First choice: \(names[first.verdict.id]!). It takes \(PowerUpCost.grouped(first.cost.stardust)) stardust to its level. "
                     + (first.cost.stardust == least.cost.stardust ? "None costs less\(costs.count == placed.count ? "" : " as far as is known")."
                         : "\(cheapest) is \(names[least.verdict.id]!), for \(PowerUpCost.grouped(least.cost.stardust))."),
                     [missingNote, moreWinsNote, basisNote] + costNotes(first.verdict) + costNotes(least.verdict) + costs.map { luckyNote($0.verdict) })
@@ -241,7 +241,7 @@ private final class Maker {
         let built = placed.filter { !evolvesFirst($0) }
         if league != .master, !built.isEmpty {
             let helped = built.filter { bestBuddy($0) != nil }
-            let stop = "the cap of \(league.maxCP) CP comes first"
+            let stop = "the limit of \(league.maxCP) CP comes first"
             let list = CopyVerdict.list(helped.prefix(4).map { names[$0.id]! } + (helped.count > 4 ? ["\(helped.count - 4) more"] : []))
             let sentence = if helped.isEmpty {
                 built.count == 1 ? "A best buddy's extra level is of no use to your one copy that fits: \(stop)."
@@ -288,7 +288,7 @@ private final class Maker {
         if isClose, let check {
             for result in check.targets {
                 add("target.\(result.target.id)", .targets,
-                    "\(result.target.name): \(result.sentence.prefix(1).lowercased() + result.sentence.dropFirst()). \(input.verdict.rarity(of: result.target))",
+                    "\(result.target.name): \(result.sentence.lowercasedFirst). \(input.verdict.rarity(of: result.target))",
                     [targetNote(check), result.target.mayBeOutdated
                         ? caveat("caveat.outdated.\(result.target.id)", "\(result.target.name) may be out of date.") : nil])
             }
@@ -299,7 +299,7 @@ private final class Maker {
     private func targetNote(_ check: CopyVerdict?) -> String? {
         if let note = check?.bestBuddyNote { return caveat("\(check!.ivText).caveat.buddy", "\(check!.ivText): \(note)") }
         guard input.verdict.maxLevel > league.maxLevel else { return nil }
-        return caveat("caveat.level", "Targets are checked at level \(levelText(input.verdict.maxLevel)), as you set for best buddies. The order of the copies is for level \(levelText(league.maxLevel)).")
+        return caveat("caveat.level", "Best buddy levels is on: targets count to level \(levelText(input.verdict.maxLevel)), the order of the copies to level \(levelText(league.maxLevel)).")
     }
 
     /// Powering it up as it is would be a mistake.
@@ -349,7 +349,7 @@ private final class Maker {
         guard verdict.place != nil, !evolvesFirst(verdict), let built = verdict.built else { return nil }
         if league == .master { return "You can power it up to level \(levelText(PowerUpCost.maxLevel)). Only as your best buddy does it reach level \(levelText(built.level)), which the numbers here count on." }
         if let more = bestBuddy(verdict) { return "As your best buddy it could go to level \(levelText(more.level)), for \(more.cp) CP instead of \(built.cp)." }
-        return "A best buddy's extra level is of no use to it: it stops at level \(levelText(built.level)), because of the cap of \(league.maxCP) CP."
+        return "A best buddy's extra level is of no use to it: it stops at level \(levelText(built.level)), because of the limit of \(league.maxCP) CP."
     }
 
     private var buddyNote: String {
@@ -366,18 +366,18 @@ private final class Maker {
         var usesBattles = true
         let sentence: String
         if first.place == second.place {
-            sentence = "Too close to call against \(b): the app finds nothing that puts one ahead."
+            sentence = "Tied with \(b): the app finds nothing that puts one ahead."
         } else if let tier = first.placement?.tier, let other = second.placement?.tier, tier != other {
             let more = if let mine, let theirs, theirs > mine {
-                " \(b) has \(theirs - mine) more \(theirs - mine == 1 ? "win" : "wins"), but builds come before wins in this order."
+                " \(b) wins \(theirs - mine) more, but builds rank first here."
             } else { "" }
             sentence = "Comes before \(b) by build: \(first.placement!.chip) against \(other == .outside ? "no build" : second.placement!.chip).\(more)"
         } else if let mine, let theirs, mine != theirs {
-            sentence = "Comes before \(b) by wins: \(mine) against \(theirs) of \(first.record!.total) simulated matchups."
+            sentence = "Comes before \(b) by wins: \(mine) against \(theirs) of \(first.record!.total) simulated battles."
         } else {
             usesBattles = first.placement != nil || mine != nil
-            let ranks = first.rank.flatMap { mine in second.rank.map { ": rank \(mine) against \($0)" } } ?? ""
-            sentence = "Comes before \(b) only by stat product\(ranks)."
+            let ranks = first.rank.flatMap { mine in second.rank.map { ": \(mine) against \($0)" } } ?? ""
+            sentence = "Comes before \(b) only by IV rank\(ranks)."
         }
         add("pair.\(a)>\(b)", .pair, about: a, sentence, [usesBattles ? basisNote : nil, first.record == nil ? missingNote : nil, levelNote(first), levelNote(second)])
     }
@@ -395,19 +395,19 @@ private final class Maker {
         let count = counted.count
         let note = caveat("caveat.matchups", """
             What changes between two copies assumes \(species.name) with \(matchups.moveset), whatever moves yours know, against opponents with \
-            PvPoke's moves and default IVs, and no switching, with \(matchups.play.label) play.
+            PvPoke's moves and default IVs, and no switching. Both sides use the \(matchups.play.label) battle AI.
             """)
         let notes = [basisNote, note, levelNote(order.verdicts.first { $0.id == first }!), levelNote(order.verdicts.first { $0.id == second }!)]
-        add("matchups", .matchups, about: subject, count == 0 ? "Nothing changes: all \(total) simulated matchups end the same way."
-            : "\(count) of \(total) simulated matchups \(count == 1 ? "ends" : "end") differently.", notes)
+        add("matchups", .matchups, about: subject, count == 0 ? "Nothing changes: all \(total) simulated battles end the same way."
+            : "\(count) of \(total) simulated battles \(count == 1 ? "ends" : "end") differently.", notes)
         for isGain in [true, false] {
             let changes = counted.filter { $0.isGain == isGain }
             guard !changes.isEmpty else { continue }
             let shown = 4
             let list = changes.prefix(shown).map { "\($0.matchup.opponent) (\($0.matchup.shields.label))" } + (changes.count > shown ? ["\(changes.count - shown) more"] : [])
             let firm = changes.count(where: isFirm)
-            let sure = firm == changes.count ? "" : firm == 0 ? " None is sure: each depends on their IVs or baiting, or was simulated one way only."
-                : " \(firm) of the \(changes.count) \(firm == 1 ? "holds" : "hold") across opponent IVs and baiting."
+            let sure = firm == changes.count ? "" : firm == 0 ? " None is the same in every setup tested: each changes with their IVs or baiting, or was tested one way only."
+                : " \(firm) of the \(changes.count) \(firm == 1 ? "is" : "are") the same in every setup tested."
             add(isGain ? "matchups.better" : "matchups.worse", .matchups, about: subject,
                 "\(isGain ? "Better" : "Worse") in \(changes.count), your shields first: \(CopyVerdict.list(list)).\(sure)", notes)
         }

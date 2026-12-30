@@ -40,7 +40,7 @@ struct CountUp: View {
     }
 }
 
-/// "Ready to build (12)" over a group of rows, and what that means.
+/// "In a build (12)" over a group of rows, and what that means.
 struct GroupHeader: View {
     let title: String
     let count: Int?

@@ -65,10 +65,10 @@ private struct PokemonPage: View {
                 if let builds = facts.builds, let vintage = facts.vintage {
                     BuildsSection(builds: builds, vintage: vintage, preset: choices.preset, copies: ordered.filter { $0.place != nil })
                 } else if facts.missing == .gameDataChanged {
-                    PageSection("Reachable builds") {
+                    PageSection("Builds") {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             HatchBand()
-                            Text("Withheld, because the game data changed since they were computed.").typeRole(.body).foregroundStyle(.ink)
+                            Text("Not shown, because the game changed since they were simulated.").typeRole(.body).foregroundStyle(.ink)
                         }
                         .card()
                     }

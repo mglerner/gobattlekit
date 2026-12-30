@@ -32,12 +32,12 @@ import Testing
         let known = try #require(engine.check(low("Azumarill", ivs(15, 0, 0)), among: []).first).copy
         #expect(known.metCount == 1 && copy.metCount == 0 && copy.possibleCount == 1)
         #expect(copy.rank == known.rank && copy.stats == known.stats && copy.mayBePastCap)
-        #expect(copy.sentence.hasPrefix("May meet Attack 101.32, if it is not already past the cap. Closest miss:"))
+        #expect(copy.sentence.hasPrefix("May meet Attack 101.32, if it still fits 1500 CP. Closest miss:"))
         #expect(copy.targets.filter { !$0.isMet && $0.outcome != .metIfUnderCap }.count == copy.targets.count - 1)
 
         let box = engine.box([self.copy(unknown)])
         #expect(box.hits.isEmpty && box.hitCopyCount == 0 && box.possible.map(\.id.rawValue) == ["azumarill"])
-        #expect(box.possible[0].headline == "Your one copy may meet 1 of 4 targets, if under the cap")
+        #expect(box.possible[0].headline == "Your one copy may meet 1 of 4 targets, if it still fits 1500 CP.")
         #expect(box.possible[0].reach == .unchecked && box.hitFigure == "0 of 1")
         #expect(box[SpeciesID(rawValue: "azumarill")] != nil && box.pastCap.isEmpty)
 
@@ -62,9 +62,9 @@ import Testing
         #expect(try compare(rankOne, [rankOne]) == "You already have one with these IVs.")
         let worse = try compare(low("Marill", ivs(2, 14, 14)), [rankOne])
         let byRank = try #require(worse)
-        #expect(byRank.hasPrefix("Lower stat product than your 0/15/15 (rank ") && byRank.hasSuffix("). Neither meets a target."), "\(byRank)")
+        #expect(byRank.hasPrefix("Worse IV rank than your 0/15/15 (") && byRank.hasSuffix("). Neither meets a target."), "\(byRank)")
         #expect(try compare(OwnedPokemon(species: "Azumarill", ivs: ivs(15, 0, 0)), [rankOne])
-            == "Meets more targets than your 0/15/15: this one meets Attack 101.32, if this one is not already past the cap.")
+            == "Meets more targets than your 0/15/15: this one meets Attack 101.32, if this one still fits 1500 CP.")
         // The one that loses is worse whether it is past the cap or not.
         #expect(try compare(OwnedPokemon(species: "Azumarill", ivs: ivs(0, 15, 15)), [attacker])
             == "Meets fewer targets than your 15/0/0, which meets Attack 101.32.")
@@ -76,11 +76,11 @@ import Testing
         let own = UserTarget(updatedAt: .distantPast, species: "Medicham", league: .great, name: "Any", spec: .object([]))
         let any = try self.engine(user: [own], bundled: false)
         #expect(any.check(low("Medicham", ivs(0, 15, 14)), among: [copy(buddy)]).first?.comparison
-            == "Stat product not compared with your 0/14/14: that one is checked as a best buddy, up to level 51. Both meet the same targets.")
+            == "IV rank not compared with your 0/14/14: that one counts as a best buddy, up to level 51. Both meet the same targets.")
         // The Pokemon page orders by build, so no copy is called the best or worse here.
         for new in [attacker, rankOne, low("Azumarill", ivs(7, 7, 7))] {
             let text = try #require(try compare(new, [low("Azumarill", ivs(1, 14, 11)), attacker]))
-            for word in ["best copy", "Better", "Worse"] { #expect(!text.contains(word)) }
+            for word in ["best copy", "Better than", "Worse than"] { #expect(!text.contains(word)) }
         }
         // Medicham has nothing to do with it.
         #expect(try compare(attacker, [low("Medicham", ivs(0, 15, 15))]) == nil)

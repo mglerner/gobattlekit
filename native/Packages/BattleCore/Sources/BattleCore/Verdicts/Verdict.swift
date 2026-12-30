@@ -50,7 +50,7 @@ public enum Stat: CaseIterable, Hashable, Sendable {
 public struct CheckedTarget: Hashable, Sendable, Identifiable {
     /// Unique within a species and league.
     public let id: String
-    /// "Bulk 145.10" where the file has "Gen bulk 145.10": that it is simulated is said separately.
+    /// "Defense 145.10" where the file has "Gen bulk 145.10": that it is simulated is said separately.
     public let name: String
     /// Nil if the stored target cannot be read.
     public let target: Target?
@@ -70,21 +70,24 @@ public struct CheckedTarget: Hashable, Sendable, Identifiable {
         (self.vintage, self.label, self.hasChangedSince) = (vintage, label, hasChangedSince)
     }
 
+    /// What a search looks in. Defense targets used to be called "Bulk", and players still say so.
+    public var searchName: String { name.hasPrefix("Defense ") ? "\(name) Bulk \(name.dropFirst("Defense ".count))" : name }
+
     /// Wherever a copy is said to meet it, this is said too.
     public var mayBeOutdated: Bool { hasChangedSince || label?.isPossiblyOutdated == true }
 
-    /// "Strict stat floor: 3 of 4096 IV spreads qualify." ALWAYS shown with a target, because many are out of reach of a
-    /// typical copy. Only some are strict stat floors: others are loose, or a list of IVs.
+    /// "Strict: only 3 of 4096 IV spreads meet it." ALWAYS shown with a target, because many are out of reach of a
+    /// typical copy. Only some are strict: others are loose, or a list of IVs.
     func rarity(_ qualifying: Int, maxLevel: Double) -> String {
         let count = LibraryTarget.rarity(qualifying, maxLevel: maxLevel)
-        return label?.tier == .strict ? "Strict stat floor: \(count.prefix(1).lowercased())\(count.dropFirst())" : count
+        return label?.tier == .strict ? "Strict: \(count.prefix(1).lowercased())\(count.dropFirst())" : count
     }
 
     /// `asks` in pieces of a few characters: "Def 145.10+". Nil if it cannot be read. A long list of IVs is only counted.
     public var pills: [String]? {
         guard let target else { return nil }
         var parts = Stat.allCases.filter { $0.floor(in: target) != 0 }.map { "\($0.shortLabel) \($0.text($0.floor(in: target)))+" }
-        if let top = target.onlyTop { parts.append("Rank \(top) or better") }
+        if let top = target.onlyTop { parts.append("IV rank \(top) or better") }
         if let ivs = target.ivs { parts += ivs.count <= 3 ? ivs.map(\.text) : ["\(ivs.count) listed IV spreads"] }
         return parts.isEmpty ? ["Any IVs"] : parts
     }
@@ -96,7 +99,7 @@ public struct CheckedTarget: Hashable, Sendable, Identifiable {
             let floor = stat.floor(in: target)
             return floor == 0 ? nil : "\(stat.label) \(stat.text(floor)) or more"
         }
-        if let top = target.onlyTop { parts.append("Rank \(top) or better") }
+        if let top = target.onlyTop { parts.append("IV rank \(top) or better") }
         if let ivs = target.ivs {
             let list = ivs.prefix(6).map { "\($0.attack)/\($0.defense)/\($0.stamina)" }.joined(separator: ", ")
             parts.append("IVs \(list)" + (ivs.count > 6 ? " and \(ivs.count - 6) more" : ""))
@@ -113,12 +116,12 @@ public enum Shortfall: Hashable, Sendable {
     case notListed(count: Int)
     case rank(Int, needed: Int)
 
-    /// "0.42 defense", after "misses ... by"; or a phrase of its own.
+    /// "0.42 defense", after "short by"; or a phrase of its own.
     public var text: String {
         switch self {
         case .below(let stat, let by): "\(Self.amount(by, of: stat)) \(stat.noun)"
         case .notListed(let count): count == 1 ? "not the one listed IV spread" : "not one of the \(count) listed IV spreads"
-        case .rank(let rank, let needed): "rank \(rank), needs \(needed) or better"
+        case .rank(let rank, let needed): "IV rank \(rank), needs \(needed) or better"
         }
     }
 
@@ -147,25 +150,24 @@ public struct TargetVerdict: Hashable, Sendable, Identifiable {
     public var id: String { target.id }
     public var isMet: Bool { outcome == .met }
 
-    /// "Meets it", or the gap: "Misses by 0.42 defense".
+    /// "Met", or the gap: "Short by 0.42 defense".
     public var sentence: String {
         switch outcome {
         case .met: "Met"
-        case .metIfUnderCap: "Met, if it is not already past the cap"
+        case .metIfUnderCap: "Met, if it still fits the CP limit"
         case .unreadable: "This target cannot be read, so it was not checked"
-        case .missed(let shortfalls): Self.capitalized(Self.miss(shortfalls))
+        case .missed(let shortfalls): Self.capitalized(Self.gap(shortfalls))
         }
     }
 
     /// Beside a condition that is said once for all of them: "May meet it" instead of repeating it.
     public var short: String { outcome == .metIfUnderCap ? "May meet it" : sentence }
 
-    /// "misses by 0.42 defense and 3 HP", "misses: rank 80, needs 20 or better".
-    fileprivate static func miss(_ shortfalls: [Shortfall]) -> String {
+    /// "short by 0.42 defense and 3 HP", "IV rank 80, needs 20 or better".
+    static func gap(_ shortfalls: [Shortfall]) -> String {
         let gaps = shortfalls.filter { if case .below = $0 { true } else { false } }.map(\.text)
         let others = shortfalls.filter { if case .below = $0 { false } else { true } }.map(\.text)
-        let by = gaps.isEmpty ? [] : ["by " + gaps.joined(separator: " and ")]
-        return gaps.isEmpty ? "misses: " + others.joined(separator: "; ") : "misses " + (by + others).joined(separator: "; ")
+        return ((gaps.isEmpty ? [] : ["short by " + gaps.joined(separator: " and ")]) + others).joined(separator: "; ")
     }
 
     fileprivate static func capitalized(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
@@ -214,9 +216,9 @@ public struct CopyVerdict: Sendable, Identifiable {
     /// It is above the league's level cap already, so it was checked and ranked up to 51 instead. `sentence` says so.
     public let isBestBuddy: Bool
 
-    /// "It is at level 50.5, so it must be a best buddy: checked up to level 51." Nil for all others.
+    /// "At level 50.5 it must be a best buddy, so it counts up to level 51." Nil for all others.
     public var bestBuddyNote: String? {
-        isBestBuddy ? "It is at level \(levelText(copy.pokemon.level)), so it must be a best buddy: checked up to level \(levelText(maxLevel))." : nil
+        isBestBuddy ? "At level \(levelText(copy.pokemon.level)) it must be a best buddy, so it counts up to level \(levelText(maxLevel))." : nil
     }
 
     /// "That target may be out of date." About the targets that `sentence` says are met. Nil if there is no doubt.
@@ -238,7 +240,7 @@ public struct CopyVerdict: Sendable, Identifiable {
     var reached: [TargetVerdict] { targets.filter { $0.isMet || $0.outcome == .metIfUnderCap } }
     /// Never "meets" of a copy that may be past the cap.
     private var meets: String { possibleCount > 0 ? "May meet" : "Meets" }
-    private var condition: String { possibleCount > 0 ? ", if it is not already past the cap" : "" }
+    private var condition: String { possibleCount > 0 ? ", if it still fits \(league.maxCP) CP" : "" }
     public var stats: LeveledStats? { if case .fits(let stats, _) = build { stats } else { nil } }
     public var rank: Int? { if case .fits(_, let rank) = build { rank } else { nil } }
 
@@ -255,7 +257,7 @@ public struct CopyVerdict: Sendable, Identifiable {
     /// The sentence without the misses if there is a hit, and without the count if there is none. For lists.
     public var shortSentence: String { noted(shortVerdict) }
 
-    /// "Meets Bulk 138.66. Closest miss: Attack 101.32, by 0.42 attack."
+    /// "Meets Defense 138.66. Closest miss: Attack 101.32, short by 0.42 attack."
     public var sentence: String { noted(longVerdict) }
 
     /// `headline` with every reservation. For lists.
@@ -267,8 +269,14 @@ public struct CopyVerdict: Sendable, Identifiable {
         let count = targets.count
         func of(_ met: Int) -> String { count == 1 ? "the one target" : met == count ? count == 2 ? "both targets" : "all \(count) targets" : "\(met) of \(count) targets" }
         if metCount > 0 { return "Meets \(of(metCount))." }
-        if possibleCount > 0 { return "May meet \(of(possibleCount)): only if it is not already past the cap." }
-        return count == 1 ? "Misses the one target." : "Meets none of \(count) targets."
+        if possibleCount > 0 { return "May meet \(of(possibleCount))\(condition)." }
+        return missesAll + "."
+    }
+
+    /// "Misses all 4 targets". One that cannot be read is not missed.
+    var missesAll: String {
+        if targets.contains(where: { $0.outcome == .unreadable }) { return "Meets none of \(targets.count) targets" }
+        return "Misses " + (targets.count == 1 ? "the one target" : targets.count == 2 ? "both targets" : "all \(targets.count) targets")
     }
 
     /// The targets with those met first, then the closest misses.
@@ -293,7 +301,7 @@ public struct CopyVerdict: Sendable, Identifiable {
         guard case .fits = build, let miss = closestMiss ?? targets.first(where: { !$0.isMet }) else { return longVerdict }
         if !reached.isEmpty { return "\(meets) \(Self.list(reached.map(\.target.name)))\(condition)." }
         guard case .missed(let shortfalls) = miss.outcome else { return longVerdict }
-        return "Misses \(miss.target.name)" + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
+        return "Misses \(miss.target.name), \(TargetVerdict.gap(shortfalls))."
     }
 
     static func list(_ names: [String]) -> String {
@@ -303,9 +311,9 @@ public struct CopyVerdict: Sendable, Identifiable {
     private var longVerdict: String {
         switch build {
         case .overCP(let cp):
-            return "Already \(cp) CP as \(builtAs), above \(league.maxCP). Not checked."
+            return "Too high: \(cp) CP\(evolvesFrom == nil ? "" : " as \(builtAs)"), limit \(league.maxCP)."
         case .unknownLevel:
-            return "Its level could not be read. Not checked."
+            return "Its level could not be read, so it was not checked."
         case .fits:
             break
         }
@@ -318,14 +326,35 @@ public struct CopyVerdict: Sendable, Identifiable {
         let start = met.isEmpty ? "" : "\(meets) \(Self.list(met))\(condition). "
         if missed.count == 1 {
             guard case .missed(let shortfalls) = missed[0].outcome else { return start + "\(missed[0].target.name) cannot be read." }
-            return start + "Misses \(missed[0].target.name)" + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
+            return start + "Misses \(missed[0].target.name), \(TargetVerdict.gap(shortfalls))."
         }
-        let count = met.isEmpty ? "Meets none of \(targets.count) targets. " : start
+        let count = met.isEmpty ? missesAll + ". " : start
         guard let closest = closestMiss, case .missed(let shortfalls) = closest.outcome else {
             return count + (met.isEmpty ? "" : "Misses the other \(missed.count).")
         }
-        return count + "Closest miss: \(closest.target.name)," + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
+        return count + "\(met.isEmpty ? "Closest" : "Closest miss"): \(closest.target.name), \(TargetVerdict.gap(shortfalls))."
     }
+}
+
+extension CopyVerdict {
+    /// Why these were not checked, each reason with its own count: "2 are over 1500 CP as Azumarill", "1 has no known level".
+    /// - Parameter isOne: There is one copy, already named: "over 1500 CP".
+    static func reasons(_ copies: [CopyVerdict], isOne: Bool = false) -> [String] {
+        let over = copies.filter { if case .overCP = $0.build { true } else { false } }
+        let unknown = copies.count { $0.build == .unknownLevel }, unread = copies.count - over.count - unknown
+        func text(_ count: Int, _ verbs: (String, String), _ reason: String) -> String? {
+            count == 0 ? nil : isOne ? reason : "\(count) \(count == 1 ? verbs.0 : verbs.1) \(reason)"
+        }
+        let evolved = over.first { $0.evolvesFrom != nil }.map { " as \($0.builtAs)" } ?? ""
+        return [text(over.count, ("is", "are"), "over \(copies.first?.league.maxCP ?? 0) CP" + evolved),
+                text(unknown, ("has", "have"), "no known level"),
+                unread == 0 ? nil : "the target cannot be read"].compactMap(\.self)
+    }
+}
+
+extension String {
+    /// "misses all 4 targets", inside a sentence. "IV rank" stays as it is.
+    var lowercasedFirst: String { dropFirst().first?.isUppercase == true ? self : prefix(1).lowercased() + dropFirst() }
 }
 
 /// What to say where a species has no targets: that there are none, or that they are switched off.
@@ -365,13 +394,13 @@ public struct StatLine: Hashable, Sendable, Identifiable {
 
     public init(stat: Stat, range: ClosedRange<Double>, ticks: [Tick]) { (self.stat, self.range, self.ticks) = (stat, range, ticks) }
 
-    /// For VoiceOver: "106.92; possible from 104.10 to 118.31; Bulk 139.48, target met".
+    /// For VoiceOver: "106.92; possible from 104.10 to 118.31; Defense 139.48, target met".
     /// - Parameter outcomes: Of the copy with this value, by target id.
     public func spoken(_ value: Double, outcomes: [String: TargetVerdict.Outcome]) -> String {
         let targets = ticks.map { tick in
             let result = switch outcomes[tick.id] {
             case .met: "target met"
-            case .metIfUnderCap: "target met if it is not already past the cap"
+            case .metIfUnderCap: "target met if it still fits the CP limit"
             case .missed: "target missed"
             case .unreadable, nil: "target not checked"
             }
@@ -415,7 +444,7 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     public let caveat: String?
 
     public var id: SpeciesID { species.id }
-    /// "Strict stat floor: 3 of 4096 IV spreads qualify."
+    /// "Strict: only 3 of 4096 IV spreads meet it."
     public func rarity(of target: CheckedTarget) -> String { target.rarity(qualifyingCounts[target.id] ?? 0, maxLevel: maxLevel) }
     /// Why there is nothing to check against. Nil if there is.
     public var noTargets: String? {
@@ -428,27 +457,30 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     /// Those that were checked against a target: not too high, and with a known level.
     private var checked: [CopyVerdict] { copies.filter { !$0.targets.isEmpty } }
 
-    /// "2 of 5 copies meet a target: 7/15/13 and 9/15/10". "Your one copy meets 1 of 4 targets". Says which copies, because
-    /// the one to build need not be among them, and never counts one that was not checked as one that misses.
+    /// "Targets: met by 2 of the 8 copies that fit (7/15/13 and 9/15/10). 1 is over 1500 CP." "Your one copy meets 1 of 4 targets."
+    /// Says which copies, because the one to power up need not be among them, and never counts one that was not checked as
+    /// one that misses.
     public var headline: String {
         if targets.isEmpty { return "\(copies.count) \(copies.count == 1 ? "copy" : "copies")" }
-        let checked = checked, left = copies.count - checked.count
+        let checked = checked, left = copies.filter(\.targets.isEmpty), reasons = CopyVerdict.reasons(left)
         if checked.isEmpty {
-            let isPastCap = copies.allSatisfy { if case .overCP = $0.build { true } else { false } }
-            return (copies.count == 1 ? "Not checked: " : "None checked: ") + (isPastCap ? "past the cap" : "past the cap, or level unknown")
+            if copies.count == 1 { return "Targets not checked: \(CopyVerdict.reasons(left, isOne: true)[0])." }
+            return "Targets not checked: " + (reasons.count == 1 ? "all \(reasons[0])" : reasons.joined(separator: ", ")) + "."
         }
         if copies.count == 1 {
-            let copy = checked[0], count = targets.count
-            if copy.metCount > 0 { return "Your one copy meets \(copy.metCount) of \(count) \(count == 1 ? "target" : "targets")" }
-            if copy.possibleCount > 0 { return "Your one copy may meet \(copy.possibleCount) of \(count) \(count == 1 ? "target" : "targets"), if under the cap" }
-            return "Your one copy misses " + (count == 1 ? "the one target" : "all \(count) targets")
+            let copy = checked[0]
+            return "Your one copy \(copy.metCount + copy.possibleCount == 0 ? copy.missesAll.lowercasedFirst + "." : copy.headline.lowercasedFirst)"
         }
         let names = checked.filter { $0.metCount > 0 }.map(\.ivText)
         let shown = names.count > 3 ? Array(names.prefix(2)) + ["\(names.count - 2) more"] : names
-        let count = "\(hitCount) of \(checked.count) \(left > 0 ? "checked " : "")\(checked.count == 1 ? "copy" : "copies") \(hitCount == 1 ? "meets" : "meet") a target"
-        return [count + (names.isEmpty ? "" : ": \(CopyVerdict.list(shown))"),
-                possibleCount == 0 ? nil : "\(possibleCount) more if under the cap",
-                left == 0 ? nil : "\(left) not checked"].compactMap(\.self).joined(separator: "; ")
+        // That a copy fits is only said if its CP is known.
+        let fit = !left.isEmpty && !checked.contains(where: \.mayBePastCap), one = checked.count == 1
+        let whom = one ? "the one copy that \(fit ? "fits" : "was checked")"
+            : left.isEmpty ? "\(checked.count) copies" : "the \(checked.count) copies that \(fit ? "fit" : "were checked")"
+        let met = one ? "\(hitCount == 0 ? "not met" : "met") by \(whom)" : "met by \(hitCount == 0 ? "none" : "\(hitCount)") of \(whom)"
+        return ["Targets: " + met + (names.isEmpty ? "" : " (\(CopyVerdict.list(shown)))"),
+                possibleCount == 0 ? nil : "\(possibleCount) \(hitCount == 0 ? "" : "more ")may, if \(possibleCount == 1 ? "it still fits" : "they still fit") \(league.maxCP) CP"]
+            .compactMap(\.self).joined(separator: ". ") + "." + reasons.map { " \($0)." }.joined()
     }
 
     /// About the targets that `headline` counts as met. Nil if there is no doubt.
@@ -460,7 +492,7 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     }
 
     /// `headline` with that doubt, for a row of the Box: "Your one copy meets 2 of 4 targets. Those targets may be out of date."
-    public var notedHeadline: String { [headline, outdatedNote].compactMap(\.self).joined(separator: ". ") }
+    public var notedHeadline: String { [headline, outdatedNote].compactMap(\.self).joined(separator: " ") }
 
     /// For the mark beside `headline`.
     public var reach: TargetReach {
@@ -492,35 +524,33 @@ public struct TargetTally: Sendable {
         unchecked = copies.filter { [nil, .unreadable].contains(outcome($0)) }
     }
 
-    /// "None of your 3 copies is sure to meet it. 1 may, if it is not already past the cap. 1 was not checked: too high for the league, or level unknown."
+    /// "None of your 3 copies is sure to meet it. 1 may, if it still fits 1500 CP. 1 is over 1500 CP."
     public var sentence: String {
         let all = met.count + possible.count + missed.count + unchecked.count
         if all == 0 { return "You have none in your box, nor anything that evolves into it." }
         if all == 1 {
             if !met.isEmpty { return "Your one copy meets it." }
-            if !possible.isEmpty { return "Your one copy may meet it: only if it is not already past the cap." }
-            return missed.isEmpty ? "Your one copy was not checked: \(Self.whyUnchecked)." : "Your one copy does not meet it."
+            if !possible.isEmpty { return "Your one copy may meet it, if it still fits \(possible[0].league.maxCP) CP." }
+            return missed.isEmpty ? "Your one copy was not checked: \(CopyVerdict.reasons(unchecked, isOne: true)[0])." : "Your one copy misses it."
         }
-        if unchecked.count == all { return "None of your \(all) copies was checked: \(Self.whyUnchecked)." }
+        if unchecked.count == all { return "None of your \(all) copies was checked. \(uncheckedSentence!)" }
         var parts: [String] = []
         switch met.count {
         case 0 where possible.isEmpty && unchecked.isEmpty: parts.append("None of your \(all) copies meets it.")
-        case 0 where possible.isEmpty: parts.append(missed.count == 1 ? "The one copy that was checked does not meet it." : "None of the \(missed.count) copies that were checked meets it.")
+        case 0 where possible.isEmpty: parts.append(missed.count == 1 ? "The one copy that was checked misses it." : "None of the \(missed.count) copies that were checked meets it.")
         case 0: parts.append("None of your \(all) copies is sure to meet it.")
         case let count: parts.append("\(count) of your \(all) copies \(count == 1 ? "meets" : "meet") it.")
         }
         if !possible.isEmpty {
-            parts.append("\(possible.count) \(met.isEmpty ? "" : "more ")may, if \(possible.count == 1 ? "it is" : "they are") not already past the cap.")
+            parts.append("\(possible.count) \(met.isEmpty ? "" : "more ")may, if \(possible.count == 1 ? "it still fits" : "they still fit") \(possible[0].league.maxCP) CP.")
         }
         return (parts + [uncheckedSentence].compactMap(\.self)).joined(separator: " ")
     }
 
-    /// "2 were not checked: too high for the league, or level unknown." Nil if all were.
+    /// "1 is over 1500 CP. 1 has no known level." Nil if all were checked.
     public var uncheckedSentence: String? {
-        unchecked.isEmpty ? nil : "\(unchecked.count) \(unchecked.count == 1 ? "was" : "were") not checked: \(Self.whyUnchecked)."
+        unchecked.isEmpty ? nil : CopyVerdict.reasons(unchecked).map { $0 + "." }.joined(separator: " ")
     }
-
-    private static let whyUnchecked = "too high for the league, or level unknown"
 
     /// The one that may meet it, or else misses it by least. Nil if none was checked.
     public func closest(to id: String) -> CopyVerdict? {
@@ -550,9 +580,14 @@ public struct BoxVerdict: Sendable {
     public let hitCopyCount: Int
     /// Copies that were checked against at least one target.
     public let checkedCopies: Set<UUID>
-    /// Copies already past the league's CP cap as whatever they could be built as. Not checked, and
+    /// Copies already over the league's CP limit as whatever they could be built as. Not checked, and
     /// listed with the others of their species.
     public let pastCap: Set<UUID>
+    /// Those of `pastCap` that are only over it once they have evolved.
+    let pastCapEvolved: Set<UUID>
+    /// Not checked because they have no usable level, or because there is no target for them. With the checked, `pastCap`
+    /// and `unrecognized` these are the whole box, and none is in two.
+    let withoutLevel, withoutTargetsCount: Int
 
     /// "8 of 41". Of those that were checked, because one without targets cannot meet any. "None" if none was.
     public var hitFigure: String { checkedCopies.isEmpty ? "None" : "\(hitCopyCount) of \(checkedCopies.count)" }
@@ -560,19 +595,29 @@ public struct BoxVerdict: Sendable {
     public var hitText: String {
         checkedCopies.isEmpty ? "of your Pokemon was checked against a target" : "checked Pokemon \(hitCopyCount == 1 ? "meets" : "meet") a target"
     }
-    /// The same of some of them, such as an import: "8 of these 42 that were checked meet a target".
+    /// The same of some of them, such as an import: "8 of the 42 checked meet a target".
     public func hitText(among copies: Set<UUID>) -> String {
         let checked = checkedCopies.intersection(copies).count
         if checked == 0 { return "None of these was checked against a target" }
         let hits = Set(all.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).intersection(copies).count
-        return "\(hits) of these \(checked) that were checked \(hits == 1 ? "meets" : "meet") a target"
+        return "\(hits) of the \(checked) checked \(hits == 1 ? "meets" : "meet") a target"
     }
-    /// "3000 Pokemon in all; 9 past the cap, not checked". The app has a style of its own for large numbers.
+    /// "63 Pokemon in your Box: 45 checked against targets, 9 over 1500 CP, 9 without targets". The numbers add up. The app has
+    /// a style of its own for large ones.
     public func countText(_ number: (Int) -> String = { "\($0)" }) -> String {
-        "\(number(copyCount)) Pokemon in all" + (pastCap.isEmpty ? "" : "; \(number(pastCap.count)) past the cap, not checked")
+        let checked = checkedCopies.count, all = "\(number(copyCount)) Pokemon in your Box"
+        if checked == copyCount { return all + (copyCount < 2 ? "" : ", all checked against targets") }
+        return all + ": " + [(checked, "checked against targets"), (pastCap.count, overText(pastCap, number)), (withoutLevel, "without a known level"),
+                             (withoutTargetsCount, "without targets"), (unrecognized.count, "not recognized")]
+            .filter { $0.0 > 0 }.map { "\(number($0.0)) \($0.1)" }.joined(separator: ", ")
+    }
+    /// After a number of copies that are too high: "over 1500 CP (2 once evolved)", because a Marill is not over it itself.
+    public func overText(_ copies: Set<UUID>, _ number: (Int) -> String = { "\($0)" }) -> String {
+        let evolved = pastCapEvolved.intersection(copies).count
+        return "over \(league.maxCP) CP" + (evolved == 0 ? "" : evolved == copies.count ? " once evolved" : " (\(number(evolved)) once evolved)")
     }
     /// Beside `hitFigure` if the simulated targets are from other game data than the app now uses.
-    public static let outdatedText = "Targets are from older game data"
+    public static let outdatedText = "Some targets may be out of date"
 
     public var all: [SpeciesVerdict] { hits + possible + misses + switchedOff + withoutTargets }
 
@@ -589,9 +634,11 @@ public enum SearchVerdict: Hashable, Sendable {
     /// The game cannot search for the species, and its number is not known either.
     case notSearchable
 
-    /// The share of what the string finds that would qualify, in words. ALWAYS shown with the string.
-    public static func honesty(_ search: SearchString) -> String {
-        "\(search.qualifyingCount) of the \(search.matchedCount) IV spreads this string matches would qualify."
+    /// How many of the spreads that the string finds are wanted. ALWAYS shown with the string.
+    /// - Parameter any: It is for more than one target.
+    public static func honesty(_ search: SearchString, any: Bool = false) -> String {
+        "This search finds \(search.matchedCount) IV \(search.matchedCount == 1 ? "spread" : "spreads"); "
+            + "\(search.qualifyingCount) \(search.qualifyingCount == 1 ? "meets" : "meet") \(any ? "a" : "the") target."
     }
 
     /// Under one in twenty.

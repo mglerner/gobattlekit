@@ -38,7 +38,7 @@ final class SmokeTests: XCTestCase {
     func testFindsWhichCopyToBuild() {
         let app = launch("-fixture", "box")
         let row = row("medicham", in: app)
-        XCTAssertTrue(row.label.contains("4 of 9 copies meet a target"), row.label)
+        XCTAssertTrue(row.label.contains("met by 4 of 9 copies"), row.label)
         row.tap()
 
         // The answer comes first. The best copy is open, and closes.
@@ -54,7 +54,7 @@ final class SmokeTests: XCTestCase {
 
         let copy = element("pokemon.search.copy", in: app)
         for _ in 0..<40 where !copy.exists || copy.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(element("pokemon.search.honesty", in: app).label.contains("IV spreads this string matches would qualify."))
+        XCTAssertTrue(element("pokemon.search.honesty", in: app).label.contains("meet a target."))
         copy.tap()
         XCTAssertTrue(copy.label.contains("Copied"), copy.label)
         keep("search string copied", of: app)
@@ -72,7 +72,7 @@ final class SmokeTests: XCTestCase {
         expect("box.row.florges", in: app)
         let coverage = element("box.coverage", in: app)
         for _ in 0..<20 where !coverage.exists { app.swipeUp() }
-        XCTAssertTrue(coverage.label.contains("2 species with targets in Ultra League"), coverage.label)
+        XCTAssertTrue(coverage.label.contains("Targets cover 2 species in Ultra League"), coverage.label)
         app.swipeDown(velocity: .fast)
         app.swipeDown(velocity: .fast)
         element("box.row.florges", in: app).tap()

@@ -35,7 +35,7 @@ struct PokemonFacts: Sendable {
 /// Where one copy stands on the page of a species it can be built as.
 struct PagePlace: Sendable {
     let placement: BuildPlacement?
-    /// "Would be number 2 of your 13 on the Quagsire page." Nil if matchups that are not on this phone could change it.
+    /// "Would be #2 of your 13 Quagsire." Nil if matchups that are not on this phone could change it.
     let sentence: String?
     /// The same as a figure.
     let figure: BuildWords.PlaceFigure?

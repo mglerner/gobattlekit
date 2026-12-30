@@ -93,7 +93,7 @@ public struct VerdictEngine: Sendable {
                 let provenance = item.provenance(in: source.origin)
                 return CheckedTarget(
                     id: "\(source.origin).\(item.name)",
-                    name: provenance == .generated ? Self.shownName(item.name) : source.origin == .bundled ? Self.withoutCondition(item.name) : item.name,
+                    name: provenance == .generated ? Self.shownName(item.name, item.target) : source.origin == .bundled ? Self.withoutCondition(item.name) : item.name,
                     target: item.target, provenance: provenance,
                     source: item.target?.source ?? source.set[id]?.sources,
                     vintage: provenance == .generated ? source.vintages[league] : nil,
@@ -119,6 +119,11 @@ public struct VerdictEngine: Sendable {
             return verdict(for: id, copies: self.copies(of: id, in: near))
         }
             .sorted { ($0.species.name, $0.id.rawValue) < ($1.species.name, $1.id.rawValue) }
+        let checked = Set(verdicts.flatMap { $0.copies.filter { !$0.targets.isEmpty }.map(\.id) })
+        let left = Dictionary(grouping: verdicts.flatMap(\.copies).filter { !checked.contains($0.id) }, by: \.id)
+        func isOver(_ copy: CopyVerdict) -> Bool { if case .overCP = copy.build { true } else { false } }
+        let past = left.filter { $0.value.allSatisfy(isOver) }
+        let withoutLevel = left.count { $0.value.contains { $0.build == .unknownLevel } }
         return BoxVerdict(
             league: league,
             hits: verdicts.filter { $0.hitCount > 0 },
@@ -130,19 +135,11 @@ public struct VerdictEngine: Sendable {
             unrecognized: unrecognized,
             copyCount: copies.count,
             hitCopyCount: Set(verdicts.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).count,
-            checkedCopies: Set(verdicts.flatMap { $0.copies.filter { !$0.targets.isEmpty }.map(\.id) }),
-            pastCap: pastCap(verdicts))
-    }
-
-    private func pastCap(_ verdicts: [SpeciesVerdict]) -> Set<UUID> {
-        var (past, other): (Set<UUID>, Set<UUID>) = ([], [])
-        for copy in verdicts.flatMap(\.copies) {
-            switch copy.build {
-            case .overCP: past.insert(copy.id)
-            case .fits, .unknownLevel: other.insert(copy.id)
-            }
-        }
-        return past.subtracting(other)
+            checkedCopies: checked,
+            pastCap: Set(past.keys),
+            pastCapEvolved: Set(past.filter { $0.value.allSatisfy { $0.evolvesFrom != nil } }.keys),
+            withoutLevel: withoutLevel,
+            withoutTargetsCount: left.count - past.count - withoutLevel)
     }
 
     /// The species a copy is shown under: what it is checked as, or itself if there is nothing to check.
@@ -277,10 +274,13 @@ public struct VerdictEngine: Sendable {
         return (a.rank ?? .max) < (b.rank ?? .max)
     }
 
-    /// "Gen bulk 145.10" from the threshold pipeline is "Bulk 145.10".
-    private static func shownName(_ name: String) -> String {
+    /// "Gen bulk 145.10" from the threshold pipeline is "Defense 145.10" if defense is all that it asks for, else "Bulk 145.10".
+    static func shownName(_ name: String, _ target: Target?) -> String {
         guard name.hasPrefix("Gen ") else { return name }
         let rest = name.dropFirst(4)
+        if rest.hasPrefix("bulk "), let target, target.defense > 0, target.attack == 0, target.stamina == 0, target.ivs == nil, target.onlyTop == nil {
+            return "Defense " + rest.dropFirst("bulk ".count)
+        }
         return rest.prefix(1).uppercased() + rest.dropFirst()
     }
 

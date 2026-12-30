@@ -61,13 +61,13 @@ final class TargetsTests: XCTestCase {
         let defense = element("editor.defense", in: app)
         defense.tap()
         defense.typeText("140.33")
-        wait("editor.preview", contains: "138 of 4096 IV spreads qualify", in: app)
+        wait("editor.preview", contains: "138 of 4096 IV spreads meet it", in: app)
         keep("preview", of: app)
         element("editor.save", in: app).tap()
 
         let row = expect("targets.row.Medicham.My bulk", in: app)
         XCTAssertTrue(row.label.contains("Defense 140.33 or more"), row.label)
-        XCTAssertTrue(row.label.contains("138 of 4096 IV spreads qualify"), row.label)
+        XCTAssertTrue(row.label.contains("138 of 4096 IV spreads meet it"), row.label)
 
         row.tap()
         expect("target.actions", in: app).tap()
@@ -99,7 +99,7 @@ final class TargetsTests: XCTestCase {
     func testImportsScannerJSON() {
         let json = #"{"Medicham": {"Great": {"Mirror bulk": {"defense": 139.5}, "The three I want": {"ivs": [[7,15,13]]}}}, "Medicham (Shiny)": {"Great": {"Other": {"defense": 1}}}}"#
         let app = launch("-fixture", "targets", "-route", "target-import:\(json)")
-        XCTAssertTrue(expect("import.row.0", in: app).label.contains("of 4096 IV spreads qualify"))
+        XCTAssertTrue(expect("import.row.0", in: app).label.contains("of 4096 IV spreads meet it"))
         XCTAssertTrue(expect("import.row.1", in: app).label.contains("Yours by this name now: IVs 7/15/13, 5/15/14, 9/15/10"))
         let save = element("import.save", in: app)
         XCTAssertEqual(save.label, "Import 2")
@@ -119,25 +119,25 @@ final class TargetsTests: XCTestCase {
 
     func testFiltersAndSwitchesSimulatedTargetsOff() {
         let app = launch("-fixture", "targets", "-route", "targets")
-        expect("targets.row.Altaria.Bulk 158.04", in: app)
+        expect("targets.row.Altaria.Defense 158.04", in: app)
         let picker = element("targets.filter", in: app)
         picker.buttons["Mine"].tap()
         expect("targets.row.Azumarill.Bulk with a top rank", in: app)
-        XCTAssertFalse(element("targets.row.Altaria.Bulk 158.04", in: app).exists)
+        XCTAssertFalse(element("targets.row.Altaria.Defense 158.04", in: app).exists)
 
         picker.buttons["Simulated"].tap()
         expect("targets.simulated", in: app)
         app.switches["targets.simulated"].firstMatch.switches.firstMatch.tap()
-        XCTAssertFalse(element("targets.row.Altaria.Bulk 158.04", in: app).waitForExistence(timeout: 2))
+        XCTAssertFalse(element("targets.row.Altaria.Defense 158.04", in: app).waitForExistence(timeout: 2))
         // It counts everywhere: only the user's own targets are left in the box.
         app.tabBars.buttons["Box"].tap()
         expect("box.summary", in: app)
-        XCTAssertTrue(scroll(to: "box.coverage", in: app).label.contains("3 species with targets in Great League"))
+        XCTAssertTrue(scroll(to: "box.coverage", in: app).label.contains("Targets cover 3 species in Great League"))
         for _ in 0..<5 { app.swipeDown(velocity: .fast) }
         keep("box without simulated", of: app)
         // The page of a Pokemon agrees with its row.
         let row = scroll(to: "box.row.medicham", in: app)
-        XCTAssertTrue(row.label.contains("copies meet a target"), row.label)
+        XCTAssertTrue(row.label.contains("Targets: met by "), row.label)
         row.tap()
         XCTAssertTrue(scroll(to: "pokemon.target.user.The three I want", in: app).exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'pokemon.target.bundled.'")).firstMatch.exists)
@@ -188,10 +188,10 @@ final class TargetsTests: XCTestCase {
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("stunfisk (g")
-        let row = scroll(to: "targets.row.Stunfisk (Galarian).Bulk 130.30", in: app)
-        XCTAssertTrue(row.label.contains("Strict stat floor: 3 of 4096 IV spreads qualify"), row.label)
+        let row = scroll(to: "targets.row.Stunfisk (Galarian).Defense 130.30", in: app)
+        XCTAssertTrue(row.label.contains("Strict: only 3 of 4096 IV spreads meet it"), row.label)
         row.tap()
-        XCTAssertTrue(expect("target.search.honesty", in: app).label.contains("IV spreads this string matches would qualify"))
+        XCTAssertTrue(expect("target.search.honesty", in: app).label.contains("meet the target"))
         XCTAssertTrue(expect("target.search.notes", in: app).label.contains("also finds Stunfisk"))
     }
 }

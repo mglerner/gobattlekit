@@ -43,7 +43,7 @@ public struct LibraryTarget: Sendable, Identifiable {
     public var id: TargetRef { ref }
     public var isMine: Bool { if case .mine = ref { true } else { false } }
 
-    /// "Strict stat floor: 3 of 4096 IV spreads qualify." ALWAYS shown with a target, because most bundled ones are
+    /// "Strict: only 3 of 4096 IV spreads meet it." ALWAYS shown with a target, because most bundled ones are
     /// out of reach of a typical copy.
     public var rarity: String? {
         qualifying.map { checked.rarity($0, maxLevel: maxLevel) }
@@ -51,9 +51,10 @@ public struct LibraryTarget: Sendable, Identifiable {
 
     static func rarity(_ qualifying: Int, maxLevel: Double) -> String {
         switch qualifying {
-        case 0: "No IV spread qualifies at level \(levelText(maxLevel))."
-        case 1: "Only 1 of 4096 IV spreads qualifies."
-        default: "\(qualifying) of 4096 IV spreads qualify."
+        case 0: "No IV spread meets it at level \(levelText(maxLevel))."
+        case 1: "Only 1 of 4096 IV spreads meets it."
+        case ...40: "Only \(qualifying) of 4096 IV spreads meet it."  // under 1%
+        default: "\(qualifying) of 4096 IV spreads meet it."
         }
     }
 
@@ -104,7 +105,7 @@ public struct TargetsMet: Sendable {
     public var share: Double { checkable == 0 ? 0 : Double(met) / Double(checkable) }
     /// What the figure depends on and leaves out. Nil if there is nothing.
     public var doubt: String? {
-        let parts = [possible == 0 ? nil : "\(possible) more if a copy is under the cap",
+        let parts = [possible == 0 ? nil : "\(possible) more if a copy still fits the CP limit",
                      outdated == 0 ? nil : "\(outdated) of those met may be out of date",
                      uncheckable == 0 ? nil : "\(uncheckable) \(uncheckable == 1 ? "target" : "targets") cannot be checked"].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: "; ")
@@ -292,8 +293,11 @@ extension SpeciesTable {
         return notes
     }
 
-    /// A simulated target's description with its opponents named as elsewhere: "... vs altaria shadow, azumarill +2
-    /// more." becomes "... vs Altaria (Shadow), Azumarill and 2 more." Any other text stays as it is.
+    /// A simulated target's description in plain words, with its opponents named as elsewhere: "Clears strongest in-range
+    /// bulkpoints vs altaria shadow, azumarill +2 more." says what that does to Altaria (Shadow), Azumarill, and 2 more. Of any
+    /// other text only the names change.
+    ///
+    /// "At least one attack of each", because the exporter keeps one bulkpoint for each opponent.
     public func tidied(_ summary: String) -> String {
         guard let match = summary.wholeMatch(of: /(.*? vs )(.*?)(?: \+(\d+) more)?\./) else { return summary }
         var isKnown = false
@@ -304,6 +308,9 @@ extension SpeciesTable {
         }
         guard isKnown else { return summary }
         let list = (opponents + (match.3.map { ["\($0) more"] } ?? [])).formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
-        return "\(match.1)\(list)."
+        let start = match.1.hasPrefix("Clears strongest in-range bulkpoints") ? "With this much Defense, at least one attack of each of these does 1 less damage per hit: "
+            : match.1.hasPrefix("Clears strongest in-range breakpoints/CMP")
+                ? "With this much Attack, at least one of your attacks does 1 more damage per hit to each of these, or you win charge-move ties against it: " : nil
+        return start.map { "\($0)\(list). That can change a battle, but does not win it by itself." } ?? "\(match.1)\(list)."
     }
 }

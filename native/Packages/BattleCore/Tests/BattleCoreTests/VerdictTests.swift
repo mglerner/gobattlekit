@@ -103,22 +103,22 @@ import Testing
             try #require(engine.verdict(for: SpeciesID(rawValue: "medicham"), copies: [copy("Medicham", ivs, level: level)])).copies[0].sentence
         }
         #expect(try sentence([5, 15, 15]) == "Meets all 2 targets.")
-        #expect(try sentence([15, 0, 0]).hasPrefix("Meets none of 2 targets. "))
+        #expect(try sentence([15, 0, 0]).hasPrefix("Misses both targets. "))
         // This spread is over 1500 CP there, whoever's buddy it is.
-        #expect(try sentence([5, 15, 15], level: 50.5).hasSuffix(" CP as Medicham, above 1500. Not checked."))
-        #expect(try sentence([0, 14, 14], level: 50.5).hasPrefix("Meets none of 2 targets. "))
-        #expect(try sentence([0, 14, 14], level: 50.5).hasSuffix(" It is at level 50.5, so it must be a best buddy: checked up to level 51."))
-        #expect(try sentence([5, 15, 15], level: .nan) == "Its level could not be read. Not checked.")
+        #expect(try sentence([5, 15, 15], level: 50.5).hasSuffix(" CP, limit 1500."))
+        #expect(try sentence([0, 14, 14], level: 50.5).hasPrefix("Misses both targets. "))
+        #expect(try sentence([0, 14, 14], level: 50.5).hasSuffix(" At level 50.5 it must be a best buddy, so it counts up to level 51."))
+        #expect(try sentence([5, 15, 15], level: .nan) == "Its level could not be read, so it was not checked.")
 
         let azumarill = try self.engine(bundled: true)
         let box = azumarill.box([copy("Azumarill", [0, 15, 15]), copy("Marill", [15, 0, 0])])
         let verdict = try #require(box[SpeciesID(rawValue: "azumarill")])
         #expect(verdict.copies.map(\.sentence) == [
-            "Meets Attack 101.32. Closest miss: Bulk 136.99, by 15.72 defense.",
-            "Meets none of 4 targets. Closest miss: Bulk 136.99, by 0.42 defense.",
+            "Meets Attack 101.32. Closest miss: Defense 136.99, short by 15.72 defense.",
+            "Misses all 4 targets. Closest: Defense 136.99, short by 0.42 defense.",
         ])
         #expect(verdict.copies.contains { $0.evolvesFrom == "Marill" })
-        #expect(verdict.headline == "1 of 2 copies meets a target: 15/0/0" && verdict.reach == .some(0.5))
+        #expect(verdict.headline == "Targets: met by 1 of 2 copies (15/0/0)." && verdict.reach == .some(0.5))
     }
 
     /// The line and the mark beside it in the Box: which copy, never full if a target is missed, and no word about copies that were not
@@ -127,18 +127,25 @@ import Testing
         let engine = try engine(), id = SpeciesID(rawValue: "azumarill")
         func verdict(_ copies: [OwnedCopy]) throws -> SpeciesVerdict { try #require(engine.verdict(for: id, copies: copies)) }
         let one = try verdict([copy("Azumarill", [15, 0, 0])])
-        #expect(one.headline == "Your one copy meets 1 of 4 targets" && one.reach == .some(0.25))
+        #expect(one.headline == "Your one copy meets 1 of 4 targets." && one.reach == .some(0.25))
         let none = try verdict([copy("Azumarill", [0, 0, 0])])
-        #expect(none.headline == "Your one copy misses all 4 targets" && none.reach == .none)
+        #expect(none.headline == "Your one copy misses all 4 targets." && none.reach == .none)
         let high = copy("Azumarill", [15, 15, 15], level: 50), high2 = copy("Azumarill", [14, 15, 15], level: 50)
-        #expect(try verdict([high]).headline == "Not checked: past the cap" && verdict([high]).reach == .unchecked)
-        #expect(try verdict([high, high2]).headline == "None checked: past the cap" && verdict([high, high2]).reach == .unchecked)
-        #expect(try verdict([high, copy("Azumarill", [0, 0, 0], level: .nan)]).headline == "None checked: past the cap, or level unknown")
+        #expect(try verdict([high]).headline == "Targets not checked: over 1500 CP." && verdict([high]).reach == .unchecked)
+        #expect(try verdict([high, high2]).headline == "Targets not checked: all 2 are over 1500 CP." && verdict([high, high2]).reach == .unchecked)
+        #expect(try verdict([high, copy("Azumarill", [0, 0, 0], level: .nan)]).headline == "Targets not checked: 1 is over 1500 CP, 1 has no known level.")
+        #expect(try verdict([copy("Marill", [15, 15, 15], level: 50)]).headline == "Targets not checked: over 1500 CP as Azumarill.")
+        #expect(try verdict([high, copy("Azumarill", [15, 0, 0])]).headline == "Targets: met by the one copy that fits (15/0/0). 1 is over 1500 CP.")
+        #expect(try verdict([high, copy("Azumarill", [0, 0, 0])]).headline == "Targets: not met by the one copy that fits. 1 is over 1500 CP.")
+        // Without a CP, nobody knows that it fits.
+        let may = OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(species: "Azumarill", ivs: IVs(15, 0, 0)!))
+        #expect(try verdict([high, may, copy("Azumarill", [0, 0, 0])]).headline
+                == "Targets: met by none of the 2 copies that were checked. 1 may, if it still fits 1500 CP. 1 is over 1500 CP.")
         let mixed = try verdict([high, copy("Azumarill", [15, 0, 0]), copy("Azumarill", [0, 0, 0])])
-        #expect(mixed.headline == "1 of 2 checked copies meets a target: 15/0/0; 1 not checked" && mixed.reach == .some(1.0 / 3))
+        #expect(mixed.headline == "Targets: met by 1 of the 2 copies that fit (15/0/0). 1 is over 1500 CP." && mixed.reach == .some(1.0 / 3))
         #expect(mixed.outdatedNote == nil)
         let five = try verdict((0..<5).map { copy("Azumarill", [15, 0, $0]) })
-        if five.hitCount == 5 { #expect(five.headline.hasSuffix(" and 3 more") && five.reach != .all) }
+        if five.hitCount == 5 { #expect(five.headline.hasSuffix(" and 3 more).") && five.reach != .all) }
 
         // Full only if no copy misses anything.
         let own = try self.engine(user: [target("Gyarados", "Mine", #"{"attack": 1}"#)], bundled: false)
@@ -161,19 +168,23 @@ import Testing
         let high = copy("Azumarill", [15, 15, 15], level: 50), untargeted = copy("Gyarados", [0, 15, 15]), unknown = copy("Missingno", [1, 2, 3])
         let box = try engine().box([hit, hit2, miss, high, untargeted, unknown])
         func text(_ copies: OwnedCopy...) -> String { box.hitText(among: Set(copies.map(\.id))) }
-        #expect(text(hit, hit2, miss, high, untargeted, unknown) == "2 of these 3 that were checked meet a target")
+        #expect(text(hit, hit2, miss, high, untargeted, unknown) == "2 of the 3 checked meet a target")
         // Not the hit that is no part of the import.
-        #expect(text(hit, miss, high) == "1 of these 2 that were checked meets a target")
-        #expect(text(miss) == "0 of these 1 that were checked meet a target")
+        #expect(text(hit, miss, high) == "1 of the 2 checked meets a target")
+        #expect(text(miss) == "0 of the 1 checked meet a target")
         #expect(text(high, untargeted, unknown) == "None of these was checked against a target" && text() == text(high))
         // Two species with targets from one copy are one that meets a target.
         let both = try engine(user: [target("Marill", "Mine", #"{"stamina": 1}"#)]).box([copy("Marill", [15, 0, 0])])
-        #expect(both.hits.count == 2 && both.hitText(among: both.checkedCopies) == "1 of these 1 that were checked meets a target")
+        #expect(both.hits.count == 2 && both.hitText(among: both.checkedCopies) == "1 of the 1 checked meets a target")
 
-        #expect(box.countText() == "6 Pokemon in all; 1 past the cap, not checked")
-        #expect(try engine().box([hit, untargeted]).countText() == "2 Pokemon in all")
-        #expect(box.countText { "<\($0)>" } == "<6> Pokemon in all; <1> past the cap, not checked")
-        #expect(BoxVerdict.outdatedText == "Targets are from older game data")
+        #expect(box.countText() == "6 Pokemon in your Box: 3 checked against targets, 1 over 1500 CP, 1 without targets, 1 not recognized")
+        #expect(try engine().box([hit, untargeted]).countText() == "2 Pokemon in your Box: 1 checked against targets, 1 without targets")
+        #expect(try engine().box([hit, miss]).countText() == "2 Pokemon in your Box, all checked against targets")
+        // One reason for each, and they add up.
+        let every = try engine().box([hit, high, copy("Marill", [15, 15, 15], level: 50), copy("Azumarill", [1, 1, 1], level: .nan), untargeted, unknown])
+        #expect(every.countText() == "6 Pokemon in your Box: 1 checked against targets, 2 over 1500 CP (1 once evolved), 1 without a known level, 1 without targets, 1 not recognized")
+        #expect(box.countText { "<\($0)>" } == "<6> Pokemon in your Box: <3> checked against targets, <1> over 1500 CP, <1> without targets, <1> not recognized")
+        #expect(BoxVerdict.outdatedText == "Some targets may be out of date")
     }
 
     /// The row of the Box says so when what its copies meet may not hold anymore, and only then.
@@ -186,13 +197,13 @@ import Testing
         }
         let good = copy("Medicham", [7, 15, 13]), bad = copy("Medicham", [0, 0, 0])
         #expect(try row([good]).notedHeadline == "Your one copy meets 2 of 4 targets. Those targets may be out of date.")
-        #expect(try row([good, bad]).notedHeadline == "1 of 2 copies meets a target: 7/15/13. Those targets may be out of date.")
+        #expect(try row([good, bad]).notedHeadline == "Targets: met by 1 of 2 copies (7/15/13). Those targets may be out of date.")
         let any = target("Medicham", "Any", "{}")
         #expect(try row([good], own: [any]).notedHeadline == "Your one copy meets 3 of 5 targets. Some of those targets may be out of date.")
         // Nothing outdated is said to be met, or nothing is outdated.
-        #expect(try row([bad]).notedHeadline == "Your one copy misses all 4 targets")
-        #expect(try row([bad], own: [any]).notedHeadline == "Your one copy meets 1 of 5 targets")
-        #expect(try row([good], changed: []).notedHeadline == "Your one copy meets 2 of 4 targets")
+        #expect(try row([bad]).notedHeadline == "Your one copy misses all 4 targets.")
+        #expect(try row([bad], own: [any]).notedHeadline == "Your one copy meets 1 of 5 targets.")
+        #expect(try row([good], changed: []).notedHeadline == "Your one copy meets 2 of 4 targets.")
         // One target, by its label: moves have changed since.
         let bax = try #require(engine(.ultra).box([copy("Baxcalibur", [3, 10, 6])])[SpeciesID(rawValue: "baxcalibur")])
         #expect(bax.notedHeadline == "Your one copy meets 1 of 2 targets. That target may be out of date.")
@@ -219,7 +230,7 @@ import Testing
                                                     copies: [copy("Azumarill", [15, 15, 15], level: 50)]))
         guard case .overCP(let cp) = verdict.copies[0].build else { Issue.record("\(verdict.copies[0].build)"); return }
         #expect(cp > 1500)
-        #expect(verdict.copies[0].sentence == "Already \(cp) CP as Azumarill, above 1500. Not checked.")
+        #expect(verdict.copies[0].sentence == "Too high: \(cp) CP, limit 1500.")
         #expect(verdict.copies[0].targets.isEmpty)
     }
 
@@ -245,7 +256,7 @@ import Testing
             for level in [50.5, 51] {
                 let a = try verdict(off, level), b = try verdict(on, level)
                 #expect(a.stats == b.stats && a.rank == b.rank && a.targets == b.targets && a.stats?.level == 51)
-                #expect(a.sentence == b.sentence + " It is at level \(levelText(level)), so it must be a best buddy: checked up to level 51.")
+                #expect(a.sentence == b.sentence + " At level \(levelText(level)) it must be a best buddy, so it counts up to level 51.")
                 #expect(a.shortSentence.hasSuffix("up to level 51.") && b.bestBuddyNote == nil)
             }
             let normal = try verdict(off, 50)
@@ -255,7 +266,7 @@ import Testing
         }
         // Over the CP cap is still over, and Master has nothing above its cap.
         let over = try #require(off.verdict(for: SpeciesID(rawValue: "azumarill"), copies: [copy("Azumarill", [15, 15, 15], level: 51)])?.copies.first)
-        #expect(over.sentence.hasSuffix("above 1500. Not checked."))
+        #expect(over.sentence.hasSuffix(" CP, limit 1500."))
         let florges = try #require(engine(.master).verdict(for: SpeciesID(rawValue: "florges"), copies: [copy("Florges", [15, 15, 15], level: 51)])?.copies.first)
         #expect(!florges.isBestBuddy)
         // The ruler reaches as far as the copy does.
@@ -293,19 +304,19 @@ import Testing
         #expect(page.copies[0].shortSentence == "Meets General Bulk. That target may be out of date.")
         #expect(page.copies[1].metCount == 0 && page.copies[1].outdatedNote == nil)
         #expect(page.copies[0].sentence.hasSuffix("That target may be out of date."))
-        #expect(page.targets.map(page.rarity) == ["Only 1 of 4096 IV spreads qualifies.", "1909 of 4096 IV spreads qualify."])
+        #expect(page.targets.map(page.rarity) == ["Only 1 of 4096 IV spreads meets it.", "1909 of 4096 IV spreads meet it."])
 
         let medicham = SpeciesID(rawValue: "medicham"), dex = try #require(DexNumbers(gamemaster: goldenData("gopvpsim_gamemaster"), species: species))
         func first(_ changed: Set<SpeciesID>) throws -> CopyVerdict {
             let engine = VerdictEngine(species: species, dex: dex, league: .great, bestBuddy: false,
                                        sources: [TargetSource(bundled, changed: changed), TargetSource(user: [target("Medicham", "Any", "{}")], species: species)])
             let page = try #require(engine.verdict(for: medicham, copies: [copy("Medicham", [7, 15, 13])]))
-            #expect(page.targets.map(page.rarity).count { $0.hasPrefix("Strict stat floor: ") } == 4)
-            #expect(page.rarity(of: page.targets.last!) == "4096 of 4096 IV spreads qualify.")
+            #expect(page.targets.map(page.rarity).count { $0.hasPrefix("Strict: ") } == 4)
+            #expect(page.rarity(of: page.targets.last!) == "4096 of 4096 IV spreads meet it.")
             return page.copies[0]
         }
         #expect(try first([]).outdatedNote == nil && first([bax]).outdatedNote == nil)
-        #expect(try first([medicham]).shortSentence == "Meets Bulk 139.48, Bulk 138.23, and Any. Bulk 139.48 and Bulk 138.23 may be out of date.")
+        #expect(try first([medicham]).shortSentence == "Meets Defense 139.48, Defense 138.23, and Any. Defense 139.48 and Defense 138.23 may be out of date.")
         #expect(!BundledTargets.Vintage.outdatedNote(date: "x", hasChanged: false).contains("may no longer hold"))
     }
 
@@ -320,18 +331,17 @@ import Testing
             return TargetTally(try #require(page.targets.first { $0.name == "Attack 101.32" }).id, page.copies)
         }
         func fresh(_ copy: OwnedCopy) -> OwnedCopy { OwnedCopy(updatedAt: .distantPast, pokemon: copy.pokemon) }
-        let why = "too high for the league, or level unknown."
         #expect(try tally().sentence == "You have none in your box, nor anything that evolves into it.")
         #expect(try tally(met).sentence == "Your one copy meets it.")
-        #expect(try tally(misses).sentence == "Your one copy does not meet it.")
-        #expect(try tally(may).sentence == "Your one copy may meet it: only if it is not already past the cap.")
-        #expect(try tally(noLevel).sentence == "Your one copy was not checked: " + why)
-        #expect(try tally(noLevel, high).sentence == "None of your 2 copies was checked: " + why)
+        #expect(try tally(misses).sentence == "Your one copy misses it.")
+        #expect(try tally(may).sentence == "Your one copy may meet it, if it still fits 1500 CP.")
+        #expect(try tally(noLevel).sentence == "Your one copy was not checked: no known level.")
+        #expect(try tally(noLevel, high).sentence == "None of your 2 copies was checked. 1 is over 1500 CP. 1 has no known level.")
         #expect(try tally(misses, fresh(misses)).sentence == "None of your 2 copies meets it.")
-        #expect(try tally(misses, high).sentence == "The one copy that was checked does not meet it. 1 was not checked: " + why)
-        #expect(try tally(misses, may).sentence == "None of your 2 copies is sure to meet it. 1 may, if it is not already past the cap.")
+        #expect(try tally(misses, high).sentence == "The one copy that was checked misses it. 1 is over 1500 CP.")
+        #expect(try tally(misses, may).sentence == "None of your 2 copies is sure to meet it. 1 may, if it still fits 1500 CP.")
         #expect(try tally(met, may, misses, high, noLevel).sentence
-                == "1 of your 5 copies meets it. 1 more may, if it is not already past the cap. 2 were not checked: " + why)
+                == "1 of your 5 copies meets it. 1 more may, if it still fits 1500 CP. 1 is over 1500 CP. 1 has no known level.")
 
         let many = try tally(met, may, misses, fresh(misses), fresh(misses), fresh(misses), high)
         let id2 = many.met[0].targets.first { $0.target.name == "Attack 101.32" }!.id
@@ -339,7 +349,7 @@ import Testing
         let near = copy("Azumarill", [14, 0, 0]), far = copy("Azumarill", [0, 15, 15])
         #expect(try tally(met, far, near).closest(to: id2)?.id == near.id)
         #expect(try tally(high, noLevel).closest(to: id2) == nil)
-        #expect(many.uncheckedSentence == "1 was not checked: " + why)
+        #expect(many.uncheckedSentence == "1 is over 1500 CP.")
     }
 
     @Test func coverage() throws {
@@ -352,7 +362,7 @@ import Testing
         guard case .found(let all) = engine.search(for: id, targets: targets),
               case .found(let one) = engine.search(for: id, targets: [targets[0]]) else { Issue.record("no string"); return }
         #expect(all.qualifyingCount >= one.qualifyingCount)
-        #expect(SearchVerdict.honesty(one) == "\(one.qualifyingCount) of the \(one.matchedCount) IV spreads this string matches would qualify.")
+        #expect(SearchVerdict.honesty(one) == "This search finds \(one.matchedCount) IV spreads; \(one.qualifyingCount) meet the target.")
         #expect(engine.search(for: id, targets: []) == .nothingQualifies)
     }
 
@@ -376,7 +386,7 @@ import Testing
         let spoken = attack.spoken(stats.attack, outcomes: known.outcomes)
         #expect(spoken.contains("Both, target missed") && spoken.contains("One, target met") && spoken.contains("Ranked, target missed"))
         let other = page.copies.first { $0.id == unknown.id }!
-        #expect(attack.spoken(200, outcomes: other.outcomes).contains("One, target met if it is not already past the cap"))
+        #expect(attack.spoken(200, outcomes: other.outcomes).contains("One, target met if it still fits the CP limit"))
         #expect(attack.spoken(200, outcomes: [:]).contains("One, target not checked"))
     }
 
@@ -390,7 +400,7 @@ import Testing
         #expect(Dictionary(uniqueKeysWithValues: asks) == [
             "Floors": "Attack 105.50 or more; HP 130 or more.",
             "Listed": "IVs 5/15/15, 0/1/2.",
-            "Top": "Rank 5 or better.",
+            "Top": "IV rank 5 or better.",
         ])
     }
 
@@ -413,8 +423,8 @@ import Testing
             copy("Azumarill", [0, 15, 15]), copy("Marill", [15, 0, 0]), copy("Azumarill", [15, 15, 15], level: 50)]))
         let texts = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.ivText, $0.shortSentence) })
         #expect(texts["15/0/0"] == "Meets Attack 101.32.")
-        #expect(texts["0/15/15"] == "Misses Bulk 136.99 by 0.42 defense.")
-        #expect(texts["15/15/15"]?.hasSuffix("above 1500. Not checked.") == true)
+        #expect(texts["0/15/15"] == "Misses Defense 136.99, short by 0.42 defense.")
+        #expect(texts["15/15/15"]?.hasSuffix(" CP, limit 1500.") == true)
     }
 
     @Test func headlines() throws {
@@ -426,7 +436,7 @@ import Testing
         let met = try #require(copies["15/0/0"]), none = try #require(copies["0/0/0"])
         let count = met.targets.count
         #expect(met.headline == "Meets \(met.metCount) of \(count) targets.")
-        #expect(none.headline == "Meets none of \(count) targets.")
+        #expect(none.headline == "Misses all \(count) targets.")
         #expect(copies["15/1/0"]?.headline.hasPrefix("May meet 1 of") == true)
         // A copy that was not checked says why, and no count.
         #expect(copies["15/15/15"]?.headline == copies["15/15/15"]?.sentence)

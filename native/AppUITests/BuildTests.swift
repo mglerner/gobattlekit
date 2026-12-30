@@ -40,20 +40,20 @@ final class BuildTests: XCTestCase {
         let row = expect("box.row.quagsire", in: app)
         reveal(row, in: app)
         row.tap()
-        let answer = expect("pokemon.answer", contains: "Build ", in: app)
-        XCTAssertTrue(answer.label.contains("simulated matchups"), answer.label)
+        let answer = expect("pokemon.answer", contains: "Power up ", in: app)
+        XCTAssertTrue(answer.label.contains("simulated battles"), answer.label)
         let all = answer.label
 
         let even = app.buttons["Even shields"].firstMatch
         reveal(even, in: app)
         even.tap()
         XCTAssertNotEqual(element("pokemon.answer", in: app).label, all)
-        XCTAssertTrue(element("pokemon.answer", in: app).label.contains("201 simulated matchups"), element("pokemon.answer", in: app).label)
+        XCTAssertTrue(element("pokemon.answer", in: app).label.contains("201 simulated battles"), element("pokemon.answer", in: app).label)
 
         let compare = expect("pokemon.compare", contains: "Compare", in: app)
         reveal(compare, in: app)
         compare.tap()
-        expect("compare.summary", contains: "simulated matchups", in: app)
+        expect("compare.summary", contains: "simulated battles", in: app)
         XCTAssertTrue(expect("compare.assumptions", in: app).label.contains("no switching"))
         let difference = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'compare.opponent.'")).firstMatch
         reveal(difference, in: app)
@@ -79,8 +79,8 @@ final class BuildTests: XCTestCase {
             }
         }
         let app = launch("-fixture", "builds", "-route", "check:quagsire,0/15/11")
-        let place = expect("check.place.quagsire", contains: "on the Quagsire page", in: app).label
-        let number = place.firstMatch(of: /number (\d+) of your (\d+)/)?.output.1 ?? "?"
+        let place = expect("check.place.quagsire", contains: "of your", in: app).label
+        let number = place.firstMatch(of: /#(\d+) of your (\d+)/)?.output.1 ?? "?"
         element("check.save", in: app).tap()
         expect("check.saved", in: app)
         element("close", in: app).tap()
@@ -109,23 +109,23 @@ final class BuildTests: XCTestCase {
         keep("two copies picked", of: app)
         expect("pokemon.pick.compare", contains: "Compare 2 copies", in: app).tap()
         expect("compare.copy.0/14/6", contains: "wins", in: app)
-        expect("compare.copy.0/13/0", contains: "Build 1 wide only", in: app)
+        expect("compare.copy.0/13/0", contains: "Near Build 1", in: app)
     }
 
     /// Every state says what it is and never fills in for what is missing.
     func testStates() {
         var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "offline")
-        XCTAssertFalse(expect("pokemon.answer", contains: "Build ", in: app).label.contains("wins"))
+        XCTAssertFalse(expect("pokemon.answer", contains: "Power up ", in: app).label.contains("wins"))
         expect("pokemon.wins.missing", contains: "not available offline", in: app)
         XCTAssertFalse(element("pokemon.compare", in: app).exists)
 
         app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "arriving")
         expect("pokemon.wins.missing", contains: "being downloaded", in: app)
         XCTAssertTrue(element("pokemon.wins.missing", in: app).waitForNonExistence(timeout: 20))
-        expect("pokemon.answer", contains: "simulated matchups", in: app)
+        expect("pokemon.answer", contains: "simulated battles", in: app)
 
         app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-gameDataChanged")
-        expect("pokemon.wins.missing", contains: "withheld", in: app)
+        expect("pokemon.wins.missing", contains: "not shown", in: app)
         XCTAssertFalse(element("pokemon.answer", in: app).label.contains("Build 1"))
 
         app = launch("-fixture", "builds", "-route", "pokemon:clodsire")
@@ -140,21 +140,21 @@ final class BuildTests: XCTestCase {
         var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-network", "newerElsewhere")
         let older = expect("pokemon.older", in: app)
         XCTAssertTrue(older.label.contains("but not for Quagsire or these opponents"), older.label)
-        expect("pokemon.answer", contains: "simulated matchups", in: app)
+        expect("pokemon.answer", contains: "simulated battles", in: app)
         XCTAssertFalse(element("pokemon.wins.missing", in: app).exists)
 
         app = launch("-fixture", "box", "-route", "pokemon:medicham", "-network", "newer")
         expect("pokemon.wins.missing", contains: "Changed: Medicham.", in: app)
         XCTAssertFalse(element("pokemon.compare", in: app).exists)
         app = launch("-fixture", "box", "-route", "compare:medicham:7/15/13,9/15/10", "-network", "newer")
-        expect("compare.problem", contains: "The game data of Medicham changed since", in: app)
+        expect("compare.problem", contains: "The game changed Medicham since", in: app)
         // The Box then counts targets, and in words for targets.
         for arguments in [["-network", "newer"], ["-league", "master"]] {
             app = launch("-fixture", "box", "-route", "box", arguments[0], arguments[1])
             let summary = expect("box.summary", contains: "meet a target", in: app)
-            XCTAssertFalse(summary.label.contains("builds"), summary.label)
+            XCTAssertFalse(summary.label.contains("build"), summary.label)
             // Only for the newer game data, in which Medicham changed.
-            XCTAssertEqual(summary.label.contains("Targets are from older game data."), arguments[0] == "-network", summary.label)
+            XCTAssertEqual(summary.label.contains("Some targets may be out of date."), arguments[0] == "-network", summary.label)
         }
     }
 
@@ -181,7 +181,7 @@ final class BuildTests: XCTestCase {
         let compare = expect("pokemon.compare", in: app)
         reveal(compare, in: app)
         compare.tap()
-        expect("compare.assumptions", contains: "PvPoke play", in: app)
+        expect("compare.assumptions", contains: "PvPoke battle AI", in: app)
     }
 
     /// What was typed in is changed and deleted from the page as well, and a deletion taken back.

@@ -107,7 +107,7 @@ import Testing
                 #expect(row.contains(level.sentence))
                 #expect(targets == nil || targets!.sentence == words.text(words.strictReason(verdict), about: verdict) ?? words.mayMeet(verdict))
                 if let record = verdict.record {
-                    #expect(standing!.sentence.hasPrefix("It wins \(record.wins) of \(record.total) simulated matchups"))
+                    #expect(standing!.sentence.hasPrefix("It wins \(record.wins) of \(record.total) simulated battles"))
                     #expect(facts["\(name).wins.\(page.recommendation.preset.rawValue)"].map { $0.sentence.contains(": \(record.wins) wins, \(record.ties) tie") } != false)
                 }
                 if page.recommendation.best.count == 1, verdict.place == 1 {
@@ -133,11 +133,11 @@ import Testing
             for (a, b) in zip(placed, placed.dropFirst()) where facts.copies.contains(names[a.id]!) && facts.copies.contains(names[b.id]!) {
                 let fact = try #require(facts["pair.\(names[a.id]!)>\(names[b.id]!)"])
                 #expect(facts["pair.\(names[b.id]!)>\(names[a.id]!)"] == nil && fact.subject == names[a.id])
-                if a.place == b.place { #expect(fact.sentence.hasPrefix("Too close to call")); seen.insert(.tied); continue }
+                if a.place == b.place { #expect(fact.sentence.hasPrefix("Tied with ")); seen.insert(.tied); continue }
                 let reason = try #require([BuildReason.aheadByBuild, .aheadByWins, .aheadByStatProduct].first { a.reasons.contains($0) } ?? (a.reasons.contains(.tied) ? .tied : nil))
                 if reason == .tied { continue }  // tied with the one before
                 seen.insert(reason)
-                #expect(fact.sentence.contains(reason == .aheadByBuild ? " by build: " : reason == .aheadByWins ? " by wins: " : " only by stat product"))
+                #expect(fact.sentence.contains(reason == .aheadByBuild ? " by build: " : reason == .aheadByWins ? " by wins: " : " only by IV rank"))
                 if let mine = a.record?.wins, let its = b.record?.wins, its > mine { #expect(fact.sentence.contains("\(its - mine) more win")) }
             }
         }
@@ -150,7 +150,7 @@ import Testing
         let differences = try result(IVs(12, 10, 9)!).differences(to: result(IVs(0, 15, 15)!)).changes
         let gains = differences.count(where: \.isGain)
         #expect(facts["matchups"]!.subject == "0/15/15 instead of 12/10/9")
-        #expect(facts["matchups"]!.sentence == "\(differences.count) of 603 simulated matchups end differently.")
+        #expect(facts["matchups"]!.sentence == "\(differences.count) of 603 simulated battles end differently.")
         #expect(facts["matchups.better"]!.sentence.hasPrefix("Better in \(gains), your shields first: "))
         #expect(facts["matchups.worse"]!.sentence.hasPrefix("Worse in \(differences.count - gains), your shields first: "))
         #expect(facts["matchups"]!.caveats.contains("caveat.matchups"))
@@ -181,7 +181,7 @@ import Testing
 
     @Test func bestBuddies() throws {
         let none = try Self.azumarill().facts()
-        #expect(none["buddies"]!.sentence == "A best buddy's extra level is of no use to any of your 6 copies that fit: the cap of 1500 CP comes first.")
+        #expect(none["buddies"]!.sentence == "A best buddy's extra level is of no use to any of your 6 copies that fit: the limit of 1500 CP comes first.")
         #expect(none["buddies"]!.caveats.isEmpty)
         let some = try Self.page("medicham", copies: ["0/15/15@20", "15/15/15@20", "7/15/13@47"]).facts()
         let sentence = try #require(some["0/15/15.buddy"]?.sentence)
@@ -314,7 +314,7 @@ import Testing
         let loose = try Self.page("baxcalibur", .ultra, missing: .notPublished, copies: ["1/15/15@20"]).facts()
         #expect(loose.all.contains { $0.id.contains(".target.") } && !loose.all.contains { $0.sentence.contains("Strict") })
         let withheld = try Self.page("azumarill", missing: .gameDataChanged, copies: Self.copies).facts()
-        #expect(!withheld.all.contains { $0.sentence.contains("Build 1") || $0.sentence.contains("No builds are published") })
+        #expect(!withheld.all.contains { $0.sentence.contains("Build 1") || $0.sentence.contains("has no builds") })
     }
 
     // MARK: The keyword match
@@ -352,10 +352,10 @@ import Testing
             let verdict = try #require(page.recommendation.verdicts.first { $0.copy.ivs.text == ivs })
             return PowerUpCost.grouped(PowerUpCost(from: verdict.copy.level!, to: verdict.built!.level)!.stardust)
         }
-        #expect(answer.title == "Build \(primary) for \(try dust(primary)) stardust. The cheapest is 12/10/9, for \(try dust("12/10/9")).")
+        #expect(answer.title == "First choice: \(primary). It takes \(try dust(primary)) stardust to its level. The cheapest is 12/10/9, for \(try dust("12/10/9")).")
         #expect(answer.title == facts["headline.cost"]?.sentence && !answer.facts.contains { $0.id == "headline" })
         #expect(answer.facts.contains { $0.id == "\(primary).targets" } && answer.caveats.contains { $0.id == "caveat.cost" })
-        #expect(try Self.page("azumarill", copies: ["\(primary)@38", "12/10/9@20"]).ask(question).title!.hasSuffix(" stardust. None costs less."))
+        #expect(try Self.page("azumarill", copies: ["\(primary)@38", "12/10/9@20"]).ask(question).title!.hasSuffix(" stardust to its level. None costs less."))
         let outside = try Self.page("azumarill", copies: ["15/0/14@20", "12/10/9@38"])
         #expect(outside.ask(question).title == outside.answer.headline && outside.facts()["headline.cost"] == nil)
         let unsure = try Self.page("azumarill", copies: ["\(primary)@nan", "12/10/9@38", "5/5/5@10"]).ask(question)

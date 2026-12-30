@@ -63,8 +63,8 @@ import Testing
         #expect(a.words.text(.inBuild, about: a[primary]) == "It is in Build 1 (all shields).")
         #expect(a.words.text(.inBuild, about: a[bulk]) == "It is in Build 3 (all shields).")
         #expect(a.words.text(.inWideBuildOnly, about: a[wide])
-                == "It is in no build, though Build 1 wide holds it (all shields).")
-        #expect(a[wide].placement!.note == "In no build, though Build 1 wide holds it.")
+                == "It is in no build, but shares some of Build 1's wins (all shields).")
+        #expect(a[wide].placement!.note == "Not in a build, but shares some of Build 1's wins.")
         #expect([primary, bulk, outside].allSatisfy { a[$0].placement!.note == nil })
         let page = try #require(buildPages.first { $0.builds.presets[.allShields]?.families.isEmpty == false && $0.league == .great })
         let loose = try make("medicham", copies: [wide, outside])
@@ -74,33 +74,33 @@ import Testing
         // One that is in no region is not close to a build.
         let far = try make("medicham", copies: [outside, try spread(.outside, of: "medicham", skip: 1)])
         #expect(far.answer!.headline == "None of your 2 copies is in a build.")
-        #expect(loose.answer!.action == nil || loose.answer!.action!.hasPrefix("Power \(wide) up"))
+        #expect(loose.answer!.action == nil || loose.answer!.action!.hasPrefix("Power up \(wide) from"))
         #expect(try make("medicham", copies: [wide]).answer!.headline == "Your one copy, \(wide), is in no build.")
         #expect(a.words.text(.inNoBuild, about: a[outside]) == "It is in no build (all shields).")
         #expect(a.words.text(.inBuild, about: a[outside]) == nil)  // never what is not so
         #expect([primary, wide, bulk, outside].map { a[$0].placement!.chip }
-                == ["Build 1", "Build 1 wide only", "Build 3", "In no build"])
+                == ["Build 1", "Near Build 1", "Build 3", "In no build"])
         let even = try make("medicham", .great, .evenShields, copies: [try spread(.primary, of: "medicham", .great, .evenShields)])
         #expect(even.answer!.details.contains("It is in Build 1 (even shields)."))
 
         let member = try make(page.id.rawValue, copies: [try spread(.family, of: page.id.rawValue)])
         let text = try #require(member.words.text(.inFamilyOnly, about: member.recommendation.verdicts[0]))
-        #expect(text.hasPrefix("It is in no build, but in the family around ") && text.hasSuffix("similar spreads that are not a build."))
+        #expect(text.hasPrefix("It is in no build (all shields). Its IVs are similar to "))
         #expect(member.answer!.headline.hasSuffix("is in no build."))
 
         let none = try make("baxcalibur", .ultra, copies: ["1/15/15", "15/15/15"])
-        #expect(none.words.text(.noBuildsKnown, about: none["1/15/15"]) == "No builds are published for Baxcalibur in Ultra League.")
-        #expect(none.answer!.headline == "By stat product, 1/15/15 comes first.")
+        #expect(none.words.text(.noBuildsKnown, about: none["1/15/15"]) == "The app has no builds for Baxcalibur in Ultra League.")
+        #expect(none.answer!.headline == "First by IV rank: 1/15/15.")
     }
 
     @Test func levels() throws {
         let a = try make("azumarill", copies: ["0/15/15@20", "15/15/15@50", "8/15/15@nan", "0/14/15@51", "15/0/0@nan"])
         #expect(a.words.text(.needsPowerUp, about: a["0/15/15"])! == "Power it up from level 20 to 45.5, for 1499 CP.")
-        #expect(a.words.text(.tooHighForLeague, about: a["15/15/15"])!.hasSuffix("CP, over the cap of 1500."))
-        #expect(a.words.text(.tooHighForLeague, about: a["0/14/15"]) == "It is already 1597 CP, over the cap of 1500.")
+        #expect(a.words.text(.tooHighForLeague, about: a["15/15/15"])!.hasSuffix(" CP. The limit is 1500."))
+        #expect(a.words.text(.tooHighForLeague, about: a["0/14/15"]) == "It already has 1597 CP. The limit is 1500.")
         // Without a CP: a miss is one at any level, a hit only if the copy is not past the cap.
         #expect(a.words.strictReason(a["15/0/0"]) == nil)
-        #expect(a.words.mayMeet(a["15/0/0"]) == "It may meet 1 of 4 targets: only if it is not already past the cap.")
+        #expect(a.words.mayMeet(a["15/0/0"]) == "It may meet 1 of 4 targets, if it still fits 1500 CP.")
         #expect(a.words.strictShort(a["15/0/0"]) == "May meet 1 of 4 targets")
         #expect(a.words.strictReason(a["8/15/15"]) == .missesEveryStrictTarget)
         // A best buddy under the CP cap fits the league, though not this order.
@@ -111,12 +111,13 @@ import Testing
                 == "It is level 51, which only a best buddy reaches. The order here is for level 50.")
         #expect(a.words.text(.levelUnknown, about: a["8/15/15"])!.hasPrefix("Its level is unknown. It fits only if it is not above level "))
         // Whether it fits at all is not known, so the headline does not promise it.
-        #expect(try make("azumarill", copies: ["0/15/15@nan", "15/0/0@20"]).answer!.headline == "Build 0/15/15, if it still fits.")
-        #expect(try make("azumarill", copies: ["0/15/15@20", "15/0/0@nan"]).answer!.headline == "Build 0/15/15.")
+        #expect(try make("azumarill", copies: ["0/15/15@nan", "15/0/0@20"]).answer!.headline == "First choice: 0/15/15, if it still fits.")
+        #expect(try make("azumarill", copies: ["0/15/15@20", "15/0/0@nan"]).answer!.headline == "Power up 0/15/15.")
+        #expect(try make("azumarill", copies: ["0/15/15@45.5", "15/0/0@nan"]).answer!.headline == "Use 0/15/15.")
         // A Marill at level 50 is nowhere near 1500 CP itself.
         let marill = try make("azumarill", copies: ["Marill 15/15/15@50"])
         let text = try #require(marill.words.text(.tooHighForLeague, about: marill["15/15/15"]))
-        #expect(text.hasPrefix("As Azumarill it would be ") && text.hasSuffix(" CP, over the cap of 1500.") && !text.contains("already"))
+        #expect(text.hasPrefix("As Azumarill it would have ") && text.hasSuffix(" CP. The limit is 1500.") && !text.contains("already"))
         let high = try make("azumarill", copies: ["15/15/15@50", "14/15/15@50"])
         #expect(high.answer!.headline == "None of your 2 copies fits Great League.")
         let one = try make("azumarill", copies: ["15/15/15@50"])
@@ -135,17 +136,17 @@ import Testing
         let a = try make("azumarill", dive: azumarill, copies: [most.text, fewest.text, outside])
         let difference = wins(most) - wins(fewest)
         #expect(a.words.text(.aheadByWins, about: a[most.text])
-                == "Next is \(fewest.text), with \(difference) fewer \(difference == 1 ? "win" : "wins").")
-        #expect(a.words.text(.aheadByBuild, about: a[fewest.text])!.hasPrefix("Next is \(outside), in no build, with "))
-        #expect(a.answer!.headline == "Build \(most.text).")
-        #expect(a.answer!.details.contains { $0.hasPrefix("It wins \(wins(most)) of 603 simulated matchups") && $0.hasSuffix("by stat product.") })
+                == "Second: \(fewest.text), with \(difference) fewer \(difference == 1 ? "win" : "wins").")
+        #expect(a.words.text(.aheadByBuild, about: a[fewest.text])!.hasPrefix("Second: \(outside), in no build"))
+        #expect(a.answer!.headline == "Power up \(most.text).")
+        #expect(a.answer!.details.contains { $0.hasPrefix("It wins \(wins(most)) of 603 simulated battles") && $0.contains(". IV rank ") && $0.hasSuffix(" of 4096.") })
 
         let twin = members.first { $0 != most && wins($0) == wins(most) }!
         let b = try make("azumarill", dive: azumarill, copies: [most.text, twin.text])
         let first = b.recommendation.verdicts[0], second = b.recommendation.verdicts[1]
         if !b.recommendation.isTooCloseToCall {
             #expect(b.words.text(.aheadByStatProduct, about: first)
-                    == "Next is \(second.copy.ivs.text): same build, same wins, and only a lower stat product.")
+                    == "Second: \(second.copy.ivs.text): same build, same wins, worse IV rank.")
         }
         let noDive = try make("azumarill", copies: [most.text, twin.text])
         #expect(!noDive.answer!.spoken.contains("wins"))
@@ -164,20 +165,20 @@ import Testing
             }
             guard let (a, b) = pair else { Issue.record("no pair"); continue }
             let made = try make("azumarill", dive: dive(Fixture.azumarill), copies: [a.text, b.text])
-            let place = tier == .primary ? "same build" : "also in no build"
-            let tie = "Too close to call between \(a.text) and \(b.text): \(place), same wins, same stat product."
+            let place = tier == .primary ? "Same build" : "Also in no build"
+            let tie = "Tied: \(a.text) and \(b.text). \(place), same wins, same stat product."
             let answer = try #require(made.answer)
             if tier == .primary {
-                #expect(answer.headline == "Too close to call between \(a.text) and \(b.text).")
+                #expect(answer.headline == "Tied: \(a.text) and \(b.text).")
                 #expect(Array(answer.details.prefix(2)) == ["Same build, same wins, same stat product.", "Both are in Build 1 (all shields)."])
             } else {
                 #expect(answer.headline == "None of your 2 copies is in a build." && answer.details.first == tie)
             }
-            #expect(!answer.spoken.contains("Next is"))
-            #expect(made.words.text(.tied, about: made[a.text])!.hasPrefix("Too close to call against \(b.text): "))
+            #expect(!answer.spoken.contains("Second:"))
+            #expect(made.words.text(.tied, about: made[a.text])!.hasPrefix("Tied with \(b.text): "))
         }
         let same = try make("azumarill", copies: ["0/14/8", "0/14/8"])
-        #expect(same.answer!.spoken.contains("Too close to call: 2 copies have the same IVs, 0/14/8."))
+        #expect(same.answer!.spoken.contains("Tied: 2 copies with the same IVs, 0/14/8."))
     }
 
     @Test func strictFloors() throws {
@@ -194,7 +195,7 @@ import Testing
                 == "It meets 1 of 2 targets, General Bulk. That target may be out of date.")
         #expect(!picked.answer!.spoken.localizedCaseInsensitiveContains("strict"))
         let miss = try make("medicham", copies: ["8/8/8"])
-        #expect(miss.words.text(.missesEveryStrictTarget, about: miss["8/8/8"])!.hasPrefix("It misses every target. The closest is "))
+        #expect(miss.words.text(.missesEveryStrictTarget, about: miss["8/8/8"])!.hasPrefix("It misses all 4 targets. Closest: "))
     }
 
     /// A copy that is nearly finished is worth knowing about, with what it gives up.
@@ -204,10 +205,10 @@ import Testing
         let difference = record("0/15/15") - record("12/10/9")
         #expect(made.answer!.action == "Power it up from level 15 to 45.5, for 1499 CP.")
         let place = "in no build, with \(difference) fewer wins."
-        #expect(Array(made.answer!.details.suffix(2)) == ["Next is 12/10/9, \(place)", "That one needs the least power-up, level 38 to 39.5."])
+        #expect(Array(made.answer!.details.suffix(2)) == ["Second: 12/10/9, \(place)", "12/10/9 has the fewest levels to go, 38 to 39.5."])
         let three = try make("azumarill", dive: dive(Fixture.azumarill), copies: ["0/15/15@15", "1/15/15@15", "12/10/9@38"])
-        #expect(three.answer!.details.last!.hasPrefix("12/10/9 needs the least power-up, level 38 to 39.5: in no build, "))
-        #expect(!(try make("azumarill", copies: ["0/15/15@35", "12/10/9@38"]).answer!.spoken.contains("least power-up")))
+        #expect(three.answer!.details.last!.hasPrefix("12/10/9 has the fewest levels to go, 38 to 39.5. In no build, "))
+        #expect(!(try make("azumarill", copies: ["0/15/15@35", "12/10/9@38"]).answer!.spoken.contains("fewest levels")))
     }
 
     /// The answer and the rows of a species that evolves further.
@@ -220,8 +221,8 @@ import Testing
                     made.recommendation.verdicts.map { words.levelFact($0)! })
         }
         let (first, rows) = answer(.evolveFirst("Evolve first: test."))
-        #expect(first.action == "Evolve first: test." && !first.spoken.contains("Power"))
-        #expect(!first.spoken.contains("least power-up") && Set(rows) == ["Level 23 now.", "Level 50 now."])
+        #expect(first.action == "Evolve first: test." && !first.spoken.contains("Power") && !first.headline.hasPrefix("Use"))
+        #expect(!first.spoken.contains("fewest levels") && Set(rows) == ["Level 23 now.", "Level 50 now."])
         #expect(answer(nil).1.contains("Level 23 to 50, for 624 CP."))
 
         let one = try make("charjabug", copies: ["0/15/15@20"]), id = one.recommendation.verdicts[0].id
@@ -242,16 +243,16 @@ import Testing
         let more = wins(high) - wins(low)
         try #require(more > 1)
         let two = try make(id, dive: azumarill, copies: [low.text, high.text])
-        #expect(two.answer!.headline == "Build \(low.text).")
-        #expect(two.answer!.spoken.contains("Next is \(high.text), in no build, with \(more) more wins. Builds come before wins in this order."))
+        #expect(two.answer!.headline == "Power up \(low.text).")
+        #expect(two.answer!.spoken.contains("Second: \(high.text), in no build. It wins \(more) more, but builds rank first here."))
         let tied = try make(id, dive: azumarill, copies: [low.text, low.text, high.text])
-        #expect(tied.answer!.details.last == "\(high.text), in no build, has \(more) more wins: builds come before wins in this order.")
+        #expect(tied.answer!.details.last == "\(high.text), in no build, wins \(more) more, but builds rank first here.")
         // Named even when it is not next.
         let wide = sorted.first { builds.placement(of: $0).tier == .wide }!
         let three = try make(id, dive: azumarill, copies: [low.text, wide.text, high.text])
-        #expect(three.answer!.spoken.contains("Next is \(wide.text)"))
-        #expect(three.answer!.spoken.contains("\(high.text), in no build, has \(more) more wins"))
-        #expect(three.answer!.spoken.localizedCaseInsensitiveContains("builds come before wins in this order."))
+        #expect(three.answer!.spoken.contains("Second: \(wide.text), near Build 1 but in no build"))
+        #expect(three.answer!.spoken.contains("\(high.text), in no build, wins \(more) more"))
+        #expect(three.answer!.spoken.contains("but builds rank first here."))
     }
 
     // MARK: Shown, and only spoken
@@ -262,7 +263,7 @@ import Testing
         let primary = try spread(.primary, of: "azumarill"), outside = try spread(.outside, of: "azumarill")
         let a = try #require(try make("azumarill", dive: azumarill, copies: [primary + "@20", outside + "@20"]).answer)
         #expect(a.shown.allSatisfy(a.details.contains))
-        #expect(a.shown.contains { $0.hasPrefix("Next is \(outside)") })
+        #expect(a.shown.contains { $0.hasPrefix("Second: \(outside)") })
         #expect(!a.shown.contains { $0.hasPrefix("It is in Build") || $0.hasPrefix("It wins") || $0.hasPrefix("It miss") })
         // But what it is to the targets is always said.
         #expect(a.targets!.hasPrefix("It m") && a.targets!.hasSuffix("."))
@@ -270,7 +271,7 @@ import Testing
         let unknown = try #require(try make("azumarill", copies: ["0/15/15@nan"]).answer)
         #expect(unknown.shown.contains { $0.hasPrefix("Its level is unknown.") })
         let picked = try #require(try make("baxcalibur", .ultra, copies: ["1/15/15"]).answer)
-        #expect(picked.targets!.contains("may be out of date") && picked.shown.contains { $0.hasPrefix("No builds are published") })
+        #expect(picked.targets!.contains("may be out of date") && picked.shown.contains { $0.hasPrefix("The app has no builds") })
         let tie = try #require(try make("azumarill", copies: ["0/14/8", "0/14/8"]).answer)
         #expect(tie.shown.allSatisfy { !$0.hasPrefix("Both") } && tie.details.contains { $0.hasPrefix("Both") })
     }
@@ -279,7 +280,7 @@ import Testing
     @Test func targetsBesideTheHeadline() throws {
         #expect(try make("medicham", copies: ["8/8/8"]).answer!.targets == "It misses all 4 targets.")
         #expect(try make("azumarill", copies: ["15/0/0"]).answer!.targets == "It meets 1 of 4 targets, Attack 101.32.")
-        #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer!.targets == "It may meet 1 of 4 targets: only if it is not already past the cap.")
+        #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer!.targets == "It may meet 1 of 4 targets, if it still fits 1500 CP.")
         #expect(try make("gyarados", copies: ["0/15/15"]).answer!.targets == "There are no targets for Gyarados in Great League.")
         #expect(try make("azumarill", copies: ["15/15/15@50"]).answer!.targets == nil)
         let outside = try spread(.outside, of: "medicham"), other = try spread(.outside, of: "medicham", skip: 1)
@@ -292,19 +293,19 @@ import Testing
     @Test func placeOnThePage() throws {
         let primary = try spread(.primary, of: "azumarill"), outside = try spread(.outside, of: "azumarill")
         let a = try make("azumarill", copies: [primary, outside, "15/15/15@50"])
-        #expect(a.words.placeOnPage(a[primary]) == "Would be number 1 of your 3 on the Azumarill page.")
-        #expect(a.words.placeOnPage(a[outside], isSaved: true) == "Number 2 of your 3 on the Azumarill page.")
+        #expect(a.words.placeOnPage(a[primary]) == "Would be #1 of your 3 Azumarill.")
+        #expect(a.words.placeOnPage(a[outside], isSaved: true) == "#2 of your 3 Azumarill.")
         #expect(a.words.placeOnPage(a["15/15/15"]) == nil)
         let one = try make("azumarill", copies: [primary])
-        #expect(one.words.placeOnPage(one[primary]) == "Would be your only copy on the Azumarill page.")
-        #expect(a.words.placeFigure(a[outside]) == .init(figure: "#2 of 3", caption: "It would have this place on the Azumarill page.", doubt: nil))
+        #expect(one.words.placeOnPage(one[primary]) == "Would be your only Azumarill.")
+        #expect(a.words.placeFigure(a[outside]) == .init(figure: "#2 of 3", caption: "among your Azumarill, if you save it", doubt: nil))
         #expect(a.words.placeFigure(a["15/15/15"]) == nil && one.words.placeFigure(one[primary])!.figure == "Only copy")
         let same = try make("azumarill", copies: ["0/14/8", "0/14/8"])
-        #expect(same.words.placeFigure(same["0/14/8"])!.caption == "It would share this place on the Azumarill page.")
-        #expect(same.words.placeOnPage(same["0/14/8"]) == "Would share number 1 of your 2 on the Azumarill page.")
+        #expect(same.words.placeFigure(same["0/14/8"])!.caption == "tied among your Azumarill, if you save it")
+        #expect(same.words.placeOnPage(same["0/14/8"]) == "Would tie for #1 of your 2 Azumarill.")
         let unknown = try make("azumarill", copies: ["0/15/15@nan"])
-        #expect(unknown.words.placeOnPage(unknown["0/15/15"]) == "Would be your only copy on the Azumarill page, if it still fits.")
-        #expect(unknown.words.placeFigure(unknown["0/15/15"])!.doubt == "Only if it still fits: its level is unknown.")
+        #expect(unknown.words.placeOnPage(unknown["0/15/15"]) == "Would be your only Azumarill, if it still fits.")
+        #expect(unknown.words.placeFigure(unknown["0/15/15"])!.doubt == "Only if it still fits: enter its CP to check.")
     }
 
     /// The Box does not download matchups, so it must not name a first copy that they could change.
@@ -312,10 +313,10 @@ import Testing
         let a = try spread(.primary, of: "azumarill"), b = try spread(.primary, of: "azumarill", skip: 1), outside = try spread(.outside, of: "azumarill")
         let two = try make("azumarill", copies: [a, b, outside]), answer = try #require(two.answer)
         #expect(answer.row(two.recommendation, missing: .notOnPhone) == "2 copies are in Build 1. Open the page to see which wins more.")
-        #expect(answer.row(two.recommendation, missing: nil) == answer.headline)
-        #expect(answer.row(two.recommendation, missing: .gameDataChanged) == answer.headline)
+        #expect(answer.row(two.recommendation, missing: nil) == answer.headline.dropLast() + " (Build 1).")
+        #expect(answer.row(two.recommendation, missing: .gameDataChanged) == answer.headline.dropLast() + " (Build 1).")
         let one = try make("azumarill", copies: [a, outside])
-        #expect(one.answer!.row(one.recommendation, missing: .notOnPhone) == "Build \(a).")
+        #expect(one.answer!.row(one.recommendation, missing: .notOnPhone) == "Power up \(a) (Build 1).")
         let none = try make("azumarill", copies: [outside, try spread(.outside, of: "azumarill", skip: 1)])
         #expect(none.answer!.row(none.recommendation, missing: .notOnPhone) == "None of your 2 copies is in a build.")
     }
@@ -337,7 +338,7 @@ import Testing
         let first = a.recommendation.verdicts[0], second = a.recommendation.verdicts[1]
         #expect(a.words.winsBesideFirst(first) == nil)
         let gap = first.record!.wins - second.record!.wins
-        #expect(a.words.winsBesideFirst(second) == (gap == 0 ? "as many as the first" : "\(abs(gap)) \(gap > 0 ? "fewer" : "more") than the first"))
+        #expect(a.words.winsBesideFirst(second) == (gap == 0 ? "as many as #1" : "\(abs(gap)) \(gap > 0 ? "fewer" : "more") than #1"))
     }
 
     /// No rule of a bundled build is left in the site's shorthand.
@@ -347,21 +348,43 @@ import Testing
                 for region in preset.builds.map(\.region) + preset.families {
                     #expect(!region.plainRule.contains(/Atk|Def |>=|<=|\*/), "\(region.rule)")
                     // The short form has as many bounds, or there is none.
-                    if let pills = region.pills { #expect(pills.count == region.plainRule.split(separator: "; ").count && !pills.contains { $0.contains(/[<>*]/) }) }
+                    if let pills = region.pills { #expect(pills.count == region.plainRule.split(separator: " and ").count && !pills.contains { $0.contains(/[<>*]/) }) }
                 }
             }
         }
     }
 
+    /// What a card is titled and promises, over every bundled page: only a build proper is called one, and the numbers are those of
+    /// pogodives.com's own text.
+    @Test func cardsInPlainWords() throws {
+        var kinds: Set<String> = []
+        for page in buildPages {
+            for preset in page.builds.presets.values {
+                for region in preset.builds.map(\.region) + preset.families {
+                    let build = preset.builds.first { $0.region == region }, isBuild = build.map { $0.role != .wide } ?? false
+                    #expect(region.title.hasSuffix(" (not a build)") == !isBuild && !region.title.contains("wide"), "\(region.title)")
+                    #expect(region.shortName.hasPrefix("Build ") == isBuild)
+                    kinds.insert(region.title.replacing(/\d+\/\d+\/\d+/, with: "x"))
+                    let promise = build?.promise(in: preset, of: page.builds) ?? region.promise(of: page.builds)
+                    #expect(!promise.contains(/material|--/))
+                    let numbers = promise.matches(of: /\d+ of (?:the )?\d+/).map { $0.output.replacing("the ", with: "") }
+                    if preset.preset != .oneShield { for number in numbers { #expect(region.guarantees.contains(number), "\(number) in \(region.guarantees)") } }
+                    if let caveat = region.plainCaveat { #expect(caveat.hasPrefix("Close, not exact: the rule ") && !caveat.contains(/extra|%/)) }
+                }
+            }
+        }
+        #expect(kinds == ["Build 1 (main)", "Build 2 (alternative)", "Build 3 (bulky)", "Near Build 1 (not a build)", "Similar to x (not a build)"])
+    }
+
     /// Over every bundled page and every preset: "meets" is said exactly of floors that `VerdictEngine` found
-    /// met, no gap is 0, a headline says "Build" only of a copy in one, and no word promises too much.
+    /// met, no gap is 0, a headline says what to power up or use only of a copy in a build, and no word promises too much.
     @Test func neverOverclaims() throws {
         var state: UInt64 = 3
         func next(_ limit: Int) -> Int {
             state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
             return Int(state >> 33) % limit
         }
-        var reasons: Set<BuildReason> = [], inBuildButMissing = 0
+        var reasons: Set<BuildReason> = [], inBuildButMissing = 0, choices: Set<String> = []
         for (index, page) in buildPages.enumerated() {
             let preset = BuildPreset.allCases[index % 3]
             let builds = try #require(page.builds.presets[preset])
@@ -391,12 +414,16 @@ import Testing
             for word in ["best possible", "perfect", "optimal", "guarantee"] {
                 #expect(!answer.spoken.localizedCaseInsensitiveContains(word))
             }
-            if answer.headline.hasPrefix("Build ") {
+            #expect(!answer.headline.hasPrefix("Build "))
+            if ["Power up ", "Use ", "First choice: ", "Tied: "].contains(where: answer.headline.hasPrefix) {
                 #expect(best.allSatisfy { $0.placement!.tier.isBuild })
+                choices.insert(String(answer.headline.prefix(3)))
             }
+            if answer.headline.hasPrefix("Power up ") { #expect(best[0].copy.level! < best[0].built!.level && answer.action != nil) }
+            if answer.headline.hasPrefix("Use ") { #expect(best[0].copy.level! == best[0].built!.level && answer.action == nil) }
             if best.allSatisfy({ made.checks[$0.id]!.metCount == 0 }) { #expect(!answer.spoken.localizedCaseInsensitiveContains("meets")) }
         }
-        #expect(inBuildButMissing > 5)
+        #expect(inBuildButMissing > 5 && choices.isSuperset(of: ["Pow", "Fir"]))
         #expect(reasons.isSuperset(of: Set(BuildReason.allCases).subtracting([.tied, .noBuildsKnown, .noStrictTargets, .aheadByWins])))
     }
 

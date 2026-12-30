@@ -49,13 +49,13 @@ extension VerdictEngine {
         }
         let mine = copy.reached.map(\.target), its = best.reached.map(\.target)
         let onlyMine = mine.filter { !its.contains($0) }, onlyIts = its.filter { !mine.contains($0) }
-        // By targets, then stat product. The Pokemon page orders by build, so this is not "your best copy".
+        // By targets, then IV rank. The Pokemon page orders by build, so this is not "your best copy".
         let name = "your \(best.ivText)"
         func names(_ targets: [CheckedTarget]) -> String { CopyVerdict.list(targets.map(\.name)) }
         /// What the claim takes for granted: that the copy it favors is under the cap.
         func ifFits(mine: Bool, its: Bool) -> String {
             let doubt = [mine && copy.mayBePastCap ? "this one" : nil, its && best.mayBePastCap ? "that one" : nil].compactMap(\.self)
-            return doubt.isEmpty ? "" : ", if \(doubt.joined(separator: " and ")) \(doubt.count == 1 ? "is" : "are") not already past the cap"
+            return doubt.isEmpty ? "" : ", if \(doubt.joined(separator: " and ")) still \(doubt.count == 1 ? "fits" : "fit") \(copy.league.maxCP) CP"
         }
         switch (onlyMine.isEmpty, onlyIts.isEmpty) {
         case (false, true):
@@ -66,11 +66,11 @@ extension VerdictEngine {
             return "Meets other targets than \(name): only this one meets \(names(onlyMine)), only that one \(names(onlyIts))\(ifFits(mine: true, its: true))."
         case (true, true) where copy.maxLevel != best.maxLevel:
             // Their ranks are places in two different lists.
-            return "Stat product not compared with \(name): \(copy.isBestBuddy ? "this" : "that") one is checked as a best buddy, up to level 51."
+            return "IV rank not compared with \(name): \(copy.isBestBuddy ? "this" : "that") one counts as a best buddy, up to level 51."
                 + (copy.targets.isEmpty ? "" : mine.isEmpty ? " Neither meets a target." : " Both meet the same targets.")
         case (true, true):
             let isBetter = rank < bestRank
-            return "\(isBetter ? "Higher" : "Lower") stat product than \(name) (rank \(rank) against \(bestRank))\(ifFits(mine: isBetter, its: !isBetter))."
+            return "\(isBetter ? "Better" : "Worse") IV rank than \(name) (\(rank) against \(bestRank))\(ifFits(mine: isBetter, its: !isBetter))."
                 + (copy.targets.isEmpty ? "" : mine.isEmpty ? " Neither meets a target." : " Both meet the same targets.")
         }
     }

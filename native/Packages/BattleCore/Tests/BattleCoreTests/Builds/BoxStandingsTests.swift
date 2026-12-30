@@ -41,15 +41,15 @@ import Testing
         #expect(held[.withheld].map(\.id.rawValue) == ["medicham"] && held[.inBuild].isEmpty)
 
         let tooHigh = try standings([copy("medicham", try spread(.primary, of: "medicham"), level: 51)])
-        #expect(tooHigh[.noneFits].map(\.id.rawValue) == ["medicham"] && tooHigh.figure == "0 of your 1")
+        #expect(tooHigh[.noneFits].map(\.id.rawValue) == ["medicham"] && tooHigh.figure == "0 of 1")
     }
 
     @Test func words() throws {
         let one = try standings([copy("medicham", try spread(.primary, of: "medicham"))])
-        #expect(one.figure == "1 of your 1" && one.figureText == "species with builds has a copy in one")
+        #expect(one.figure == "1 of 1" && one.figureText == "species has a copy in a build" && one.restText == nil)
         let none = try standings([copy("medicham", try spread(.outside, of: "medicham"))])
-        #expect(none.figure == "0 of your 1" && none.figureText == "species with builds have a copy in one")
-        #expect(one.wholeBoxText == "In your whole Box, 1 of your 1 species with builds has a copy in one.")
+        #expect(none.figure == "0 of 1" && none.figureText == "species have a copy in a build")
+        #expect(one.wholeBoxText == "In your whole Box, 1 of 1 species has a copy in a build.")
         let unknown = try standings([copy("medicham", try spread(.primary, of: "medicham"), level: nil)])
         #expect(unknown.inBuild == 1 && unknown.unsureText == "1 only if it still fits: level unknown")
         let empty = try standings([])
@@ -59,7 +59,18 @@ import Testing
         #expect(held.figure == nil && held.figureText == nil)
         let master = try standings([copy("dialga", IVs(15, 15, 15)!)], .master)
         #expect(!master.groups.isEmpty && master.figure == nil && master.figureText == nil)
-        for standing in BuildStanding.allCases { #expect(!standing.note.lowercased().contains("meet")) }  // said of targets only
+        // The species that the figure leaves out are named.
+        let mixed = [copy("medicham", try spread(.primary, of: "medicham")), copy("dialga", IVs(15, 15, 15)!), copy("azumarill", try spread(.primary, of: "azumarill"))]
+        #expect(try standings(Array(mixed.prefix(2))).restText == "1 more species has no builds")
+        #expect(try standings(mixed, held: ["azumarill"]).restText == "1 more species has no builds; 1 has builds that are not shown")
+        #expect(try standings([mixed[0], mixed[2]], held: ["azumarill"]).restText == "1 more species has builds that are not shown")
+        for standing in BuildStanding.allCases {
+            #expect(!standing.note(in: .great).isEmpty && !standing.note(in: .great).lowercased().contains("meet"))  // said of targets only
+            #expect(!standing.note(in: .great, isFirst: true).lowercased().contains("meet"))
+        }
+        #expect(BuildStanding.inBuild.note(in: .great, isFirst: true)
+                == "A build: IVs that share a set of simulated wins. A target: a stat goal; strict ones are met by very few IVs.")
+        #expect(BuildStanding.noneFits.note(in: .ultra) == "Every copy is over 2500 CP or above level 50.")
     }
 
     /// The same answer as `BuildRecommendation`, which the page of a species shows, for every species and preset.

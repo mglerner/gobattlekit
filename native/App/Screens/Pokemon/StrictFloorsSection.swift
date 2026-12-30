@@ -20,7 +20,7 @@ struct TargetGroup<Member: Identifiable>: Identifiable {
     }
 }
 
-/// What each target asks for, how few spreads reach it, and by how much each copy misses.
+/// What each target asks for, how few spreads meet it, and by how much each copy misses.
 struct StrictFloorsSection: View {
     @Environment(AppModel.self) private var model
     let verdict: SpeciesVerdict
@@ -30,10 +30,7 @@ struct StrictFloorsSection: View {
     var body: some View {
         let library = model.targetLibrary
         PageSection("Targets") {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Often only a few spreads reach a strict stat floor. Being in a build changes nothing here.").typeRole(.body).foregroundStyle(.ink)
-                Disclosure("What is a target?") { Text("It asks for certain stats, IVs or a rank. A copy meets it or does not.") }
-            }
+            Text(Gloss.target).typeRole(.body).foregroundStyle(.ink)
             if let note = model.outdatedTargetsNote(for: verdict.species.id, among: verdict.targets, in: verdict.league) {
                 Text(note).typeRole(.detail).foregroundStyle(.inkSoft).accessibilityIdentifier("pokemon.outdated")
             }

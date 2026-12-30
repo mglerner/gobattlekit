@@ -272,7 +272,7 @@ struct CheckScreen: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text("What are its IVs?").typeRole(.hero).accessibilityAddTraits(.isHeader)
-                Text("Enter the three as the game shows them, and see if it is one to build.").typeRole(.body)
+                Text("Enter the three as the game shows them, and see whether it is in a build.").typeRole(.body)
             }
             .heroCard(.hero(pinned?.types ?? [.normal]), symbol: pinned?.types.first?.symbol)
             if !whatIsChecked.isEmpty {
@@ -288,7 +288,7 @@ struct CheckScreen: View {
         let league = "\(engine.league.label) League"
         let places = engine.builds(of: OwnedPokemon(species: pinned.name, ivs: IVs(0, 0, 0)!)).map { id -> String in
             let targets = engine.targets(for: id), name = model.game?.species[id]?.name ?? pinned.name
-            if targets.isEmpty { return NoTargets.sentence(name, engine.league, switchedOff: engine.switchedOffCount(for: id)) + " You still get its rank." }
+            if targets.isEmpty { return NoTargets.sentence(name, engine.league, switchedOff: engine.switchedOffCount(for: id)) + " You still get its IV rank." }
             return "Checked against \(targets.count == 1 ? "1 target" : "\(targets.count) targets") for \(name) in \(league): "
                 + targets.map(\.name).joined(separator: ", ") + "."
         }
@@ -363,7 +363,7 @@ private struct CheckView: View {
                     .accessibilityLabel(copy.sentence)
                     .accessibilityIdentifier("check.sentence.\(check.id.rawValue)")
                     if let rank = copy.rank, let stats = copy.stats {
-                        Text(verbatim: "Rank \(rank) of 4096. \(stats.cp) CP at level \(levelText(stats.level)).").typeRole(.number)
+                        Text(verbatim: "IV rank \(rank) of 4096. \(stats.cp) CP at level \(levelText(stats.level)).").typeRole(.number)
                     }
                 }
                 if !notes.isEmpty || check.limit != nil {

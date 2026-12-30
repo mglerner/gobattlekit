@@ -165,14 +165,14 @@ extension AppModel {
     var importFacts: [ImportFact] {
         guard let box = results?.box, !data.imported.isEmpty else { return [] }
         let imported = Set(data.imported.map(\.id))
-        let past = box.pastCap.intersection(imported).count
+        let past = box.pastCap.intersection(imported)
         let unrecognized = box.unrecognized.count { imported.contains($0.id) }
         let league = "\(box.league.label) League"
         var facts = [ImportFact(id: "hits", title: box.hitText(among: imported),
                                 detail: "In \(league). Targets are checked again for each league.")]
-        if past > 0 {
-            facts.append(.init(id: "overcap", title: "\(past) already past the cap",
-                               detail: "Too powered up for \(league), so not checked. They are in your Box and say so."))
+        if !past.isEmpty {
+            facts.append(.init(id: "overcap", title: "\(past.count) \(box.overText(past))",
+                               detail: "Too high for \(league). They stay in your Box."))
         }
         if unrecognized > 0 {
             facts.append(.init(id: "unrecognized", title: "\(unrecognized) not recognized",

@@ -33,11 +33,12 @@ private struct BoxList: View {
     let preset: BuildPreset
     @Environment(\.dynamicTypeSize) private var type
 
-    /// "68 species with targets in Great League, simulated ones as of Dec 19, 2026."
+    /// "Targets cover 68 species in Great League. The simulated ones are from Dec 19, 2026."
     private var coverage: String {
-        let count = League.coverageText(model.results?.coverage[box.league] ?? 0)
+        let count = model.results?.coverage[box.league] ?? 0
         let date = model.data.preferences.showGeneratedTargets ? model.game?.bundled.vintages[box.league]?.blobDate : nil
-        return "\(count) in \(box.league.label) League" + (date.map { ", simulated ones as of \(dateText($0))" + (model.outdatedTargets(in: box.league) == nil ? "" : ", from older game data than the app now uses") } ?? "") + "."
+        return (count == 0 ? "No targets in \(box.league.label) League." : "Targets cover \(count) species in \(box.league.label) League.")
+            + (date.map { " The simulated ones are from \(dateText($0))\(model.outdatedTargets(in: box.league) == nil ? "" : "; the game data has changed since")." } ?? "")
             + (box.hasSwitchedOff ? " " + NoTargets.switchedOffNote : "")
             + (preset == .allShields ? "" : " Builds here are for \(preset == .oneShield ? "1v1" : preset.label.lowercased()), as chosen on a Pokemon page.")
     }
@@ -62,7 +63,7 @@ private struct BoxList: View {
                 }
                 ForEach(rows) { row in
                     switch row {
-                    case .group(let standing, let count): GroupHeader(standing.title, count: count, note: standing.note)
+                    case .group(let standing, let count): GroupHeader(standing.title, count: count, note: standing.note(in: box.league, isFirst: standing == standings?.groups.first?.standing))
                     case .species(let verdict):
                         RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict, preset: preset, isReady: ready.contains(verdict.id)) }
                             .buttonStyle(.row)
@@ -126,7 +127,7 @@ private struct BoxList: View {
     }
 }
 
-/// How many species can be built, then how many copies meet a target. Only the second where no builds are published.
+/// How many species have a copy in a build, then how many copies meet a target. Only the second where no builds are published.
 private struct BoxSummary: View {
     /// Nil for a moment, while they are worked out.
     let standings: BoxStandings?
@@ -157,7 +158,7 @@ private struct BoxSummary: View {
     }
 
     @ViewBuilder private var figure: some View {
-        if let standings, hasBuilds { CountUp(standings.inBuild) { "\($0) of your \(standings.withBuilds)" } } else { Text(hits) }
+        if let standings, hasBuilds { CountUp(standings.inBuild) { "\($0) of \(standings.withBuilds)" } } else { Text(hits) }
     }
 
     private var hasBuilds: Bool { standings?.figure != nil }
@@ -168,7 +169,7 @@ private struct BoxSummary: View {
     private var hits: String { box.hitFigure }
     private var hitsText: String { box.hitText }
     var notes: [String] {
-        [standings?.unsureText, hasBuilds ? "\(hits) \(hitsText)" : nil, isOutdated ? BoxVerdict.outdatedText : nil,
+        [standings?.unsureText, standings?.restText, hasBuilds ? "\(hits) \(hitsText)" : nil, isOutdated ? BoxVerdict.outdatedText : nil,
          box.countText { $0.formatted(.count) }].compactMap(\.self)
     }
 }
@@ -178,12 +179,12 @@ private struct Request: Hashable {
     let question: AnyHashable
 }
 
-/// One species: what to build, then its targets.
+/// One species: which copy to power up or use, then its targets.
 struct SpeciesRow: View {
     @Environment(AppModel.self) private var model
     let verdict: SpeciesVerdict
     let preset: BuildPreset
-    /// A golden edge, for those under "Ready to build". The words say it too.
+    /// A golden edge, for those under "In a build". The words say it too.
     var isReady = false
     @Environment(\.dynamicTypeSize) private var type
 
@@ -262,6 +263,6 @@ private struct EmptyBox: View {
 }
 
 extension String {
-    /// For a phrase that goes on inside a sentence.
-    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+    /// For a phrase that goes on inside a sentence. "IV rank" stays as it is.
+    var lowercasedFirst: String { dropFirst().first?.isUppercase == true ? self : prefix(1).lowercased() + dropFirst() }
 }

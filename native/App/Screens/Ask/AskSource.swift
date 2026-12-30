@@ -28,7 +28,7 @@ struct AskSource: Sendable {
     init?(_ page: PokemonFacts, _ question: BuildDesk.Question, _ dive: ProvidedDive?, preset: BuildPreset, play: DivePlay, typedIn: Set<String>,
           about request: AskRequest) {
         let basis = page.builds.flatMap { builds in page.vintage.map { (builds, $0) } }.map { builds, vintage in
-            "Simulated by pogodives.com with its own play, against \(builds.opponents) opponents, with the data of \(dateText(vintage.rankingsDate)), for level \(levelText(vintage.levelCap))."
+            "Simulated by pogodives.com: \(builds.opponents) opponents, its own battle AI, data of \(dateText(vintage.rankingsDate)), level \(levelText(vintage.levelCap)) at most."
                 + (!page.isOlder ? "" : " PvPoke's data has changed since, but not for \(page.verdict.species.name)\(page.missing == nil ? " or these opponents" : ". Its opponents could not be checked").")
         }
         let focus = request.copies.compactMap { name in page.verdict.copies.first { $0.id.uuidString == name || $0.ivText == name }?.id.uuidString }

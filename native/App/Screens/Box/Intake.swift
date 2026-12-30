@@ -124,7 +124,7 @@ extension AppModel {
         let left = (results?.engine.builds(of: copy.pokemon) ?? []).map { id -> String in
             let name = game?.species[id]?.name ?? copy.pokemon.species
             guard let verdict = results?.box[id] else { return "You have nothing else for \(name)." }
-            return "\(name): \(verdict.headline)."
+            return "\(name): \(verdict.headline)" + (verdict.headline.hasSuffix(".") ? "" : ".")
         }
         intake.notice = Notice(text: ([what] + left).joined(separator: " ")) { [weak self] in
             await self?.change { $0.restoreManual(copy, at: index) }

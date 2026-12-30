@@ -39,12 +39,12 @@ import Testing
     @Test func saysPlainlyHowFewQualify() throws {
         let library = library()
         let few = try #require(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10")))
-        #expect(few.rarity == "Strict stat floor: only 1 of 4096 IV spreads qualifies.")
-        #expect(few.checked.name == "Bulk 145.10" && few.storedName == "Gen bulk 145.10")
+        #expect(few.rarity == "Strict: only 1 of 4096 IV spreads meets it.")
+        #expect(few.checked.name == "Defense 145.10" && few.storedName == "Gen bulk 145.10")
         #expect(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 143.72"))?.rarity
-                == "Strict stat floor: 26 of 4096 IV spreads qualify.")
+                == "Strict: only 26 of 4096 IV spreads meet it.")
         let person = try #require(library.target(.bundled(id("florges"), .ultra, name: "Inadequance")))
-        #expect(person.rarity == "3 of 4096 IV spreads qualify." && person.label?.dated == "2026-06 or earlier")
+        #expect(person.rarity == "Only 3 of 4096 IV spreads meet it." && person.label?.dated == "2026-06 or earlier")
     }
 
     /// The short forms say what the sentences say.
@@ -52,7 +52,7 @@ import Testing
         let library = library([own("Medicham", "All", #"{"attack": 100, "defense": 130.5, "stamina": 138, "onlytop": 20}"#), own("Medicham", "Listed", #"{"ivs": [[7,15,13],[6,15,14]]}"#),
                                own("Medicham", "Any", "{}"), own("Medicham", "Bad", #"{"attack": "x"}"#)])
         let mine = Dictionary(uniqueKeysWithValues: library.targets(in: .great).filter(\.isMine).map { ($0.storedName, $0.checked.pills) })
-        #expect(mine["All"] == ["Atk 100.00+", "Def 130.50+", "HP 138+", "Rank 20 or better"])
+        #expect(mine["All"] == ["Atk 100.00+", "Def 130.50+", "HP 138+", "IV rank 20 or better"])
         #expect(mine["Listed"] == ["7/15/13", "6/15/14"] && mine["Any"] == ["Any IVs"] && mine["Bad"] == .some(nil))
         for target in library.targets(in: .ultra) + library.targets(in: .great) { #expect(target.checked.pills?.isEmpty != true) }
     }
@@ -75,7 +75,7 @@ import Testing
         #expect(met([]).figure == "0 of 3")
         #expect(met((0..<5).map { copy(IVs(0, 15, $0)!) }).sentence(.mine(own[0].uid))?.hasSuffix(" and 3 more") == true)
         let unsure = met([copy(IVs(0, 15, 15)!, level: .nan, cp: 0)])
-        #expect(unsure.met == 0 && unsure.doubt == "1 more if a copy is under the cap; 2 targets cannot be checked")
+        #expect(unsure.met == 0 && unsure.doubt == "1 more if a copy still fits the CP limit; 2 targets cannot be checked")
     }
 
     /// The labels count at level 50, so they must not be used at 51.
@@ -100,7 +100,7 @@ import Testing
                                     preferences: Preferences(), gamemasterHash: "newer", changed: [medicham])
         let ref = TargetRef.bundled(medicham, .great, name: "Gen attack 114.28"), detail = try #require(library.detail(ref))
         #expect(detail.target.label?.qualifying == 21 && detail.spreads.count == 193)
-        #expect(detail.target.rarity == "Strict stat floor: 193 of 4096 IV spreads qualify.")
+        #expect(detail.target.rarity == "Strict: 193 of 4096 IV spreads meet it.")
         #expect(library.targets(in: .great).first { $0.ref == ref }?.qualifying == 193)
         #expect(detail.target.warning == "It may be out of date: the stats or types of Medicham have changed since.")
         #expect(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10"))?.warning == nil)
@@ -167,9 +167,30 @@ import Testing
         #expect(library.detail(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10"))?.link != nil)
     }
 
+    /// Every simulated target is named after the one stat that it asks for, and its description is in plain words.
+    @Test func simulatedTargetsInPlainWords() {
+        let targets = League.allCases.flatMap { library().targets(in: $0) }.filter { $0.checked.provenance == .generated }
+        #expect(targets.count > 200)
+        for target in targets {
+            guard let asked = target.checked.target else { Issue.record("\(target.storedName)"); continue }
+            #expect(target.checked.name.hasPrefix("Defense ") == (asked.attack == 0 && asked.stamina == 0 && asked.defense > 0), "\(target.storedName)")
+            #expect(target.checked.name.hasPrefix("Defense ") || target.checked.name.hasPrefix("Attack "))
+            // "Bulk", as they used to be called, still finds them.
+            #expect(target.checked.searchName.contains("Bulk ") == target.checked.name.hasPrefix("Defense "))
+            if let summary = asked.summary { #expect(!table.tidied(summary).contains(/bulkpoint|breakpoint|CMP/), "\(summary)") }
+        }
+        // One that asks for more keeps a truthful name.
+        let more = Target(stored: .object([.init(key: "defense", value: .number("145.1")), .init(key: "stamina", value: .number("120"))]))
+        #expect(VerdictEngine.shownName("Gen bulk 145.10", more) == "Bulk 145.10")
+    }
+
     @Test func tidiesOnlySimulatedDescriptions() {
         #expect(table.tidied("Clears strongest in-range bulkpoints vs altaria shadow, corsola galarian, azumarill +37 more.")
-                == "Clears strongest in-range bulkpoints vs Altaria (Shadow), Corsola (Galarian), Azumarill, and 37 more.")
+                == "With this much Defense, at least one attack of each of these does 1 less damage per hit: Altaria (Shadow), Corsola (Galarian), Azumarill, and 37 more. "
+                + "That can change a battle, but does not win it by itself.")
+        #expect(table.tidied("Clears strongest in-range breakpoints/CMP vs quagsire, azumarill +2 more.")
+                == "With this much Attack, at least one of your attacks does 1 more damage per hit to each of these, or you win charge-move ties against it: "
+                + "Quagsire, Azumarill, and 2 more. That can change a battle, but does not win it by itself.")
         #expect(table.tidied("Clears x vs quagsire.") == "Clears x vs Quagsire.")
         for text in ["Beats Azumarill vs all.", "", "vs a +3 more"] { #expect(table.tidied(text) == text) }
     }
@@ -240,11 +261,11 @@ import Testing
         #expect(library.preview(draft)?.qualifying == 4096)
         draft.defense = "145.1"
         let preview = try #require(library.preview(draft))
-        #expect(preview.sentence == "Only 1 of 4096 IV spreads qualifies." && preview.asks == "Defense 145.10 or more.")
+        #expect(preview.sentence == "Only 1 of 4096 IV spreads meets it." && preview.asks == "Defense 145.10 or more.")
         let reach = try #require(preview.reach[.defense])
         #expect(reach.contains(145.1) && !reach.contains(146))
         draft.defense = "146"
-        #expect(library.preview(draft)?.sentence == "No IV spread qualifies at level 50.")
+        #expect(library.preview(draft)?.sentence == "No IV spread meets it at level 50.")
         #expect(library.preview(draft)?.reach[.defense] == reach)
         draft.defense = "x"
         #expect(library.preview(draft) == nil)

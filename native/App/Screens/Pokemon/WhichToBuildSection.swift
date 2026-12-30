@@ -2,7 +2,7 @@ import BattleCore
 import BattleUI
 import SwiftUI
 
-/// The answer: one sentence, why, and then every copy in the order worth building.
+/// The answer: one sentence, why, and then every copy in the order of the builds.
 struct WhichToBuildSection: View {
     let facts: PokemonFacts
     let recommendation: BuildRecommendation
@@ -117,7 +117,7 @@ struct WhichToBuildSection: View {
         let usable = recommendation.verdicts.filter { $0.place != nil }
         VStack(alignment: .leading, spacing: 0) {
             RouteLink(route: .compare(CompareRequest(species: species.id, copies: usable.prefix(2).map(\.id)))) {
-                Text(usable.count == 1 ? "Compare it with the rank 1 spread" : "Compare \(usable[0].copy.ivs.text) with \(usable[1].copy.ivs.text)")
+                Text(usable.count == 1 ? "Compare it with IV rank 1" : "Compare \(usable[0].copy.ivs.text) with \(usable[1].copy.ivs.text)")
             }
             .buttonStyle(.solid)
             .accessibilityIdentifier("pokemon.compare")
@@ -134,13 +134,14 @@ struct WhichToBuildSection: View {
     private var basis: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             if let builds = facts.builds, let vintage = facts.vintage {
-                Text("\(choices.preset.explanation) Simulated by pogodives.com with its own play, against \(builds.opponents) opponents, with the data of \(dateText(vintage.rankingsDate)), for level \(levelText(vintage.levelCap)).")
+                Text("Simulated by pogodives.com: \(builds.opponents) opponents, its own battle AI, data of \(dateText(vintage.rankingsDate)), level \(levelText(vintage.levelCap)) at most.")
             }
-            if facts.builds != nil && model.data.preferences.play == .pvpoke { Text("Builds exist only for that play. Yours, PvPoke, is used when you compare copies.") }
+            if facts.builds != nil && model.data.preferences.play == .pvpoke { Text("Compare uses PvPoke's battle AI, as you chose in Settings. Builds do not.") }
             if facts.isOlder, facts.builds != nil {
                 Text("PvPoke's data has changed since, but not for \(species.name)\(facts.missing == nil ? " or these opponents" : ". Its opponents could not be checked").")
                     .accessibilityIdentifier("pokemon.older")
             }
+            Text("IV rank: attack times defense times HP at the league's limit. 1 is the highest.")
             if let note = levelNote { Text(note) }
         }
         .typeRole(.note).foregroundStyle(.inkSoft)
@@ -151,7 +152,7 @@ struct WhichToBuildSection: View {
     /// The player's setting changes the targets' verdicts but not the published builds.
     private var levelNote: String? {
         facts.verdict.maxLevel > league.maxLevel
-            ? "Targets are checked at level \(levelText(facts.verdict.maxLevel)), as you set for best buddies. The order of the copies is for level \(levelText(league.maxLevel))."
+            ? "Best buddy levels is on: targets count to level \(levelText(facts.verdict.maxLevel)), the order here to level \(levelText(league.maxLevel))."
             : nil
     }
 }
@@ -216,10 +217,15 @@ struct PresetPicker: View {
             ForEach(BuildPreset.allCases, id: \.self) { Text($0.label).tag($0) }
         }
         .accessibilityIdentifier("pokemon.preset")
-        if type.isAccessibilitySize {
-            picker.pickerStyle(.menu).labelsHidden().padding(.leading, -Spacing.m).frame(minHeight: minimumTouchSize)
-        } else {
-            picker.pickerStyle(.segmented)
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("Shields").typeRole(.chip).foregroundStyle(.inkSoft).accessibilityHidden(true)  // the picker says it
+            if type.isAccessibilitySize {
+                picker.pickerStyle(.menu).labelsHidden().padding(.leading, -Spacing.m).frame(minHeight: minimumTouchSize)
+            } else {
+                picker.pickerStyle(.segmented)
+            }
+            Text(choices.preset.explanation).typeRole(.note).foregroundStyle(.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("pokemon.preset.explanation")
         }
     }
 }
@@ -318,9 +324,9 @@ private struct CopyRow: View {
 
     @ViewBuilder private var wins: some View {
         if let record = verdict.record {
-            Text("\(record.wins) of \(record.total) wins" + (words.winsBesideFirst(verdict).map { ", \($0)" } ?? "")).typeRole(.number).foregroundStyle(.ink)
+            Text("Wins \(record.wins) of \(record.total) simulated battles" + (words.winsBesideFirst(verdict).map { ", \($0)" } ?? "")).typeRole(.number).foregroundStyle(.ink)
         } else if verdict.place == nil {
-            Text(check?.isBestBuddy == true ? "Best buddy, not in this order" : "Too high for the league").typeRole(.detail).foregroundStyle(.inkSoft)
+            Text(check?.isBestBuddy == true ? "Best buddy: not ranked, as this order stops at level 50" : "Over \(page.league.maxCP) CP\(check?.evolvesFrom == nil ? "" : " as \(page.species.name)")").typeRole(.detail).foregroundStyle(.inkSoft)
         } else if let missing, missing != .notPublished {
             Text(missing.short).typeRole(.detail).foregroundStyle(.inkSoft)
         }
@@ -340,7 +346,7 @@ private struct CopyRow: View {
         check.map { .init(met: $0.metCount, possible: $0.possibleCount, of: $0.targets.count) } ?? .unchecked
     }
 
-    /// "Rank 43. Level 20 to 43.5, for 1499 CP."
+    /// "IV rank 43 of 4096. Level 20 to 43.5, for 1499 CP."
     private var facts: String {
         var parts: [String] = []
         if let check, model.isTypedIn(check.copy) { parts.append("Typed in.") }
@@ -350,7 +356,7 @@ private struct CopyRow: View {
         if let reason = words.text(.tooHighForLeague, about: verdict) {
             parts.append(reason)
         } else {
-            if let rank = verdict.rank { parts.append("Rank \(rank).") }
+            if let rank = verdict.rank { parts.append("IV rank \(rank) of 4096.") }
             parts += [words.levelFact(verdict)].compactMap(\.self)
         }
         if let note = check?.bestBuddyNote, check?.targets.isEmpty == false { parts.append("Targets: " + note.lowercasedFirst) }

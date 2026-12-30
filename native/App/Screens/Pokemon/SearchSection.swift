@@ -62,7 +62,7 @@ struct SearchSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.well, in: .rect(cornerRadius: Radius.tile))
             .accessibilityIdentifier("pokemon.search.text")
-        Text(SearchVerdict.honesty(search)
+        Text(SearchVerdict.honesty(search, any: true)
             + (SearchVerdict.isMostlyNoise(search) ? " Expect to check many that do not." : ""))
             .typeRole(.detail).foregroundStyle(.ink)
             .accessibilityIdentifier("pokemon.search.honesty")
@@ -74,7 +74,7 @@ struct SearchSection: View {
         }
         .buttonStyle(.outlined)
         .accessibilityIdentifier("pokemon.search.copy")
-        Text("The game can only search by appraisal bars. Paste it in your Pokemon storage, then check what it finds.")
+        Text("Paste it in the game's storage search. The game searches appraisal bars, not exact IVs, so check what it finds.")
             .typeRole(.detail).foregroundStyle(.inkSoft)
     }
 }
