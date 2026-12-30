@@ -81,9 +81,10 @@ public struct Burst<Trigger: Equatable>: View {
             .accessibilityHidden(true)
         }
     }
+}
 
-    private struct Spark {
-        var distance = 0.0
-        var opacity = 0.0
-    }
+/// Outside `Burst`, so that its key paths do not carry the generic type into the keyframe closures.
+private struct Spark {
+    var distance = 0.0
+    var opacity = 0.0
 }
