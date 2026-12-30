@@ -15,6 +15,9 @@ protocol QuizFace: QuizQuestion {
     @MainActor @ViewBuilder var setting: Setting { get }
     var gradient: LinearGradient { get }
     var symbol: String { get }
+    associatedtype Meter: View
+    /// Between the question and the answers. It must not give the answer away before it is revealed.
+    @MainActor @ViewBuilder func meter(isRevealed: Bool) -> Meter
     /// Shown with the explanation.
     @MainActor @ViewBuilder var picture: Picture { get }
     /// The explanation needs the room of the answers that nobody picked.
@@ -26,6 +29,7 @@ protocol QuizFace: QuizQuestion {
 }
 
 extension QuizFace {
+    func meter(isRevealed: Bool) -> some View { EmptyView() }
     static var hidesUnusedAnswers: Bool { false }
 }
 
@@ -40,7 +44,31 @@ struct AnswerLabel {
 
 extension MoveCountQuestion: QuizFace {
     var subject: String { "\(species.name): \(fast.name), \(charged.name)" + (kind == .firstCharge ? "" : ", first 4") }
-    var setting: some View { Text(hint).typeRole(.body) }
+    var setting: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.s) { chips; Spacer(minLength: Spacing.s); Text(hint).typeRole(.detail) }
+            VStack(alignment: .leading, spacing: Spacing.s) { HStack(spacing: Spacing.s) { chips }; Text(hint).typeRole(.body) }
+        }
+    }
+    @MainActor private var chips: some View { ForEach(species.types, id: \.self) { TypeChip($0, isOnHero: true) } }
+    func meter(isRevealed: Bool) -> some View {
+        let charges = charges
+        return VStack(alignment: .leading, spacing: Spacing.s) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(isRevealed ? "Energy from \(fast.name)" : "Energy")
+                Spacer()
+                Text(isRevealed ? "\(charged.name): \(charged.energy)" : charged.name)
+            }
+            .typeRole(.note).foregroundStyle(.inkSoft)
+            VStack(spacing: charges.count == 1 ? 0 : 6) {
+                ForEach(Array(charges.enumerated()), id: \.offset) { _, charge in
+                    EnergyMeter(charge, isShown: isRevealed, height: charges.count == 1 ? 20 : 10, isAnimated: hasMotion)
+                }
+            }
+        }
+        .card(padding: Spacing.m)
+        .accessibilityHidden(true)  // the explanation says the same
+    }
     var gradient: LinearGradient { .hero(species.types.isEmpty ? [.normal] : species.types) }
     var symbol: String { (species.types.first ?? .normal).symbol }
     var picture: some View { EmptyView() }
@@ -104,8 +132,9 @@ extension TypeQuestion: QuizFace {
     var subject: String { "\(attacker.name) against \(defender.name)" }
     var setting: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.m) { types }
-            VStack(alignment: .leading, spacing: Spacing.s) { types }
+            HStack(spacing: Spacing.l) { types }.frame(maxWidth: .infinity).padding(.vertical, Spacing.s)
+            HStack(spacing: Spacing.s) { TypeChip(attacker, isOnHero: true); TypeChip(defender, isOnHero: true) }
+            VStack(alignment: .leading, spacing: Spacing.s) { TypeChip(attacker, isOnHero: true); TypeChip(defender, isOnHero: true) }
         }
         .accessibilityHidden(true)  // the prompt names both
     }
@@ -115,9 +144,18 @@ extension TypeQuestion: QuizFace {
     var symbol: String { attacker.symbol }
 
     @MainActor @ViewBuilder private var types: some View {
-        TypeChip(attacker, isOnHero: true)
-        Image(systemName: "arrow.right").fontWeight(.bold)
-        TypeChip(defender, isOnHero: true)
+        side(attacker)
+        Image(systemName: "arrow.right").font(.title.weight(.heavy))
+        side(defender)
+    }
+
+    @MainActor private func side(_ type: PokemonType) -> some View {
+        VStack(spacing: Spacing.s) {
+            Image(systemName: type.symbol).font(.system(size: 34, weight: .bold)).frame(width: 84, height: 84)
+                .background(.black.opacity(0.22), in: .rect(cornerRadius: Radius.card, style: .continuous))
+            Text(type.name).typeRole(.rowName)
+        }
+        .frame(minWidth: 96)
     }
 
     func columns(at type: DynamicTypeSize) -> Int { 1 }

@@ -183,6 +183,18 @@ private protocol PlayedQuestion: Decodable {
         #expect(Set(asked.map(\.species.id)).count > 90)
     }
 
+    /// The meter fills to just past the cost, never a move too many, and starts from what was left over.
+    @Test func energyOfTheAnswer() throws {
+        let quiz = try #require(MoveCountQuiz(rankings: quizRankings("great"), moves: quizMoves()))
+        for question in questions(200, quiz, seed: 3) {
+            let charges = question.charges
+            #expect(charges.count == (question.kind == .firstCharge ? 1 : 4) && charges[0].start == 0)
+            #expect(charges.allSatisfy { $0.total >= $0.cost && $0.total - $0.gain < $0.cost })
+            for (one, next) in zip(charges, charges.dropFirst()) { #expect(next.start == one.total - one.cost) }
+            #expect(question.correctAnswer == (question.kind == .firstCharge ? .first(charges[0].moves) : .sequence(charges.map(\.moves))))
+        }
+    }
+
     @Test func timing() throws {
         let rankings = try ["great", "ultra", "master"].map { try quizRankings($0) }
         let asked = questions(20_000, try #require(TimingQuiz(rankings: rankings, moves: quizMoves())), seed: 2)

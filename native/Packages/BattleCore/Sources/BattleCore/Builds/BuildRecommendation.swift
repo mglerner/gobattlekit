@@ -96,7 +96,7 @@ public struct BuildRecommendation: Sendable {
             // What `RankTable` compares, without its last tie-breaks.
             let product = IVMath.comparisonStats(species: id, species.base, copy.ivs, maxLevel: league.maxLevel,
                                                  maxCP: league.maxCP, shadow: species.isShadow)?.stats.product
-            let isTooHigh = built.map { copy.level ?? 0 > $0.level } ?? true
+            let isTooHigh = Self.isTooHigh(copy, builtAs: built)
             return Candidate(copy: copy, built: built, isTooHigh: isTooHigh,
                              placement: regions?.placement(of: copy.ivs), product: product ?? 0)
         }
@@ -136,6 +136,13 @@ public struct BuildRecommendation: Sendable {
         self.verdicts = verdicts
         self.diveUse = diveUse
     }
+
+    /// Above the level that the builds are for, or fits at no level. One of unknown level gets the benefit of the doubt.
+    static func isTooHigh(_ copy: DiveCopy, as species: Species, in league: League) -> Bool {
+        isTooHigh(copy, builtAs: IVMath.stats(species.base, copy.ivs, maxLevel: league.maxLevel, maxCP: league.maxCP, shadow: species.isShadow))
+    }
+
+    private static func isTooHigh(_ copy: DiveCopy, builtAs built: LeveledStats?) -> Bool { built.map { copy.level ?? 0 > $0.level } ?? true }
 
     private static func refusal(of dive: DiveCore, _ id: SpeciesID, _ league: League, _ builds: SpeciesBuilds?,
                                 _ vintage: BuildVintage?, _ table: SpeciesTable) -> Refusal? {

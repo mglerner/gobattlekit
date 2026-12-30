@@ -166,6 +166,7 @@ private struct QuizScreen<Question: QuizFace>: View {
                             VStack(alignment: .leading, spacing: Spacing.l) {
                                 question.padding(.top, Spacing.xs).id(Part.prompt)
                                 if isLarge, !run.isRevealed { triesText }
+                                if !isLarge { run.question.meter(isRevealed: run.isRevealed).id(questionNumber) }
                                 if let last = run.last { reveal(last).id(Part.answer).transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity)) }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,6 +204,8 @@ private struct QuizScreen<Question: QuizFace>: View {
         .accessibilityIdentifier("quiz")
     }
 
+    private var questionNumber: Int { run.finished.count - (run.isRevealed ? 1 : 0) }
+
     private var question: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Text(run.question.prompt).typeRole(isLarge ? .rowName : .section)
@@ -213,7 +216,7 @@ private struct QuizScreen<Question: QuizFace>: View {
             run.question.setting
         }
         .heroCard(run.question.gradient, symbol: run.question.symbol)
-        .id(run.finished.count - (run.isRevealed ? 1 : 0))
+        .id(questionNumber)
         .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)).combined(with: .opacity))
     }
 
@@ -247,8 +250,9 @@ private struct QuizScreen<Question: QuizFace>: View {
         }
         let columns = min(run.question.columns(at: type), options.count)
         let narrow = options.filter { !Question.label($0.element).isWide }, wide = options.filter { Question.label($0.element).isWide }
-        let rows = stride(from: 0, to: narrow.count, by: columns).map { Array(narrow[$0..<min($0 + columns, narrow.count)]) }
-            + wide.map { [$0] }
+        // Once the answer is shown, a row where nothing was picked only takes room from the explanation.
+        let rows = (stride(from: 0, to: narrow.count, by: columns).map { Array(narrow[$0..<min($0 + columns, narrow.count)]) }
+            + wide.map { [$0] }).filter { row in isLarge || !run.isRevealed || row.contains { state($0.element) != .unused } }
         return Grid(horizontalSpacing: Spacing.s, verticalSpacing: Spacing.s) {
             ForEach(rows, id: \.first!.offset) { row in
                 GridRow {
@@ -356,7 +360,7 @@ private struct ScoreLine<Question: QuizFace>: View {
             Trail(answers: run.finished.map(\.isFirstTry), count: run.reviewCount)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([points, place, "Streak \(run.score.streak)"].compactMap(\.self).joined(separator: ", "))
+        .accessibilityLabel([points, place, run.score.streak == 0 ? nil : "Streak \(run.score.streak)"].compactMap(\.self).joined(separator: ", "))
         .accessibilityIdentifier("quiz.score")
     }
 
@@ -374,6 +378,9 @@ private struct ScoreLine<Question: QuizFace>: View {
             gap
         }
         StreakBadge(run.score.streak, label: isShort ? "\(run.score.streak)" : "Streak \(run.score.streak)")
+            // Laid out always, so that nothing moves when the first streak begins.
+            .opacity(run.score.streak == 0 ? 0 : 1)
+            .scaleEffect(run.score.streak == 0 ? 0.6 : 1, anchor: .trailing)
     }
 }
 

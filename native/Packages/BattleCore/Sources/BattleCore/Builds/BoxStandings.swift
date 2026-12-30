@@ -1,0 +1,110 @@
+/// Where a species of the box stands among the published builds, best first. Targets are another fact, beside it.
+public enum BuildStanding: Int, CaseIterable, Sendable {
+    /// At least one copy that fits the league, or may, is in a build proper.
+    case inBuild
+    /// Copies that fit, and none of them in a build. Build 1 wide is not one.
+    case notInBuild
+    /// No builds for this species, league and preset, but targets.
+    case targetsOnly
+    /// Builds exist but are not shown, because the game data changed since the simulations.
+    case withheld
+    /// Builds exist, and every copy is above the level that they are for.
+    case noneFits
+    /// No builds, and the only targets are switched off.
+    case switchedOff
+    case nothing
+
+    public var title: String {
+        switch self {
+        case .inBuild: "Ready to build"
+        case .notInBuild: "No copy in a build yet"
+        case .targetsOnly: "Targets only"
+        case .withheld: "Builds held back"
+        case .noneFits: "No copy fits the builds"
+        case .switchedOff: "Targets switched off"
+        case .nothing: "Nothing to check against"
+        }
+    }
+
+    /// What the title means.
+    public var note: String {
+        switch self {
+        case .inBuild: "At least one copy is in a published build."
+        case .notInBuild: "Builds are published, but none of your copies is in one."
+        case .targetsOnly: "No builds are published for these, so only targets are checked."
+        case .withheld: "The game data changed since the builds were simulated."
+        case .noneFits: "Every copy is over the CP or level cap that the builds are for."
+        case .switchedOff: "No builds are published for these, and simulated targets are switched off."
+        case .nothing: "No builds are published for these, and there are no targets in this league."
+        }
+    }
+}
+
+/// The species of the box by `BuildStanding`: the order in which the Box lists them.
+public struct BoxStandings: Sendable {
+    public struct Group: Sendable, Identifiable {
+        public let standing: BuildStanding
+        public let species: [SpeciesVerdict]
+        public var id: BuildStanding { standing }
+    }
+
+    /// Without the empty ones. By name, but those that meet a target first where there are only targets.
+    public let groups: [Group]
+    /// Species with builds that are shown.
+    public let withBuilds: Int
+    /// Those of them with a copy in a build.
+    public let inBuild: Int
+    /// Those of `inBuild` whose copies in a build all have an unknown level, so that they may not fit any more.
+    public let unsure: Int
+
+    /// - Parameters:
+    ///   - builds: From `BundledBuilds`, for the box's league.
+    ///   - isWithheld: Whether the page of a species with builds holds them back.
+    public init(_ box: BoxVerdict, preset: BuildPreset, builds: (SpeciesID) -> SpeciesBuilds?, isWithheld: (SpeciesID) -> Bool) {
+        var found: [BuildStanding: [SpeciesVerdict]] = [:], unsure = 0
+        for verdict in box.all {
+            let standing: BuildStanding
+            if let builds = builds(verdict.id), isWithheld(verdict.id) || builds.presets[preset] != nil {
+                if isWithheld(verdict.id) {
+                    standing = .withheld
+                } else {
+                    let regions = builds.presets[preset]!
+                    let usable = verdict.copies.map(\.diveCopy).filter { !BuildRecommendation.isTooHigh($0, as: verdict.species, in: box.league) }
+                    let placed = usable.filter { regions.placement(of: $0.ivs).tier.isBuild }
+                    standing = !placed.isEmpty ? .inBuild : usable.isEmpty ? .noneFits : .notInBuild
+                    if !placed.isEmpty, placed.allSatisfy({ $0.level == nil }) { unsure += 1 }
+                }
+            } else {
+                standing = !verdict.targets.isEmpty ? .targetsOnly : verdict.switchedOffCount > 0 ? .switchedOff : .nothing
+            }
+            found[standing, default: []].append(verdict)
+        }
+        groups = BuildStanding.allCases.compactMap { standing in
+            found[standing].map { species in
+                func order(_ verdict: SpeciesVerdict) -> Int {
+                    standing != .targetsOnly || verdict.hitCount > 0 ? 0 : verdict.possibleCount > 0 ? 1 : 2
+                }
+                return Group(standing: standing, species: species.sorted { (order($0), $0.species.name) < (order($1), $1.species.name) })
+            }
+        }
+        inBuild = found[.inBuild]?.count ?? 0
+        withBuilds = inBuild + (found[.notInBuild]?.count ?? 0) + (found[.noneFits]?.count ?? 0)
+        self.unsure = unsure
+    }
+
+    public subscript(standing: BuildStanding) -> [SpeciesVerdict] { groups.first { $0.standing == standing }?.species ?? [] }
+
+    /// "6 of 14". Nil if there is no species with builds.
+    public var figure: String? { withBuilds == 0 ? nil : "\(inBuild) of \(withBuilds)" }
+    /// What `figure` counts.
+    public var figureText: String { "species with builds \(inBuild == 1 ? "has" : "have") a copy in one" }
+    /// "1 only if it still fits". Nil if all fit for certain.
+    public var unsureText: String? { unsure == 0 ? nil : "\(unsure) only if \(unsure == 1 ? "it still fits" : "they still fit"): level unknown" }
+}
+
+extension CopyVerdict {
+    /// For builds and matchups. Without a CP, or with one that no level has, its level is unknown.
+    public var diveCopy: DiveCopy {
+        DiveCopy(id: id.uuidString, ivs: ivs, level: build != .unknownLevel && !copy.pokemon.hasNoCP ? copy.pokemon.level : nil)
+    }
+}

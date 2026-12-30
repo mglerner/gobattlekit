@@ -66,7 +66,7 @@ final class SettingsAndSearchTests: XCTestCase {
         wait(for: "settings.data.state", containing: "Offline only is on", in: app)
         XCTAssertFalse(element("settings.data.refresh", in: app).isEnabled)
         element("close", in: app).tap()
-        wait(for: "box.row.medicham", containing: "4 of 9", in: app)
+        wait(for: "box.row.azumarill", containing: "2 of 9", in: app)
     }
 
     /// The app was in the background for days: coming back to it asks again.
@@ -104,7 +104,7 @@ final class SettingsAndSearchTests: XCTestCase {
         other.alerts.buttons["Replace"].tap()
         wait(for: "settings.backup.result", containing: "Imported 63 Pokemon and 1 target", in: other)
         element("close", in: other).tap()
-        wait(for: "box.row.medicham", containing: "4 of 9", in: other)
+        wait(for: "box.row.azumarill", containing: "2 of 9", in: other)
     }
 
     func testAMissingFileChangesNothing() {

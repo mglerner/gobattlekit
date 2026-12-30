@@ -25,12 +25,41 @@ import Testing
 
     @Test func marks() throws {
         try gallery("marks") {
-            HStack { VerdictMark(.met); VerdictMark(.missed); VerdictMark(.unchecked) }
+            ForEach([14.0, 20, 40], id: \.self) { size in
+                HStack {
+                    ForEach([VerdictMark.Kind.met, .some(0.11), .some(0.25), .some(0.5), .some(0.9), .missed, .unchecked], id: \.self) { VerdictMark($0, size: size) }
+                }
+            }
             Hatch().stroke(.quietMark).frame(height: 24).clipped()
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), alignment: .leading)], alignment: .leading) {
                 ForEach(PokemonType.allCases, id: \.self) { type in HStack { TypeTile([type]); TypeChip(type) } }
             }
         }
+    }
+
+    /// A full mark says all, a hollow one none.
+    @Test func markBesideACount() {
+        typealias Kind = VerdictMark.Kind
+        #expect(Kind(met: 9, of: 9) == .met && Kind(met: 1, of: 1) == .met)
+        #expect(Kind(met: 1, of: 4) == .some(0.25) && Kind(met: 8, possible: 1, of: 9) == .some(8.0 / 9))
+        #expect(Kind(met: 0, of: 3) == .missed)
+        #expect(Kind(met: 0, possible: 1, of: 3) == .unchecked && Kind(met: 0, of: 0) == .unchecked)
+    }
+
+    /// Each league by its hue, and none like the color of buttons.
+    @Test func leaguesLookDifferent() {
+        func hue(_ color: RGB) -> Double {
+            NSColor(srgbRed: color.r, green: color.g, blue: color.b, alpha: 1).hueComponent * 360
+        }
+        func apart(_ a: RGB, _ b: RGB) -> Double { let d = abs(hue(a) - hue(b)); return min(d, 360 - d) }
+        for scheme in [\Swatch.light, \Swatch.dark] {
+            let leagues = League.allCases.map { Palette.league($0)[keyPath: scheme] }
+            for (index, color) in leagues.enumerated() {
+                for other in leagues.dropFirst(index + 1) { #expect(apart(color, other) > 50) }
+                #expect(apart(color, Palette.brand[keyPath: scheme]) > 20)
+            }
+        }
+        for league in League.allCases { for color in Palette.hero(league) { #expect(apart(color, Palette.league(league).light) < 45) } }
     }
 
     @Test func controls() throws {

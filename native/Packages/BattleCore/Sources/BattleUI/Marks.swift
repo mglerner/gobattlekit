@@ -17,10 +17,18 @@ public struct Hatch: Shape {
     }
 }
 
-/// Met, missed or not checked, told apart by shape before color.
+/// Met, met in part, missed or not checked, told apart by shape before color: full with a tick, a slice, hollow, hatched.
 public struct VerdictMark: View {
     public enum Kind: Hashable, Sendable {
         case met, missed, unchecked
+        /// Some but not all: the share, between 0 and 1.
+        case some(Double)
+
+        /// The one rule for a mark beside a count: full only if all are met, hollow only if none is or may be.
+        /// - Parameter possible: Those met only if something is so that is not known.
+        public init(met: Int, possible: Int = 0, of total: Int) {
+            self = met > 0 && met >= total ? .met : met > 0 ? .some(Double(met) / Double(total)) : possible > 0 || total == 0 ? .unchecked : .missed
+        }
     }
 
     let kind: Kind
@@ -57,6 +65,12 @@ public struct VerdictMark: View {
                         .stroke(.onGain, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round, lineJoin: .round))
                         .padding(size * 0.27)
                 }
+            case .some(let share):
+                ZStack {
+                    Circle().strokeBorder(.gain, lineWidth: line)
+                    // Never so small or so large that it looks like none or all.
+                    Slice(share: min(max(share, 0.2), 0.8) * progress).fill(.gain).padding(line * 1.9)
+                }
             case .missed:
                 Circle().trim(from: 0, to: progress).stroke(.quietMark, lineWidth: line).rotationEffect(.degrees(-90)).padding(line / 2)
             case .unchecked:
@@ -70,6 +84,24 @@ public struct VerdictMark: View {
     }
 
     private var line: Double { max(size * 0.075, 1.5) }
+}
+
+/// Part of a disc, clockwise from the top.
+private struct Slice: Shape {
+    var share: Double
+    var animatableData: Double {
+        get { share }
+        set { share = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            let center = CGPoint(x: rect.midX, y: rect.midY)
+            path.move(to: center)
+            path.addArc(center: center, radius: min(rect.width, rect.height) / 2, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * share), clockwise: false)
+            path.closeSubpath()
+        }
+    }
 }
 
 private struct Tick: Shape {

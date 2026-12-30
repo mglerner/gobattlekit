@@ -1,3 +1,4 @@
+import BattleCore
 import SwiftUI
 
 /// A share of a whole as a ring, with something in the middle. Fills when it appears.
@@ -44,6 +45,48 @@ public struct StreakBadge: View {
         .foregroundStyle(count > 0 ? Color.onGold : .inkSoft)
         .padding(.horizontal, 10).padding(.vertical, 5)
         .background(count > 0 ? AnyShapeStyle(Color.gold) : AnyShapeStyle(Color.well), in: .capsule)
+    }
+}
+
+/// Energy filling up to what a move costs, one fast move after the other. Empty, and without the mark, until shown.
+public struct EnergyMeter: View {
+    let charge: EnergyCharge
+    let isShown: Bool
+    let height: CGFloat
+    let isAnimated: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(_ charge: EnergyCharge, isShown: Bool, height: CGFloat = 20, isAnimated: Bool = true) {
+        (self.charge, self.isShown, self.height, self.isAnimated) = (charge, isShown, height, isAnimated)
+    }
+
+    public var body: some View {
+        GeometryReader { geometry in
+            let unit = geometry.size.width / Double(max(charge.total, 1))
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: height * 0.35, style: .continuous).fill(.well)
+                if charge.start > 0 {
+                    // Left over: hatched, because no move of this round made it.
+                    Hatch().stroke(.goldInk, lineWidth: 1.5).frame(width: unit * Double(charge.start)).clipped().opacity(isShown ? 1 : 0)
+                }
+                ForEach(0..<charge.moves, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: min(height * 0.25, 5), style: .continuous).fill(.gold)
+                        .stroke(.goldInk, lineWidth: 1)
+                        .frame(width: max(unit * Double(charge.gain) - 2, 1), height: height - 4)
+                        .scaleEffect(isShown ? 1 : 0.4)
+                        .offset(x: unit * Double(charge.start + index * charge.gain) + 1)
+                        .opacity(isShown ? 1 : 0)
+                        .animation(reduceMotion || !isShown || !isAnimated ? nil : .spring(duration: 0.25, bounce: 0.35).delay(0.5 * Double(index) / Double(charge.moves)), value: isShown)
+                }
+                Capsule().fill(.ink).frame(width: 3, height: height + 8)
+                    .offset(x: min(unit * Double(charge.cost), geometry.size.width - 3))
+                    .opacity(isShown ? 1 : 0)
+            }
+            .frame(height: height)
+        }
+        .frame(height: height)
+        .clipShape(.rect(cornerRadius: height * 0.35).inset(by: -4))
+        .accessibilityHidden(true)
     }
 }
 

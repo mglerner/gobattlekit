@@ -12,6 +12,16 @@ public enum MoveCountAnswer: Hashable, Sendable {
     public static func first(_ count: Int) -> Self { count <= largestCount ? .count(count) : .more }
 }
 
+/// The energy up to one use of a charged move.
+public struct EnergyCharge: Hashable, Sendable {
+    /// Left over from the use before.
+    public let start: Int
+    public let gain: Int
+    public let moves: Int
+    public let cost: Int
+    public var total: Int { start + moves * gain }
+}
+
 /// How many fast moves until the charged move is ready: the first time, or each of the first four times.
 public struct MoveCountQuestion: QuizQuestion {
     public static let points = [3, 2, 1]
@@ -24,6 +34,15 @@ public struct MoveCountQuestion: QuizQuestion {
     public let options: [MoveCountAnswer]
     public let correctAnswer: MoveCountAnswer
     public var item: PracticeItem { PracticeItem(kind, [species.id.rawValue, fast.id, charged.id]) }
+
+    /// The answer as energy: one use, or the first four.
+    public var charges: [EnergyCharge] {
+        var start = 0
+        return (charged.fastMovesNeeded(with: fast, charges: kind == .firstCharge ? 1 : 4) ?? []).map { moves in
+            defer { start += moves * fast.energyGain - charged.energy }
+            return EnergyCharge(start: start, gain: fast.energyGain, moves: moves, cost: charged.energy)
+        }
+    }
 
     /// `sequence` is `charged.fastMovesNeeded(with: fast)`.
     fileprivate init(species: RankedSpecies, fast: FastMove, charged: ChargedMove, sequence: [Int], kind: QuizKind) {

@@ -93,7 +93,7 @@ enum Palette {
     /// The colors of a gradient that white text can stand on.
     static func hero(_ league: League) -> [RGB] {
         switch league {
-        case .great: [RGB(0x1565C0), RGB(0x0B7285)]
+        case .great: [RGB(0x1565C0), RGB(0x123A8C)]
         case .ultra: [RGB(0x9A5B00), RGB(0x8A3D12)]
         case .master: [RGB(0x6A1B9A), RGB(0x34318F)]
         }

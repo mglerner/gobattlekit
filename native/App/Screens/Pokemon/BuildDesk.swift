@@ -89,6 +89,13 @@ actor BuildDesk {
         let changed: [String]
     }
 
+    private struct Held: Hashable {
+        let id: SpeciesID
+        let league: League
+        let gameData: String
+    }
+
+    private var heldForOpponents: [Held: Bool] = [:]
     private lazy var bundled = BundledBuilds()
     private var moves: Moves?
     /// The latest last.
@@ -110,7 +117,7 @@ actor BuildDesk {
         let hash = bundled?.vintage.stamps.gamemasterHash ?? ""
         var changed = known.map { question.simulated.affects(id, $0.moveset, simulatedWith: hash) } == true ? [verdict.species.name] : []
         // In the order of `verdict`, which is by rank, so that ties are listed the same way every time.
-        let copies = verdict.copies.map(Self.diveCopy)
+        let copies = verdict.copies.map(\.diveCopy)
 
         var dive: ProvidedDive?
         var missing: MissingWins?
@@ -132,7 +139,7 @@ actor BuildDesk {
             }
             // The builds rest on the battles against all of the opponents.
             if let core {
-                changed = Self.changedOpponents(core, question)
+                changed = Self.changedOpponents(core, question.species, question.simulated)
                 if !changed.isEmpty { missing = .gameDataChanged }
             }
             if !changed.isEmpty { core = nil }
@@ -158,6 +165,31 @@ actor BuildDesk {
             evolvesInto: bundled?.buildable(from: id, in: league, species: question.species)
                 .filter { $0 != id }.compactMap { question.species[$0] } ?? [],
             changed: answer.changed, isOlder: question.simulated.currentHash != hash)
+    }
+
+    /// The species of a box by what the builds say of them, as their pages do.
+    func standings(_ box: BoxVerdict, _ preset: BuildPreset, _ species: SpeciesTable, _ simulated: SimulatedData) async -> BoxStandings {
+        #if DEBUG
+        let start = ContinuousClock.now
+        defer { Harness.time("standings", since: start) }
+        #endif
+        let league = box.league, hash = bundled?.vintage.stamps.gamemasterHash ?? ""
+        var builds: [SpeciesID: SpeciesBuilds] = [:], held: Set<SpeciesID> = []
+        for id in box.all.map(\.id) {
+            guard let known = bundled?.builds(for: id, in: league) else { continue }
+            builds[id] = known
+            if simulated.affects(id, known.moveset, simulatedWith: hash) {
+                held.insert(id)
+            } else if simulated.currentHash != hash {
+                // The page also holds them back for a changed opponent, and who those are is in the matchups.
+                let key = Held(id: id, league: league, gameData: simulated.currentHash)
+                if heldForOpponents[key] == nil, case .ready(let dive) = BundledDives.state(in: league, known), let core = try? await dive.load() {
+                    heldForOpponents[key] = !Self.changedOpponents(core, species, simulated).isEmpty
+                }
+                if heldForOpponents[key] == true { held.insert(id) }
+            }
+        }
+        return BoxStandings(box, preset: preset, builds: { builds[$0] }, isWithheld: held.contains)
     }
 
     /// For Check, with the copy already in the question's box. Nil where the page would give it no place.
@@ -192,8 +224,8 @@ actor BuildDesk {
         let hash = core.stamps.gamemasterHash, simulated = question.simulated
         // The species is often one of its own opponents.
         let changed = (simulated.affects(question.id, core.moveset, simulatedWith: hash) ? [species.name] : [])
-            + Self.changedOpponents(core, question).filter { $0 != species.name }
-        guard let comparison = DiveComparison(chosen.map(Self.diveCopy), in: core, play: play) else { return nil }
+            + Self.changedOpponents(core, question.species, question.simulated).filter { $0 != species.name }
+        guard let comparison = DiveComparison(chosen.map(\.diveCopy), in: core, play: play) else { return nil }
         return CompareFacts(species: species, league: question.league, play: play, comparison: comparison, copies: chosen,
                             builds: bundled?.builds(for: question.id, in: question.league),
                             vintage: core.stamps == bundled?.vintage.stamps ? bundled?.vintage : nil,
@@ -201,16 +233,11 @@ actor BuildDesk {
                             isOlder: simulated.currentHash != hash)
     }
 
-    private static func changedOpponents(_ core: DiveCore, _ question: Question) -> [String] {
+    private static func changedOpponents(_ core: DiveCore, _ species: SpeciesTable, _ simulated: SimulatedData) -> [String] {
         core.opponents.filter { opponent in
-            question.simulated.affects(question.species.id(species: opponent.species, shadow: opponent.isShadow), opponent.moveset,
+            simulated.affects(species.id(species: opponent.species, shadow: opponent.isShadow), opponent.moveset,
                                        simulatedWith: core.stamps.gamemasterHash)
         }.map(\.name)
-    }
-
-    private static func diveCopy(_ copy: CopyVerdict) -> DiveCopy {
-        let isKnown = copy.build != .unknownLevel && !copy.copy.pokemon.hasNoCP
-        return DiveCopy(id: copy.id.uuidString, ivs: copy.ivs, level: isKnown ? copy.copy.pokemon.level : nil)
     }
 
     /// "Psycho Cut, Dynamic Punch and Ice Punch"
@@ -226,10 +253,7 @@ actor BuildDesk {
 extension AppModel {
     /// Nil until the data is open and the verdicts are up to date.
     func question(about id: SpeciesID) -> BuildDesk.Question? {
-        guard isSettled, let results, let game, var simulated = updates.simulated else { return nil }
-        #if DEBUG
-        simulated.isAllChanged = Harness.isSet("-gameDataChanged")
-        #endif
+        guard isSettled, let results, let game, let simulated = updates.simulatedNow else { return nil }
         return .init(id: id, league: results.engine.league, box: data.imported + data.manual, engine: results.engine,
                      species: game.species, simulated: simulated)
     }
@@ -245,9 +269,19 @@ extension AppModel {
     }
 }
 
-/// The first line of a row in the Box: the headline of the species' page.
+extension DataUpdates {
+    var simulatedNow: SimulatedData? {
+        guard var simulated else { return nil }
+        #if DEBUG
+        simulated.isAllChanged = Harness.isSet("-gameDataChanged")
+        #endif
+        return simulated
+    }
+}
+
+/// What the Box says of builds: the groups, and the first line of a row, which is the headline of the species' page.
 ///
-/// Worked out for the rows on screen only, by the same `BuildDesk` as the page. It never downloads: without matchups on
+/// Lines are worked out for the rows on screen only, by the same `BuildDesk` as the page. It never downloads: without matchups on
 /// the phone the row says less, until the page has been open.
 @MainActor @Observable
 final class BoxAnswers {
@@ -257,11 +291,22 @@ final class BoxAnswers {
         let preset: BuildPreset
     }
     private var rows: [Key: String] = [:]
+    private var groups: [BuildPreset: BoxStandings] = [:]
     /// The verdicts that `rows` go with.
     private var results: UUID?
 
     func text(for id: SpeciesID, _ preset: BuildPreset, _ model: AppModel) -> String? {
         results == model.results?.id ? rows[Key(id: id, preset: preset)] : nil
+    }
+
+    func standings(_ preset: BuildPreset, _ model: AppModel) -> BoxStandings? { results == model.results?.id ? groups[preset] : nil }
+
+    func loadStandings(_ preset: BuildPreset, _ model: AppModel) async {
+        guard standings(preset, model) == nil, model.isSettled, let now = model.results, let game = model.game, let simulated = model.updates.simulatedNow else { return }
+        let found = await BuildDesk.shared.standings(now.box, preset, game.species, simulated)
+        guard now.id == model.results?.id else { return }
+        if results != now.id { (rows, groups, results) = ([:], [:], now.id) }
+        groups[preset] = found
     }
 
     func load(_ id: SpeciesID, _ preset: BuildPreset, _ model: AppModel) async {
@@ -274,7 +319,7 @@ final class BoxAnswers {
     /// Also from the page, which may know more by now.
     func add(_ facts: PokemonFacts, _ model: AppModel) {
         guard model.isSettled, facts.verdict.league == model.league else { return }
-        if results != model.results?.id { (rows, results) = ([:], model.results?.id) }
+        if results != model.results?.id { (rows, groups, results) = ([:], [:], model.results?.id) }
         for (preset, recommendation) in facts.recommendations {
             rows[Key(id: facts.verdict.id, preset: preset)] = facts.answer(preset)?.row(recommendation, missing: facts.missing)
         }

@@ -9,6 +9,8 @@ struct ImportSummaryScreen: View {
     /// Nil while they are looked for. The rest does not wait for them.
     @State private var newFirst: [NewFirst]?
 
+    private var standings: BoxStandings? { BoxAnswers.shared.standings(BuildChoices.shared.preset, model) }
+
     private struct NewFirst: Identifiable {
         let species: Species
         let sentence: String
@@ -26,6 +28,15 @@ struct ImportSummaryScreen: View {
                         Text("\(model.data.imported.count) Pokemon imported").typeRole(.hero)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("import.count")
+                        if let standings, let figure = standings.figure {
+                            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                                Image(systemName: "hammer.fill").foregroundStyle(.gold).accessibilityHidden(true)
+                                Text("\(figure) \(standings.figureText).")
+                            }
+                            .typeRole(.rowName)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("import.builds")
+                        }
                         if let hits = facts.first(where: { $0.id == "hits" }) {
                             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                                 Image(systemName: "scope").foregroundStyle(.gold).accessibilityHidden(true)
@@ -48,11 +59,17 @@ struct ImportSummaryScreen: View {
                             if newFirst.count > 5 { Text("And \(newFirst.count - 5) more.").typeRole(.note).foregroundStyle(.inkSoft) }
                         }
                     }
-                    let best = model.results?.box.hits.filter { hit in newFirst?.contains { $0.id == hit.id } != true }.prefix(3) ?? []
+                    let best = (standings?[.inBuild] ?? []).filter { species in newFirst?.contains { $0.id == species.id } != true }.prefix(3)
                     if !best.isEmpty {
                         VStack(alignment: .leading, spacing: Spacing.s) {
-                            GroupHeader("Start with")
-                            ForEach(best) { row($0.species, $0.headline, "import.row") }
+                            GroupHeader(BuildStanding.inBuild.title)
+                            ForEach(best) { verdict in
+                                Button { model.router.go(.push(.box, [.pokemon(verdict.id)])) } label: {
+                                    SpeciesRow(verdict: verdict, preset: BuildChoices.shared.preset)
+                                }
+                                .buttonStyle(.row)
+                                .accessibilityIdentifier("import.row.\(verdict.id.rawValue)")
+                            }
                         }
                     }
                     VStack(alignment: .leading, spacing: Spacing.s) {
@@ -71,7 +88,10 @@ struct ImportSummaryScreen: View {
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("close") }
         }
         .accessibilityIdentifier("import")
-        .task(id: model.questionKey) { await findNewFirst() }
+        .task(id: model.questionKey) {
+            await BoxAnswers.shared.loadStandings(BuildChoices.shared.preset, model)
+            await findNewFirst()
+        }
         .holdsReadiness(while: newFirst == nil)
     }
 

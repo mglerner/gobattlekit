@@ -18,6 +18,15 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(element(id, in: app).waitForExistence(timeout: 20), "\(id) is not on screen", line: line)
     }
 
+    /// A row of the Box, which can be below the first screen.
+    private func row(_ id: String, in app: XCUIApplication, line: UInt = #line) -> XCUIElement {
+        expect("box.summary", in: app, line: line)
+        let row = element("box.row.\(id)", in: app)
+        for _ in 0..<30 where !row.exists || !row.isHittable || row.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.exists, "\(id) is not in the Box", line: line)
+        return row
+    }
+
     private func keep(_ name: String, of app: XCUIApplication) {
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.name = name
@@ -28,8 +37,7 @@ final class SmokeTests: XCTestCase {
     /// From the box to a copy's gap and a search string on the clipboard.
     func testFindsWhichCopyToBuild() {
         let app = launch("-fixture", "box")
-        let row = element("box.row.medicham", in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        let row = row("medicham", in: app)
         XCTAssertTrue(row.label.contains("4 of 9 copies meet a target"), row.label)
         row.tap()
 
@@ -54,14 +62,14 @@ final class SmokeTests: XCTestCase {
 
     func testLeagueIsOneChoiceAndSaysWhatItHas() {
         let app = launch("-fixture", "box")
-        expect("box.row.medicham", in: app)
+        expect("box.row.azumarill", in: app)
         element("root.league", in: app).tap()
         let ultra = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ultra'")).firstMatch
         XCTAssertTrue(ultra.waitForExistence(timeout: 5))
         XCTAssertTrue(ultra.label.contains("2 species with targets"), ultra.label)
         keep("league menu", of: app)
         ultra.tap()
-        expect("box.row.baxcalibur", in: app)
+        expect("box.row.florges", in: app)
         let coverage = element("box.coverage", in: app)
         for _ in 0..<20 where !coverage.exists { app.swipeUp() }
         XCTAssertTrue(coverage.label.contains("2 species with targets in Ultra League"), coverage.label)
@@ -77,7 +85,7 @@ final class SmokeTests: XCTestCase {
         app.switches["settings.bestbuddy"].firstMatch.switches.firstMatch.tap()
         element("close", in: app).tap()
         // The level 51 copy counts either way. One more needed the extra level.
-        let row = element("box.row.medicham", in: app)
+        let row = row("medicham", in: app)
         expectation(for: NSPredicate(format: "label CONTAINS '5 of 9 copies'"), evaluatedWith: row)
         waitForExpectations(timeout: 20)
     }
@@ -93,7 +101,7 @@ final class SmokeTests: XCTestCase {
         assertFits(check, in: app)
 
         // A row grows downwards, never past the edge, and still leads to the answer.
-        let row = element("box.row.medicham", in: app)
+        let row = element("box.row.azumarill", in: app)
         for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
         assertFits(row, in: app)
         XCTAssertGreaterThan(row.frame.height, 150)

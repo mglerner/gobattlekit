@@ -136,7 +136,7 @@ final class TargetsTests: XCTestCase {
         for _ in 0..<5 { app.swipeDown(velocity: .fast) }
         keep("box without simulated", of: app)
         // The page of a Pokemon agrees with its row.
-        let row = expect("box.row.medicham", in: app)
+        let row = scroll(to: "box.row.medicham", in: app)
         XCTAssertTrue(row.label.contains("copies meet a target"), row.label)
         row.tap()
         XCTAssertTrue(scroll(to: "pokemon.target.user.The three I want", in: app).exists)

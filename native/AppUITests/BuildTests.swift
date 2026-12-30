@@ -157,7 +157,7 @@ final class BuildTests: XCTestCase {
         XCTAssertTrue(choice.waitForExistence(timeout: 20))
         choice.tap()
         element("close", in: app).tap()
-        let row = expect("box.row.medicham", in: app)
+        let row = expect("box.row.azumarill", in: app)
         reveal(row, in: app)
         row.tap()
         let compare = expect("pokemon.compare", in: app)

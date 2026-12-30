@@ -344,7 +344,7 @@ private struct CheckView: View {
                     .accessibilityIdentifier("check.place.\(check.id.rawValue)")
                 }
                 HStack(spacing: Spacing.s) {
-                    if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.sentence == nil ? 36 : 26, draws: draws) }
+                    if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.sentence == nil ? 36 : 26, draws: hasMotion) }
                     Text(copy.headline).typeRole(place?.sentence == nil ? .section : .rowName).foregroundStyle(.ink)
                 }
                 .accessibilityElement(children: .ignore)
@@ -369,19 +369,11 @@ private struct CheckView: View {
         }
     }
 
-    private var draws: Bool {
-        #if DEBUG
-        !Harness.isSet("-noAnimations")
-        #else
-        true
-        #endif
-    }
-
     /// Nil without targets.
     private var mark: VerdictMark.Kind? {
         let copy = check.copy
         if copy.rank == nil { return .unchecked }
         if copy.targets.isEmpty { return nil }
-        return copy.metCount > 0 ? .met : copy.possibleCount > 0 ? .unchecked : .missed
+        return .init(met: copy.metCount, possible: copy.possibleCount, of: copy.targets.count)
     }
 }

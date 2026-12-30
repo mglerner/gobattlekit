@@ -3,17 +3,30 @@ import SwiftUI
 
 // What several screens are made of. The components without words are in BattleUI.
 
-/// "Meet a target (12)" over a group of rows.
+/// False for pictures, which must not show something half drawn.
+var hasMotion: Bool {
+    #if DEBUG
+    !Harness.isSet("-noAnimations")
+    #else
+    true
+    #endif
+}
+
+/// "Ready to build (12)" over a group of rows, and what that means.
 struct GroupHeader: View {
     let title: String
     let count: Int?
+    let note: String?
 
-    init(_ title: String, count: Int? = nil) { (self.title, self.count) = (title, count) }
+    init(_ title: String, count: Int? = nil, note: String? = nil) { (self.title, self.count, self.note) = (title, count, note) }
 
     var body: some View {
-        Text(title + (count.map { " (\($0.formatted(.count)))" } ?? "")).typeRole(.chip).foregroundStyle(.inkSoft)
-            .padding(.top, Spacing.l).padding(.horizontal, Spacing.xs)
-            .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title + (count.map { " (\($0.formatted(.count)))" } ?? "")).typeRole(note == nil ? .chip : .rowName).foregroundStyle(note == nil ? .inkSoft : .ink)
+                .accessibilityAddTraits(.isHeader)
+            if let note { Text(note).typeRole(.note).foregroundStyle(.inkSoft) }
+        }
+        .padding(.top, Spacing.l).padding(.horizontal, Spacing.xs)
     }
 }
 

@@ -326,9 +326,7 @@ private struct CopyRow: View {
     }
 
     private var floorsMark: VerdictMark.Kind {
-        guard let check else { return .unchecked }
-        if check.metCount == 0 { return check.possibleCount > 0 ? .unchecked : .missed }
-        return .met
+        check.map { .init(met: $0.metCount, possible: $0.possibleCount, of: $0.targets.count) } ?? .unchecked
     }
 
     /// "Rank 43. Level 20 to 43.5, for 1499 CP."
