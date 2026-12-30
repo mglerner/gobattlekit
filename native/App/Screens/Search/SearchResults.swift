@@ -53,7 +53,8 @@ struct SearchResults: Sendable {
             species = index.species(query.name).map { species in
                 let copies = copyCount(species.id), targets = engine.targets(for: species.id).count
                 return SpeciesHit(species: species, detail: Self.count(copies, "copy", "copies") + ", "
-                    + Self.count(targets, "target", "targets").lowercased() + " in \(league) League")
+                    + (targets == 0 && engine.switchedOffCount(for: species.id) > 0 ? "simulated targets switched off"
+                        : Self.count(targets, "target", "targets").lowercased()) + " in \(league) League")
             }
             targets = engine.speciesWithTargets.flatMap { id -> [TargetHit] in
                 guard let species = engine.checker.species[id] else { return [] }
@@ -75,7 +76,7 @@ struct SearchResults: Sendable {
             return pages.map { page in
                 let found = verdict(page), facts = copy.pokemon.cpText + ". "
                 let position = found?.copies.firstIndex { $0.id == copy.id } ?? 0
-                let checked = found.flatMap { $0.targets.isEmpty ? nil : $0.copies[position].shortSentence }
+                let checked = found.map { $0.noTargets ?? $0.copies[position].shortSentence }
                 let becomes = found.map { $0.species.name == copy.pokemon.species ? "" : "As \($0.species.name): " } ?? ""
                 return CopyHit(copy: copy, position: position, page: page, detail: facts + becomes + (checked ?? "No targets in \(league) League."))
             }

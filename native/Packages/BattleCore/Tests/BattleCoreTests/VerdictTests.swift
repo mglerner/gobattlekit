@@ -70,7 +70,7 @@ import Testing
     @Test(arguments: League.allCases) func rowsAndPagesListTheSame(league: League) throws {
         let engine = try engine(league), copies = manyCopies
         let box = engine.box(copies)
-        for row in box.hits + box.possible + box.misses + box.withoutTargets {
+        for row in box.all {
             #expect(Set(row.copies.map(\.id)) == Set(engine.copies(of: row.id, in: copies).map(\.id)), "\(row.id)")
         }
         let squirtle = copy("Squirtle", [1, 2, 3])
@@ -185,6 +185,28 @@ import Testing
         let page = try #require(off.verdict(for: id, copies: [copy("Medicham", [0, 14, 14], level: 51)]))
         let stats = try #require(page.copies.first?.stats?.stats)
         for line in page.lines { #expect(line.range.contains(line.stat.value(in: stats))) }
+    }
+
+    /// With simulated targets off, nobody says that there are none.
+    @Test func switchedOffIsNotNone() throws {
+        let dex = try #require(DexNumbers(gamemaster: goldenData("gopvpsim_gamemaster"), species: species))
+        func engine(_ league: League, _ sources: [TargetSource]) -> VerdictEngine {
+            VerdictEngine(species: species, dex: dex, league: league, bestBuddy: false, sources: sources)
+        }
+        let copies = [copy("Medicham", [7, 15, 13]), copy("Gyarados", [0, 15, 15])]
+        let all = TargetSource(bundled), medicham = SpeciesID(rawValue: "medicham")
+        let off = engine(.great, [all.droppingGenerated().droppingGenerated()]), box = off.box(copies)
+        #expect(box.switchedOff.map(\.id) == [medicham] && box.withoutTargets.map(\.id.rawValue) == ["gyarados"])
+        #expect(box.hasSwitchedOff && box.all.count == 2 && box[medicham] != nil)
+        let page = try #require(box[medicham])
+        #expect(page.noTargets == "The 4 simulated targets for Medicham in Great League are switched off.")
+        #expect(page.copies[0].sentence == page.noTargets && page.copies[0].shortSentence == page.noTargets)
+        #expect(box.withoutTargets[0].noTargets == "There are no targets for Gyarados in Great League.")
+        #expect(NoTargets.sentence("Medicham", .great, switchedOff: 1) == "The one simulated target for Medicham in Great League is switched off.")
+
+        let on = engine(.great, [all]).box(copies)
+        #expect(on.switchedOff.isEmpty && !on.hasSwitchedOff && on[medicham]?.noTargets == nil)
+        #expect(!engine(.ultra, [all.droppingGenerated()]).box(copies).hasSwitchedOff)  // none are simulated there
     }
 
     @Test func coverage() throws {

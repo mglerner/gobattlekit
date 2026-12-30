@@ -67,10 +67,9 @@ private struct PokemonPage: View {
                         Text("Withheld, because the game data changed since they were computed.").typeRole(.body).foregroundStyle(.ink)
                     }
                 }
-                if verdict.targets.isEmpty {
-                    PageSection("Strict stat floors") {
-                        Text("Nobody has written or simulated one for \(verdict.species.name) in \(verdict.league.label) League.")
-                            .typeRole(.body).foregroundStyle(.ink)
+                if let noTargets = verdict.noTargets {
+                    PageSection("Targets") {
+                        Text(noTargets).typeRole(.body).foregroundStyle(.ink).accessibilityIdentifier("pokemon.notargets")
                     }
                 } else {
                     StrictFloorsSection(verdict: verdict, copies: ordered.compactMap { facts.checks[$0.id] })

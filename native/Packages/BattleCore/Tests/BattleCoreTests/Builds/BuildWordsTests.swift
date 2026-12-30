@@ -185,7 +185,7 @@ import Testing
         #expect(a.words.strictReason(a["0/15/15"]) == .meetsStrictTarget)
         #expect(a.words.text(.meetsStrictTarget, about: a["0/15/15"])! == "It meets 3 of 4 strict stat floors.")
         let none = try make("gyarados", copies: ["0/15/15"])
-        #expect(none.words.text(.noStrictTargets, about: none["0/15/15"]) == "There are no strict stat floors for Gyarados in Great League.")
+        #expect(none.words.text(.noStrictTargets, about: none["0/15/15"]) == "There are no targets for Gyarados in Great League.")
         #expect(none.words.strictShort(none["0/15/15"]) == nil)
         let miss = try make("medicham", copies: ["8/8/8"])
         #expect(miss.words.text(.missesEveryStrictTarget, about: miss["8/8/8"])!.hasPrefix("It misses every strict stat floor. The closest is "))

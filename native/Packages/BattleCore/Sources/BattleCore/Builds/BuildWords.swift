@@ -255,7 +255,7 @@ public struct BuildWords: Sendable {
             let gap = closest.sentence.dropFirst("Misses ".count)
             return check.targets.count == 1 ? "It misses the one strict stat floor, \(closest.target.name), \(gap)."
                 : "It misses every strict stat floor. The closest is \(closest.target.name), missed \(gap)."
-        case .noStrictTargets: return "There are no strict stat floors for \(species) in \(league.label) League."
+        case .noStrictTargets: return NoTargets.sentence(species, league, switchedOff: check?.switchedOffCount ?? 0)
 
         case .tooHighForLeague:
             if case .overCP(let cp) = check?.build {

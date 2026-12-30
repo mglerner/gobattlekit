@@ -35,6 +35,7 @@ private struct BoxList: View {
         let count = League.coverageText(model.results?.coverage[box.league] ?? 0).lowercasedFirst
         let date = model.data.preferences.showGeneratedTargets ? model.game?.bundled.vintages[box.league]?.blobDate : nil
         return "\(box.league.label) League: \(count)" + (date.map { ", simulated ones as of \(dateText($0))" } ?? "") + "."
+            + (box.hasSwitchedOff ? " " + NoTargets.switchedOffNote : "")
     }
 
     /// "60 imported, 3 typed in"
@@ -74,6 +75,7 @@ private struct BoxList: View {
             species("Meet a target", box.hits)
             species("May meet a target, CP not entered", box.possible)
             species("Have targets, none met", box.misses)
+            species("Targets switched off", box.switchedOff)
             species("No targets in this league", box.withoutTargets)
             if !box.unrecognized.isEmpty {
                 Section {

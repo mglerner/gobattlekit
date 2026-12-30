@@ -162,6 +162,8 @@ public struct CopyVerdict: Sendable, Identifiable {
     public let build: Build
     /// In the order of the target file. Empty if nothing was checked.
     public let targets: [TargetVerdict]
+    /// Simulated targets that were not checked because they are switched off.
+    public let switchedOffCount: Int
     /// It was entered without a CP, and a copy with these IVs can be past the cap.
     public let mayBePastCap: Bool
     let builtAs: String
@@ -224,7 +226,9 @@ public struct CopyVerdict: Sendable, Identifiable {
         case .fits:
             break
         }
-        guard !targets.isEmpty else { return "No targets for \(builtAs) in this league." }
+        guard !targets.isEmpty else {
+            return switchedOffCount > 0 ? NoTargets.sentence(builtAs, league, switchedOff: switchedOffCount) : "No targets for \(builtAs) in this league."
+        }
         let met = reached.map(\.target.name)
         let missed = targets.filter { target in !reached.contains { $0.id == target.id } }
         if missed.isEmpty { return "Meets " + (met.count == 1 ? met[0] : "all \(met.count) targets") + condition + "." }
@@ -239,6 +243,21 @@ public struct CopyVerdict: Sendable, Identifiable {
         }
         return count + "Closest miss: \(closest.target.name)," + TargetVerdict.miss(shortfalls).dropFirst("misses".count) + "."
     }
+}
+
+/// What to say where a species has no targets: that there are none, or that they are switched off.
+public enum NoTargets {
+    /// "There are no targets for Gyarados in Great League."
+    public static func sentence(_ species: String, _ league: League, switchedOff count: Int) -> String {
+        switch count {
+        case 0: "There are no targets for \(species) in \(league.label) League."
+        case 1: "The one simulated target for \(species) in \(league.label) League is switched off."
+        default: "The \(count) simulated targets for \(species) in \(league.label) League are switched off."
+        }
+    }
+
+    /// For the whole league.
+    public static let switchedOffNote = "Simulated targets are switched off."
 }
 
 /// 43.5, or 50 without a decimal.
@@ -274,6 +293,8 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     public let league: League
     public let maxLevel: Double
     public let targets: [CheckedTarget]
+    /// Simulated targets that are not in `targets` because they are switched off.
+    public let switchedOffCount: Int
     /// Most targets met first, then by rank. Those that could not be checked come last.
     public let copies: [CopyVerdict]
     /// Attack, defense, HP.
@@ -284,6 +305,10 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     public let caveat: String?
 
     public var id: SpeciesID { species.id }
+    /// Why there is nothing to check against. Nil if there is.
+    public var noTargets: String? {
+        targets.isEmpty ? NoTargets.sentence(species.name, league, switchedOff: switchedOffCount) : nil
+    }
     public var hitCount: Int { copies.count { $0.metCount > 0 } }
     /// Copies without a CP that meet a target only if they are not already past the cap.
     public var possibleCount: Int { copies.count { $0.metCount == 0 && $0.possibleCount > 0 } }
@@ -306,8 +331,12 @@ public struct BoxVerdict: Sendable {
     public let possible: [SpeciesVerdict]
     /// Species with targets that no copy meets, by name.
     public let misses: [SpeciesVerdict]
+    /// Species whose only targets in this league are simulated ones, which are switched off, by name.
+    public let switchedOff: [SpeciesVerdict]
     /// Species without targets in this league, by name.
     public let withoutTargets: [SpeciesVerdict]
+    /// Whether switching simulated targets off takes any away in this league.
+    public let hasSwitchedOff: Bool
     /// Copies whose species the gamemaster does not have. Never dropped silently.
     public let unrecognized: [OwnedCopy]
     public let copyCount: Int
@@ -317,8 +346,10 @@ public struct BoxVerdict: Sendable {
     /// listed with the others of their species.
     public let pastCap: Set<UUID>
 
+    public var all: [SpeciesVerdict] { hits + possible + misses + switchedOff + withoutTargets }
+
     public subscript(id: SpeciesID) -> SpeciesVerdict? {
-        (hits + possible + misses + withoutTargets).first { $0.id == id }
+        all.first { $0.id == id }
     }
 }
 

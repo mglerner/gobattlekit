@@ -246,7 +246,7 @@ struct CheckScreen: View {
         let league = "\(engine.league.label) League"
         let places = engine.builds(of: OwnedPokemon(species: pinned.name, ivs: IVs(0, 0, 0)!)).map { id -> String in
             let targets = engine.targets(for: id), name = model.game?.species[id]?.name ?? pinned.name
-            if targets.isEmpty { return "There are no targets for \(name) in \(league). You still get its rank." }
+            if targets.isEmpty { return NoTargets.sentence(name, engine.league, switchedOff: engine.switchedOffCount(for: id)) + " You still get its rank." }
             return "Checked against \(targets.count == 1 ? "1 target" : "\(targets.count) targets") for \(name) in \(league): "
                 + targets.map(\.name).joined(separator: ", ") + "."
         }

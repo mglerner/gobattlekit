@@ -6,19 +6,31 @@ public struct TargetSource: Sendable {
     public let origin: TargetSet.Origin
     /// By league, for the generated ones.
     public let vintages: [League: BundledTargets.Vintage]
+    /// The set as it was before `droppingGenerated()`, so that nobody says that there is nothing. Nil if nothing was dropped.
+    private let whole: TargetSet?
 
-    public init(_ bundled: BundledTargets) { (set, origin, vintages) = (bundled.targets, .bundled, bundled.vintages) }
+    public init(_ bundled: BundledTargets) { self.init(bundled.targets, .bundled, bundled.vintages, whole: nil) }
 
     public init(user targets: [UserTarget], species: SpeciesTable) {
-        set = TargetSet(targets, species: species)
-        (origin, vintages) = (.user, [:])
+        self.init(TargetSet(targets, species: species), .user, [:], whole: nil)
     }
 
-    private init(_ set: TargetSet, _ origin: TargetSet.Origin, _ vintages: [League: BundledTargets.Vintage]) {
-        (self.set, self.origin, self.vintages) = (set, origin, vintages)
+    private init(_ set: TargetSet, _ origin: TargetSet.Origin, _ vintages: [League: BundledTargets.Vintage], whole: TargetSet?) {
+        (self.set, self.origin, self.vintages, self.whole) = (set, origin, vintages, whole)
     }
 
-    public func droppingGenerated() -> TargetSource { TargetSource(set.droppingGenerated(), origin, vintages) }
+    /// For a user who switched the simulated targets off.
+    public func droppingGenerated() -> TargetSource {
+        TargetSource(set.droppingGenerated(), origin, vintages, whole: whole ?? set)
+    }
+
+    func droppedCount(for id: SpeciesID, in league: League) -> Int {
+        whole.map { ($0[id]?.items(in: league)?.count ?? 0) - (set[id]?.items(in: league)?.count ?? 0) } ?? 0
+    }
+
+    func hasDropped(in league: League) -> Bool {
+        whole?.entries.contains { entry in entry.id.map { droppedCount(for: $0, in: league) > 0 } ?? false } ?? false
+    }
 }
 
 /// The only maker of verdicts: one league, one level cap, one choice of targets.
@@ -59,6 +71,9 @@ public struct VerdictEngine: Sendable {
         })
     }
 
+    /// How many targets of a species are not used because simulated targets are switched off.
+    public func switchedOffCount(for id: SpeciesID) -> Int { sources.reduce(0) { $0 + $1.source.droppedCount(for: id, in: league) } }
+
     public func targets(for id: SpeciesID) -> [CheckedTarget] {
         sources.flatMap { source, _ in
             (source.set[id]?.items(in: league) ?? []).map { item in
@@ -94,7 +109,9 @@ public struct VerdictEngine: Sendable {
             hits: verdicts.filter { $0.hitCount > 0 },
             possible: verdicts.filter { $0.hitCount == 0 && $0.possibleCount > 0 },
             misses: verdicts.filter { !$0.targets.isEmpty && $0.hitCount == 0 && $0.possibleCount == 0 },
-            withoutTargets: verdicts.filter { $0.targets.isEmpty },
+            switchedOff: verdicts.filter { $0.targets.isEmpty && $0.switchedOffCount > 0 },
+            withoutTargets: verdicts.filter { $0.targets.isEmpty && $0.switchedOffCount == 0 },
+            hasSwitchedOff: sources.contains { $0.source.hasDropped(in: league) },
             unrecognized: unrecognized,
             copyCount: copies.count,
             hitCopyCount: Set(verdicts.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).count,
@@ -154,7 +171,7 @@ public struct VerdictEngine: Sendable {
             return verdict(on: copy, as: species, targets, ranks, checker)
         }
         return SpeciesVerdict(
-            species: species, league: league, maxLevel: checker.maxLevel, targets: targets,
+            species: species, league: league, maxLevel: checker.maxLevel, targets: targets, switchedOffCount: switchedOffCount(for: id),
             copies: verdicts.sorted(by: Self.precedes),
             lines: Self.lines(all.map(\.stats) + verdicts.compactMap { $0.stats?.stats }, targets),
             qualifyingCounts: Dictionary(counts, uniquingKeysWith: { first, _ in first }),
@@ -190,7 +207,8 @@ public struct VerdictEngine: Sendable {
         }
         let current = checker.species.id(named: pokemon.species)
         return CopyVerdict(copy: copy, evolvesFrom: current == species.id ? nil : pokemon.species, build: build,
-                           targets: results, mayBePastCap: mayBePastCap, builtAs: species.name, league: league,
+                           targets: results, switchedOffCount: switchedOffCount(for: species.id), mayBePastCap: mayBePastCap,
+                           builtAs: species.name, league: league,
                            maxLevel: checker.maxLevel, isBestBuddy: checker.maxLevel > self.checker.maxLevel)
     }
 

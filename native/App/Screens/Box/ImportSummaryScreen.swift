@@ -75,7 +75,7 @@ extension AppModel {
     var importFacts: [ImportFact] {
         guard let box = results?.box, !data.imported.isEmpty else { return [] }
         let imported = Set(data.imported.map(\.id))
-        let all = box.hits + box.possible + box.misses + box.withoutTargets
+        let all = box.all
         let hits = Set(all.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).intersection(imported).count
         let past = box.pastCap.intersection(imported).count
         let unrecognized = box.unrecognized.count { imported.contains($0.id) }

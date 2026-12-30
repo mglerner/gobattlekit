@@ -75,7 +75,7 @@ struct EntriesScreen: View {
     private var manualRows: [(copy: OwnedCopy, verdicts: [CopyVerdict])] {
         guard let box = model.results?.box else { return [] }
         let ids = Set(model.data.manual.map(\.id))
-        let verdicts = (box.hits + box.possible + box.misses + box.withoutTargets).flatMap(\.copies).filter { ids.contains($0.id) }
+        let verdicts = box.all.flatMap(\.copies).filter { ids.contains($0.id) }
         let byID = Dictionary(grouping: verdicts, by: \.id)
         return model.data.manual.reversed().map { ($0, byID[$0.id] ?? []) }
     }
