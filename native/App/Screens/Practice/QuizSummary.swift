@@ -14,39 +14,71 @@ struct QuizSummary<Question: QuizFace>: View {
     @State private var open: Set<Int> = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var isBest: Bool { run.reviewCount == nil && (run.score.percent ?? 0) > (before?.best?.percent ?? 0) }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.xl) {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text("\(run.score.percent ?? 0)%, \(run.score.points) of \(run.score.maxPoints) points")
-                        .typeRole(.section).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("quiz.summary.score")
-                    if let comparison { Text(comparison).typeRole(.body).foregroundStyle(.inkSoft) }
-                    if !isSaved {
-                        Text("This round could not be saved, so it will not be in your history.").typeRole(.body).foregroundStyle(.ink)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    Divider()
-                    fact("Best streak", "\(run.score.bestStreak)")
-                    ForEach(kinds, id: \.self) { kind in
-                        let asked = run.finished.filter { $0.question.kind == kind }
-                        fact(kinds.count > 1 ? "\(Question.name(kind)), first try" : "Right on the first try",
-                             "\(asked.count(where: \.isFirstTry)) of \(asked.count)")
-                    }
-                    if Question.points.count > 1 {
-                        fact("Right on a later try", "\(run.missed.count { $0.points != nil })")
-                        fact("Not found", "\(run.missed.count { $0.points == nil })")
-                    }
-                }
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                result
+                if type.isAccessibilitySize { actions }
+                facts
                 if !run.missed.isEmpty { missed }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.l)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actions }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !type.isAccessibilitySize { actions.padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s).background(.bar) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("quiz.summary")
+    }
+
+    private var result: some View {
+        VStack(spacing: Spacing.m) {
+            Ring(Double(run.score.percent ?? 0) / 100, tint: .gold, line: 16) {
+                VStack(spacing: 0) {
+                    Text("\(run.score.percent ?? 0)%").font(.system(size: 46, weight: .heavy, design: .rounded))
+                    Text("\(run.score.points) of \(run.score.maxPoints) points").font(.system(size: 14, weight: .semibold, design: .rounded))
+                }
+            }
+            .frame(width: 184, height: 184)
+            .overlay { if isBest { Celebration() } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(run.score.percent ?? 0)%, \(run.score.points) of \(run.score.maxPoints) points")
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("quiz.summary.score")
+            VStack(spacing: Spacing.xs) {
+                if let cheer = run.score.cheer { Text(cheer).typeRole(.hero) }
+                if let comparison { Text(comparison).typeRole(.body) }
+                if !isSaved { Text("This round could not be saved, so it will not be in your history.").typeRole(.body) }
+            }
+            .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .heroCard(quiz.gradient, symbol: quiz.symbol)
+    }
+
+    private var facts: some View {
+        VStack(spacing: Spacing.m) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Best streak").typeRole(.body).foregroundStyle(.ink)
+                Spacer(minLength: Spacing.s)
+                StreakBadge(run.score.bestStreak, label: "\(run.score.bestStreak)")
+            }
+            .accessibilityElement(children: .combine)
+            ForEach(kinds, id: \.self) { kind in
+                let asked = run.finished.filter { $0.question.kind == kind }
+                fact(kinds.count > 1 ? "\(Question.name(kind)), first try" : "Right on the first try",
+                     "\(asked.count(where: \.isFirstTry)) of \(asked.count)")
+            }
+            if Question.points.count > 1 {
+                fact("Right on a later try", "\(run.missed.count { $0.points != nil })")
+                fact("Not found", "\(run.missed.count { $0.points == nil })")
+            }
+        }
+        .card()
     }
 
     private var kinds: [QuizKind] {
@@ -60,35 +92,24 @@ struct QuizSummary<Question: QuizFace>: View {
     }
 
     private func fact(_ name: String, _ value: String) -> some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
-                Text(name).typeRole(.body).foregroundStyle(.ink)
-                Spacer(minLength: 0)
-                Text(value).typeRole(.figure).foregroundStyle(.ink)
-            }
-            .padding(.vertical, Spacing.s)
-            .accessibilityElement(children: .combine)
-            Divider()
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+            Text(name).typeRole(.body).foregroundStyle(.ink)
+            Spacer(minLength: 0)
+            Text(value).typeRole(.figure).foregroundStyle(.ink)
         }
+        .accessibilityElement(children: .combine)
     }
 
-    private var missed: some View {
-        PageSection("Missed") {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(run.missed) { item in
-                    Divider()
-                    row(item)
-                }
-                Divider()
-            }
-        }
+    @ViewBuilder private var missed: some View {
+        GroupHeader("Missed", count: run.missed.count)
+        ForEach(run.missed) { row($0) }
     }
 
     private func row(_ item: QuizRun<Question>.Finished) -> some View {
         let isOpen = open.contains(item.id)
         return VStack(alignment: .leading, spacing: Spacing.s) {
             Button {
-                withAnimation(reduceMotion ? nil : .snappy) { open.formSymmetricDifference([item.id]) }
+                withAnimation(reduceMotion ? nil : Motion.open) { open.formSymmetricDifference([item.id]) }
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -114,26 +135,22 @@ struct QuizSummary<Question: QuizFace>: View {
                 item.question.picture
             }
         }
-        .padding(.vertical, Spacing.m)
+        .card(padding: Spacing.m)
     }
 
     private var actions: some View {
         VStack(spacing: Spacing.s) {
             if !run.missed.isEmpty {
                 Button(missedItems.count == 1 ? "Practice the one I missed" : "Practice the \(missedItems.count) I missed") { play(missedItems) }
-                    .buttonStyle(SolidButtonStyle())
+                    .buttonStyle(.solid)
                     .accessibilityIdentifier("quiz.review")
-                Button(again) { play([]) }
-                    .typeRole(.rowName).frame(minHeight: minimumTouchSize).accessibilityIdentifier("quiz.again")
+                Button { play([]) } label: { Text(again).frame(maxWidth: .infinity) }
+                    .buttonStyle(.outlined).accessibilityIdentifier("quiz.again")
             } else {
-                Button(again) { play([]) }.buttonStyle(SolidButtonStyle()).accessibilityIdentifier("quiz.again")
+                Button(again) { play([]) }.buttonStyle(.solid).accessibilityIdentifier("quiz.again")
             }
         }
-        .padding(.horizontal, Spacing.l)
-        .padding(.vertical, Spacing.s)
         .frame(maxWidth: .infinity)
-        .background(.surface)
-        .overlay(alignment: .top) { Divider() }
     }
 
     private var again: String { run.reviewCount == nil ? "Play again" : "Play the full quiz" }
@@ -141,5 +158,17 @@ struct QuizSummary<Question: QuizFace>: View {
     /// Each once, though a long round may have missed one twice.
     private var missedItems: [PracticeItem] {
         run.missed.map(\.question.item).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+}
+
+/// Sparks once, when the ring is full.
+private struct Celebration: View {
+    @State private var isOn = false
+
+    var body: some View {
+        Burst(isOn).scaleEffect(1.8).task {
+            try? await Task.sleep(for: .milliseconds(550))
+            isOn = true
+        }
     }
 }

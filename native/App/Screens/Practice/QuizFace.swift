@@ -11,8 +11,10 @@ protocol QuizFace: QuizQuestion {
     var explanation: String { get }
     /// One line that tells this question from others.
     var subject: String { get }
-    /// What to know for the question, under or over the prompt.
+    /// What to know for the question, under the prompt, on the card in `gradient`: white on it.
     @MainActor @ViewBuilder var setting: Setting { get }
+    var gradient: LinearGradient { get }
+    var symbol: String { get }
     /// Shown with the explanation.
     @MainActor @ViewBuilder var picture: Picture { get }
     /// The explanation needs the room of the answers that nobody picked.
@@ -38,7 +40,9 @@ struct AnswerLabel {
 
 extension MoveCountQuestion: QuizFace {
     var subject: String { "\(species.name): \(fast.name), \(charged.name)" + (kind == .firstCharge ? "" : ", first 4") }
-    var setting: some View { Text(hint).typeRole(.body).foregroundStyle(.inkSoft) }
+    var setting: some View { Text(hint).typeRole(.body) }
+    var gradient: LinearGradient { .hero(species.types.isEmpty ? [.normal] : species.types) }
+    var symbol: String { (species.types.first ?? .normal).symbol }
     var picture: some View { EmptyView() }
 
     func columns(at type: DynamicTypeSize) -> Int {
@@ -60,12 +64,13 @@ extension TimingQuestion: QuizFace {
     var setting: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             side("You use", yours)
-            Divider()
             side("They use", theirs)
         }
         .padding(Spacing.m)
-        .background(.surfaceRaised, in: .rect(cornerRadius: 10))
+        .background(.black.opacity(0.2), in: .rect(cornerRadius: Radius.tile, style: .continuous))
     }
+    var gradient: LinearGradient { .timing }
+    var symbol: String { "timer" }
     var picture: some View { TimingDiagram(question: self) }
     static var hidesUnusedAnswers: Bool { true }
 
@@ -76,14 +81,14 @@ extension TimingQuestion: QuizFace {
     @MainActor private func side(_ who: String, _ move: FastMove) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                Text(who).typeRole(.detail).foregroundStyle(.inkSoft)
-                Text(move.name).typeRole(.rowName).foregroundStyle(.ink)
+                Text(who).typeRole(.detail)
+                Text(move.name).typeRole(.rowName)
                 Spacer()
                 turns(move)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(who).typeRole(.detail).foregroundStyle(.inkSoft)
-                Text(move.name).typeRole(.rowName).foregroundStyle(.ink)
+                Text(who).typeRole(.detail)
+                Text(move.name).typeRole(.rowName)
                 turns(move)
             }
         }
@@ -91,7 +96,7 @@ extension TimingQuestion: QuizFace {
     }
 
     @MainActor private func turns(_ move: FastMove) -> some View {
-        Text(move.turns == 1 ? "1 turn" : "\(move.turns) turns").typeRole(.number).foregroundStyle(.ink)
+        Text(move.turns == 1 ? "1 turn" : "\(move.turns) turns").typeRole(.number)
     }
 }
 
@@ -106,14 +111,13 @@ extension TypeQuestion: QuizFace {
     }
     var picture: some View { EmptyView() }
 
-    @MainActor @ViewBuilder private var types: some View {
-        chip(attacker)
-        Text("against").typeRole(.detail).foregroundStyle(.inkSoft)
-        chip(defender)
-    }
+    var gradient: LinearGradient { .hero([attacker, defender]) }
+    var symbol: String { attacker.symbol }
 
-    @MainActor private func chip(_ type: PokemonType) -> some View {
-        TypeChip(type).padding(.horizontal, Spacing.m).padding(.vertical, Spacing.s).background(.surfaceRaised, in: .capsule)
+    @MainActor @ViewBuilder private var types: some View {
+        TypeChip(attacker, isOnHero: true)
+        Image(systemName: "arrow.right").fontWeight(.bold)
+        TypeChip(defender, isOnHero: true)
     }
 
     func columns(at type: DynamicTypeSize) -> Int { 1 }
@@ -144,7 +148,7 @@ struct TimingDiagram: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             rows
-            if best != nil { Text("Blue line: when to throw").typeRole(.note).foregroundStyle(.inkSoft) }
+            if best != nil { Text("Solid line: when to throw").typeRole(.note).foregroundStyle(.inkSoft) }
         }
         .accessibilityHidden(true)  // the explanation says the same
     }
@@ -175,7 +179,7 @@ struct TimingDiagram: View {
     @ViewBuilder private var mark: some View {
         if let best {
             GeometryReader { geometry in
-                Capsule().fill(.gain).frame(width: 4)
+                Capsule().fill(.brand).frame(width: 5)
                     .position(x: min(geometry.size.width * Double(best) / Double(turns), geometry.size.width - 2), y: geometry.size.height / 2)
             }
         }
@@ -187,7 +191,7 @@ struct TimingDiagram: View {
             ForEach(0..<(turns + length - 1) / length, id: \.self) { index in
                 // The last one may go on past the edge.
                 let start = index * length, end = min(start + length, turns)
-                RoundedRectangle(cornerRadius: 4).fill(.surfaceRaised).stroke(.quietMark, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 4).fill(.well).stroke(.quietMark, lineWidth: 1)
                     .frame(width: unit * Double(end - start) - 3, height: geometry.size.height)
                     .offset(x: unit * Double(start) + 1.5)
             }

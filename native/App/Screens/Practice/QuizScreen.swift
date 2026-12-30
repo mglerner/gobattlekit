@@ -26,7 +26,7 @@ struct QuizCover: View {
             } else if let failure {
                 QuizFailure(reason: failure)
             } else {
-                Color.surface.accessibilityLabel("Opening")
+                Color.canvas.accessibilityLabel("Opening")
             }
         }
         .holdsReadiness(while: quizzes == nil && failure == nil)
@@ -92,6 +92,7 @@ private struct QuizFlow<Question: QuizFace>: View {
                 QuizScreen(run: run)
             }
         }
+        .screenBackground(name.glow)
         .noticeHost()
         .navigationTitle(name.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -158,16 +159,15 @@ private struct QuizScreen<Question: QuizFace>: View {
     var body: some View {
         VStack(spacing: 0) {
             ScoreLine(run: run).padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
-            Divider()
             GeometryReader { geometry in
                 ScrollViewReader { scroll in
                     ScrollView {
                         // The answers are at the bottom, near the thumb, and stay there from question to question.
                         TopAndBottom(height: geometry.size.height) {
                             VStack(alignment: .leading, spacing: Spacing.l) {
-                                question.padding(.top, Spacing.l).id(Part.prompt)
+                                question.padding(.top, Spacing.xs).id(Part.prompt)
                                 if isLarge, !run.isRevealed { triesText }
-                                if let last = run.last { reveal(last).id(Part.answer).transition(.opacity) }
+                                if let last = run.last { reveal(last).id(Part.answer).transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity)) }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             answers.padding(.vertical, Spacing.l).id(Part.tiles)
@@ -194,11 +194,9 @@ private struct QuizScreen<Question: QuizFace>: View {
                 }
             }
             if !isLarge || run.isRevealed {
-                Divider()
                 footer.padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
             }
         }
-        .background(.surface)
         // Any touch stops the clock.
         .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in run.hold() }, isEnabled: run.countdown != nil)
         .onChange(of: scenePhase) { if scenePhase != .active { run.hold() } }
@@ -208,21 +206,29 @@ private struct QuizScreen<Question: QuizFace>: View {
 
     private var question: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            Text(run.question.prompt).typeRole(.section).foregroundStyle(.ink)
+            Text(run.question.prompt).typeRole(isLarge ? .rowName : .section)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($focus, equals: .prompt)
                 .accessibilityIdentifier("quiz.prompt")
             run.question.setting
         }
+        .heroCard(run.question.gradient, symbol: run.question.symbol)
+        .id(run.finished.count - (run.isRevealed ? 1 : 0))
+        .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)).combined(with: .opacity))
     }
 
     private func reveal(_ last: QuizRun<Question>.Finished) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            Text(headline(last)).typeRole(.rowName).foregroundStyle(.ink)
+            HStack(spacing: Spacing.s) {
+                Image(systemName: last.points == nil ? "xmark.circle" : "checkmark.circle.fill").imageScale(.large).accessibilityHidden(true)
+                Text(headline(last))
+            }
+            .typeRole(.rowName).foregroundStyle(last.points == nil ? .loss : .gain)
             Text(last.question.explanation).typeRole(.body).foregroundStyle(.ink).fixedSize(horizontal: false, vertical: true)
             last.question.picture
         }
+        .card()
         .accessibilityElement(children: .combine)
         .accessibilityFocused($focus, equals: .answer)
         .accessibilityIdentifier("quiz.reveal")
@@ -248,8 +254,8 @@ private struct QuizScreen<Question: QuizFace>: View {
             ForEach(rows, id: \.first!.offset) { row in
                 GridRow {
                     ForEach(row, id: \.offset) { number, option in
-                        AnswerTile(label: Question.label(option), state: state(option)) {
-                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { run.answer(option, advances: advances) }
+                        AnswerTile(label: Question.label(option), state: state(option), celebrates: run.score.streak >= 3) {
+                            withAnimation(reduceMotion ? nil : Motion.open) { run.answer(option, advances: advances) }
                             announce(option)
                         }
                         .gridCellColumns(number == row.last!.offset && (row.count == 1 || columns == 2) ? columns - row.count + 1 : 1)
@@ -298,7 +304,7 @@ private struct QuizScreen<Question: QuizFace>: View {
                 Button { run.next() } label: {
                     Text(run.isLastQuestion ? "See the result" : "Next")
                 }
-                .buttonStyle(SolidButtonStyle(countdown: reduceMotion ? nil : run.countdown))
+                .buttonStyle(SolidButtonStyle(countdown: reduceMotion ? nil : run.countdown.map { ($0.start, $0.seconds) }))
                 .accessibilityIdentifier("quiz.next")
                 if !isLarge {
                     Text("Touch anywhere to stay here").typeRole(.note).foregroundStyle(.inkSoft).opacity(run.countdown == nil ? 0 : 1)
@@ -334,42 +340,68 @@ private struct TopAndBottom: Layout {
     }
 }
 
-/// Points and streak, always on screen.
+/// Points, the last answers and the streak, always on screen.
 private struct ScoreLine<Question: QuizFace>: View {
     let run: QuizRun<Question>
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack { parts(Spacer()) }
-            HStack { parts(Spacer(), isShort: true) }
-            VStack(alignment: .leading, spacing: 0) { parts(EmptyView(), isShort: true) }
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            ViewThatFits(in: .horizontal) {
+                HStack { parts(Spacer()) }
+                HStack { parts(Spacer(), isShort: true) }
+                VStack(alignment: .leading, spacing: 0) { parts(EmptyView(), isShort: true) }
+            }
+            .typeRole(.number)
+            .foregroundStyle(.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Trail(answers: run.finished.map(\.isFirstTry), count: run.reviewCount)
         }
-        .typeRole(.number)
-        .foregroundStyle(.ink)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([points, place, streak].compactMap(\.self).joined(separator: ", "))
+        .accessibilityLabel([points, place, "Streak \(run.score.streak)"].compactMap(\.self).joined(separator: ", "))
         .accessibilityIdentifier("quiz.score")
     }
 
     private var points: String { run.score.maxPoints == 0 ? "No points yet" : "\(run.score.points) of \(run.score.maxPoints) points" }
-    private var streak: String { "Streak \(run.score.streak)" }
     private var place: String? {
         run.reviewCount.map { "Question \(min(run.finished.count + (run.isRevealed ? 0 : 1), $0)) of \($0)" }
     }
 
     @ViewBuilder private func parts(_ gap: some View, isShort: Bool = false) -> some View {
         Text(!isShort ? points : run.score.maxPoints == 0 ? "0 points" : "\(run.score.points) of \(run.score.maxPoints)")
+            .contentTransition(.numericText())
         gap
         if let place, !isShort {
             Text(place).foregroundStyle(.inkSoft)
             gap
         }
-        HStack(spacing: Spacing.xs) {
-            Image(systemName: run.score.streak > 0 ? "flame.fill" : "flame").imageScale(.small).accessibilityHidden(true)
-            Text(isShort ? "\(run.score.streak)" : streak)
+        StreakBadge(run.score.streak, label: isShort ? "\(run.score.streak)" : "Streak \(run.score.streak)")
+    }
+}
+
+/// The round so far: solid for right on the first try, hollow for the others, faint for what is to come.
+private struct Trail: View {
+    let answers: [Bool]
+    /// How many questions there are. Nil for a quiz that goes on, which shows the last ones.
+    let count: Int?
+    private static let most = 12
+
+    var body: some View {
+        let shown = answers.suffix(Self.most)
+        let isAll = (count ?? .max) <= Self.most
+        HStack(spacing: 5) {
+            ForEach(0..<(isAll ? count! : Self.most), id: \.self) { index in
+                Group {
+                    if index >= shown.count {
+                        Capsule().fill(.quietMark.opacity(0.22))
+                    } else if shown[shown.startIndex + index] {
+                        Capsule().fill(.gain)
+                    } else {
+                        Capsule().strokeBorder(.quietMark, lineWidth: 1.5)
+                    }
+                }
+                .frame(height: 7)
+            }
         }
-        .foregroundStyle(run.score.streak > 0 ? .ink : .inkSoft)
     }
 }
 
@@ -379,8 +411,11 @@ struct AnswerTile: View {
 
     let label: AnswerLabel
     let state: State
+    /// The right answer sets off sparks.
+    var celebrates = false
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
@@ -394,20 +429,23 @@ struct AnswerTile: View {
                     Text(note)
                 }
             }
-            .typeRole(state == .open || state == .right ? .rowName : .body)
+            .typeRole(.rowName)
             .foregroundStyle(ink)
             .multilineTextAlignment(label.note == nil ? .center : .leading)
             .padding(.horizontal, label.note == nil ? Spacing.xs : isLarge ? Spacing.l : Spacing.xl)
             .padding(.vertical, Spacing.xs)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: isLarge && label.note != nil ? .leading : .center)
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: isLarge && label.note != nil ? .leading : .center)
             .background { shape }
             .overlay(alignment: .topTrailing) {
-                if let mark { Image(systemName: mark).font(.system(size: 10, weight: .bold)).foregroundStyle(ink).padding(6) }
+                if let mark { Image(systemName: mark).font(.system(size: 11, weight: .heavy)).foregroundStyle(ink).padding(7) }
             }
             .contentShape(.rect)
         }
         .buttonStyle(TileButtonStyle())
         .disabled(state != .open)
+        .modifier(Reaction(state: state, isOn: !reduceMotion))
+        .overlay { if celebrates { Burst(state == .right) } }
+        .zIndex(state == .right ? 1 : 0)
         .accessibilityLabel(label.spoken)
         .accessibilityValue(value)
     }
@@ -437,45 +475,41 @@ struct AnswerTile: View {
     }
 
     @ViewBuilder private var shape: some View {
-        let shape = RoundedRectangle(cornerRadius: 10)
+        let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
         switch state {
-        case .open, .unused: shape.fill(.surfaceRaised)
+        case .open: shape.fill(.card).stroke(.brand.opacity(0.45), lineWidth: 1.5).shadow(color: .black.opacity(0.08), radius: 5, y: 3)
+        case .unused: shape.fill(.well)
         case .right: shape.fill(.gain)
-        case .wrong: shape.strokeBorder(.quietMark, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        case .wrong: shape.strokeBorder(.loss, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+        }
+    }
+
+    /// The right answer jumps, a wrong one shakes.
+    private struct Reaction: ViewModifier {
+        let state: State
+        let isOn: Bool
+        private struct Pose { var scale = 1.0, x = 0.0 }
+
+        func body(content: Content) -> some View {
+            content.keyframeAnimator(initialValue: Pose(), trigger: state) { view, pose in
+                view.scaleEffect(pose.scale).offset(x: pose.x)
+            } keyframes: { _ in
+                KeyframeTrack(\.scale) {
+                    CubicKeyframe(isOn && state == .right ? 1.1 : 1, duration: 0.12)
+                    SpringKeyframe(1, duration: 0.35, spring: .bouncy)
+                }
+                KeyframeTrack(\.x) {
+                    CubicKeyframe(isOn && state == .wrong ? -7 : 0, duration: 0.06)
+                    CubicKeyframe(isOn && state == .wrong ? 6 : 0, duration: 0.08)
+                    CubicKeyframe(isOn && state == .wrong ? -3 : 0, duration: 0.07)
+                    CubicKeyframe(0, duration: 0.06)
+                }
+            }
         }
     }
 }
 
-/// Dims while pressed, and not when disabled: the tile's own look says that.
+/// Gives way while pressed, and does not dim when disabled: the tile's own look says that.
 private struct TileButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.6 : 1) }
-}
-
-/// The one main action, in the text color. A countdown fills its lower edge.
-struct SolidButtonStyle: ButtonStyle {
-    var countdown: (start: Date, seconds: Double)?
-
-    init(countdown: (start: Date, seconds: Double)? = nil) { self.countdown = countdown }
-
-    init<Question>(countdown: QuizRun<Question>.Countdown?) { self.countdown = countdown.map { ($0.start, $0.seconds) } }
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.typeRole(.rowName).foregroundStyle(.surface)
-            .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background {
-                Rectangle().fill(.ink).overlay(alignment: .bottomLeading) {
-                    if let countdown {
-                        TimelineView(.animation) { time in
-                            Rectangle().fill(.surface.opacity(0.5))
-                                .scaleEffect(x: min(max(time.date.timeIntervalSince(countdown.start) / countdown.seconds, 0), 1), anchor: .leading)
-                        }
-                        .frame(height: 4)
-                    }
-                }
-            }
-            .clipShape(.rect(cornerRadius: 12))
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .contentShape(.rect)
-    }
+    func makeBody(configuration: Configuration) -> some View { configuration.label.modifier(Press(isPressed: configuration.isPressed)) }
 }
