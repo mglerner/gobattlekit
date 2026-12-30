@@ -15,7 +15,7 @@ public struct TargetImportError: LocalizedError, Hashable, Sendable {
 /// Reading is strict, because a target with a misread condition would match nearly everything. Whether the
 /// species exists is for the caller to check.
 public struct SharedTarget: Hashable, Sendable {
-    private static let header = "GoBattleKit Threshold v1"
+    static let header = "GoBattleKit Threshold v1"
 
     /// Display name.
     public let species: String

@@ -70,7 +70,7 @@ extension TargetChecker {
 
 extension Species {
     /// The name without " (Shadow)" and without the form.
-    fileprivate var baseName: String {
+    var baseName: String {
         pythonStrip(String(unshadowedName.prefix { $0 != "(" }))
     }
 }
