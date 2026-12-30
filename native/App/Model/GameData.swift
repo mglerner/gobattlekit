@@ -14,19 +14,6 @@ struct GameData: Sendable {
     let dex: DexNumbers
     let bundled: BundledTargets
     let dates: Dates
-
-    static func load() throws -> GameData {
-        func data(_ name: String) throws -> Data {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "json") else { throw Unreadable(file: name) }
-            return try Data(contentsOf: url)
-        }
-        let gamemaster = try data("gamemaster")
-        guard let species = SpeciesTable(gamemaster: gamemaster),
-              let dex = DexNumbers(gamemaster: gamemaster, species: species) else { throw Unreadable(file: "gamemaster") }
-        guard let bundled = BundledTargets(species: species) else { throw Unreadable(file: "bundled targets") }
-        return GameData(species: species, dex: dex, bundled: bundled,
-                        dates: try JSONDecoder().decode(Dates.self, from: data("data_dates")))
-    }
 }
 
 /// "19 Dec 2026" from "2026-12-19", in the user's own order. The text itself if it is not a date.

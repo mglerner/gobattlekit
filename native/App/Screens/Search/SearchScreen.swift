@@ -16,7 +16,8 @@ struct SearchScreen: View {
     private struct Request: Hashable {
         let query: SearchQuery
         let league: League
-        let isSettled: Bool
+        /// `AppModel.questionKey`
+        let question: AnyHashable
     }
 
     var body: some View {
@@ -44,7 +45,7 @@ struct SearchScreen: View {
         .accessibilityIdentifier("search")
         .holdsReadiness(while: !query.isEmpty && found?.query != query)
         .task { recent = RecentSearches(folder: model.updates.folder).load() }
-        .task(id: Request(query: query, league: model.league, isSettled: model.isSettled)) { await search() }
+        .task(id: Request(query: query, league: model.league, question: AnyHashable(model.questionKey))) { await search() }
         // A search that led somewhere is worth keeping.
         .onChange(of: router.path(.search).wrappedValue.count) { old, new in
             if new > old, !query.isEmpty { keep(RecentSearches.adding(router.searchText, to: recent)) }

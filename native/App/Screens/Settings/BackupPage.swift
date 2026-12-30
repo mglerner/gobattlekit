@@ -130,12 +130,7 @@ private struct Backup: Transferable {
     static var fileName: String { "\(appName) \(Date().formatted(Date.ISO8601FormatStyle().year().month().day())).json" }
 
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .json) { backup in
-            let folder = URL.temporaryDirectory.appending(path: "export-\(UUID())")
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let file = folder.appending(path: fileName)
-            try await backup.export().write(to: file)
-            return SentTransferredFile(file)
-        }
+        // Not a file of our own: nobody says when the other app is done with it, so it would stay in tmp.
+        DataRepresentation(exportedContentType: .json) { try await $0.export() }.suggestedFileName(fileName)
     }
 }

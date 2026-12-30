@@ -13,16 +13,24 @@ enum Route: Hashable {
 
 /// One at a time, over whatever tab is showing.
 enum Sheet: Hashable, Identifiable {
-    case settings
+    /// Opened at once at a page, if there is one.
+    case settings(SettingsPage?)
     case check(CheckRequest)
     case importSummary
     case oldApp(OldAppPage)
     case targetEditor(TargetEditorStart)
     /// With text to read, if there is some already.
     case targetImport(String)
-    case settingsPage(SettingsPage)
 
     var id: Self { self }
+
+    /// Whether closing it would lose something: what the user entered, or a question.
+    var holdsInput: Bool {
+        switch self {
+        case .check, .targetEditor, .targetImport, .oldApp(.question): true
+        case .settings, .importSummary, .oldApp(.receipt), .oldApp(.unreadable): false
+        }
+    }
 }
 
 /// A place in the app as text: `-route pokemon:azumarill` on launch.
@@ -47,7 +55,7 @@ enum Destination: Hashable {
         case ("compare", let copies?):
             guard let request = CompareRequest(copies) else { return nil }
             self = .push(.box, [.pokemon(request.species), .compare(request)])
-        case ("settings", nil): self = .sheet(.settings)
+        case ("settings", nil): self = .sheet(.settings(nil))
         case ("quiz", let name?):
             guard let quiz = PracticeQuiz(rawValue: name) else { return nil }
             self = .quiz(QuizRequest(quiz: quiz))
@@ -59,7 +67,7 @@ enum Destination: Hashable {
         case ("oldapp", nil): self = .sheet(.oldApp(.question))
         case ("settings", let page?):
             guard let page = SettingsPage(page) else { return nil }
-            self = .sheet(.settingsPage(page))
+            self = .sheet(.settings(page))
         case ("search", let text?): self = .search(text)
         case (let name?, nil):
             guard let tab = AppTab(rawValue: name) else { return nil }

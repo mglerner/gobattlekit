@@ -93,7 +93,7 @@ private struct QuizFlow<Question: QuizFace>: View {
             }
         }
         .screenBackground(name.glow)
-        .noticeHost()
+        .noticeHost(on: .quiz)
         .navigationTitle(name.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -118,8 +118,7 @@ private struct QuizFlow<Question: QuizFace>: View {
         let name = name, score = run.score, isReview = run.reviewCount != nil
         let results = run.finished.map { PracticeResult($0.question.item, isFirstTry: $0.isFirstTry) }
         Task {
-            await model.change { $0.recordPractice(name, score: score, results: results, isReview: isReview) }
-            isSaved = model.problem == nil
+            isSaved = await model.change { $0.recordPractice(name, score: score, results: results, isReview: isReview) }
         }
     }
 
@@ -198,7 +197,7 @@ private struct QuizScreen<Question: QuizFace>: View {
             }
         }
         // Any touch stops the clock.
-        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in run.hold() }, isEnabled: run.countdown != nil)
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in run.touch() }, isEnabled: run.countdown != nil)
         .onChange(of: scenePhase) { if scenePhase != .active { run.hold() } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("quiz")

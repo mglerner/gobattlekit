@@ -26,8 +26,6 @@ final class DataUpdates {
     /// What went wrong the last time PvPoke was asked, or pogodives.com for its list. Nil if nothing did.
     private(set) var problem: DownloadProblem?
     private(set) var diveProblem: DownloadProblem?
-    /// Dives being read or downloaded.
-    private(set) var loadingDives: Set<DiveRequest> = []
 
     /// gopvpsim's hash of the gamemaster in use, as in `BundledTargets.Vintage`.
     private(set) var gamemasterHash = ""
@@ -97,10 +95,8 @@ final class DataUpdates {
         if let task = diveTasks[request] { return await task.value }
         let task = Task { await dives.dive(request, in: species) }
         diveTasks[request] = task
-        loadingDives.insert(request)
         let result = await task.value
         diveTasks[request] = nil
-        loadingDives.remove(request)
         await readStatus()
         return result
     }
@@ -177,7 +173,7 @@ extension GameData {
     }
 
     /// The app's own targets on some gamemaster.
-    fileprivate init(gamemaster: Data) throws {
+    init(gamemaster: Data) throws {
         guard let species = SpeciesTable(gamemaster: gamemaster),
               let dex = DexNumbers(gamemaster: gamemaster, species: species) else { throw Unreadable(file: "gamemaster") }
         guard let bundled = BundledTargets(species: species) else { throw Unreadable(file: "bundled targets") }

@@ -79,17 +79,15 @@ struct CheckScreen: View {
         }
         .screenBackground(pinned?.types.first?.fill ?? model.league.accent)
         .accessibilityIdentifier("check")  // inside the inset, or the keys would get this identifier too
-        .safeAreaInset(edge: .bottom, spacing: 0) { if !type.isAccessibilitySize { bottom } }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !type.isAccessibilitySize { bottom } else if isTypingCP { bar { typed } }
+        }
         .navigationTitle(request.editing == nil ? "Check" : "Change")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { LeaguePicker() }
             ToolbarItem(placement: .confirmationAction) {
                 Button(request.editing == nil ? "Done" : "Cancel") { dismiss() }.accessibilityIdentifier("close")
-            }
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { isTypingCP = false }.accessibilityIdentifier("check.cp.done")
             }
         }
         .navigationDestination(isPresented: $isPicking) {
@@ -182,9 +180,14 @@ struct CheckScreen: View {
         if let editing = request.editing {
             Task { if await model.change({ try $0.editManual(editing, pokemon) }) { dismiss() } }
         } else {
+            // At once, because the next one is typed in while this one is saved. It comes back if that fails.
+            let entered = (ivs, slot, cp)
             next()
             Task {
-                guard await model.change({ $0.addManual(pokemon) }), let copy = model.data.manual.last else { return }
+                guard await model.change({ $0.addManual(pokemon) }), let copy = model.data.manual.last else {
+                    (ivs, slot, cp) = entered
+                    return
+                }
                 saved = Saved(copy: copy, sentence: sentence)
             }
         }
@@ -227,8 +230,10 @@ struct CheckScreen: View {
             }
             .typeRole(.detail)
             Button("Undo") {
-                self.saved = nil
-                Task { await model.change { $0.removeManual(saved.copy.id) } }
+                Task {
+                    guard await model.change({ $0.removeManual(saved.copy.id) }), self.saved?.copy.id == saved.copy.id else { return }
+                    self.saved = nil
+                }
             }
             .buttonStyle(.inline)
             .accessibilityIdentifier("check.undo")
@@ -271,16 +276,31 @@ struct CheckScreen: View {
     }
 
     private var bottom: some View {
-        VStack(spacing: Spacing.m) {
-            IVPad(ivs: $ivs, slot: $slot, cp: $cp, isTypingCP: $isTypingCP)
-            if !isTypingCP { buttons }
+        bar {
+            VStack(spacing: Spacing.m) {
+                IVPad(ivs: $ivs, slot: $slot, cp: $cp, isTypingCP: $isTypingCP)
+                if isTypingCP { typed } else { buttons }
+            }
         }
-        .padding(.horizontal, Spacing.l)
-        .padding(.vertical, Spacing.m)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: Radius.card + 6, topTrailingRadius: Radius.card + 6, style: .continuous).fill(.card)
-                .shadow(color: .black.opacity(0.12), radius: 12, y: -3).ignoresSafeArea()
-        }
+    }
+
+    private func bar(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.m)
+            .background {
+                UnevenRoundedRectangle(topLeadingRadius: Radius.card + 6, topTrailingRadius: Radius.card + 6, style: .continuous).fill(.card)
+                    .shadow(color: .black.opacity(0.12), radius: 12, y: -3).ignoresSafeArea()
+            }
+    }
+
+    /// The number pad has no return key. Not in a toolbar of the keyboard: with anything in one, SwiftUI warns of an
+    /// "invalid frame dimension" each time the keyboard comes up.
+    private var typed: some View {
+        Button { isTypingCP = false } label: { Text("Done").frame(maxWidth: .infinity) }
+            .buttonStyle(.outlined)
+            .accessibilityLabel("Close the keyboard")
+            .accessibilityIdentifier("check.cp.done")
     }
 
     private var buttons: some View {

@@ -21,7 +21,7 @@ SHOT_ARGS = -fixture $(FIXTURE) -route '$(ROUTE)' $(if $(DARK),-appearance dark)
 SOURCES := $(shell find App Config $(PACKAGE)/Sources $(PACKAGE)/Package.swift project.yml -type f -not -name .DS_Store)
 BUILT := build/.built
 
-.PHONY: test test-release goldens goldens-gopvpsim build run shot shots uitest
+.PHONY: test test-release goldens goldens-gopvpsim build build-release run shot shots uitest
 
 test:
 	swift test --package-path $(PACKAGE)
@@ -50,6 +50,11 @@ build:
 	$(LOCK) $(XCODEBUILD) -quiet build
 	@touch $(BUILT)
 
+# As it would ship, without the harness, but for the simulator and with the development id. It is not installed.
+build-release:
+	@mkdir -p build
+	$(LOCK) $(XCODEBUILD) -quiet -configuration Release build
+
 # Builds only when a source file is newer than the last good build.
 $(BUILT): $(SOURCES)
 	@$(MAKE) build
@@ -65,7 +70,8 @@ shot: $(BUILT)
 shots: $(BUILT)
 	APP='$(APP)' tools/shots.sh build/shots
 
+# TESTS=AppUITests/SmokeTests makes only some of it.
 uitest:
 	@mkdir -p build && rm -rf build/uitest.xcresult
-	$(LOCK) $(XCODEBUILD) -resultBundlePath build/uitest.xcresult test > build/uitest.log 2>&1; \
+	$(LOCK) $(XCODEBUILD) -resultBundlePath build/uitest.xcresult $(addprefix -only-testing:,$(TESTS)) test > build/uitest.log 2>&1; \
 		status=$$?; grep -E "error:|Test Case.*(passed|failed)|TEST" build/uitest.log; exit $$status

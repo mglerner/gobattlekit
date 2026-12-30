@@ -40,6 +40,9 @@ targets:
       - path: AppTests
       - path: App/Model/Data
         includes: [Transport.swift, FileCache.swift, GamemasterStamp.swift, PvPokeLibrary.swift, DiveLibrary.swift, SimulatedData.swift]
+      - path: App/Model
+        includes: [GameData.swift, OpenProblems.swift]
+      - path: App/Screens/Box/Inbox.swift
       - path: App/Screens/Search/SearchIndex.swift
       - path: App/Screens/Settings/Notices.swift
     dependencies:

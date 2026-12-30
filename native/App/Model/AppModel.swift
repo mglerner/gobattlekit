@@ -11,7 +11,7 @@ final class AppModel {
     enum Phase: Equatable {
         case opening
         case ready
-        /// Nothing was changed; `open()` tries again.
+        /// Nothing was changed; `open()` tries again. With the reason, in sentences.
         case failed(String)
     }
 
@@ -38,8 +38,10 @@ final class AppModel {
     private(set) var results: Results?
     /// False while `results` is behind the data.
     private(set) var isSettled = false
-    /// Something the user asked for did not work. The root view shows it as an alert.
+    /// Something the user asked for did not work. Shown as an alert over whatever is on screen.
     var problem: String?
+    /// Not all of the user's data could be read at launch. Shown like `problem`.
+    private(set) var loss: DataLoss?
 
     @ObservationIgnored let environment: AppEnvironment
     @ObservationIgnored private(set) var store: UserDataStore?
@@ -60,7 +62,10 @@ final class AppModel {
             let game = try await updates.open()
             let store = UserDataStore(folder: environment.folder())
             try await environment.prepare(store)
+            let opening = try await store.opening()  // before anything is saved
             await bringOverOldApp(store, game)
+            // The question about the older app's data says that this app's was lost.
+            loss = intake.oldAppPage == .question ? nil : DataLoss(opening)
             data = try await store.load()
             self.game = game
             self.store = store
@@ -68,23 +73,39 @@ final class AppModel {
             phase = .ready
             Task { await refreshGameData() }
         } catch {
-            phase = .failed("\(error)")
+            phase = .failed(openFailureText(error))
         }
     }
 
-    /// The only way to write: saves the change, then brings the verdicts up to date. False if it was not saved.
+    /// The only way to write: saves the change, then brings the verdicts up to date. False if it was not saved, which
+    /// the user is told.
     @discardableResult
     func change(_ change: @escaping @Sendable (inout UserData) throws -> Void) async -> Bool {
-        guard let store else { return false }
+        guard let reason = await reasonNotToSave(change) else { return true }
+        problem = reason
+        return false
+    }
+
+    /// The same for a screen that says itself why it was not saved. Nil if it was.
+    func reasonNotToSave(_ change: @escaping @Sendable (inout UserData) throws -> Void) async -> String? {
+        guard let store else { return "The data is not open yet." }
         do {
             try await store.update(change)
             data = try await store.load()
             await refresh()
-            return true
+            return nil
         } catch {
-            problem = "That could not be saved. Nothing was changed. (\(error))"
-            return false
+            return "That could not be saved. Nothing was changed. (\(error))"
         }
+    }
+
+    /// The user has read `problem` and `loss`.
+    func didReadProblem() {
+        problem = nil
+        guard loss != nil else { return }
+        loss = nil
+        // Saves what there is now, so that the next launch finds a good file and does not say it again.
+        Task { await change { _ in } }
     }
 
     /// Works with other game data from now on.
@@ -142,11 +163,6 @@ final class AppModel {
 }
 
 extension League {
-    /// "1500 CP cap, level 50"; Master has no CP cap that matters.
-    func capText(maxLevel: Double) -> String {
-        (self == .master ? "No CP cap" : "\(maxCP) CP cap") + ", level \(levelText(maxLevel))"
-    }
-
     /// "2 species with targets"
     static func coverageText(_ count: Int) -> String { count == 0 ? "No species with targets" : "\(count) species with targets" }
 }

@@ -72,10 +72,10 @@ final class TargetsTests: XCTestCase {
         row.tap()
         expect("target.actions", in: app).tap()
         expect("target.delete", in: app).tap()
-        expect("targets.undo", in: app)
+        XCTAssertEqual(expect("notice.text", in: app).label, "Deleted \"My bulk\".")
         XCTAssertFalse(row.exists)
         keep("deleted", of: app)
-        element("targets.undo", in: app).tap()
+        element("notice.button", in: app).tap()
         XCTAssertTrue(row.waitForExistence(timeout: 20))
     }
 
@@ -157,6 +157,29 @@ final class TargetsTests: XCTestCase {
         target.tap()
         let name = expect("target.name", in: app).label
         XCTAssertTrue(!name.isEmpty && row.hasPrefix(name), "\(row) led to \(name)")
+    }
+
+    /// The page of a Pokemon is where the user lands after a deletion there, so that is where it can be undone.
+    func testADeletionIsUndoneWhereItWasMade() {
+        let app = launch("-fixture", "box", "-route", "pokemon:medicham")
+        let target = scroll(to: "pokemon.target.user.My bulky one", in: app)
+        target.tap()
+        expect("target.actions", in: app).tap()
+        expect("target.delete", in: app).tap()
+        XCTAssertEqual(expect("notice.text", in: app).label, "Deleted \"My bulky one\".")
+        XCTAssertTrue(target.waitForNonExistence(timeout: 20))
+        element("notice.button", in: app).tap()
+        XCTAssertTrue(target.waitForExistence(timeout: 20))
+    }
+
+    /// New stats qualify other spreads, so the string to paste into the game must be another one.
+    func testNewerGameDataMakesANewSearchString() {
+        let before = scroll(to: "pokemon.search.honesty", in: launch("-fixture", "box", "-route", "pokemon:medicham")).label
+        let app = launch("-fixture", "box", "-network", "newer", "-route", "pokemon:medicham")
+        let after = scroll(to: "pokemon.search.honesty", in: app)
+        expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: after)
+        waitForExpectations(timeout: 20)
+        keep("search string of newer data", of: app)
     }
 
     func testSearchFindsAPokemonAndItsTarget() {

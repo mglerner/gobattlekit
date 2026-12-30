@@ -9,7 +9,7 @@ The SwiftUI rewrite of the app. iOS 27, iPhone only. The Python app in `../src` 
 - `App/Assets.xcassets`: the icon, drawn by `tools/draw_icon.py`, and the accent color.
 - `App`: `Model` (the state), `Navigation` (routes and tabs), `Screens`, `Harness` (debug launch arguments and fixtures, which are made-up data), `Resources` (the PvPoke snapshot).
 - `App/Model/Data`: everything that is downloaded, through one `Transport`. PvPoke's files and pogodives.com's dives; screens use `AppModel+Data.swift`.
-- `AppTests`: tests of `Model/Data` and the search index. They are compiled into the test bundle and start no app.
+- `AppTests`: tests of `Model/Data`, the Inbox, the texts for data that does not open, and the search index. They are compiled into the test bundle and start no app.
 - `App/Resources/Dives`: the simulated matchups (.pgdx files) of every Great League dive, written by `tools/bundle_dives.py`. They must be from the same simulations as the bundled builds; the script and a test refuse others.
 - `AppUITests`: a few walks through the app.
 - `GoBattleKit.xcodeproj` is generated from `project.yml` by XcodeGen. Do not edit or commit it.
@@ -19,7 +19,8 @@ The SwiftUI rewrite of the app. iOS 27, iPhone only. The Python app in `../src` 
 Run as `make -C native <target>`.
 
 - `test`: the package's tests. No simulator.
-- `build`, `uitest`: the app, and `AppTests` with its UI tests.
+- `build`, `uitest`: the app, and `AppTests` with its UI tests. `TESTS=AppUITests/SmokeTests` makes only some of them.
+- `build-release`: the app as it would ship, without the harness, for the simulator. It is not installed.
 - `shot ROUTE=pokemon:medicham FIXTURE=box DARK=1 AX=1 OUT=build/shot.png EXTRA='-league ultra'`: one picture.
 - `shots`: the standard set, into `build/shots/`. Look at the pictures after any UI change. `ONLY='target*'` makes some of it. A new state gets a line in `tools/shots.sh`.
 - `goldens`, `goldens-gopvpsim`: rewrite the golden files. A diff that you did not expect means the Python changed.
@@ -37,19 +38,20 @@ Run as `make -C native <target>`.
 - Look: slick, fun, modern. The palette (`Tokens.swift`) grew out of the Python app's `theme.py`. Color may carry identity (type and league colors, on hero cards and tiles), but nothing is told by color alone: `gain` is a filled shape, `loss` a hollow one. The gallery tests check the contrast of every pair in light and dark; a new color goes in there. Reduce Motion turns every animation off. No emoji, no art, sprites or logos of the game, no haptics.
 - One solid button per screen, for what most people came to do; the others are `.outlined` or `.inline`. A row that leads elsewhere ends in `chevron.right`, one that opens in place in `chevron.down`, a menu in `chevron.up.chevron.down`.
 - The Box row, the Pokemon page and Check all answer from `BuildDesk`, with the preset in `BuildChoices.shared`. The Box never downloads for it.
-- A running quiz (`model.isQuizActive`, the only flag for it) is never interrupted: check it before `router.go`. A shared file waits for it in `Intake`. The quiz rules and texts are in `BattleCore/Quiz`.
-- Network: only `WebTransport` touches it, behind the "Offline only" gate, and never from tests, fixtures or a verdict or quiz path. What is fetched is written out in `DataPage`; keep the two the same.
+- A running quiz (`model.isQuizActive`, the only flag for it) is never interrupted: check it before `router.go`. A shared file waits for it in `Intake`, and so does an alert. The quiz rules and texts are in `BattleCore/Quiz`.
+- Alerts and notices go to what is in front (`Router.top`): set `model.problem` or `model.intake.notice`, and present nothing for them in a screen. A new sheet says in `Sheet.holdsInput` whether an arriving file may close it.
+- Network: only `WebTransport` touches it, behind the "Offline only" gate, and never from tests, fixtures or a verdict or quiz path. It has size limits and follows no redirect to another server. What is fetched is written out in `DataPage`; keep the two the same.
 - No fake data outside `Harness`. What is not built says so.
 
 ## Launch arguments (debug builds)
 
-- `-fixture`: `empty`, `box` (63 Pokemon and one user target), `big` (3000 Pokemon), `practice` (quizzes played before), `targets` (`box` and six more user targets), `builds` (one species for each state of the Pokemon page). With files of the Python app: `legacy`, `legacy-damaged`, `legacy-changed`, `legacy-lost`.
-- `-import box|damaged|empty`: a Poke Genie file arrives as if shared. `-quizRunning`: starts in a quiz, before that file arrives.
+- `-fixture`: `empty`, `box` (63 Pokemon and one user target), `big` (3000 Pokemon), `practice` (quizzes played before), `targets` (`box` and six more user targets), `builds` (one species for each state of the Pokemon page). With files of the Python app: `legacy`, `legacy-damaged`, `legacy-changed`, `legacy-lost`, `legacy-targets` (no Pokemon). Data that cannot be read: `lost`, `previous` (the save before it can be), `newer-data` (from a later version).
+- `-import box|damaged|empty`: a Poke Genie file arrives as if shared. `-share` takes the same names; the file arrives when the first screen is up. `-quizRunning`: starts in a quiz, before that file arrives.
 - `-route`: `box`, `targets`, `practice`, `search`, `search:TEXT`, `settings`, `settings:PAGE` (`data`, `backup`, `help`, `help.start` and the other topics, `credits`, `legal`, `about`), `pokemon:ID` with a PvPoke species id, `compare:ID:7/15/13,9/15/10` with the IVs of one to six copies, `quiz:NAME` with a raw value of `PracticeQuiz`, `entries`, `check[:ID[,A/D/S[,CP]]]`, `import` (after an import), and with a `legacy` fixture `receipt`, `unreadable`, `oldapp`.
   - Targets: `targets:all|mine|simulated|handwritten`, `target:great/medicham/Gen bulk 140.33` or `target:mine/UID`, `target-new[:SPECIES NAME]`, `target-edit:UID`, `target-copy:` with what `target:` takes, `target-import[:TEXT]`.
 - `-league great|ultra|master`, `-appearance light|dark`, `-textSize` (`AX5` is the largest accessibility size), `-scroll POINTS` (Pokemon page) or `-scroll end` (settings, a quiz), `-noAnimations`, `-ready FILE` (written when the screen is done).
 - `-seed NUMBER` (the same quiz questions every time), `-play right,wrong,next,end` (steps to play in a quiz, any order).
-- `-network`: `ok` (what a fixture gets by itself), `offline`, `stale`, `notFound`, `newer` (a later gamemaster, with Medicham changed), `newerElsewhere` (one with a change that no bundled simulation has), `updating` (never answers).
+- `-network`: `ok` (what a fixture gets by itself), `offline`, `stale`, `notFound`, `newer` (a later gamemaster, with Medicham changed), `newerElsewhere` (one with a change that no bundled simulation has), `updating` (never answers), `returning` (no connection the first time).
 - `-backupFile NAME`: export and import use this file in the app's tmp folder instead of the system's file screens.
 - Pokemon page: `-openCopy 7/15/13` (which row is open), `-preset flat|even|one_one`, `-matchupPlay pvpoke|pogodives`, `-dive downloading|arriving|offline|notPublished|notOnPhone|unreadable`, `-gameDataChanged`, `-timings` (writes tmp/timings.txt).
 

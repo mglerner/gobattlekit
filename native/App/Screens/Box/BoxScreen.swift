@@ -199,6 +199,13 @@ private struct EmptyBox: View {
                         .accessibilityIdentifier("box.empty.choose")
                 }
                 .card()
+                if !(model.data.migration?.receipts ?? []).isEmpty {
+                    Button { model.router.sheet = .oldApp(.receipt) } label: {
+                        LinkRow(title: "From the older app", detail: "What this app took over, and what it could not read.", symbol: "tray.and.arrow.down.fill")
+                    }
+                    .buttonStyle(.row)
+                    .accessibilityIdentifier("box.empty.receipt")
+                }
                 Button("What are IVs?") { model.router.go(Destination("settings:help.start")!) }
                     .buttonStyle(.inline)
                     .accessibilityIdentifier("box.empty.help")

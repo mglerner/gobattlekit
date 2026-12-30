@@ -6,14 +6,7 @@ import Observation
 /// is `Preferences.showGeneratedTargets`.
 @MainActor @Observable
 final class TargetsState {
-    enum Notice: Equatable {
-        case deleted(UserTarget, position: Int)
-        case saved(String)
-    }
-
     var filter = TargetFilter.all
-    /// Shown until it is answered or some seconds have passed.
-    var notice: Notice?
 }
 
 /// What the editor opens with.
@@ -32,21 +25,14 @@ extension AppModel {
         }
     }
 
-    /// Nil if it was saved; otherwise the reason, for the sheet that asked: an alert of the root view would be
-    /// behind it.
-    private func changeTargets(_ change: @escaping @Sendable (inout UserData) throws -> Void) async -> String? {
-        await self.change(change)
-        defer { problem = nil }
-        return problem
-    }
-
+    /// Nil if it was saved; otherwise the reason, for the sheet that asked.
     /// - Parameters:
     ///   - uid: The target that is edited. Nil adds one.
     ///   - replaced: One of the same name, which the user agreed to replace.
     func save(_ draft: TargetDraft, editing uid: UUID?, replacing replaced: UUID?) async -> String? {
         guard let spec = draft.spec else { return "A condition cannot be read." }
         let name = draft.trimmedName
-        let reason = await changeTargets { data in
+        let reason = await reasonNotToSave { data in
             if let uid {
                 if let replaced { data.removeTarget(replaced) }
                 try data.editTarget(uid, species: draft.species, league: draft.league, name: name, spec: spec)
@@ -55,20 +41,20 @@ extension AppModel {
             }
         }
         if reason == nil {
-            router.targets.notice = .saved("Saved \"\(name)\"" + (draft.league == league ? "." : " in \(draft.league.label) League."))
+            intake.notice = Notice(text: "Saved \"\(name)\"" + (draft.league == league ? "." : " in \(draft.league.label) League."))
         }
         return reason
     }
 
     func add(_ targets: [ImportedTarget]) async -> String? {
-        let reason = await changeTargets { data in
+        let reason = await reasonNotToSave { data in
             for target in targets {
                 let shared = target.shared
                 data.setTarget(species: shared.species, league: shared.league, name: shared.name, spec: shared.target.json)
             }
         }
         if reason == nil {
-            router.targets.notice = .saved(targets.count == 1 ? "Imported 1 target." : "Imported \(targets.count) targets.")
+            intake.notice = Notice(text: targets.count == 1 ? "Imported 1 target." : "Imported \(targets.count) targets.")
         }
         return reason
     }
@@ -77,12 +63,11 @@ extension AppModel {
     func deleteTarget(_ uid: UUID) async {
         guard let position = data.targets.firstIndex(where: { $0.uid == uid }) else { return }
         let target = data.targets[position]
-        await change { $0.removeTarget(uid) }
-        if problem == nil { router.targets.notice = .deleted(target, position: position) }
+        guard await change({ $0.removeTarget(uid) }) else { return }
+        intake.notice = Notice(text: "Deleted \"\(target.name)\".") { [weak self] in await self?.restore(target, at: position) }
     }
 
-    func restore(_ target: UserTarget, at position: Int) async {
-        router.targets.notice = nil
+    private func restore(_ target: UserTarget, at position: Int) async {
         let isTaken = data.targets.contains { ($0.species, $0.league, $0.name) == (target.species, target.league, target.name) }
         if isTaken {
             problem = "You have another target called \"\(target.name)\" now, so the deleted one was not put back."

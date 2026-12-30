@@ -13,6 +13,7 @@ import SwiftUI
 ///     -seed NUMBER         the same quiz questions every time
 ///     -play right,next,... plays a quiz: right, wrong, next or end
 ///     -import NAME         share a file with the app before it is open; see `ImportFixture`
+///     -share NAME          the same file, but once the first screen is up
 ///     -quizRunning         start in a quiz, before anything else arrives
 ///     -network NAME        what the servers do; see `StubNetwork`. Under a fixture there is never a real network
 ///     -backupFile NAME     export to and import from this file in tmp, without the system's file screens
@@ -83,7 +84,9 @@ enum Harness {
             else { complaints.append("unknown import \(name)") }
         }
         while model.phase != .ready {
-            if case .failed(let reason) = model.phase { return report("the data did not open: \(reason)") }
+            if case .failed(let reason) = model.phase {
+                return report(value("-fixture") == Fixture.newerData.rawValue ? "" : "the data did not open: \(reason)")
+            }
             try? await Task.sleep(for: .milliseconds(30))
         }
         if let name = value("-league") {
@@ -105,6 +108,14 @@ enum Harness {
                 model.router.go(destination)
             } else {
                 complaints.append("unknown route \(text)")
+            }
+        }
+        if let name = value("-share") {
+            if let file = ImportFixture(rawValue: name) {
+                try? await Task.sleep(for: .seconds(1))  // the screen of the route
+                model.receive(file.write(in: model.environment.documents()))
+            } else {
+                complaints.append("unknown import \(name)")
             }
         }
         guard value("-ready") != nil else { return }

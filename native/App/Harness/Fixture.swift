@@ -20,6 +20,14 @@ enum Fixture: String {
     case legacyChanged = "legacy-changed"
     /// This app's own data was lost, and the Python app's files are still there.
     case legacyLost = "legacy-lost"
+    /// The Python app's targets, but no Pokemon.
+    case legacyTargets = "legacy-targets"
+    /// This app's own data was lost, and there never was a Python app.
+    case lost
+    /// `box`, but the save after it, which deleted the user's own target, is damaged.
+    case previous
+    /// The data was saved by a newer version of the app, so it does not open.
+    case newerData = "newer-data"
     /// `box`, and more targets of the user's own: see TargetsFixture.swift.
     case targets
     /// The states of the Pokemon page; see `buildsFixture`.
@@ -44,13 +52,22 @@ enum Fixture: String {
         case .legacyDamaged: try write(legacyDamagedFixture, in: folder)
         case .legacyChanged:
             try write(legacyFixture, in: folder)
-            let names = try GameData.load().species.evolutionLineNames
+            let names = try GameData.bundledOnly().species.evolutionLineNames
             _ = try await LegacyMigration(documents: folder.appending(path: "Documents"), evolutionLines: names).run(store)
             try write(["Documents/gobattlekit_cache/user_thresholds.json":
                 #"{"Medicham": {"Great": {"Added later": {"attack": 105.5, "defense": 0, "stamina": 0}}}}"#], in: folder)
         case .legacyLost:
             try write(legacyFixture, in: folder)
             try write(["user-data.json": "damaged"], in: folder)
+        case .legacyTargets: try write(legacyFixture.filter { $0.key.hasSuffix("/user_thresholds.json") }, in: folder)
+        case .lost: try write(["user-data.json": "damaged"], in: folder)
+        case .previous:
+            // Another store, because this one would remember what it saved.
+            let store = UserDataStore(folder: folder)
+            try await Fixture.box.fill(store, folder)
+            try await store.update { $0.targets = [] }
+            try write(["user-data.json": "damaged"], in: folder)
+        case .newerData: try write(["user-data.json": #"{"format":"gobattlekit-user-data","schemaVersion":99}"#], in: folder)
         case .box:
             try await store.update { data in
                 data.replaceImported(with: PokeGenieCSV(Data(boxFixtureCSV.utf8))!.pokemon, skippedRows: 0, at: date)
@@ -85,7 +102,7 @@ enum Fixture: String {
             try await store.update { $0.targets += try targetsFixture() }
         case .builds: try await fillBuilds(store, at: date)
         case .big:
-            let species = try GameData.load().species
+            let species = try GameData.bundledOnly().species
             var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"
             // Any species without a form in its name, with IVs and levels, from a fixed sequence.
             let names = Set(species.evolution.lines.values.joined()).compactMap { species[$0]?.name }.sorted()
@@ -115,6 +132,11 @@ enum Fixture: String {
             try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_780_000_000)], ofItemAtPath: file.path)
         }
     }
+}
+
+extension GameData {
+    /// What comes with the app.
+    static func bundledOnly() throws -> GameData { try GameData(gamemaster: PvPokeLibrary.Bundled.inApp().data(.gamemaster)) }
 }
 
 /// A file as Poke Genie shares it: iOS puts it in the Inbox and gives the app its address.

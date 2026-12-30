@@ -123,9 +123,13 @@ import Testing
         #expect(usage.files == 1 && usage.bytes == 32208)
     }
 
+    /// With the files that ship, by the names they ship under.
     @Test func filesInTheAppNeedNoNetwork() async throws {
         let server = FakeServer { _, _ in throw URLError(.notConnectedToInternet) }
-        let answer = await library(server, bundle: dives).dive(azumarill, in: species)
+        let library = library(server, bundle: native.appending(path: "App/Resources/Dives"))
+        let answer = await library.dive(azumarill, in: species)
         if case .bundled(let core) = answer { #expect(core.species == "Azumarill") } else { Issue.record("\(answer)") }
+        // The app's list has nothing about Ultra League. That does not mean that nothing is published.
+        #expect(problem(await library.dive(talonflame, in: species)) == .noConnection)
     }
 }

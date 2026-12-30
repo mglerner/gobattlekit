@@ -34,8 +34,7 @@ struct TargetsScreen: View {
                 Menu("Add a target", systemImage: "plus") { AddButtons() }.accessibilityIdentifier("targets.add")
             }
         }
-        .accessibilityIdentifier("targets")  // before the overlay, or it would replace the identifiers in there
-        .overlay(alignment: .bottom) { NoticeBar() }
+        .accessibilityIdentifier("targets")
         .holdsReadiness(while: targets == nil || shown != model.league)
         .task(id: Request(own: model.data.targets, preferences: model.data.preferences, results: model.results?.id)) {
             guard let library = model.targetLibrary else { return }
@@ -326,60 +325,6 @@ struct TargetActions: View {
                 }
             }
             .accessibilityIdentifier("target.delete")
-        }
-    }
-}
-
-/// What was just done, with a way back from a deletion.
-private struct NoticeBar: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-
-    var body: some View {
-        let notice = model.router.targets.notice
-        ZStack {
-            if let notice {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.m) { content(notice) }
-                    VStack(alignment: .leading, spacing: Spacing.s) { content(notice) }
-                }
-                .padding(.horizontal, Spacing.l)
-                .padding(.vertical, Spacing.s)
-                .background(.well, in: .rect(cornerRadius: 14))
-                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.hairline) }
-                .padding(Spacing.l)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("targets.notice")
-            }
-        }
-        .animation(.snappy, value: notice)
-        .task(id: notice) {
-            guard let notice else { return }
-            AccessibilityNotification.Announcement(text(notice)).post()
-            // With VoiceOver it takes longer to get to the button, so it stays.
-            if voiceOver, case .deleted = notice { return }
-            try? await Task.sleep(for: .seconds(8))
-            if !Task.isCancelled { model.router.targets.notice = nil }
-        }
-    }
-
-    private func text(_ notice: TargetsState.Notice) -> String {
-        switch notice {
-        case .deleted(let target, _): "Deleted \"\(target.name)\"."
-        case .saved(let text): text
-        }
-    }
-
-    @ViewBuilder private func content(_ notice: TargetsState.Notice) -> some View {
-        Text(text(notice)).typeRole(.detail).foregroundStyle(.ink).frame(minHeight: minimumTouchSize)
-            .accessibilityIdentifier("targets.notice.text")
-        if case .deleted(let target, let position) = notice {
-            Button("Undo") { Task { await model.restore(target, at: position) } }
-                .typeRole(.rowName)
-                .frame(minHeight: minimumTouchSize)
-                .accessibilityIdentifier("targets.undo")
         }
     }
 }
