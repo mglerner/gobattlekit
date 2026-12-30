@@ -30,7 +30,7 @@ struct BuildsSection: View {
                     }
                     Divider()
                 }
-                Text("The site counts only matchups that IVs decide; material ones are not decided by a single stat. Data of \(dateText(vintage.rankingsDate)), computed by \(dateText(vintage.renderedDate)), for level \(levelText(vintage.levelCap)).")
+                Text("The site counts only matchups that IVs decide; material ones are not decided by a single stat. Data of \(dateText(vintage.rankingsDate)), pages of \(dateText(vintage.renderedDate)), for level \(levelText(vintage.levelCap)).")
                     .typeRole(.note).foregroundStyle(.inkSoft)
             } else {
                 Text("The site has no builds for this choice of shields.").typeRole(.body).foregroundStyle(.ink)

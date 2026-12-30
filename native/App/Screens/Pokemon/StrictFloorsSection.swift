@@ -29,7 +29,7 @@ struct StrictFloorsSection: View {
 
     var body: some View {
         PageSection("Strict stat floors") {
-            Text("Each asks for a stat that few spreads reach. A copy meets one or it does not; being in a build changes nothing here.")
+            Text("Each asks for certain stats, which often only a few spreads reach. A copy meets one or it does not; being in a build changes nothing here.")
                 .typeRole(.body).foregroundStyle(.ink)
             ForEach(TargetGroup.groups(verdict.targets, by: \.self)) { group in
                 VStack(alignment: .leading, spacing: 0) {

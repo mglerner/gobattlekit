@@ -107,7 +107,7 @@ import Testing
         let difference = wins(most) - wins(fewest)
         #expect(a.words.text(.aheadByWins, about: a[most.text])
                 == "Next is \(fewest.text), with \(difference) fewer \(difference == 1 ? "win" : "wins").")
-        #expect(a.words.text(.aheadByBuild, about: a[fewest.text]) == "Next is \(outside), in no build.")
+        #expect(a.words.text(.aheadByBuild, about: a[fewest.text])!.hasPrefix("Next is \(outside), in no build, with "))
         #expect(a.answer!.headline == "Build \(most.text).")
         #expect(a.answer!.details.contains { $0.hasPrefix("It wins \(wins(most)) of 603 simulated matchups") && $0.hasSuffix("by stat product.") })
 
@@ -139,7 +139,8 @@ import Testing
             let tie = "Too close to call between \(a.text) and \(b.text): \(place), same wins, same stat product."
             let answer = try #require(made.answer)
             if tier == .primary {
-                #expect(answer.headline == tie && answer.details.first == "Both are in Build 1 (all shields).")
+                #expect(answer.headline == "Too close to call between \(a.text) and \(b.text).")
+                #expect(Array(answer.details.prefix(2)) == ["Same build, same wins, same stat product.", "Both are in Build 1 (all shields)."])
             } else {
                 #expect(answer.headline == "None of your 2 copies is in a build." && answer.details.first == tie)
             }
@@ -167,11 +168,37 @@ import Testing
         let record = { (ivs: String) in made[ivs].record!.wins }
         let difference = record("0/15/15") - record("12/10/9")
         #expect(made.answer!.action == "Power it up from level 15 to 45.5, for 1499 CP.")
-        #expect(made.answer!.details.last == "12/10/9 needs the least power-up, level 38 to 39.5: in no build, \(difference) fewer wins, rank \(made["12/10/9"].rank!).")
+        let place = "in no build, with \(difference) fewer wins."
+        #expect(Array(made.answer!.details.suffix(2)) == ["Next is 12/10/9, \(place)", "That one needs the least power-up, level 38 to 39.5."])
+        let three = try make("azumarill", dive: dive(Fixture.azumarill), copies: ["0/15/15@15", "1/15/15@15", "12/10/9@38"])
+        #expect(three.answer!.details.last!.hasPrefix("12/10/9 needs the least power-up, level 38 to 39.5: in no build, "))
         #expect(!(try make("azumarill", copies: ["0/15/15@35", "12/10/9@38"]).answer!.spoken.contains("least power-up")))
     }
 
     // MARK: Honesty
+
+    /// Builds come before wins, so a copy further down can win more. Whenever one does, the answer says so.
+    @Test func saysWhenAnotherWinsMore() throws {
+        let id = "azumarill", azumarill = try dive(Fixture.azumarill)
+        let builds = try #require(bundledBuilds.builds(for: SpeciesID(rawValue: id), in: .great)?.presets[.allShields])
+        func wins(_ ivs: IVs) -> Int { BuildRecommendation.record(of: ivs, in: azumarill, .allShields)!.wins }
+        let sorted = IVs.all.sorted { wins($0) < wins($1) }
+        let isIn = { (ivs: IVs) in builds.placement(of: ivs).tier == .primary }, isOut = { (ivs: IVs) in builds.placement(of: ivs).tier == .outside }
+        let low = sorted.first(where: isIn)!, high = sorted.last(where: isOut)!
+        let more = wins(high) - wins(low)
+        try #require(more > 1)
+        let two = try make(id, dive: azumarill, copies: [low.text, high.text])
+        #expect(two.answer!.headline == "Build \(low.text).")
+        #expect(two.answer!.spoken.contains("Next is \(high.text), in no build, with \(more) more wins. Builds come before wins in this order."))
+        let tied = try make(id, dive: azumarill, copies: [low.text, low.text, high.text])
+        #expect(tied.answer!.details.last == "\(high.text), in no build, has \(more) more wins: builds come before wins in this order.")
+        // Named even when it is not next.
+        let wide = sorted.first { builds.placement(of: $0).tier == .wide }!
+        let three = try make(id, dive: azumarill, copies: [low.text, wide.text, high.text])
+        #expect(three.answer!.spoken.contains("Next is \(wide.text)"))
+        #expect(three.answer!.spoken.contains("\(high.text), in no build, has \(more) more wins"))
+        #expect(three.answer!.spoken.localizedCaseInsensitiveContains("builds come before wins in this order."))
+    }
 
     /// Over every bundled page and every preset: "meets" is said exactly of floors that `VerdictEngine` found
     /// met, no gap is 0, a headline says "Build" only of a copy in one, and no word promises too much.

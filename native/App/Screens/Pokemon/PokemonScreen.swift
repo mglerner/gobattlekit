@@ -156,7 +156,7 @@ struct SiteLink: View {
             Button { openURL(link.url) } label: {
                 Label("Open on pogodives.com", systemImage: "arrow.up.right").typeRole(.rowName)
             }
-            .buttonStyle(.bordered).controlSize(.large)
+            .buttonStyle(.outlined)
             .accessibilityIdentifier("pokemon.site")
             Text("Its Meta Explorer opens in your browser with \(link.copyCount == 0 ? "this Pokemon" : link.copyCount == 1 ? "this copy" : "\(link.copyCount) of your copies") and \(link.opponentCount) opponents.")
                 .typeRole(.note).foregroundStyle(.inkSoft)

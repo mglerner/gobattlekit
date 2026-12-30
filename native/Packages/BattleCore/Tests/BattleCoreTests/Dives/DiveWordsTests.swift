@@ -3,6 +3,16 @@ import Foundation
 import Testing
 
 @Suite struct DiveWordsTests {
+    /// The setting for whose play to count must reach the results.
+    @Test func playsDiffer() throws {
+        let dive = try dive(Fixture.azumarill)
+        let copies = stride(from: 0, to: 4096, by: 512).map { DiveCopy(id: "\($0)", ivs: IVs.all[$0], level: 1) }
+        let records = try [DivePlay.pogodives, .pvpoke].map { play in
+            try #require(DiveComparison(Array(copies.prefix(6)), in: dive, play: play)).copies.map { $0.record(preset: .allShields)?.wins }
+        }
+        #expect(records[0] != records[1])
+    }
+
     @Test func shields() {
         let words = (0...2).flatMap { own in (0...2).map { DiveShields(own: own, opponent: $0).words } }
         #expect(words == [

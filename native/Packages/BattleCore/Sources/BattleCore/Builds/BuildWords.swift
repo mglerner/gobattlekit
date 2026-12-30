@@ -140,7 +140,8 @@ public struct BuildAnswer: Hashable, Sendable {
             }
             if isTie { details.append(tie) } else if usable > 1 { details.append("\(first.copy.ivs.text) comes first.") }
         } else if isTie {
-            headline = tie
+            headline = BuildWords.tie(best, saysWhy: false)
+            details += [BuildWords.tieReasons(best)].compactMap(\.self)
         } else if first.placement == nil {
             headline = all.count == 1 ? "Your one copy is \(first.copy.ivs.text)." : "By stat product, \(first.copy.ivs.text) comes first."
         } else {
@@ -149,6 +150,7 @@ public struct BuildAnswer: Hashable, Sendable {
 
         if isTie {
             details.append(contentsOf: words.shared(by: best, saysPlacement: first.placement != nil, isWithheld: isWithheld))
+            details += [words.moreWins(than: first, isNextNamed: false)].compactMap(\.self)
         } else {
             let reasons = Set(first.reasons)
             for reason in [BuildReason.inBuild, .inWideBuildOnly, .inFamilyOnly, .noBuildsKnown] where reasons.contains(reason) {
@@ -161,9 +163,13 @@ public struct BuildAnswer: Hashable, Sendable {
             for reason in [BuildReason.aheadByBuild, .aheadByWins, .aheadByStatProduct] where reasons.contains(reason) {
                 details += [words.text(reason, about: first)].compactMap(\.self)
             }
-            details += [words.closestToItsLevel(than: first)].compactMap(\.self)
+            details += [words.moreWins(than: first), words.closestToItsLevel(than: first)].compactMap(\.self)
         }
-        action = isTie ? nil : words.text(.needsPowerUp, about: first)
+        // After "None of your copies" there is no "it".
+        let isNamed = !headline.hasPrefix("None of")
+        action = isTie ? nil : words.text(.needsPowerUp, about: first).map {
+            isNamed ? $0 : $0.replacing("Power it up", with: "Power \(first.copy.ivs.text) up")
+        }
         self.details = details
 
         func first(_ verdicts: [BuildRecommendation.Verdict]) -> String { verdicts[0].copy.ivs.text }
@@ -193,8 +199,8 @@ public struct BuildWords: Sendable {
         guard let check = checks[verdict.id], !check.targets.isEmpty else { return nil }
         let count = check.targets.count
         switch strictReason(verdict) {
-        case .meetsStrictTarget: return count == 1 ? "Meets the one floor" : "Meets \(check.metCount) of \(count) floors"
-        case .missesEveryStrictTarget: return count == 1 ? "Misses the one floor" : "Misses all \(count) floors"
+        case .meetsStrictTarget: return count == 1 ? "Meets the one floor" : count == check.metCount ? "Meets \(count == 2 ? "both" : "all \(count)") floors" : "Meets \(check.metCount) of \(count) floors"
+        case .missesEveryStrictTarget: return count == 1 ? "Misses the one floor" : "Misses \(count == 2 ? "both" : "all \(count)") floors"
         default: return nil
         }
     }
@@ -241,7 +247,10 @@ public struct BuildWords: Sendable {
 
         case .aheadByBuild:
             guard let next = next(after: verdict) else { return nil }
-            return "Next is \(next.copy.ivs.text), \(Self.place(next.placement))."
+            // Builds come before wins, so the next one can win more. That must not go unsaid.
+            let wins = difference(next, from: verdict).map { ", with \($0)" } ?? ""
+            let rule = winsMore(next, than: verdict) ? " Builds come before wins in this order." : ""
+            return "Next is \(next.copy.ivs.text), \(Self.place(next.placement))\(wins).\(rule)"
         case .aheadByWins:
             guard let next = next(after: verdict), let mine = verdict.record?.wins, let theirs = next.record?.wins else { return nil }
             return "Next is \(next.copy.ivs.text), with \(mine - theirs) fewer \(mine - theirs == 1 ? "win" : "wins")."
@@ -273,13 +282,32 @@ public struct BuildWords: Sendable {
         guard let mine = levels(first), let closest = recommendation.verdicts.filter({ levels($0) != nil })
             .min(by: { levels($0)! < levels($1)! }), closest.id != first.id, let its = levels(closest), mine - its >= 10,
             let from = closest.copy.level, let to = closest.built?.level else { return nil }
+        let least = "needs the least power-up\(its == 0 ? ", none" : ", level \(levelText(from)) to \(levelText(to))")"
+        if closest.id == next(after: first)?.id { return "That one \(least)." }
         var facts: [String] = []
         if closest.placement != nil { facts.append(Self.place(closest.placement)) }
-        if let a = first.record?.wins, let b = closest.record?.wins {
-            facts.append(a == b ? "as many wins" : "\(abs(a - b)) \(b < a ? "fewer" : "more") \(abs(a - b) == 1 ? "win" : "wins")")
-        }
-        if let rank = closest.rank { facts.append("rank \(rank)") }
-        return "\(closest.copy.ivs.text) needs the least power-up\(its == 0 ? ", none" : ", level \(levelText(from)) to \(levelText(to))"): \(facts.joined(separator: ", "))."
+        facts += [difference(closest, from: first), closest.rank.map { "rank \($0)" }].compactMap(\.self)
+        return "\(closest.copy.ivs.text) \(least): \(facts.joined(separator: ", "))."
+    }
+
+    /// A copy further down that wins more than the first, unless "Next is" has said so.
+    func moreWins(than first: BuildRecommendation.Verdict, isNextNamed: Bool = true) -> String? {
+        guard let most = recommendation.verdicts.filter({ $0.place != nil && $0.record != nil }).max(by: { $0.record!.wins < $1.record!.wins }),
+              winsMore(most, than: first), let next = next(after: first),
+              !isNextNamed || next.record?.wins != most.record?.wins, let more = difference(most, from: first) else { return nil }
+        let rule = isNextNamed && winsMore(next, than: first) ? "." : ": builds come before wins in this order."
+        return "\(most.copy.ivs.text), \(Self.place(most.placement)), has \(more)\(rule)"
+    }
+
+    private func winsMore(_ a: BuildRecommendation.Verdict, than b: BuildRecommendation.Verdict) -> Bool {
+        guard let a = a.record?.wins, let b = b.record?.wins else { return false }
+        return a > b
+    }
+
+    /// "5 fewer wins"
+    private func difference(_ verdict: BuildRecommendation.Verdict, from first: BuildRecommendation.Verdict) -> String? {
+        guard let a = first.record?.wins, let b = verdict.record?.wins else { return nil }
+        return a == b ? "as many wins" : "\(abs(a - b)) \(b < a ? "fewer" : "more") \(abs(a - b) == 1 ? "win" : "wins")"
     }
 
     static func wins(_ record: DiveRecord) -> String {
@@ -287,11 +315,19 @@ public struct BuildWords: Sendable {
     }
 
     /// "Too close to call between 0/14/8 and 1/15/11: same build, same wins, same stat product."
-    static func tie(_ verdicts: [BuildRecommendation.Verdict]) -> String {
+    static func tie(_ verdicts: [BuildRecommendation.Verdict], saysWhy: Bool = true) -> String {
         guard verdicts.count > 1 else { return "" }
         let ivs = Set(verdicts.map(\.copy.ivs))
         if ivs.count == 1 { return "Too close to call: \(verdicts.count) copies have the same IVs, \(verdicts[0].copy.ivs.text)." }
-        return "Too close to call between \(names(verdicts)): " + (same(verdicts[0]) + ["same stat product"]).joined(separator: ", ") + "."
+        return "Too close to call between \(names(verdicts))"
+            + (saysWhy ? ": " + (same(verdicts[0]) + ["same stat product"]).joined(separator: ", ") : "") + "."
+    }
+
+    /// "Same build, same wins, same stat product." Nil if they are the same spread.
+    static func tieReasons(_ verdicts: [BuildRecommendation.Verdict]) -> String? {
+        guard Set(verdicts.map(\.copy.ivs)).count > 1 else { return nil }
+        let text = (same(verdicts[0]) + ["same stat product"]).joined(separator: ", ")
+        return text.prefix(1).uppercased() + text.dropFirst() + "."
     }
 
     /// About copies that share the first place.

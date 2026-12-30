@@ -147,14 +147,19 @@ private struct ComparePage: View {
     /// "With 7/15/13 instead of 9/15/10", each of which is a menu when there is a choice.
     private var sides: some View {
         let usable = facts.comparison.copies.indices.filter { !facts.comparison.copies[$0].settings.isEmpty }
-        return VStack(alignment: .leading, spacing: 0) {
-            menu("With", facts.copies[mine].ivText, id: "compare.mine", usable.count < 2 ? [] : usable.map(Side.copy)) { side in
-                guard case .copy(let index) = side else { return }
-                if other == side { other = .copy(mine) }
-                mine = index
-            }
-            menu("instead of", name(other), id: "compare.baseline", usable.filter { $0 != mine }.map(Side.copy) + [.rankOne]) { other = $0 }
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) { menus(usable) }
+            VStack(alignment: .leading, spacing: 0) { menus(usable) }
         }
+    }
+
+    @ViewBuilder private func menus(_ usable: [Int]) -> some View {
+        menu("With", facts.copies[mine].ivText, id: "compare.mine", usable.count < 2 ? [] : usable.map(Side.copy)) { side in
+            guard case .copy(let index) = side else { return }
+            if other == side { other = .copy(mine) }
+            mine = index
+        }
+        menu("instead of", name(other), id: "compare.baseline", usable.filter { $0 != mine }.map(Side.copy) + [.rankOne]) { other = $0 }
     }
 
     private func menu(_ lead: String, _ value: String, id: String, _ sides: [Side], choose: @escaping (Side) -> Void) -> some View {
@@ -192,7 +197,7 @@ private struct ComparePage: View {
             }
             if isCut {
                 Button("Show all \(groups.count) opponents") { showsAll = true }
-                    .typeRole(.rowName).buttonStyle(.bordered).controlSize(.large)
+                    .typeRole(.rowName).buttonStyle(.outlined)
                     .accessibilityIdentifier("compare.all")
             }
         }
@@ -240,7 +245,7 @@ private struct CompareCard: View {
                 Text("\(record.wins) wins, \(record.ties) \(record.ties == 1 ? "tie" : "ties"), \(record.losses) losses")
                     .typeRole(.number).foregroundStyle(.ink)
                 if let spread = result.spread {
-                    Text("Rank \(spread.rank). \(stats(spread.stats))").typeRole(.detail).foregroundStyle(.inkSoft)
+                    Text(verbatim: "Rank \(spread.rank). \(stats(spread.stats))").typeRole(.detail).foregroundStyle(.inkSoft)
                 }
             } else {
                 Text("Too high for \(facts.league.label) League, so there are no results.").typeRole(.detail).foregroundStyle(.ink)
@@ -254,7 +259,7 @@ private struct CompareCard: View {
 
     @ViewBuilder private func heading(_ copy: CopyVerdict) -> some View {
         Text(copy.ivText).typeRole(.figure).foregroundStyle(.ink)
-        if let placement = facts.builds?.presets[preset]?.placement(of: copy.ivs) { BuildChip(placement: placement) }
+        if !facts.comparison.copies[index].settings.isEmpty, let placement = facts.builds?.presets[preset]?.placement(of: copy.ivs) { BuildChip(placement: placement) }
     }
 
     private func stats(_ stats: StatTriple) -> String {

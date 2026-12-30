@@ -9,7 +9,7 @@ struct WhichToBuildSection: View {
     @Bindable var choices: BuildChoices
     /// The copies picked for comparing, by id. Nil while the player is not picking.
     @Binding var picked: [String]?
-    @Environment(\.dynamicTypeSize) private var type
+    @Environment(AppModel.self) private var model
     @State private var open: Set<String> = []
     @State private var showsAll = false
     private static let firstCount = 5
@@ -122,7 +122,7 @@ struct WhichToBuildSection: View {
                 Text(usable.count == 1 ? "Compare it with the rank 1 spread" : "Compare \(usable[0].copy.ivs.text) with \(usable[1].copy.ivs.text)")
                     .typeRole(.rowName).multilineTextAlignment(.leading)
             }
-            .buttonStyle(.bordered).controlSize(.large)
+            .buttonStyle(.outlined)
             .accessibilityIdentifier("pokemon.compare")
             if usable.count > 2 {
                 Button("Choose which copies to compare") { picked = [] }
@@ -139,6 +139,7 @@ struct WhichToBuildSection: View {
             if let builds = facts.builds, let vintage = facts.vintage {
                 Text("\(choices.preset.explanation) Simulated by pogodives.com with its own play, against \(builds.opponents) opponents, with the data of \(dateText(vintage.rankingsDate)), for level \(levelText(vintage.levelCap)).")
             }
+            if facts.builds != nil && model.matchupPlay == .pvpoke { Text("Builds exist only for that play. Yours, PvPoke, is used when you compare copies.") }
             if let note = levelNote { Text(note) }
         }
         .typeRole(.note).foregroundStyle(.inkSoft)
@@ -152,6 +153,22 @@ struct WhichToBuildSection: View {
             ? "Strict stat floors are checked at level \(levelText(facts.verdict.maxLevel)), as you set for best buddies. The order of the copies is for level \(levelText(league.maxLevel))."
             : nil
     }
+}
+
+/// A quiet button: an outline, so that it does not weigh more than the answer.
+struct OutlinedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.foregroundStyle(.ink)
+            .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
+            .frame(minHeight: minimumTouchSize)
+            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.quietMark, lineWidth: 1) }
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+extension ButtonStyle where Self == OutlinedButtonStyle {
+    static var outlined: OutlinedButtonStyle { OutlinedButtonStyle() }
 }
 
 private struct AnswerText: View {
@@ -324,7 +341,7 @@ struct BuildChip: View {
 
     var body: some View {
         let isIn = placement.tier != .outside
-        Text(placement.chip).typeRole(.detail).foregroundStyle(isIn ? .ink : .inkSoft)
+        Text(placement.chip).typeRole(.detail).fixedSize(horizontal: false, vertical: true).foregroundStyle(isIn ? .ink : .inkSoft)
             .padding(.horizontal, isIn ? Spacing.s : 0).padding(.vertical, isIn ? 2 : 0)
             .background { if isIn { RoundedRectangle(cornerRadius: 6).strokeBorder(.quietMark, lineWidth: 1) } }
     }
