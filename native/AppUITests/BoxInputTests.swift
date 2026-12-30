@@ -1,0 +1,121 @@
+import XCTest
+
+/// Getting Pokemon into the box: typed in, imported, and brought over from the Python app.
+@MainActor
+final class BoxInputTests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    private func launch(_ arguments: String...) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = arguments
+        app.launch()
+        return app
+    }
+
+    @discardableResult private func element(_ id: String, in app: XCUIApplication, line: UInt = #line) -> XCUIElement {
+        let found = app.descendants(matching: .any)[id].firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 20), "\(id) is not on screen", line: line)
+        return found
+    }
+
+    private func wait(for element: XCUIElement, label text: String) {
+        expectation(for: NSPredicate(format: "label CONTAINS %@", text), evaluatedWith: element)
+        waitForExpectations(timeout: 20)
+    }
+
+    private func enter(_ ivs: Int..., in app: XCUIApplication) { for iv in ivs { element("check.key.\(iv)", in: app).tap() } }
+
+    /// From an empty box: choose a species, three keys, the verdict; save, and the next one is compared with it.
+    func testTypeInAndSeeTheVerdict() {
+        let app = launch("-fixture", "empty")
+        element("box.empty.check", in: app).tap()
+        element("species", in: app)
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("azuma")
+        element("species.row.azumarill", in: app).tap()
+
+        enter(0, 15, 15, in: app)
+        let sentence = element("check.sentence.azumarill", in: app)
+        XCTAssertTrue(sentence.label.hasPrefix("Meets none of 4 targets."), sentence.label)
+        element("check.save", in: app).tap()
+        XCTAssertTrue(element("check.saved", in: app).label.hasPrefix("Saved 0/15/15."))
+
+        // The species stays. Without a CP, meeting a target depends on it.
+        enter(15, 0, 0, in: app)
+        XCTAssertTrue(element("check.sentence.azumarill", in: app).label.hasPrefix("Meets Attack 101.32, if it is not already past the cap."))
+        XCTAssertTrue(element("check.comparison.azumarill", in: app).label.hasPrefix("Better than your best copy, 0/15/15"))
+        element("check.save", in: app).tap()
+        wait(for: element("check.saved", in: app), label: "Saved 15/0/0.")
+        element("close", in: app).tap()
+        XCTAssertTrue(element("box.summary", in: app).label.contains("0 of 2 Pokemon meet a target"))
+        XCTAssertTrue(element("box.row.azumarill", in: app).label.contains("1 more if under the cap"))
+    }
+
+    func testCPThatCannotBeIsNotSaved() {
+        let app = launch("-fixture", "empty", "-route", "check:azumarill,4/14/11")
+        let cp = element("check.cp", in: app)
+        cp.tap()
+        cp.typeText("801")
+        element("check.cp.done", in: app).tap()
+        XCTAssertTrue(element("check.wrongcp", in: app).label.contains("798 and 819"))
+        XCTAssertFalse(element("check.save", in: app).isEnabled)
+    }
+
+    func testChangeDeleteAndUndo() {
+        let app = launch("-fixture", "box", "-route", "entries")
+        element("entries.import", in: app)
+        // The list makes a row only when it is near the screen.
+        let row = app.descendants(matching: .any)["entries.manual.7/15/13"].firstMatch
+        for _ in 0..<8 where !row.exists || row.frame.maxY > app.frame.maxY - 120 { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.exists)
+        row.swipeLeft()
+        element("entries.delete", in: app).tap()
+        let notice = element("notice.text", in: app)
+        XCTAssertTrue(notice.label.contains("Deleted Medicham 7/15/13. Medicham: 2 of 8 copies meet a target."), notice.label)
+        element("notice.button", in: app).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+
+        row.tap()
+        element("check.iv.attack", in: app).tap()
+        element("check.key.8", in: app).tap()
+        let cp = element("check.cp", in: app)
+        cp.tap()
+        cp.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
+        element("check.cp.done", in: app).tap()
+        element("check.save", in: app).tap()
+        element("entries.manual.8/15/13", in: app)
+    }
+
+    /// The file is shared before the app is open, as when it is closed at the time.
+    func testImport() {
+        let app = launch("-fixture", "box", "-import", "box")
+        XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
+        XCTAssertTrue(element("import.skipped", in: app).label.contains("2 unreadable rows left out"))
+        XCTAssertTrue(element("import.overcap", in: app).label.contains("already past the cap"))
+        element("close", in: app).tap()
+        XCTAssertTrue(element("box.summary", in: app).label.contains("of 63 Pokemon"))  // the three typed in are kept
+    }
+
+    func testImportWaitsForAQuiz() {
+        let app = launch("-fixture", "empty", "-import", "box", "-quizRunning")
+        XCTAssertTrue(element("notice.text", in: app).label.contains("when you finish this quiz"))
+        XCTAssertTrue(element("box.empty.check", in: app).exists)
+    }
+
+    func testOldDataIsBroughtOver() {
+        let app = launch("-fixture", "legacy-damaged")
+        XCTAssertEqual(element("oldapp.headline", in: app).label, "Brought over 8 targets, 8 imported Pokemon, and 4 you typed in")
+        element("oldapp.unreadable", in: app).tap()
+        XCTAssertTrue(element("oldapp.unreadable.0", in: app).label.contains("Azumarill"))
+        app.navigationBars.buttons.firstMatch.tap()
+        element("close", in: app).tap()
+        XCTAssertTrue(element("box.summary", in: app).label.contains("of 12 Pokemon"))
+    }
+
+    func testOldDataThatChangedIsAskedAbout() {
+        let app = launch("-fixture", "legacy-changed")
+        element("oldapp.merge", in: app).tap()
+        XCTAssertEqual(element("oldapp.headline", in: app).label, "Brought over 1 target")
+    }
+}
