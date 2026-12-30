@@ -80,10 +80,28 @@ final class SmokeTests: XCTestCase {
     func testLargestText() {
         let app = launch("-fixture", "box", "-textSize", "AX5")
         expect("box.summary", in: app)
-        app.swipeUp()
+        // The largest figures of the page are read out, and the button is big enough and on the screen.
+        XCTAssertTrue(element("box.summary", in: app).label.contains("of 63 Pokemon meet a target"))
+        let check = element("box.check", in: app)
+        for _ in 0..<6 where !check.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(check.isHittable && check.frame.height >= 44)
+        assertFits(check, in: app)
+
+        // A row grows downwards, never past the edge, and still leads to the answer.
+        let row = element("box.row.medicham", in: app)
+        for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
+        assertFits(row, in: app)
+        XCTAssertGreaterThan(row.frame.height, 150)
         keep("box rows AX5", of: app)
-        app.swipeUp()
-        app.swipeUp()
-        keep("box rows AX5 further", of: app)
+        row.tap()
+        let answer = element("pokemon.answer", in: app)
+        XCTAssertTrue(answer.waitForExistence(timeout: 20))
+        assertFits(answer, in: app)
+        keep("pokemon AX5", of: app)
+    }
+
+    private func assertFits(_ element: XCUIElement, in app: XCUIApplication, line: UInt = #line) {
+        XCTAssertGreaterThanOrEqual(element.frame.minX, 0, line: line)
+        XCTAssertLessThanOrEqual(element.frame.maxX, app.frame.maxX, line: line)
     }
 }

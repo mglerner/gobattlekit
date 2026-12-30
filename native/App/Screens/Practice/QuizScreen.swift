@@ -92,7 +92,7 @@ private struct QuizFlow<Question: QuizFace>: View {
                 QuizScreen(run: run)
             }
         }
-        .noticeHost()
+        .noticeHost(on: .quiz)
         .navigationTitle(name.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -117,8 +117,7 @@ private struct QuizFlow<Question: QuizFace>: View {
         let name = name, score = run.score, isReview = run.reviewCount != nil
         let results = run.finished.map { PracticeResult($0.question.item, isFirstTry: $0.isFirstTry) }
         Task {
-            await model.change { $0.recordPractice(name, score: score, results: results, isReview: isReview) }
-            isSaved = model.problem == nil
+            isSaved = await model.change { $0.recordPractice(name, score: score, results: results, isReview: isReview) }
         }
     }
 

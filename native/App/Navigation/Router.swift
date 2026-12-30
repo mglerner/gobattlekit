@@ -13,6 +13,9 @@ struct PathEntry: Hashable {
     var zoom: ZoomSource?
 }
 
+/// Where an alert or a notice has to be to be seen: one of the tabs cannot show over a sheet.
+enum Layer { case tabs, sheet, quiz }
+
 /// What is on screen. The only place that knows.
 @MainActor @Observable
 final class Router {
@@ -21,9 +24,17 @@ final class Router {
     var sheet: Sheet?
     /// Covers everything until the user closes it. `go` leaves it alone.
     var quiz: QuizRequest?
+    /// A sheet or a quiz is on screen, also while it is on its way out: what is presented then gets lost.
+    var isCovered = false
     let targets = TargetsState()
     /// What is typed in the search tab.
     var searchText = ""
+
+    /// Nil for the moment that a cover takes to go.
+    var top: Layer? { quiz != nil ? .quiz : sheet != nil ? .sheet : isCovered ? nil : .tabs }
+
+    /// Call when a cover is gone. Another may have taken its place.
+    func didUncover() { isCovered = sheet != nil || quiz != nil }
 
     func path(_ tab: AppTab) -> Binding<[PathEntry]> {
         Binding { self.paths[tab, default: []] } set: { new in

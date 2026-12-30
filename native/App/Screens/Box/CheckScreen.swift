@@ -76,17 +76,15 @@ struct CheckScreen: View {
             }
         }
         .accessibilityIdentifier("check")  // inside the inset, or the keys would get this identifier too
-        .safeAreaInset(edge: .bottom, spacing: 0) { if !type.isAccessibilitySize { bottom } }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !type.isAccessibilitySize { bottom } else if isTypingCP { bar { typed } }
+        }
         .navigationTitle(request.editing == nil ? "Check" : "Change")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { LeaguePicker() }
             ToolbarItem(placement: .confirmationAction) {
                 Button(request.editing == nil ? "Done" : "Cancel") { dismiss() }.accessibilityIdentifier("close")
-            }
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { isTypingCP = false }.accessibilityIdentifier("check.cp.done")
             }
         }
         .navigationDestination(isPresented: $isPicking) {
@@ -168,9 +166,14 @@ struct CheckScreen: View {
         if let editing = request.editing {
             Task { if await model.change({ try $0.editManual(editing, pokemon) }) { dismiss() } }
         } else {
+            // At once, because the next one is typed in while this one is saved. It comes back if that fails.
+            let entered = (ivs, slot, cp)
             next()
             Task {
-                guard await model.change({ $0.addManual(pokemon) }), let copy = model.data.manual.last else { return }
+                guard await model.change({ $0.addManual(pokemon) }), let copy = model.data.manual.last else {
+                    (ivs, slot, cp) = entered
+                    return
+                }
                 saved = Saved(copy: copy, sentence: sentence)
             }
         }
@@ -207,8 +210,10 @@ struct CheckScreen: View {
             Text("Saved \(ivs.attack)/\(ivs.defense)/\(ivs.stamina). \(saved.sentence)").typeRole(.detail).foregroundStyle(.ink)
                 .accessibilityIdentifier("check.saved")
             Button {
-                self.saved = nil
-                Task { await model.change { $0.removeManual(saved.copy.id) } }
+                Task {
+                    guard await model.change({ $0.removeManual(saved.copy.id) }), self.saved?.copy.id == saved.copy.id else { return }
+                    self.saved = nil
+                }
             } label: {
                 Text("Undo").typeRole(.rowName).frame(minHeight: minimumTouchSize).contentShape(.rect)
             }
@@ -254,14 +259,30 @@ struct CheckScreen: View {
     }
 
     private var bottom: some View {
-        VStack(spacing: Spacing.m) {
-            IVPad(ivs: $ivs, slot: $slot, cp: $cp, isTypingCP: $isTypingCP)
-            if !isTypingCP { buttons }
+        bar {
+            VStack(spacing: Spacing.m) {
+                IVPad(ivs: $ivs, slot: $slot, cp: $cp, isTypingCP: $isTypingCP)
+                if isTypingCP { typed } else { buttons }
+            }
         }
-        .padding(.horizontal, Spacing.l)
-        .padding(.vertical, Spacing.m)
-        .background(.surface)
-        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func bar(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.m)
+            .background(.surface)
+            .overlay(alignment: .top) { Divider() }
+    }
+
+    /// The number pad has no return key. Not in a toolbar of the keyboard: with anything in one, SwiftUI warns of an
+    /// "invalid frame dimension" each time the keyboard comes up.
+    private var typed: some View {
+        Button { isTypingCP = false } label: { Text("Done").typeRole(.rowName).frame(maxWidth: .infinity) }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .accessibilityLabel("Close the keyboard")
+            .accessibilityIdentifier("check.cp.done")
     }
 
     private var buttons: some View {

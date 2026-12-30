@@ -23,6 +23,13 @@ final class BoxInputTests: XCTestCase {
         waitForExpectations(timeout: 20)
     }
 
+    private func keep(_ name: String, of app: XCUIApplication) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
     private func enter(_ ivs: Int..., in app: XCUIApplication) { for iv in ivs { element("check.key.\(iv)", in: app).tap() } }
 
     /// From an empty box: choose a species, three keys, the verdict; save, and the next one is compared with it.
@@ -57,6 +64,7 @@ final class BoxInputTests: XCTestCase {
         let cp = element("check.cp", in: app)
         cp.tap()
         cp.typeText("801")
+        keep("typing a CP", of: app)
         element("check.cp.done", in: app).tap()
         XCTAssertTrue(element("check.wrongcp", in: app).label.contains("798 and 819"))
         XCTAssertFalse(element("check.save", in: app).isEnabled)
@@ -111,6 +119,65 @@ final class BoxInputTests: XCTestCase {
         XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
         element("close", in: app).tap()
         XCTAssertTrue(element("box.summary", in: app).label.contains("of 60 Pokemon"))
+    }
+
+    /// Settings hold nothing that could be lost, so they make way.
+    func testAFileClosesTheSettings() {
+        let app = launch("-fixture", "empty", "-route", "settings:help", "-share", "box")
+        XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
+        element("close", in: app).tap()
+        XCTAssertTrue(element("box.summary", in: app).label.contains("of 60 Pokemon"))
+    }
+
+    /// What is being typed in stays, and the page says what waits.
+    func testAFileWaitsForWhatIsTypedIn() {
+        let app = launch("-fixture", "empty", "-route", "check:azumarill,4/14/11", "-share", "box")
+        let notice = element("notice.text", in: app)
+        XCTAssertTrue(notice.label.contains("when you close this page"), notice.label)
+        XCTAssertTrue(notice.isHittable)
+        element("check.sentence.azumarill", in: app)
+        element("close", in: app).tap()
+        XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
+    }
+
+    /// An alert and a sheet at the same time: both are there.
+    func testAProblemIsSaidOverASheet() {
+        for route in ["settings", "check:azumarill,4/14/11"] {
+            let app = launch("-fixture", "box", "-route", route, "-import", "damaged")
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 20), route)
+            XCTAssertTrue(alert.staticTexts.element(boundBy: 1).label.contains("no Pokemon that this app can read"), route)
+            alert.buttons["OK"].tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+            element("close", in: app).tap()
+            XCTAssertTrue(element("box.summary", in: app).isHittable)
+        }
+    }
+
+    func testDamagedDataIsSaid() {
+        for (fixture, text, pokemon) in [("lost", "set aside on this phone, not deleted", nil), ("previous", "Your last change may be missing", "of 63 Pokemon")] {
+            let app = launch("-fixture", fixture)
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 20), fixture)
+            XCTAssertTrue(alert.staticTexts.element(boundBy: 1).label.contains(text), fixture)
+            alert.buttons["OK"].tap()
+            if let pokemon { XCTAssertTrue(element("box.summary", in: app).label.contains(pokemon)) } else { element("box.empty.check", in: app) }
+        }
+    }
+
+    func testDataOfANewerVersionIsNotOpened() {
+        let app = launch("-fixture", "newer-data")
+        XCTAssertTrue(app.staticTexts["Nothing was changed. It was saved by a newer version of this app. Update the app, then open it again."]
+            .waitForExistence(timeout: 20))
+    }
+
+    /// With targets of the older app but no Pokemon, the Box is empty and still leads to what was brought over.
+    func testAnEmptyBoxLeadsToWhatWasBroughtOver() {
+        let app = launch("-fixture", "legacy-targets", "-route", "box")
+        let button = element("box.empty.receipt", in: app)
+        for _ in 0..<6 where !button.isHittable { app.swipeUp(velocity: .slow) }
+        button.tap()
+        XCTAssertTrue(element("oldapp.headline", in: app).label.hasPrefix("Brought over"))
     }
 
     func testOldDataIsBroughtOver() {

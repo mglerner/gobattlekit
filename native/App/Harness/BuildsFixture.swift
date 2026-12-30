@@ -30,7 +30,7 @@ let buildsFixture: [(species: String, copies: [String])] = [
 
 extension Fixture {
     func fillBuilds(_ store: UserDataStore, at date: Date) async throws {
-        let table = try GameData.load().species
+        let table = try GameData.bundledOnly().species
         var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"
         for (name, copies) in buildsFixture {
             let base = table[table.id(named: name)!]!.base

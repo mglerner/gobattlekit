@@ -32,6 +32,8 @@ struct ImportResult {
 struct Notice: Identifiable {
     let id = UUID()
     let text: String
+    /// For something that has not happened yet: it stays until the user closes it.
+    var isPending = false
     var undo: (@MainActor () async -> Void)?
 }
 
@@ -51,7 +53,11 @@ extension AppModel {
         }
         intake.waiting = inbox.receive(data, from: url, after: intake.waiting)
         if isQuizActive {
-            intake.notice = Notice(text: "\(url.lastPathComponent) arrived. It will be imported when you finish this quiz.")
+            intake.notice = Notice(text: "\(url.lastPathComponent) arrived. It will be imported when you finish this quiz.", isPending: true)
+        } else if router.sheet?.holdsInput == true {
+            intake.notice = Notice(text: "\(url.lastPathComponent) arrived. It will be imported when you close this page.", isPending: true)
+        } else {
+            router.sheet = nil  // nothing to lose there; the import comes when it is gone
         }
         Task { await takeWaitingFile() }
     }
@@ -62,7 +68,7 @@ extension AppModel {
 
     /// Imports the waiting file, unless the user is in the middle of something. Called again when that ends.
     func takeWaitingFile() async {
-        guard phase == .ready, !isQuizActive, router.sheet == nil, let file = intake.waiting else { return }
+        guard phase == .ready, !isQuizActive, router.top == .tabs, let file = intake.waiting else { return }
         intake.waiting = nil
         intake.notice = nil
         // Gone from the Inbox: it came at the same time as the Python app's data and was brought over with it.
@@ -139,15 +145,16 @@ struct IntakeHost: ViewModifier {
 
 extension View {
     /// Shows the notice at the bottom of a screen, above the tab bar.
-    func noticeHost() -> some View { modifier(NoticeHost()) }
+    func noticeHost(on layer: Layer) -> some View { modifier(NoticeHost(layer: layer)) }
 }
 
 private struct NoticeHost: ViewModifier {
     @Environment(AppModel.self) private var model
+    let layer: Layer
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if let notice = model.intake.notice { NoticeBar(notice: notice).padding(Spacing.m) }
+            if model.router.top == layer, let notice = model.intake.notice { NoticeBar(notice: notice).padding(Spacing.m) }
         }
     }
 }
@@ -179,8 +186,8 @@ private struct NoticeBar: View {
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.hairline) }
         .task(id: notice.id) {
             AccessibilityNotification.Announcement(notice.text).post()
-            // Not taken away from someone who has to find it first, and not before a waiting file is imported.
-            guard notice.undo != nil, !hasVoiceOver else { return }
+            // Not taken away from someone who has to find it first.
+            guard !notice.isPending, !hasVoiceOver else { return }
             try? await Task.sleep(for: .seconds(8))
             if !Task.isCancelled, model.intake.notice?.id == notice.id { model.intake.notice = nil }
         }

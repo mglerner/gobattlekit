@@ -69,6 +69,16 @@ final class SettingsAndSearchTests: XCTestCase {
         wait(for: "box.row.medicham", containing: "4 of 9", in: app)
     }
 
+    /// The app was in the background for days: coming back to it asks again.
+    func testComingBackChecksTheGameData() {
+        let app = launch("-fixture", "box", "-network", "returning", "-route", "settings:data")
+        wait(for: "settings.data.state", containing: "could not be reached", in: app)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        wait(for: "settings.data.state", containing: "Up to date", in: app)
+    }
+
     func testNewerGameDataIsSaid() {
         let app = launch("-fixture", "box", "-network", "newer", "-route", "settings:data")
         wait(for: "settings.data.outdated", containing: "older game data", in: app)
@@ -105,6 +115,7 @@ final class SettingsAndSearchTests: XCTestCase {
         wait(for: "settings.backup.contents", containing: "63 Pokemon", in: app)
     }
 
+    /// As far as another app's screen: the file has its name, and it is handed over. Then it is not saved.
     func testExportOpensTheShareSheet() {
         let app = launch("-fixture", "box", "-route", "settings:backup")
         wait(for: "settings.backup.export", in: app)
@@ -112,5 +123,15 @@ final class SettingsAndSearchTests: XCTestCase {
         let sheet = app.otherElements["ActivityListView"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 20))
         keep("share sheet", of: app)
+        let name = NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", ".*20[0-9-]{8}(\\.json)?", ".*20[0-9-]{8}(\\.json)?")
+        XCTAssertTrue(sheet.descendants(matching: .any).matching(name).firstMatch.waitForExistence(timeout: 20))
+        sheet.cells["Save to Files"].firstMatch.tap()
+        let field = app.textFields.matching(name).firstMatch
+        let isThere = field.waitForExistence(timeout: 20)
+        keep("save to files", of: app)
+        if !isThere { print("SHEET", app.debugDescription) }
+        XCTAssertTrue(isThere)
+        app.buttons["Cancel"].firstMatch.tap()
+        wait(for: "settings.backup.contents", containing: "63 Pokemon", in: app)
     }
 }

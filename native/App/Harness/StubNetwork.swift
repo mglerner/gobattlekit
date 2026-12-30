@@ -1,6 +1,7 @@
 #if DEBUG
 import BattleCore
 import Foundation
+import Synchronization
 
 /// Stands in for the network under a fixture: `-network NAME`. Nothing it does leaves the phone.
 enum StubNetwork: String {
@@ -18,6 +19,8 @@ enum StubNetwork: String {
     case newerElsewhere
     /// The servers never answer.
     case updating
+    /// There is no connection until the app has asked for its four files once.
+    case returning
 
     static let now = Date(timeIntervalSince1970: 1_798_500_000)  // as in `Fixture`
 
@@ -32,7 +35,7 @@ enum StubNetwork: String {
             switch self {
             case .ok: age = 0
             case .stale, .updating: age = 3 * 24 * 60 * 60
-            case .offline, .notFound, .newer, .newerElsewhere: return
+            case .offline, .notFound, .newer, .newerElsewhere, .returning: return
             }
             let header = FileCache.Header(checkedAt: Self.now - age, validators: .init(etag: "stub"),
                                           stamp: GamemasterStamp(timestamp: "2026-12-13 21:54:36", hash: "stub"))
@@ -47,8 +50,11 @@ enum StubNetwork: String {
     }
 }
 
-private struct StubTransport: Transport {
+private final class StubTransport: Transport {
     let kind: StubNetwork
+    private let requests = Mutex(0)
+
+    init(kind: StubNetwork) { self.kind = kind }
 
     func get(_ url: URL, _ validators: CacheValidators) async throws -> DownloadResponse {
         switch kind {
@@ -57,14 +63,16 @@ private struct StubTransport: Transport {
         case .updating:
             try await Task.sleep(for: .seconds(3600))
             throw URLError(.timedOut)
-        case .ok, .newer, .newerElsewhere:
+        case .returning where requests.withLock({ $0 += 1; return $0 }) <= PvPokeFile.allCases.count:
+            throw URLError(.notConnectedToInternet)
+        case .ok, .newer, .newerElsewhere, .returning:
             if validators.etag != nil { return DownloadResponse(status: 304, validators: validators) }
             guard let file = PvPokeFile.allCases.first(where: { $0.url == url }) else {
                 // A list of dives with nothing in it.
                 return DownloadResponse(status: 200, data: Data(#"{"format":"pgdx-manifest","version":2,"files":[]}"#.utf8))
             }
             var data = try StubNetwork.bundled(file)
-            if kind != .ok, file == .gamemaster {
+            if kind == .newer || kind == .newerElsewhere, file == .gamemaster {
                 let (id, attack, new) = kind == .newer ? ("medicham", 121, 124) : ("pidgey", 85, 86)
                 var text = String(decoding: data, as: UTF8.self).replacing("2026-12-13 21:54:36", with: "2026-12-27 10:00:00")
                 let entry = text.range(of: #""speciesId":"\#(id)""#)!

@@ -4,6 +4,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var model = model
@@ -18,12 +19,31 @@ struct RootView: View {
         .tint(.ink)
         .task { await model.open() }
         .onOpenURL { model.receive($0) }
-        .alert("Not done", isPresented: Binding { model.problem != nil } set: { if !$0 { model.problem = nil } }) {
-            Button("OK") {}
+        // The app can stay in memory for days. This asks at most once a day too.
+        .onChange(of: scenePhase) { if scenePhase == .active { Task { await model.refreshGameData() } } }
+        .problemAlert(on: .tabs)
+    }
+}
+
+private struct ProblemAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let layer: Layer
+
+    func body(content: Content) -> some View {
+        let text = [model.loss?.text, model.problem].compactMap(\.self).joined(separator: "\n\n")
+        content.alert(model.loss == nil ? "Not done" : "Your data was damaged",
+                      isPresented: Binding { !text.isEmpty && model.router.top == layer } set: { _ in }) {
+            // Only here: the alert also goes away when a sheet takes its place, and then comes back in there.
+            Button("OK") { model.didReadProblem() }
         } message: {
-            Text(model.problem ?? "")
+            Text(text)
         }
     }
+}
+
+extension View {
+    /// Says what went wrong. For the root view and for what is in a sheet. Not for a quiz, which is not interrupted.
+    fileprivate func problemAlert(on layer: Layer) -> some View { modifier(ProblemAlert(layer: layer)) }
 }
 
 private struct MainView: View {
@@ -39,21 +59,30 @@ private struct MainView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .modifier(IntakeHost())
-        .sheet(item: $router.sheet, onDismiss: { Task { await model.takeWaitingFile() } }) { sheet in
+        .sheet(item: $router.sheet, onDismiss: uncovered) { sheet in
             NavigationStack {
                 switch sheet {
-                case .settings: SettingsScreen()
+                case .settings(let page): SettingsScreen(page: page)
                 case .check(let request): CheckScreen(request: request)
                 case .importSummary: ImportSummaryScreen()
                 case .oldApp(let page): OldAppScreen(page: page)
                 case .targetEditor(let start): TargetEditor(start: start)
                 case .targetImport(let text): TargetImportScreen(text: text)
-                case .settingsPage(let page): SettingsScreen(page: page)
                 }
             }
+            .noticeHost(on: .sheet)
+            .problemAlert(on: .sheet)
+            .onAppear { router.isCovered = true }
         }
         // On dismissal, not when `quiz` becomes nil: nothing can be shown before the cover is gone.
-        .fullScreenCover(item: $router.quiz, onDismiss: { Task { await model.takeWaitingFile() } }) { QuizCover(request: $0) }
+        .fullScreenCover(item: $router.quiz, onDismiss: uncovered) { request in
+            QuizCover(request: request).onAppear { router.isCovered = true }
+        }
+    }
+
+    private func uncovered() {
+        model.router.didUncover()
+        Task { await model.takeWaitingFile() }
     }
 }
 
@@ -65,11 +94,11 @@ private struct TabStack<Root: View>: View {
 
     var body: some View {
         NavigationStack(path: model.router.path(tab)) {
-            root.noticeHost().zoomScope()
+            root.noticeHost(on: .tabs).zoomScope()
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { LeaguePicker() }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Settings and help", systemImage: "gearshape") { model.router.sheet = .settings }
+                        Button("Settings and help", systemImage: "gearshape") { model.router.sheet = .settings(nil) }
                             .accessibilityIdentifier("root.settings")
                     }
                 }
@@ -82,7 +111,7 @@ private struct TabStack<Root: View>: View {
                         case .compare(let request): CompareScreen(request: request)
                         }
                     }
-                    .noticeHost()
+                    .noticeHost(on: .tabs)
                     .zoomScope()
                     .zoomDestination(from: entry.zoom)
                     .toolbar { ToolbarItem(placement: .topBarTrailing) { LeaguePicker() } }
