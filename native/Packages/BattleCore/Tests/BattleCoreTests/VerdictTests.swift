@@ -257,9 +257,11 @@ import Testing
                 == "1 of your 5 copies meets it. 1 more may, if it is not already past the cap. 2 were not checked: " + why)
 
         let many = try tally(met, may, misses, fresh(misses), fresh(misses), fresh(misses), high)
-        #expect(many.others(limit: 3).shown.map(\.id).first == may.id && many.others(limit: 3).shown.count == 3)
-        #expect(many.others(limit: 3).more == "2 more copies miss it." && many.others(limit: 9).more == nil)
-        #expect(try tally(may, fresh(may), misses).others(limit: 1).more == "1 more copy may meet it. 1 more copy misses it.")
+        let id2 = many.met[0].targets.first { $0.target.name == "Attack 101.32" }!.id
+        #expect(many.closest(to: id2)?.id == may.id)
+        let near = copy("Azumarill", [14, 0, 0]), far = copy("Azumarill", [0, 15, 15])
+        #expect(try tally(met, far, near).closest(to: id2)?.id == near.id)
+        #expect(try tally(high, noLevel).closest(to: id2) == nil)
         #expect(many.uncheckedSentence == "1 was not checked: " + why)
     }
 
@@ -336,6 +338,30 @@ import Testing
         #expect(texts["15/0/0"] == "Meets Attack 101.32.")
         #expect(texts["0/15/15"] == "Misses Bulk 136.99 by 0.42 defense.")
         #expect(texts["15/15/15"]?.hasSuffix("above 1500. Not checked.") == true)
+    }
+
+    @Test func headlines() throws {
+        let id = SpeciesID(rawValue: "azumarill")
+        let verdict = try #require(engine().verdict(for: id, copies: [
+            copy("Azumarill", [15, 0, 0]), copy("Azumarill", [0, 0, 0]), copy("Azumarill", [15, 15, 15], level: 50),
+            OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(species: "Azumarill", ivs: IVs(15, 1, 0)!))]))
+        let copies = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.ivText, $0) })
+        let met = try #require(copies["15/0/0"]), none = try #require(copies["0/0/0"])
+        let count = met.targets.count
+        #expect(met.headline == "Meets \(met.metCount) of \(count) targets.")
+        #expect(none.headline == "Meets none of \(count) targets.")
+        #expect(copies["15/1/0"]?.headline.hasPrefix("May meet 1 of") == true)
+        // A copy that was not checked says why, and no count.
+        #expect(copies["15/15/15"]?.headline == copies["15/15/15"]?.sentence)
+
+        for copy in verdict.copies {
+            #expect(Set(copy.closestFirst.map(\.id)) == Set(copy.targets.map(\.id)))
+        }
+        #expect(met.closestFirst.first?.isMet == true)
+        #expect(none.closestFirst.first?.id == none.closestMiss?.id)
+        let own = try #require(engine(user: [target("Gyarados", "Mine", #"{"attack": 1}"#)], bundled: false)
+            .verdict(for: SpeciesID(rawValue: "gyarados"), copies: [copy("Gyarados", [0, 0, 0])]))
+        #expect(own.copies[0].headline == "Meets the one target.")
     }
 
     /// What a Pokemon page lists: the species, what evolves into it, and never the other of shadow and not.

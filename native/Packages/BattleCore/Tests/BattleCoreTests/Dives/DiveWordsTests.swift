@@ -49,11 +49,15 @@ import Testing
         let comparison = try #require(DiveComparison(copies, in: dive, play: .pogodives))
         let differences = comparison.pairs()[0].differences
         for preset in BuildPreset.allCases {
-            let groups = OpponentDifferences.groups(differences, preset: preset)
-            #expect(groups.flatMap(\.changes).count == differences.changes.count { preset.counts($0.matchup.shields) })
-            #expect(Set(groups.map(\.opponent)).count == groups.count)
-            let firm = groups.map { $0.changes.contains(where: \.holdsInEverySetting) }
-            #expect(firm == firm.filter(\.self) + firm.filter { !$0 })
+            let groups = ChangeGroup.groups(differences, preset: preset)
+            let counted = differences.changes.filter { preset.counts($0.matchup.shields) }
+            for isGain in [true, false] {
+                let shown = groups.filter { $0.isGain == isGain }.flatMap(\.rows).reduce(0) { $0 + $1.shields.count }
+                #expect(shown == counted.count { $0.isGain == isGain })
+            }
+            #expect(groups.map(\.isGain) == groups.map(\.isGain).sorted { $0 && !$1 })
+            #expect(Set(groups.map(\.id)).count == groups.count)
+            for group in groups { #expect(Set(group.rows.map(\.id)).count == group.rows.count) }
             for (copy, result) in zip(copies, comparison.copies) {
                 #expect(result.record(preset: preset) == BuildRecommendation.record(of: copy.ivs, in: dive, preset))
             }

@@ -254,6 +254,72 @@ import Testing
         #expect(three.answer!.spoken.localizedCaseInsensitiveContains("builds come before wins in this order."))
     }
 
+    // MARK: Shown, and only spoken
+
+    /// What a row beside the answer says is not shown twice, but every reservation is.
+    @Test func shownLeavesOutOnlyWhatRowsSay() throws {
+        let azumarill = try dive(Fixture.azumarill)
+        let primary = try spread(.primary, of: "azumarill"), outside = try spread(.outside, of: "azumarill")
+        let a = try #require(try make("azumarill", dive: azumarill, copies: [primary + "@20", outside + "@20"]).answer)
+        #expect(a.shown.allSatisfy(a.details.contains))
+        #expect(a.shown.contains { $0.hasPrefix("Next is \(outside)") })
+        #expect(!a.shown.contains { $0.hasPrefix("It is in Build") || $0.hasPrefix("It wins") || $0.hasPrefix("It miss") })
+        #expect(a.details.contains { $0.hasPrefix("It is in Build") })
+        let unknown = try #require(try make("azumarill", copies: ["0/15/15@nan"]).answer)
+        #expect(unknown.shown.contains { $0.hasPrefix("Its level is unknown.") })
+        let picked = try #require(try make("baxcalibur", .ultra, copies: ["1/15/15"]).answer)
+        #expect(picked.shown.contains { $0.contains("may be out of date") } && picked.shown.contains { $0.hasPrefix("No builds are published") })
+        let tie = try #require(try make("azumarill", copies: ["0/14/8", "0/14/8"]).answer)
+        #expect(tie.shown.allSatisfy { !$0.hasPrefix("Both") } && tie.details.contains { $0.hasPrefix("Both") })
+    }
+
+    @Test func placeOnThePage() throws {
+        let primary = try spread(.primary, of: "azumarill"), outside = try spread(.outside, of: "azumarill")
+        let a = try make("azumarill", copies: [primary, outside, "15/15/15@50"])
+        #expect(a.words.placeOnPage(a[primary]) == "Would be number 1 of your 3 on the Azumarill page.")
+        #expect(a.words.placeOnPage(a[outside], isSaved: true) == "Number 2 of your 3 on the Azumarill page.")
+        #expect(a.words.placeOnPage(a["15/15/15"]) == nil)
+        let one = try make("azumarill", copies: [primary])
+        #expect(one.words.placeOnPage(one[primary]) == "Would be your only copy on the Azumarill page.")
+        let same = try make("azumarill", copies: ["0/14/8", "0/14/8"])
+        #expect(same.words.placeOnPage(same["0/14/8"]) == "Would share number 1 of your 2 on the Azumarill page.")
+        let unknown = try make("azumarill", copies: ["0/15/15@nan"])
+        #expect(unknown.words.placeOnPage(unknown["0/15/15"]) == "Would be your only copy on the Azumarill page, if it still fits.")
+    }
+
+    /// The Box does not download matchups, so it must not name a first copy that they could change.
+    @Test func boxRowWithoutMatchups() throws {
+        let a = try spread(.primary, of: "azumarill"), b = try spread(.primary, of: "azumarill", skip: 1), outside = try spread(.outside, of: "azumarill")
+        let two = try make("azumarill", copies: [a, b, outside]), answer = try #require(two.answer)
+        #expect(answer.row(two.recommendation, missing: .notOnPhone) == "2 copies are in Build 1. Open the page to see which wins more.")
+        #expect(answer.row(two.recommendation, missing: nil) == answer.headline)
+        #expect(answer.row(two.recommendation, missing: .gameDataChanged) == answer.headline)
+        let one = try make("azumarill", copies: [a, outside])
+        #expect(one.answer!.row(one.recommendation, missing: .notOnPhone) == "Build \(a).")
+        let none = try make("azumarill", copies: [outside, try spread(.outside, of: "azumarill", skip: 1)])
+        #expect(none.answer!.row(none.recommendation, missing: .notOnPhone) == "None of your 2 copies is in a build.")
+    }
+
+    @Test func winsBesideTheFirst() throws {
+        let azumarill = try dive(Fixture.azumarill)
+        let a = try make("azumarill", dive: azumarill, copies: [try spread(.primary, of: "azumarill"), try spread(.outside, of: "azumarill")])
+        let first = a.recommendation.verdicts[0], second = a.recommendation.verdicts[1]
+        #expect(a.words.winsBesideFirst(first) == nil)
+        let gap = first.record!.wins - second.record!.wins
+        #expect(a.words.winsBesideFirst(second) == (gap == 0 ? "as many as the first" : "\(abs(gap)) \(gap > 0 ? "fewer" : "more") than the first"))
+    }
+
+    /// No rule of a bundled build is left in the site's shorthand.
+    @Test func rulesInPlainWords() {
+        for page in buildPages {
+            for preset in page.builds.presets.values {
+                for region in preset.builds.map(\.region) + preset.families {
+                    #expect(!region.plainRule.contains(/Atk|Def |>=|<=|\*/), "\(region.rule)")
+                }
+            }
+        }
+    }
+
     /// Over every bundled page and every preset: "meets" is said exactly of floors that `VerdictEngine` found
     /// met, no gap is 0, a headline says "Build" only of a copy in one, and no word promises too much.
     @Test func neverOverclaims() throws {

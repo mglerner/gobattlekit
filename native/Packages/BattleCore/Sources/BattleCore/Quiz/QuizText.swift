@@ -100,3 +100,17 @@ extension Effectiveness {
         multiplier.formatted(.number.precision(.fractionLength(0...3)).locale(Locale(identifier: "en_US_POSIX"))) + "x"
     }
 }
+
+extension QuizScore {
+    /// One word or two over the result of a round. Nil without a finished question.
+    public var cheer: String? {
+        percent.map {
+            switch $0 {
+            case 100...: "Flawless"
+            case 80...: "Sharp"
+            case 50...: "Getting there"
+            default: "Keep at it"
+            }
+        }
+    }
+}

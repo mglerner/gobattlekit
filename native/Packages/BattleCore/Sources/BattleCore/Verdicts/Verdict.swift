@@ -139,6 +139,9 @@ public struct TargetVerdict: Hashable, Sendable, Identifiable {
         }
     }
 
+    /// Beside a condition that is said once for all of them: "May meet it" instead of repeating it.
+    public var short: String { outcome == .metIfUnderCap ? "May meet it" : sentence }
+
     /// "misses by 0.42 defense and 3 HP", "misses: rank 80, needs 20 or better".
     fileprivate static func miss(_ shortfalls: [Shortfall]) -> String {
         let gaps = shortfalls.filter { if case .below = $0 { true } else { false } }.map(\.text)
@@ -223,6 +226,8 @@ public struct CopyVerdict: Sendable, Identifiable {
     /// Nil if it was not checked against this one.
     public func outcome(of target: String) -> TargetVerdict.Outcome? { targets.first { $0.id == target }?.outcome }
 
+    fileprivate func distance(to target: String) -> Double? { targets.first { $0.id == target }?.distance }
+
     public var closestMiss: TargetVerdict? {
         targets.filter { $0.distance != nil }.min { $0.distance! < $1.distance! }
     }
@@ -232,6 +237,29 @@ public struct CopyVerdict: Sendable, Identifiable {
 
     /// "Meets Bulk 138.66. Closest miss: Attack 101.32, by 0.42 attack."
     public var sentence: String { noted(longVerdict) }
+
+    /// The answer in a few words: "Meets 1 of 4 targets." `sentence` says which.
+    public var headline: String {
+        guard case .fits = build, !targets.isEmpty else { return longVerdict }
+        let count = targets.count
+        func of(_ met: Int) -> String { count == 1 ? "the one target" : met == count ? count == 2 ? "both targets" : "all \(count) targets" : "\(met) of \(count) targets" }
+        if metCount > 0 { return "Meets \(of(metCount))." }
+        if possibleCount > 0 { return "May meet \(of(possibleCount)): only if it is not already past the cap." }
+        return count == 1 ? "Misses the one target." : "Meets none of \(count) targets."
+    }
+
+    /// The targets with those met first, then the closest misses.
+    public var closestFirst: [TargetVerdict] {
+        func order(_ target: TargetVerdict) -> Double {
+            switch target.outcome {
+            case .met: -2
+            case .metIfUnderCap: -1
+            case .missed: target.distance ?? .greatestFiniteMagnitude
+            case .unreadable: .infinity
+            }
+        }
+        return targets.enumerated().sorted { (order($0.element), $0.offset) < (order($1.element), $1.offset) }.map(\.element)
+    }
 
     private func noted(_ text: String) -> String {
         guard case .fits = build else { return text }
@@ -311,6 +339,8 @@ public struct StatLine: Hashable, Sendable, Identifiable {
     public let ticks: [Tick]
 
     public var id: Stat { stat }
+
+    public init(stat: Stat, range: ClosedRange<Double>, ticks: [Tick]) { (self.stat, self.range, self.ticks) = (stat, range, ticks) }
 
     /// For VoiceOver: "106.92; possible from 104.10 to 118.31; Bulk 139.48, target met".
     /// - Parameter outcomes: Of the copy with this value, by target id.
@@ -419,14 +449,9 @@ public struct TargetTally: Sendable {
 
     private static let whyUnchecked = "too high for the league, or level unknown"
 
-    /// Copies that do not surely meet it, those that may first, and what to say of those after the first `limit`:
-    /// "1 more copy may meet it. 4 more copies miss it."
-    public func others(limit: Int) -> (shown: [CopyVerdict], more: String?) {
-        let shown = Array((possible + missed).prefix(limit))
-        let mayBe = max(possible.count - limit, 0), misses = missed.count - max(shown.count - possible.count, 0)
-        let more = [mayBe == 0 ? nil : "\(mayBe) more \(mayBe == 1 ? "copy" : "copies") may meet it.",
-                    misses == 0 ? nil : "\(misses) more \(misses == 1 ? "copy misses" : "copies miss") it."].compactMap(\.self)
-        return (shown, more.isEmpty ? nil : more.joined(separator: " "))
+    /// The one that may meet it, or else misses it by least. Nil if none was checked.
+    public func closest(to id: String) -> CopyVerdict? {
+        possible.first ?? missed.min { ($0.distance(to: id) ?? .infinity) < ($1.distance(to: id) ?? .infinity) }
     }
 }
 

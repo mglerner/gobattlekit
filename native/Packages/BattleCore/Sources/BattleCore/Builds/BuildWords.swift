@@ -46,6 +46,22 @@ extension BuildPlacement {
     public var note: String? { tier == .wide ? "In no build, though \(region?.shortName ?? "Build 1 wide") holds it." : nil }
 }
 
+extension BuildRegion {
+    /// `rule` in the app's words: "Defense 130.20 or more; HP 186 or more". What it does not know stays as it is.
+    public var plainRule: String {
+        if let match = rule.firstMatch(of: /^no two- or three-stat rule fits; (\d+) spreads by list$/) { return "No simple rule: a list of \(match.1) spreads" }
+        let parts = rule.replacing(" (bulk box)", with: "").replacing(/\ \+ Def\/HP staircase \(\d+ steps?\)/, with: " and staircase").split(separator: " and ")
+        let plain = parts.map { part -> String? in
+            if part == "staircase" { return "enough defense for its HP, in steps" }
+            guard let match = part.wholeMatch(of: /(Atk|Def|HP)(?: \+ ([\d.]+)\*HP)? (>=|<=) ([\d.]+)/) else { return nil }
+            let stat = match.1 == "Atk" ? "Attack" : match.1 == "Def" ? "Defense" : "HP"
+            let sum = match.2.map { " plus \($0) times HP:" } ?? ""
+            return "\(stat)\(sum) \(match.4) or \(match.3 == ">=" ? "more" : "less")"
+        }
+        return plain.contains(nil) ? rule : plain.compactMap(\.self).joined(separator: "; ")
+    }
+}
+
 /// Why wins are not shown.
 public enum MissingWins: Hashable, Sendable, CaseIterable {
     case downloading
@@ -80,6 +96,22 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
         }
     }
 
+    /// Where copies would be compared.
+    public func comparison(species: String, league: League) -> String {
+        switch self {
+        case .downloading: "The simulated matchups are being downloaded from pogodives.com."
+        case .offline: "The simulated matchups of \(species) are not on this phone, and it is offline. So what changes between these copies cannot be shown."
+        case .notPublished: sentence(species: species, league: league) + " So what changes between these copies cannot be shown."
+        case .notOnPhone: "The simulated matchups of \(species) in \(league.label) League could not be downloaded. So what changes between these copies cannot be shown."
+        case .unreadable: "The simulated matchups of \(species) could not be read. So what changes between these copies cannot be shown."
+        case .gameDataChanged: "The game data of this Pokemon or its opponents changed since the matchups were simulated, so they are withheld."
+        case .notWithBuilds: "The matchups on this phone are from other simulations than the builds, so they are left out."
+        }
+    }
+
+    /// Whether asking again can help.
+    public var canRetry: Bool { [.offline, .notOnPhone, .unreadable].contains(self) }
+
     /// In the place of a number of wins.
     public var short: String {
         switch self {
@@ -102,6 +134,8 @@ public struct BuildAnswer: Hashable, Sendable {
     /// What to do in the game: "Power it up from level 20 to 29.5, for 1493 CP." Nil if there is nothing to do.
     public let action: String?
     public let details: [String]
+    /// Those of `details` that the list of copies beside it does not show: why it is ahead, and every reservation.
+    public let shown: [String]
     /// For VoiceOver.
     public var spoken: String { ([headline] + [action].compactMap(\.self) + details).joined(separator: " ") }
 
@@ -126,6 +160,7 @@ public struct BuildAnswer: Hashable, Sendable {
                     ? [words.text(.tooHighForLeague, about: buddy), words.text(words.strictReason(buddy), about: buddy)].compactMap(\.self)
                     : ["\(buddies.count == 1 ? "One is" : "\(buddies.count) are") above level \(levelText(league.maxLevel)), which only a best buddy reaches"
                         + (buddies.count == all.count ? "." : "; the others are over the CP cap.") + " The order is for level \(levelText(league.maxLevel))."]
+                shown = details
                 return
             }
             if all.count == 1 {
@@ -136,6 +171,7 @@ public struct BuildAnswer: Hashable, Sendable {
             let reasons = all.compactMap { words.text(.tooHighForLeague, about: $0) }
             action = nil
             details = Set(reasons).count == 1 ? [reasons[0]] : ["Each is already over the CP or level cap."]
+            shown = details
             return
         }
 
@@ -144,6 +180,8 @@ public struct BuildAnswer: Hashable, Sendable {
         let isTie = best.count > 1
         let tie = BuildWords.tie(best)
         var details: [String] = []
+        /// What a row says too.
+        var restated: Set<String> = []
 
         if first.placement != nil, !isInBuild {
             // In no region at all, it is not close to a build; it only wins the most.
@@ -167,7 +205,9 @@ public struct BuildAnswer: Hashable, Sendable {
         }
 
         if isTie {
-            details.append(contentsOf: words.shared(by: best, saysPlacement: first.placement != nil, isWithheld: isWithheld))
+            let shared = words.shared(by: best, saysPlacement: first.placement != nil, isWithheld: isWithheld)
+            details += shared
+            restated = Set(shared.filter { $0 != words.text(.noBuildsKnown, about: first) })
             details += [words.moreWins(than: first, isNextNamed: false)].compactMap(\.self)
         } else {
             let reasons = Set(first.reasons)
@@ -183,14 +223,32 @@ public struct BuildAnswer: Hashable, Sendable {
             }
             details += [words.moreWins(than: first), words.closestToItsLevel(than: first)].compactMap(\.self)
         }
+        if !isTie {
+            restated = [words.standing(first)]
+            restated.formUnion([.inBuild, .inWideBuildOnly].compactMap { words.text($0, about: first) })
+            // Unless a target that it meets may be out of date, which a row does not say.
+            if checks[first.id]?.outdatedNote == nil, let targets = words.text(words.strictReason(first), about: first) { restated.insert(targets) }
+        }
         // After "None of your copies" there is no "it".
         let isNamed = !headline.hasPrefix("None of")
         action = isTie ? nil : words.powerUp(first).map {
             isNamed ? $0 : $0.replacing("Power it up", with: "Power \(first.copy.ivs.text) up")
         }
         self.details = details
+        shown = details.filter { !restated.contains($0) }
 
         func first(_ verdicts: [BuildRecommendation.Verdict]) -> String { verdicts[0].copy.ivs.text }
+    }
+
+    /// For a row in the Box, which never downloads matchups. If they could still change which copy comes first, it names
+    /// none.
+    /// - Parameter missing: Why there are no wins.
+    public func row(_ recommendation: BuildRecommendation, missing: MissingWins?) -> String {
+        guard missing == .notOnPhone, let first = recommendation.best.first, let placement = first.placement else { return headline }
+        let rivals = recommendation.verdicts.count { $0.place != nil && $0.placement?.tier == placement.tier }
+        guard rivals > 1 else { return headline }
+        if placement.tier.isBuild { return "\(rivals) copies are in \(placement.chip). Open the page to see which wins more." }
+        return "None of your \(recommendation.verdicts.count { $0.place != nil }) copies is in a build."
     }
 }
 
@@ -214,6 +272,23 @@ public struct BuildWords: Sendable {
         case .ifKept(let name): text(.needsPowerUp, about: verdict).map { $0.dropLast() + ", if you keep it as \(name)." }
         case .asItIs, nil: text(.needsPowerUp, about: verdict)
         }
+    }
+
+    /// Of a copy that was just typed in: "Would be number 2 of your 13 on the Quagsire page." Nil if it has no place there.
+    /// - Parameter isSaved: It is in the box already.
+    public func placeOnPage(_ verdict: BuildRecommendation.Verdict, isSaved: Bool = false) -> String? {
+        guard let place = verdict.place else { return nil }
+        let count = recommendation.verdicts.count, isShared = verdict.reasons.contains(.tied)
+        let doubt = verdict.reasons.contains(.levelUnknown) && verdict.built?.level != league.maxLevel ? ", if it still fits" : ""
+        if count == 1 { return (isSaved ? "Your only copy" : "Would be your only copy") + " on the \(species) page\(doubt)." }
+        let start = isSaved ? (isShared ? "Shares number" : "Number") : (isShared ? "Would share number" : "Would be number")
+        return "\(start) \(place) of your \(count) on the \(species) page\(doubt)."
+    }
+
+    /// Beside the wins of a copy that is not the first: "2 fewer than the first", "as many as the first".
+    public func winsBesideFirst(_ verdict: BuildRecommendation.Verdict) -> String? {
+        guard let first = recommendation.best.first, verdict.place != 1, let mine = verdict.record?.wins, let best = first.record?.wins else { return nil }
+        return mine == best ? "as many as the first" : "\(abs(best - mine)) \(mine < best ? "fewer" : "more") than the first"
     }
 
     /// For a row: "Level 20 to 43.5, for 1499 CP."

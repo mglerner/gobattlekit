@@ -64,6 +64,13 @@ import Testing
         }
     }
 
+    @Test func explainsAnUnknownField() throws {
+        let error = #expect(throws: TargetImportError.self) {
+            try SharedTarget.parse(json: #"{"Medicham": {"Great": {"Bulk": {"defence": 139.5}}}}"#)
+        }
+        #expect(error?.explanation == "Medicham, Great, Bulk: 'defence' is not a field. Use attack, defense or stamina.")
+    }
+
     /// Where Python accepts a boolean as a number, or raises an error that its caller does not expect.
     @Test func stricterThanPython() {
         for target in ["{\"ivs\": [[true, 0, 0]]}", "{\"attack\": 1\(String(repeating: "0", count: 400))}",

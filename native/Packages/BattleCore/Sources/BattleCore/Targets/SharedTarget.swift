@@ -1,11 +1,14 @@
 import Foundation
 
-/// Why pasted text was rejected. The message is for the user.
+/// Why pasted text was rejected.
 public struct TargetImportError: LocalizedError, Hashable, Sendable {
+    /// As the Python app words it, which the goldens compare.
     public let message: String
-    public var errorDescription: String? { message }
+    /// For the user.
+    public let explanation: String
+    public var errorDescription: String? { explanation }
 
-    init(_ message: String) { self.message = message }
+    init(_ message: String, explanation: String? = nil) { (self.message, self.explanation) = (message, explanation ?? message) }
 }
 
 /// A target on its way into or out of the app. Both formats are also used outside it, by the Python app and
@@ -151,7 +154,9 @@ extension Target {
         let unknown = members.map(\.key).filter { !Self.keys.contains($0) }
         guard unknown.isEmpty else {
             let list = unknown.sorted { $0.unicodeScalars.lexicographicallyPrecedes($1.unicodeScalars) }
-            throw TargetImportError("\(place): unknown keys: \(list.joined(separator: ", ")).")
+            let names = list.map { "'\($0)'" }.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+            throw TargetImportError("\(place): unknown keys: \(list.joined(separator: ", ")).",
+                                    explanation: "\(place.replacing("/", with: ", ")): \(names) \(list.count == 1 ? "is not a field" : "are not fields"). Use attack, defense or stamina.")
         }
         func number(_ key: String, _ kind: String) throws(TargetImportError) -> Double {
             guard let value = json[key] else { return 0 }

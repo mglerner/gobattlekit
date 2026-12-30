@@ -9,6 +9,8 @@ public struct RankedSpecies: Hashable, Sendable {
     public let rating: Double
     /// moveIds, the fast move first. Empty if the file had none.
     public let moveset: [String]
+    /// Empty for an id that the gamemaster lacks.
+    public let types: [PokemonType]
 }
 
 /// The best species of a league. The quizzes ask about these.
@@ -45,7 +47,7 @@ public struct Rankings: Sendable {
         top = ranked.prefix(Self.topCount).map { entry in
             let id = SpeciesID(rawValue: entry.speciesId)
             return RankedSpecies(id: id, name: species[id]?.name ?? entry.speciesName ?? entry.speciesId,
-                                 rating: entry.rating, moveset: entry.moveset ?? [])
+                                 rating: entry.rating, moveset: entry.moveset ?? [], types: species[id]?.types ?? [])
         }
         skipped = list.skipped
     }

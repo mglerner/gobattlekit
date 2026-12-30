@@ -24,6 +24,14 @@ import Testing
         zip(items, right).map { PracticeResult($0, isFirstTry: $1) }
     }
 
+    @Test func cheers() {
+        #expect(score([]).cheer == nil)
+        #expect(score([true, true]).cheer == "Flawless")
+        #expect(score([true, true, true, true, false]).cheer == "Sharp")
+        #expect(score([true, false]).cheer == "Getting there")
+        #expect(score([true, false, false]).cheer == "Keep at it")
+    }
+
     @Test func keepsTheBestAndTheMisses() throws {
         var data = UserData()
         data.recordPractice(.types, score: score([true, false, false]), results: results([fire, ice, bug], [true, false, false]), isReview: false, at: early)

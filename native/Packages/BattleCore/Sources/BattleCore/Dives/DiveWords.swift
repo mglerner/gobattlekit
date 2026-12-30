@@ -34,20 +34,49 @@ extension DiveDifference {
     }
 }
 
-/// The matchups against one opponent that end differently.
-public struct OpponentDifferences: Hashable, Sendable, Identifiable {
-    public let opponent: String
-    public let changes: [DiveDifference]
-    public var id: String { opponent }
-
-    /// Opponents with a difference that holds in every setting first, then by name. `preset` leaves out the
-    /// shield scenarios that it does not count.
-    public static func groups(_ differences: DiveDifferences, preset: BuildPreset) -> [OpponentDifferences] {
-        let counted = differences.changes.filter { preset.counts($0.matchup.shields) }
-        let groups = Dictionary(grouping: counted, by: \.matchup.opponent).map { OpponentDifferences(opponent: $0, changes: $1) }
-        func isFirm(_ group: OpponentDifferences) -> Bool { group.changes.contains { $0.bySetting.count > 1 && $0.holdsInEverySetting } }
-        return groups.sorted { a, b in isFirm(a) != isFirm(b) ? isFirm(a) : a.opponent < b.opponent }
+/// Matchups that end better, or worse, and rest on the same assumptions.
+public struct ChangeGroup: Hashable, Sendable, Identifiable {
+    /// The shield scenarios against one opponent that change in the same way.
+    public struct Row: Hashable, Sendable, Identifiable {
+        public let opponent: String
+        /// "Wins instead of losing"
+        public let sentence: String
+        public let shields: [DiveShields]
+        public var id: String { opponent + sentence }
+        /// "1v0, 2v1"
+        public var notation: String { shields.map(\.label).joined(separator: ", ") }
+        /// For VoiceOver.
+        public var spoken: String { "\(opponent). \(sentence): \(shields.map(\.words).joined(separator: "; "))." }
     }
+
+    public let isGain: Bool
+    public let robustness: String
+    public let rows: [Row]
+    public var id: String { "\(isGain) \(robustness)" }
+
+    public init(isGain: Bool, robustness: String, rows: [Row]) { (self.isGain, self.robustness, self.rows) = (isGain, robustness, rows) }
+
+    /// Better before worse, and in each those that hold in every setting first. `preset` leaves out the shield
+    /// scenarios that it does not count.
+    public static func groups(_ differences: DiveDifferences, preset: BuildPreset) -> [ChangeGroup] {
+        let counted = differences.changes.filter { preset.counts($0.matchup.shields) }
+        func isFirm(_ change: DiveDifference) -> Bool { change.bySetting.count > 1 && change.holdsInEverySetting }
+        return [true, false].flatMap { isGain in
+            [true, false].flatMap { firm in
+                let changes = counted.filter { $0.isGain == isGain && isFirm($0) == firm }
+                return Dictionary(grouping: changes, by: \.robustness).sorted { $0.key < $1.key }.map { robustness, changes in
+                    let rows = Dictionary(grouping: changes) { [$0.matchup.opponent, $0.sentence] }.map { key, changes in
+                        Row(opponent: key[0], sentence: key[1],
+                            shields: changes.map(\.matchup.shields).sorted { ($0.own, $0.opponent) < ($1.own, $1.opponent) })
+                    }
+                    return ChangeGroup(isGain: isGain, robustness: robustness, rows: rows.sorted { ($0.opponent, $0.sentence) < ($1.opponent, $1.sentence) })
+                }
+            }
+        }
+    }
+
+    /// What "1v0" means.
+    public static let key = "1v0 means that you have 1 shield and they have none."
 }
 
 extension DiveCopyResult {
