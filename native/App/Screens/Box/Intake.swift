@@ -21,13 +21,6 @@ final class Intake {
     var oldAppPage: OldAppPage?
 }
 
-struct SharedFile {
-    let name: String
-    let data: Data
-    /// The copy that iOS made for us, to delete once it is done with. Nil for a file that is still the user's own.
-    let inboxCopy: URL?
-}
-
 /// What an import changed. What it brought is in the data and the verdicts.
 struct ImportResult {
     let file: String
@@ -49,21 +42,23 @@ extension AppModel {
     func receive(_ url: URL) {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-        let isInInbox = url.standardizedFileURL.deletingLastPathComponent().path == inbox.standardizedFileURL.path
+        let inbox = inbox
         guard let data = try? Data(contentsOf: url) else {
             // The sweep at launch was quicker than iOS with telling us.
-            if isInInbox && intake.finished.contains(url.lastPathComponent) { return }
+            if inbox.contains(url) && intake.finished.contains(url.lastPathComponent) { return }
             problem = "\(url.lastPathComponent) could not be opened. Your Box was not changed."
             return
         }
-        intake.waiting = SharedFile(name: url.lastPathComponent, data: data, inboxCopy: isInInbox ? url : nil)
+        intake.waiting = inbox.receive(data, from: url, after: intake.waiting)
         if isQuizActive {
             intake.notice = Notice(text: "\(url.lastPathComponent) arrived. It will be imported when you finish this quiz.")
         }
         Task { await takeWaitingFile() }
     }
 
-    private var inbox: URL { environment.documents().appending(path: "Inbox") }
+    private var inbox: Inbox {
+        Inbox(folder: environment.documents().appending(path: "Inbox"), known: Set((data.migration?.inbox ?? []).map(\.name)))
+    }
 
     /// Imports the waiting file, unless the user is in the middle of something. Called again when that ends.
     func takeWaitingFile() async {
@@ -72,37 +67,29 @@ extension AppModel {
         intake.notice = nil
         // Gone from the Inbox: it came at the same time as the Python app's data and was brought over with it.
         if let copy = file.inboxCopy, !FileManager.default.fileExists(atPath: copy.path) { return }
-        if await importCSV(file.data, named: file.name), let copy = file.inboxCopy {
-            intake.finished.insert(file.name)
-            try? FileManager.default.removeItem(at: copy)
-        }
+        guard let isImported = await importCSV(file.data, named: file.name) else { return }
+        intake.finished.formUnion(inbox.finish(file, imported: isImported))
     }
 
-    /// Replaces the last import. False if that could not be saved; a file without Pokemon is refused and is done with.
-    private func importCSV(_ bytes: Data, named name: String) async -> Bool {
+    /// Replaces the last import. False if there is no Pokemon in the file, nil if it could not be saved.
+    private func importCSV(_ bytes: Data, named name: String) async -> Bool? {
         let csv = await Task.detached { PokeGenieCSV(bytes) }.value
         guard let csv, !csv.pokemon.isEmpty else {
             let rows = csv?.skippedRows ?? 0
             problem = "\(name) has no Pokemon that this app can read" + (rows > 0 ? ": \(rows) rows, none of them readable" : "")
                 + ". Your Box was not changed."
-            return true
+            return false
         }
         let replaced = data.imported.count
-        guard await change({ $0.replaceImported(with: csv.pokemon, skippedRows: csv.skippedRows) }) else { return false }
+        guard await change({ $0.replaceImported(with: csv.pokemon, skippedRows: csv.skippedRows) }) else { return nil }
         intake.lastImport = ImportResult(file: name, replaced: replaced)
         router.sheet = .importSummary
         return true
     }
 
-    /// Files that were shared while a quiz ran, if the app was closed before it ended.
+    /// A file that was shared while a quiz ran, if the app was closed before it ended.
     private func sweepInbox() {
-        guard intake.waiting == nil,
-              let files = try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: [.contentModificationDateKey])
-        else { return }
-        let known = Set((data.migration?.inbox ?? []).map(\.name))
-        func date(_ file: URL) -> Date { (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
-        let new = files.filter { $0.pathExtension.lowercased() == "csv" && !known.contains($0.lastPathComponent) }
-        if let newest = new.max(by: { date($0) < date($1) }) { receive(newest) }
+        if intake.waiting == nil, let newest = inbox.newest { receive(newest) }
     }
 
     /// Once the first screen is there: what the launch has to say, then a file that was shared to open the app.
