@@ -72,7 +72,7 @@ struct DataPage: View {
 
             Section {
                 Text("Once a day, from PvPoke's files at raw.githubusercontent.com: species, moves and rankings.")
-                Text("From pogodives.com, when a Pokemon's battle results are first needed: the list of what it has, and the file for that Pokemon.")
+                Text("From pogodives.com, when battle results that did not come with the app are first needed: the list of what it has, and the file for that Pokemon.")
                 Text("Nothing about you is sent: no name or identifier, none of your Pokemon, their IVs or your targets. As with any download, the server sees your internet address, and pogodives.com which species' file is asked for.")
             } header: {
                 FormHeader("What is downloaded")
