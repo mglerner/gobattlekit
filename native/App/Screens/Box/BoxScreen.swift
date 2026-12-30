@@ -158,6 +158,11 @@ private struct EmptyBox: View {
                 way("Choose a file", "If the export is already in the Files app.") {
                     button("Choose a Poke Genie file", "box.empty.choose") { model.intake.isChoosingFile = true }
                 }
+                if !(model.data.migration?.receipts ?? []).isEmpty {
+                    way("From the older app", "What this app took over, and what it could not read.") {
+                        button("What was brought over", "box.empty.receipt") { model.router.sheet = .oldApp(.receipt) }
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.l)
