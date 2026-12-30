@@ -74,8 +74,10 @@ public struct TargetsMet: Sendable {
     public let met, checkable: Int
     /// Met only by copies that may be past the cap.
     public let possible: Int
-    /// Some of those that are met may be out of date.
+    /// Of those that are met.
     let outdated: Int
+    /// No species by that name, or it cannot be read.
+    let uncheckable: Int
 
     /// - Parameter box: In the league of the targets.
     public init(_ targets: [LibraryTarget], in box: BoxVerdict) {
@@ -92,6 +94,7 @@ public struct TargetsMet: Sendable {
         }
         (self.copies, met, self.possible, self.outdated) = (copies, copies.count, possible, outdated)
         checkable = targets.count { $0.use == .checked && $0.checked.target != nil }
+        uncheckable = targets.count - checkable
     }
 
     /// "12 of 345"
@@ -99,10 +102,11 @@ public struct TargetsMet: Sendable {
     /// What `figure` counts.
     public var text: String { "\(checkable == 1 ? "target" : "targets") met by a Pokemon of yours" }
     public var share: Double { checkable == 0 ? 0 : Double(met) / Double(checkable) }
-    /// What the figure depends on. Nil if it is certain.
+    /// What the figure depends on and leaves out. Nil if there is nothing.
     public var doubt: String? {
         let parts = [possible == 0 ? nil : "\(possible) more if a copy is under the cap",
-                     outdated == 0 ? nil : "\(outdated) of those met may be out of date"].compactMap(\.self)
+                     outdated == 0 ? nil : "\(outdated) of those met may be out of date",
+                     uncheckable == 0 ? nil : "\(uncheckable) more cannot be checked"].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: "; ")
     }
     /// "Met by 7/15/13 and 2 more". Nil if none does.

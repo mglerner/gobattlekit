@@ -103,7 +103,8 @@ public struct Burst<Trigger: Equatable>: View {
     public var body: some View {
         if !reduceMotion {
             ZStack {
-                ForEach(0..<Self.count, id: \.self) { index in
+                // On a hero card, words stand below.
+                ForEach((0..<Self.count).filter { !isOnHero || abs($0 - Self.count / 2) > 1 }, id: \.self) { index in
                     Capsule().fill(index.isMultiple(of: 3) ? isOnHero ? .white : .brand : .gold).frame(width: 5, height: 13)
                         .keyframeAnimator(initialValue: Spark(), trigger: trigger) { view, spark in
                             view.offset(y: -spark.distance).opacity(spark.opacity)

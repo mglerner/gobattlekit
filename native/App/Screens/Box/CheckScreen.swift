@@ -393,8 +393,8 @@ private struct CheckView: View {
                 VStack(alignment: .leading, spacing: Spacing.s) { figure(place) }
             }
             if let figure = place.figure {
-                Text(figure.caption).typeRole(.body)
-                if let doubt = figure.doubt { Text(doubt).typeRole(.rowName) }
+                Text(figure.caption.tidy).typeRole(.body)
+                if let doubt = figure.doubt { Text(doubt.tidy).typeRole(.rowName) }
             }
         }
         .accessibilityElement(children: .ignore)

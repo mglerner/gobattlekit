@@ -167,24 +167,24 @@ private struct AnswerCard: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             TypeChips(types: species.types)
             VStack(alignment: .leading, spacing: Spacing.m) {
-                Text(answer?.headline ?? "You have no \(species.name) yet").typeRole(.hero)
+                Text((answer?.headline ?? "You have no \(species.name) yet").tidy).typeRole(.hero)
                 // Before the rest, so that it is on the first screen at any text size.
                 if let targets = answer?.targets {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                         if !type.isAccessibilitySize { Image(systemName: "scope").foregroundStyle(.gold) }
-                        Text(targets)
+                        Text(targets.tidy)
                     }
                     .typeRole(.rowName)
                 }
                 if let action = answer?.action {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                         Image(systemName: "chevron.up.2").foregroundStyle(.gold)
-                        Text(action)
+                        Text(action.tidy)
                     }
                     .typeRole(.rowName)
                 }
                 let why = answer?.shown ?? ["Nor anything that evolves into it." + (hasBuilds ? " The builds below say what to look for." : "")]
-                if !why.isEmpty { Text(why.joined(separator: " ")).typeRole(.body) }
+                if !why.isEmpty { Text(why.joined(separator: " ").tidy).typeRole(.body) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .ignore)

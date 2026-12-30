@@ -45,6 +45,11 @@ final class BoxInputTests: XCTestCase {
         enter(0, 15, 15, in: app)
         let sentence = element("check.sentence.azumarill", in: app)
         XCTAssertTrue(sentence.label.hasPrefix("Meets none of 4 targets."), sentence.label)
+        // The keys make room for the answer, and a field brings them back.
+        XCTAssertFalse(app.descendants(matching: .any)["check.key.0"].firstMatch.exists)
+        element("check.iv.hp", in: app).tap()
+        element("check.key.15", in: app).tap()
+        XCTAssertTrue(element("check.sentence.azumarill", in: app).label.hasPrefix("Meets none of 4 targets."))
         element("check.save", in: app).tap()
         XCTAssertTrue(element("check.saved", in: app).label.hasPrefix("Saved 0/15/15."))
 

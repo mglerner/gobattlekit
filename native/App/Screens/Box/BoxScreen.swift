@@ -144,9 +144,9 @@ private struct BoxSummary: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 figure.typeRole(.hero)
-                Text(standings?.figureText ?? hitsText).typeRole(.rowName)
+                Text((standings?.figureText ?? hitsText).tidy).typeRole(.rowName)
                 // At the largest sizes they go under the button, which should be on the first screen.
-                if !type.isAccessibilitySize { ForEach(notes, id: \.self) { Text($0).typeRole(.detail) } }
+                if !type.isAccessibilitySize { ForEach(notes, id: \.self) { Text($0.tidy).typeRole(.detail) } }
             }
         }
         .opacity(standings == nil ? 0 : 1)

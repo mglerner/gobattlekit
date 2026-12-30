@@ -202,10 +202,13 @@ private struct ComparePage: View {
         Menu {
             ForEach(sides, id: \.self) { side in Button(name(side).uppercasedFirst) { showsAll = false; choose(side) } }
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                Text(lead).typeRole(.body).foregroundStyle(.inkSoft)
-                Text(value).typeRole(.figure).foregroundStyle(.ink).multilineTextAlignment(.leading)
-                if sides.count > 1 { Image(systemName: "chevron.up.chevron.down").imageScale(.small).foregroundStyle(.quietMark) }
+            let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.s))
+            layout {
+                Text(lead).typeRole(.body).foregroundStyle(.inkSoft).fixedSize()
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Text(value).typeRole(.figure).foregroundStyle(.ink).multilineTextAlignment(.leading)
+                    if sides.count > 1 { Image(systemName: "chevron.up.chevron.down").imageScale(.small).foregroundStyle(.quietMark) }
+                }
             }
             .frame(minHeight: minimumTouchSize, alignment: .leading)
         }

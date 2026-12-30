@@ -12,6 +12,16 @@ var hasMotion: Bool {
     #endif
 }
 
+extension String {
+    /// For large text: no short word alone on the last line, and no "CP" away from its number. Only where VoiceOver and the tests get
+    /// other text, because the spaces are not plain ones.
+    var tidy: String {
+        var text = replacing(" CP", with: "\u{A0}CP")
+        if let space = text.lastIndex(of: " "), text.distance(from: space, to: text.endIndex) < 8 { text.replaceSubrange(space...space, with: "\u{A0}") }
+        return text
+    }
+}
+
 /// Counts up to a number when it appears. At once with Reduce Motion.
 struct CountUp: View {
     let value: Int

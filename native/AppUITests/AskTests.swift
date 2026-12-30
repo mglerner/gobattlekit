@@ -54,7 +54,7 @@ final class AskTests: XCTestCase {
 
     /// Whatever the model does, the app's order stands and the answer says who picked.
     func testTheModelDoesNotOverruleTheApp() {
-        for (name, title, picker) in [("good", "Build 0/14/6", "Picked by the on-device model"), ("contradicts", "Build 0/14/6", "Picked by the on-device model"),
+        for (name, title, picker) in [("good", "Build 0/14/6", "Picked by the on-device model"), ("contradicts", "Build 0/14/6", "The on-device model picked another copy. This is the app's own order."),
                                       ("garbage", "Build 0/14/6", "Picked by keyword match"), ("slow", "Build 0/14/6", "Picked by keyword match")] {
             let app = launch("-fixture", "builds", "-route", "ask:quagsire", "-askQuestion", "Which one should I power up first?", "-askModel", name)
             expect("ask.title", contains: title, in: app)

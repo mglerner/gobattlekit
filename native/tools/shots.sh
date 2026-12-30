@@ -175,6 +175,7 @@ both quiz-types-wrong -fixture practice -route quiz:type -seed 9 -play right,nex
 both quiz-summary     -fixture practice $great -play right,next,wrong,right,next,wrong,wrong,wrong,end
 shot quiz-summary-AX  -fixture practice $great -play right,next,wrong,right,next,wrong,wrong,wrong,end -textSize AX5
 shot quiz-summary-perfect -fixture empty -route quiz:type -seed 9 -play right,next,right,end
+shot quiz-summary-best -fixture practice $great -play right,next,right,end
 shot practice-AX      -fixture practice -route practice -textSize AX5
 # Targets: the list by filter, one target, the form, an import.
 both targets          -fixture targets -route targets

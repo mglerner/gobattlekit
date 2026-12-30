@@ -167,8 +167,8 @@ private struct TargetList: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(met?.figure ?? "\(targets.count)").typeRole(.hero)
-                Text(met?.text ?? String(count.drop { $0 != " " }.dropFirst())).typeRole(.rowName)
-                ForEach(notes, id: \.self) { Text($0).typeRole(.detail) }
+                Text((met?.text ?? String(count.drop { $0 != " " }.dropFirst())).tidy).typeRole(.rowName)
+                ForEach(notes, id: \.self) { Text($0.tidy).typeRole(.detail) }
             }
         }
         .heroCard(.hero(league), symbol: met == nil ? "scope" : nil)

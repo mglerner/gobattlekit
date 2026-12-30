@@ -31,10 +31,11 @@ struct ImportSummaryScreen: View {
                         if let text = standings?.wholeBoxText {
                             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                                 Image(systemName: "hammer.fill").foregroundStyle(.gold).accessibilityHidden(true)
-                                Text(text)
+                                Text(text.tidy)
                             }
                             .typeRole(.rowName)
-                            .accessibilityElement(children: .combine)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(text)
                             .accessibilityIdentifier("import.builds")
                         }
                         if let hits = facts.first(where: { $0.id == "hits" }) {
@@ -65,7 +66,7 @@ struct ImportSummaryScreen: View {
                             GroupHeader(BuildStanding.inBuild.title)
                             ForEach(best) { verdict in
                                 Button { model.router.go(.push(.box, [.pokemon(verdict.id)])) } label: {
-                                    SpeciesRow(verdict: verdict, preset: BuildChoices.shared.preset)
+                                    SpeciesRow(verdict: verdict, preset: BuildChoices.shared.preset, isReady: true)
                                 }
                                 .buttonStyle(.row)
                                 .accessibilityIdentifier("import.row.\(verdict.id.rawValue)")
