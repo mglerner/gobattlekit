@@ -40,8 +40,8 @@ shot box-ultra        -fixture box -route box -league ultra
 shot box-big          -fixture big -route box
 both pokemon          -fixture box -route pokemon:medicham
 shot pokemon-AX       -fixture box -route pokemon:medicham -textSize AX5
-both pokemon-targets  -fixture box -route pokemon:medicham -scroll 1550
-shot pokemon-targets-AX -fixture box -route pokemon:medicham -scroll 6000 -textSize AX5
+both pokemon-targets  -fixture box -route pokemon:medicham -scroll 2050
+shot pokemon-targets-AX -fixture box -route pokemon:medicham -scroll 12500 -textSize AX5
 # Over the CP cap, not evolved yet, nothing met, no targets, no copies, one with a caveat, a long name.
 shot pokemon-overcap  -fixture box -route pokemon:gyarados -scroll 400
 shot pokemon-misses   -fixture box -route pokemon:altaria
@@ -162,7 +162,7 @@ shot target-nocp      -fixture builds -route 'target:great/jellicent/Gen bulk 12
 shot pokemon-off      -fixture legacy -route pokemon:medicham -scroll 1500
 shot pokemon-prevo-high -fixture box -route pokemon:baxcalibur
 shot search-nocp      -fixture builds -route search:jellicent
-shot check-fewer      -fixture builds -route check:sableye,14/3/8
+shot check-fewer      -fixture builds -route check:sableye,13/3/8
 shot target-outdated  -fixture box -route 'target:ultra/baxcalibur/General Bulk (def >= 120)' -league ultra
 shot target-mine      -fixture targets -route target:mine/00000000-0000-0000-0000-000000000001
 both target-new       -fixture targets -route target-new:Medicham
