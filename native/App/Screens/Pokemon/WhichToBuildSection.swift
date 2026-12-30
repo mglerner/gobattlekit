@@ -165,7 +165,8 @@ private struct AnswerCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            TypeChips(types: species.types)
+            // At the largest sizes the first screen is for the answer.
+            if !type.isAccessibilitySize { TypeChips(types: species.types) }
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text((answer?.headline ?? "You have no \(species.name) yet").tidy).typeRole(.hero)
                 // Before the rest, so that it is on the first screen at any text size.
@@ -191,6 +192,7 @@ private struct AnswerCard: View {
             .accessibilityLabel(answer?.spoken ?? "You have no \(species.name) yet. Nor anything that evolves into it." + (hasBuilds ? " The builds below say what to look for." : ""))
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("pokemon.answer")
+            if type.isAccessibilitySize { TypeChips(types: species.types) }
         }
         .heroCard(.hero(species.types), symbol: species.types.first?.symbol)
     }
