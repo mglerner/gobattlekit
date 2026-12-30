@@ -75,6 +75,7 @@ final class BuildTests: XCTestCase {
             row.tap()
             XCTAssertEqual(row.value as? String, "Picked")
         }
+        keep("two copies picked", of: app)
         expect("pokemon.pick.compare", contains: "Compare 2 copies", in: app).tap()
         expect("compare.copy.0/14/6", contains: "wins", in: app)
         expect("compare.copy.0/13/0", contains: "Build 1 wide only", in: app)

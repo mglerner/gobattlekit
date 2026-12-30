@@ -17,13 +17,13 @@ struct PokemonScreen: View {
             if let facts { PokemonPage(facts: facts, choices: .shared, picked: $picked).padding(Spacing.l) }
         }
         .scrollPosition($scroll)
+        .accessibilityIdentifier("pokemon")  // before the bar, whose identifiers it would replace
         .safeAreaInset(edge: .bottom, spacing: 0) { if let picked { PickBar(species: id, picked: picked) { self.picked = nil } } }
         .navigationTitle(model.game?.species[id]?.name ?? "")
         .navigationBarTitleDisplayMode(.large)
         .holdsReadiness(while: facts == nil || facts?.verdict.league != model.league)
         // Again after any change to the data, the league or the settings.
         .task(id: model.questionKey) { await load() }
-        .accessibilityIdentifier("pokemon")
     }
 
     private func load() async {
@@ -116,14 +116,13 @@ private struct PickBar: View {
             HStack(spacing: Spacing.m) { buttons }
             VStack(spacing: Spacing.s) { buttons }
         }
-        .controlSize(.large)
         .padding(Spacing.m)
         .frame(maxWidth: .infinity)
         .background(.bar)
     }
 
     @ViewBuilder private var buttons: some View {
-        Button("Cancel", action: cancel).buttonStyle(.bordered).accessibilityIdentifier("pokemon.pick.cancel")
+        Button("Cancel", action: cancel).buttonStyle(.outlined).accessibilityIdentifier("pokemon.pick.cancel")
         if picked.count < 2 {
             Text(picked.isEmpty ? "Pick 2 to 6 copies" : "Pick another copy").typeRole(.body).foregroundStyle(.ink)
                 .accessibilityIdentifier("pokemon.pick.hint")
@@ -131,7 +130,7 @@ private struct PickBar: View {
             RouteLink(route: .compare(CompareRequest(species: species, copies: picked)), section: "pick") {
                 Text("Compare \(picked.count) copies").typeRole(.rowName)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.outlined)
             .accessibilityIdentifier("pokemon.pick.compare")
         }
     }
