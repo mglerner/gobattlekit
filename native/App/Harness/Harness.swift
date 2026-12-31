@@ -104,7 +104,7 @@ enum Harness {
                 complaints.append("unknown play \(name)")
             }
         }
-        if let text = value("-route") {
+        if let text = value("-route"), !EffectsGallery.open(text) {  // effects: see Effects/EffectsGallery.swift
             if let destination = Destination(text), exists(destination, model) {
                 model.router.go(destination)
             } else {
