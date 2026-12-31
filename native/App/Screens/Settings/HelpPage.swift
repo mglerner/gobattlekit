@@ -83,7 +83,7 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
             Part("", "The wall has a tile for each of the top \(Rankings.topCount) Pokemon of the league. An outline is one that you have not met. Half filled: you were asked one of its move counts, perhaps with another Pokemon that has the same moves. Filled: you know the counts of all its charged moves."),
             Part("Known", "\(WallState.knownGloss) A count comes up again after \(Mastery.intervals.dropLast().map(String.init).joined(separator: ", ")) and then \(Mastery.intervals.last!) days, as long as you get it right."),
             Part("When a move changes", "If newer game data changes the energy of a move, its counts are not known any more until you have been asked again."),
-            Part("From older versions", "If you practiced with an earlier version of this app, the counts, timings and types that you had missed then come up first, and your longest streak was kept. Questions about four throws in a row are gone, and so are the points."),
+            Part("From older versions", "If you practiced with an earlier version of this app, what you had missed then comes up first, if one of the questions here is about it, and your longest streak was kept. Questions about four throws in a row are gone, and so are the points."),
         ]
         case .counts: [
             Part("", "Ten questions about how many fast moves a charged move takes, from 0 energy, for ten Pokemon of the league. The counts that are most due for you come first. If you know them, you know when your opponent can throw."),
