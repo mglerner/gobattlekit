@@ -18,6 +18,8 @@ public enum PgdxError: Error, Hashable, Sendable {
     case inconsistent(String)
     /// Intact, but not the file the manifest lists.
     case notAsPublished
+    /// Intact, but made from another dive than the one asked for.
+    case otherDive
 }
 
 /// The outer layer of a .pgdx file: a JSON header and named sections, each compressed and checksummed.
