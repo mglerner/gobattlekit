@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     /// A color that spreads from a point over this view as a wave, bends and lights what it is about to reach, and settles to a plain
-    /// fill. Give the view the whole screen. Costs nothing at progress 0.
+    /// fill. Give the view the whole screen. At progress 0 no shader runs.
     ///
     ///     stage.flood(type.fill, from: line, progress: isFull ? 1 : 0, isDraining: isOver) { MoveName() }
     ///         .animation(.easeOut(duration: 0.35), value: isFull)
