@@ -36,7 +36,7 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
         case .team: "person.3.fill"
         case .wall: "square.grid.3x3.fill"
         case .counts: "bolt.fill"
-        case .timing: "timer"
+        case .timing: "metronome.fill"
         case .types: "shield.lefthalf.filled"
         }
     }
@@ -44,6 +44,9 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
     var link: (title: String, url: String)? {
         self == .timing ? ("XehrFelrose explains move timing", "https://www.youtube.com/watch?v=UA41fzcAb8A") : nil
     }
+
+    /// Only for those who have such results.
+    static let olderTitle = "From older versions"
 
     var parts: [Part] {
         switch self {
@@ -70,20 +73,20 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
             Part("Sharing", "Share in the menu of a target makes a text, and Import reads it on another phone. Import also reads what Copy for IV scanner on pogodives.com copies."),
         ]
         case .team: [
-            Part("", "A round is \(Round.length) questions about three opponents from the top \(Rankings.topCount) of PvPoke's rankings, in the league that you chose at the top of the Practice tab. They have the moves that PvPoke lists for them. The next team is the three whose move counts are most due for you, and among equals the highest ranked."),
-            Part("How hard does it hit", "You see an attacking type and the types of the opponent. The answer is resisted, neutral or super effective. It is about types only, not about how strong the move is."),
-            Part("How many to charge", "Fast moves give energy, and charged moves cost it. The question is how many of its fast moves the opponent needs before it has the energy for a charged move, from 0 energy. The first time you meet a pair of moves you see their energies."),
-            Part("How many until the next one", "Energy that is left over after a throw counts toward the next. So the second throw takes as many fast moves as the first, or one fewer."),
-            Part("What does it have the energy for", "You see how many fast moves the opponent has finished, and say which of its charged moves it can throw by then."),
-            Part("Call it", "The opponent's fast moves land at the speed of a battle. Tap when the charged move is ready: after the fast move that makes it ready, and before the next one ends. The second time it starts with the energy that was left over. With Reduce Motion, VoiceOver, Switch Control or very large text you add the fast moves yourself, without a clock."),
+            Part("", "Ten questions about three opponents from PvPoke's top \(Rankings.topCount), in the league that you chose at the top of the Practice tab. They have the moves that PvPoke lists for them. The next team is the three whose move counts are most due for you, and among equals the highest ranked."),
+            Part("How well does it hit", "You see an attacking type and the types of the opponent. The answer is resisted, neutral or super effective. It is about types only, not about how strong the move is."),
+            Part("How many to a charged move", "Fast moves give energy, and charged moves cost it. The question is how many of its fast moves the opponent needs before it has the energy for a charged move, from 0 energy. The first time you meet a pair of moves you see their energies."),
+            Part("How many to the next one", "Energy that is left over after a throw counts toward the next. So the second throw takes as many fast moves as the first, or one fewer."),
+            Part("What can it throw", "You see how many fast moves the opponent has finished, and say which of its charged moves it can throw by then."),
+            Part("Tap when it can throw", "After a count of 3, 2, 1 the opponent's fast moves land at the speed of a battle. Tap when the charged move is ready: after the fast move that makes it ready, and before the next one ends. The second time it starts with the energy that was left over. With Reduce Motion, VoiceOver, Switch Control or very large text you add the fast moves yourself, without a clock."),
             Part("Missed questions", "If you miss one of the first \(Round.returning) questions, it comes back once, two at most in a round. The score counts only what was right the first time. Show me counts as a miss."),
-            Part("Rematch", "The same three with new questions. What you get right in it does not count toward known today, because you have just seen the answers."),
+            Part("Rematch", "The same three with new questions. Only what you miss in it counts for the wall, because you have just seen the answers."),
         ]
         case .wall: [
-            Part("", "The wall has a tile for each of the top \(Rankings.topCount) Pokemon of the league. An outline is one that you have not met. Half filled: you were asked one of its move counts, perhaps with another Pokemon that has the same moves. Filled: you know the counts of all its charged moves."),
+            Part("", "The wall has a tile for each of the top \(Rankings.topCount) Pokemon of the league. An outline is one that you have not met. With a filled corner: you were asked one of its move counts, perhaps with another Pokemon that has the same moves. A gold dot: one of its counts is due again today. All of it filled: you know the counts of all its charged moves."),
             Part("Known", "\(WallState.knownGloss) A count comes up again after \(Mastery.intervals.dropLast().map(String.init).joined(separator: ", ")) and then \(Mastery.intervals.last!) days, as long as you get it right."),
             Part("When a move changes", "If newer game data changes the energy of a move, its counts are not known any more until you have been asked again."),
-            Part("From older versions", "If you practiced with an earlier version of this app, what you had missed then comes up first, if one of the questions here is about it, and your longest streak was kept. Questions about four throws in a row are gone, and so are the points."),
+            Part(Self.olderTitle, "If you practiced with an earlier version of this app, what you had missed then comes up first, if one of the questions here is about it, and your longest streak was kept. Questions about four throws in a row are gone, and so are the points."),
         ]
         case .counts: [
             Part("", "Ten questions about how many fast moves a charged move takes, from 0 energy, for ten Pokemon of the league. The counts that are most due for you come first. If you know them, you know when your opponent can throw."),
@@ -91,7 +94,7 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
         ]
         case .timing: [
             Part("", "A battle runs in turns of half a second, and a fast move takes one to five of them. If you throw a charged move while your opponent is in the middle of a fast move, some turns of that move are left. Good timing leaves the fewest."),
-            Part("The question", "You see how many turns your fast move takes and how many theirs takes. Both start together. After which of your moves do you throw? If several numbers are right, any of them counts, and all are marked afterwards. For some pairs it makes no difference."),
+            Part("The question", "You see how many turns your fast move takes and how many theirs takes. Both start together. After which of your moves do you throw, so that theirs is about to end? If several numbers are right, any of them counts, and all are marked afterwards. For some pairs it makes no difference."),
             Part("Which moves", "The fast moves of the top \(Rankings.topCount) Pokemon in PvPoke's rankings for each league."),
         ]
         case .types: [
@@ -122,11 +125,12 @@ struct HelpPage: View {
 
 struct HelpTopicPage: View {
     let topic: HelpTopic
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                ForEach(topic.parts, id: \.self) { part in
+                ForEach(topic.parts.filter { $0.title != HelpTopic.olderTitle || model.data.practiceHistory != nil }, id: \.self) { part in
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         if !part.title.isEmpty {
                             Text(part.title).typeRole(.rowName).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
