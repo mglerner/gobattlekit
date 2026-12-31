@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// The files that ship in the app, because the golden ones have no types of moves and no form changes.
-private enum Shipped {
+enum Shipped {
     private static let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../App/Resources").standardized
 
     static func data(_ name: String) throws -> Data { try Data(contentsOf: folder.appending(path: name + ".json")) }
@@ -12,10 +12,15 @@ private enum Shipped {
     static let moves = Result { try #require(Moves(gamemaster: gamemaster.get())) }
     static let species = Result { try #require(SpeciesTable(gamemaster: gamemaster.get())) }
 
+    static func rankings(_ league: League) throws -> Rankings { try #require(Rankings(data("rankings_\(league.rawValue)"), species: species.get())) }
+
     static func roster(_ league: League) throws -> Roster {
-        let rankings = try #require(Rankings(data("rankings_\(league.rawValue)"), species: species.get()))
-        return try #require(Roster(rankings, moves: moves.get(), species: species.get(), league: league))
+        try #require(Roster(rankings(league), moves: moves.get(), species: species.get(), league: league))
     }
+
+    static func timingMoves() throws -> TimingMoves { try #require(TimingMoves(rankings: League.allCases.map(rankings), moves: moves.get())) }
+
+    static let today = PracticeDay("2026-12-30")!
 
     /// The gamemaster as plain JSON, for recomputing answers without the app's own reading of it.
     static func rawMoves() throws -> [String: [String: Any]] {
@@ -25,7 +30,7 @@ private enum Shipped {
     }
 }
 
-private struct Seeded: RandomNumberGenerator {
+struct Seeded: RandomNumberGenerator {
     var state: UInt64
     mutating func next() -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
@@ -36,7 +41,7 @@ private struct Seeded: RandomNumberGenerator {
     }
 }
 
-private func seeded(_ seed: UInt64) -> QuizRandom<Seeded> { QuizRandom(Seeded(state: seed)) }
+func seeded(_ seed: UInt64) -> QuizRandom<Seeded> { QuizRandom(Seeded(state: seed)) }
 
 /// Adds up fast moves one at a time, as a battle does.
 private func countByHand(gain: Int, cost: Int, start: Int = 0) -> (count: Int, energy: Int) {
@@ -84,7 +89,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                 asked += 1
                 #expect(question.options.count == 6 && question.options[0] >= 1 && question.options == Array(question.options[0]...question.options[0] + 5))
                 #expect(question.options.filter { drill.isRight(.count($0)) } == [need])
-                #expect(question.facts == ["\(one.fast.name) +\(gain)", "\(move.name) \(cost)"])
+                #expect(drill.facts(of: drill.charged) == ["\(one.fast.name) +\(gain)", "\(move.name) \(cost)"] && one.fast.gainText == "+\(gain) energy" && move.costText == "\(cost) energy")
                 #expect(drill.receipt == "\(one.fast.name) to \(move.name): \(need)")
                 let enough = "\(energy) energy, and \(move.name) costs \(cost). " + (energy == cost ? "Nothing" : "\(energy - cost)") + " left over."
                 for count in question.options {
@@ -171,7 +176,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
 
         // Hex gives 13 and Surf costs 45: ready after 4 with 7 over, then after 3 more.
         let hex = FastMove(id: "HEX", name: "Hex", energyGain: 13, turns: 3, type: .ghost), surf = ChargedMove(id: "SURF", name: "Surf", energy: 45)
-        let jellicent = Opponent(id: SpeciesID(rawValue: "jellicent"), name: "Jellicent", types: [.water, .ghost], fast: hex, charged: [surf], changesForm: false)
+        let jellicent = Opponent(id: SpeciesID(rawValue: "jellicent"), name: "Jellicent", types: [.water, .ghost], fast: hex, charged: [surf])
         let first = DrillQuestion.call(CallQuestion(opponent: jellicent, charged: surf, charge: jellicent.charge(surf), isAgain: false))
         #expect("\(first.setting) \(first.prompt)" == "Jellicent is attacking. Tap when Surf is ready.")
         #expect(first.verdict(on: .call(after: 3)).headline == "One early: 39 of 45.")
@@ -183,7 +188,9 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         again.isAfterMiss = true
         #expect(DrillQuestion.call(again).setting == "As if thrown on time: 7 energy left.")
         #expect(again.leftOverText == "1 left over")
-        #expect(great.sourceText == "Three from PvPoke's Great League top 100, with PvPoke's moves.")
+        let team = try #require(Round(great.nextTeam(Mastery(), on: Shipped.today), using: &random))
+        #expect(team.sourceText(.great) == "Three from PvPoke's Great League top 100, with PvPoke's moves.")
+        #expect(TimingDrillQuestion.premise == "You already have the energy. Both fast moves start together, with no pauses.")
     }
 
     @Test func typeOfAMoveIsOptional() throws {
@@ -195,9 +202,133 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         #expect(moves.fast["A"]?.type == .fire && moves.charged.count == 2 && moves.charged.values.allSatisfy { $0.type == nil })
     }
 
-    @Test func itemsForgetTheOrderOfTypes() {
-        #expect(DrillItem.read(.ice, into: [.ground, .water]) == .read(.ice, into: [.water, .ground]))
-        #expect(DrillItem.read(.ice, into: [.water]) != .read(.ice, into: [.water, .ground]))
+    /// Every question about what comes after the first throw, against energies read from the file and added up one by one.
+    @Test(arguments: League.allCases) func everyNextThrow(_ league: League) throws {
+        let raw = try Shipped.rawMoves()
+        var same = 0, fewer = 0
+        for one in try Shipped.roster(league).opponents {
+            let questions = NextThrowQuestion.all(one), gain = try #require(raw[one.fast.id]?["energyGain"] as? Int)
+            #expect(one.supports(.nextThrow) == !questions.isEmpty)
+            if one.name.hasPrefix("Aegislash") { #expect(questions.isEmpty) }
+            // Left out are exactly those with nothing left over.
+            let exact = try one.charged.filter { move in
+                let cost = try #require(raw[move.id]?["energy"] as? Int)
+                return countByHand(gain: gain, cost: cost).energy == cost
+            }
+            if !one.name.hasPrefix("Aegislash") { #expect(questions.map(\.charged) == one.charged.filter { !exact.contains($0) }) }
+            for question in questions {
+                let cost = try #require(raw[question.charged.id]?["energy"] as? Int), drill = DrillQuestion.nextThrow(question)
+                let first = countByHand(gain: gain, cost: cost), left = first.energy - cost
+                let (need, energy) = countByHand(gain: gain, cost: cost, start: left)
+                #expect(1..<gain ~= left && question.options == [first.count - 1, first.count] && first.count > 1)
+                #expect(question.options.filter { drill.isRight(.count($0)) } == [need])
+                if need == first.count { same += 1 } else { fewer += 1 }
+                #expect(drill.setting == "\(one.name) threw \(question.charged.name) as soon as it could. \(left) energy left.")
+                #expect(drill.receipt == "\(one.fast.name) to the next \(question.charged.name): \(need)")
+                let enough = "\(energy) energy, and \(question.charged.name) costs \(cost). " + (energy == cost ? "Nothing" : "\(energy - cost)") + " left over."
+                #expect(drill.verdict(on: .count(need)) == DrillVerdict(headline: "It takes \(need).", details: [enough]))
+                let other = question.options.first { $0 != need }!, wrong = drill.verdict(on: .count(other))
+                if other < need {
+                    let before = left + other * gain
+                    #expect(before < cost && wrong == DrillVerdict(headline: "Not ready after \(other): \(before) of \(cost).", details: ["It takes \(need): \(energy) energy."]))
+                } else {
+                    #expect(wrong == DrillVerdict(headline: "Ready before \(other). It takes \(need).", details: [enough]))
+                }
+                #expect(drill.misjudged(by: .count(other)) == [.count(fast: one.fast.id, charged: question.charged.id)])
+            }
+        }
+        #expect(same > 20 && fewer > 20)
+    }
+
+    /// Every count that What can it throw asks about, for every Pokemon it is asked of.
+    @Test(arguments: League.allCases) func everyCanThrow(_ league: League) throws {
+        let raw = try Shipped.rawMoves()
+        var asked = 0
+        for one in try Shipped.roster(league).opponents {
+            let questions = CanThrowQuestion.all(one), gain = try #require(raw[one.fast.id]?["energyGain"] as? Int)
+            let costs = try one.charged.map { try #require(raw[$0.id]?["energy"] as? Int) }, counts = costs.map { countByHand(gain: gain, cost: $0).count }
+            #expect(one.supports(.canThrow) == !questions.isEmpty)
+            #expect(questions.isEmpty == (costs.count != 2 || costs[0] == costs[1] || counts[0] == counts[1] || counts.min()! < 2 || !one.knowsAllMoves), "\(one.name)")
+            for question in questions {
+                asked += 1
+                let drill = DrillQuestion.canThrow(question)
+                var energy = 0
+                for _ in 0..<question.count { energy = min(energy + gain, 100) }
+                let ready = zip(one.charged, costs).filter { $0.1 <= energy }.sorted { $0.1 < $1.1 }.map(\.0.name)
+                let right = ready.isEmpty ? "Nothing yet" : ready.joined(separator: " or ")
+                #expect(drill.options.count == 3 && Set(drill.options.map(drill.text)).count == 3)
+                #expect(drill.options.filter(drill.isRight).map(drill.text) == [right])
+                let shots = question.count == 1 ? one.fast.name : one.fast.pluralName
+                #expect(drill.setting == "\(one.name): \(question.count) \(shots) finished, from 0 energy, nothing thrown yet.")
+                #expect(drill.receipt == "\(question.count) \(shots): \(ready.isEmpty ? "nothing yet" : right)")
+                let verdict = drill.verdict(on: nil)
+                #expect(verdict.headline == (ready.count == 0 ? "Nothing yet" : ready.count == 1 ? "Only \(ready[0])" : "Either one") + ": \(energy) energy.")
+                for (move, (cost, count)) in zip(one.charged, zip(costs, counts)) { #expect(verdict.details.contains("\(move.name) costs \(cost), ready after \(count).")) }
+                for text in [verdict.headline] + verdict.details { #expect(numbers(text).allSatisfy { $0 <= 100 }) }
+                // A miss is a miss of the moves about which the answer was wrong.
+                for option in drill.options {
+                    let said = drill.text(option)
+                    let wrong = one.charged.filter { move in said.contains(move.name) != ready.contains(move.name) }
+                    #expect(Set(drill.misjudged(by: option)) == Set(wrong.map { .count(fast: one.fast.id, charged: $0.id) }), "\(one.name) \(said)")
+                }
+                #expect(drill.misjudged(by: nil).count == 2)
+            }
+            #expect(questions.isEmpty || Set(questions.map(\.answer)) == Set(ThrowChoice.allCases))
+        }
+        #expect(asked > 200)
+    }
+
+    @Test func manyOfAMove() throws {
+        let names = try Set(League.allCases.flatMap { try Shipped.roster($0).opponents.map(\.fast) })
+        let plurals = Dictionary(names.map { ($0.name, $0.pluralName) }) { one, _ in one }
+        for (name, plural) in ["Mud Shot": "Mud Shots", "Volt Switch": "Volt Switches", "Hex": "Hexes", "Scratch": "Scratches", "Astonish": "Astonishes",
+                               "Geomancy": "Geomancies", "Bubble": "Bubbles"] { #expect(plurals[name] == plural) }
+        #expect(FastMove(id: "", name: "X Play", energyGain: 1, turns: 1).pluralName == "X Plays")
+    }
+
+    /// All 25 pairs of turns, by playing both sides turn by turn.
+    @Test func everyTiming() {
+        func move(_ name: String, _ turns: Int) -> FastMove { FastMove(id: name, name: name, energyGain: 5, turns: turns) }
+        for yours in 1...5 {
+            for theirs in 1...5 {
+                let question = TimingDrillQuestion(yours: move("Dragon Tail", yours), theirs: move("Thunder Fang", theirs)), drill = DrillQuestion.timing(question)
+                #expect(drill.setting == "You: Dragon Tail, \(yours) turn\(yours == 1 ? "" : "s"). They: Thunder Fang, \(theirs) turn\(theirs == 1 ? "" : "s").")
+                #expect(drill.options.map(drill.text) == ["1", "2", "3", "4", "No difference"])
+                #expect(drill.items == [.timing(yours: yours, theirs: theirs)])
+                // Turn by turn: what is left of the move that they are in.
+                func left(after count: Int) -> Int {
+                    var left = theirs
+                    for _ in 0..<count * yours { left = left == 1 ? theirs : left - 1 }
+                    return left
+                }
+                let all = (1...40).map(left), fewest = all.min()!, isSame = Set(all).count == 1
+                #expect((1...40).allSatisfy { question.turnsLeft(after: $0) == all[$0 - 1] })
+                let good = isSame ? [] : (1...4).filter { all[$0 - 1] == fewest }
+                #expect(isSame || !good.isEmpty)
+                #expect(question.goodCounts == good)
+                #expect(drill.options.filter(drill.isRight) == (isSame ? [.timing(after: nil)] : good.map { .timing(after: $0) }))
+                let list = good.map(String.init).joined(separator: " or ")
+                #expect(drill.receipt == "\(yours) turn\(yours == 1 ? "" : "s") against \(theirs): " + (isSame ? "no difference" : "after \(list)"))
+                for option in drill.options {
+                    let verdict = drill.verdict(on: option)
+                    for word in ["free", "best", "mistake"] { #expect(!(verdict.headline + verdict.details.joined()).contains(word)) }
+                    if isSame {
+                        #expect(all[0] == theirs)  // every one of yours ends together with one of theirs
+                        #expect(verdict == DrillVerdict(headline: "It makes no difference.", details: ["Each of yours ends together with one of theirs."]))
+                        continue
+                    }
+                    #expect(verdict.details[0] == "After \(list): \(fewest) turn\(fewest == 1 ? "" : "s") left in their move, the fewest.")
+                    if case .timing(let count?) = option, !good.contains(count) {
+                        let turns = all[count - 1]
+                        #expect(verdict.headline == (turns == theirs ? "After \(count), their next move begins." : "After \(count): \(turns) turn\(turns == 1 ? "" : "s") left in their move."))
+                    } else {
+                        #expect(verdict.headline == "Throw after \(list).")
+                        let step = numbers(verdict.details[1])[0]
+                        for index in good[0]...40 { #expect((all[index - 1] == fewest) == ((index - good[0]) % step == 0)) }
+                    }
+                }
+            }
+        }
     }
 
     /// By playing both sides turn by turn: the best throws leave the opponent the fewest turns of the move under way.
@@ -229,25 +360,22 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         #expect(great.opponents.contains { $0.name.hasPrefix("Shadow ") })
     }
 
-    /// The three highest ranked, the third one that can be called twice; then the next three, until none are left.
+    /// Whoever is the most due, the three can be asked everything that a round asks.
     @Test(arguments: League.allCases) func teams(_ league: League) throws {
-        let roster = try Shipped.roster(league)
-        var played: Set<SpeciesID> = [], teams = 0
-        while true {
-            let team = roster.nextTeam(after: played)
-            if played.contains(team[0].id) { break }
-            teams += 1
-            #expect(Set(team.map(\.id)).count == 3 && played.isDisjoint(with: team.map(\.id)))
-            #expect(team[2].fast.turns >= 2 && team[2].charged.count > 1 && !team[2].changesForm)
-            var random = seeded(UInt64(teams))
-            #expect(Round(team, using: &random) != nil)
-            played.formUnion(team.map(\.id))
+        let roster = try Shipped.roster(league), moves = try Shipped.moves.get()
+        var mastery = Mastery(), random = seeded(1), met: Set<SpeciesID> = []
+        for index in 0..<300 {
+            let today = Shipped.today.adding(index / 5), team = roster.nextTeam(mastery, on: today)
+            let round = try #require(Round(team, byDue: { mastery.byDue($0, moves: moves, on: today) }, using: &random))
+            for question in round.slots.map(\.question) { for item in question.items { mastery.record(item, isRight: index % 7 > 0, as: .firstAsk, moves: moves, on: today) } }
+            #expect(team[1].supports(.nextThrow) && team[2].supports(.canThrow) && team[2].supports(.callAgain))
+            met.formUnion(team.map(\.id))
         }
-        #expect(teams >= 10)
+        #expect(Double(met.count) > 0.9 * Double(roster.opponents.count), "\(met.count) of \(roster.opponents.count)")
     }
 
     @Test func firstTeam() throws {
-        #expect(try Shipped.roster(.great).nextTeam(after: []).map(\.name) == ["Mimikyu", "Cramorant", "Melmetal"])
+        #expect(try Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today).map(\.name) == ["Mimikyu", "Cramorant", "Melmetal"])
     }
 
     @Test func noTeam() throws {
@@ -257,30 +385,27 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
 }
 
 @Suite struct RoundTests {
+    /// Many teams: each round moves its three to the back.
     private func rounds(_ league: League, _ count: Int) throws -> [Round] {
-        let roster = try Shipped.roster(league)
-        var random = seeded(7), played: Set<SpeciesID> = []
-        return try (0..<count).map { _ in
-            let team = roster.nextTeam(after: played)
-            if played.contains(team[0].id) { played = [] }
-            played.formUnion(team.map(\.id))
+        let roster = try Shipped.roster(league), moves = try Shipped.moves.get()
+        var random = seeded(7), mastery = Mastery(), today = Shipped.today
+        return try (0..<count).map { index in
+            if index % 20 == 0 { today = today.adding(1) }
+            let team = roster.nextTeam(mastery, on: today)
+            for one in team { for move in one.charged { mastery.record(one.item(move), isRight: index % 3 > 0, as: .firstAsk, moves: moves, on: today) } }
             return try #require(Round(team, using: &random))
         }
     }
 
     private func right(_ question: DrillQuestion) -> DrillAnswer {
-        switch question {
-        case .read(let read): .read(read.answer)
-        case .count(let count): .count(count.charge.moves)
-        case .call(let call): .call(after: call.charge.moves)
-        }
+        if case .call(let call) = question { .call(after: call.charge.moves) } else { question.options.first(where: question.isRight)! }
     }
 
     private func wrong(_ question: DrillQuestion) -> DrillAnswer { question.options.first { !question.isRight($0) } ?? .call(after: 0) }
 
     /// Over many rounds no answer is a safe guess: each reading comes up a third of the time, and no place among the six stands out.
     @Test(arguments: League.allCases) func answerMix(_ league: League) throws {
-        let rounds = try rounds(league, 3000), questions = rounds.flatMap { $0.slots.map(\.question) }
+        let rounds = try rounds(league, 2000), questions = rounds.flatMap { $0.slots.map(\.question) }
         let reads = questions.compactMap { if case .read(let read) = $0 { read.answer } else { nil } }
         for answer in ReadAnswer.allCases {
             #expect(abs(Double(reads.count { $0 == answer }) / Double(reads.count) - 1.0 / 3) < 0.03, "\(answer)")
@@ -297,23 +422,29 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         for round in rounds {
             let asked = round.slots.compactMap { if case .count(let count) = $0.question { count } else { nil } }
             #expect(asked.count { $0.charge.moves == 5 } <= 1)
-            #expect(Set(round.slots.prefix(6).map(\.question.item)).count == 6)
+            #expect(Set([0, 1, 2, 3, 5, 6].map { round.slots[$0].question.items }).count == 6)
         }
+        // One fewer or as many, about half the time each.
+        let next = questions.compactMap { if case .nextThrow(let next) = $0 { next } else { nil } }
+        let share = Double(next.count { $0.charge.moves == $0.options[0] }) / Double(next.count)
+        #expect(next.count == rounds.count && abs(share - 0.5) < 0.1, "\(share)")
+        let throwing = questions.compactMap { if case .canThrow(let question) = $0 { question.answer } else { nil } }
+        for answer in ThrowChoice.allCases { #expect(abs(Double(throwing.count { $0 == answer }) / Double(throwing.count) - 1.0 / 3) < 0.05, "\(answer)") }
     }
 
     @Test func theLiveMoveWasNotJustCounted() throws {
         for round in try rounds(.great, 200) {
-            #expect(round.slots.map(\.opponent) == [0, 0, 1, 1, 2, 2, 2, 2])
-            #expect(round.slots[6].question.item != round.slots[5].question.item)
-            guard case .call(let first) = round.slots[6].question, case .call(let second) = round.slots[7].question else { Issue.record("not live"); return }
+            #expect(round.slots.map(\.opponent) == [0, 0, 1, 1, 1, 2, 2, 2, 2, 2])
+            #expect(round.slots[8].question.items != round.slots[6].question.items)
+            guard case .call(let first) = round.slots[8].question, case .call(let second) = round.slots[9].question else { Issue.record("not live"); return }
             #expect(first.charge.start == 0 && second.charge.start == first.charge.leftOver && second.isAgain && !first.isAgain)
         }
     }
 
     @Test func flawless() throws {
         var random = seeded(1)
-        var round = try #require(Round(Shipped.roster(.great).nextTeam(after: []), streak: 6, using: &random))
-        for number in 1...8 {
+        var round = try #require(Round(Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today), streak: 6, using: &random))
+        for number in 1...10 {
             #expect(!round.isReturn && round.answered == number - 1)
             round.advance()  // not before it is answered
             #expect(round.current == number - 1)
@@ -322,15 +453,15 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             #expect(round.isRight == true && round.streak == 6 + number)
             round.advance()
         }
-        #expect(round.isOver && round.isFlawless && round.scoreText == "8 of 8 right the first time" && round.stoppedText == nil)
-        #expect(round.missed.isEmpty)
+        #expect(round.isOver && round.isFlawless && round.scoreText == "10 of 10 right the first time" && round.stoppedText == nil)
+        #expect(round.missed.isEmpty && round.streak == 16 && round.longestStreak == 16 && round.given.count == 10)
     }
 
     /// Plays every pattern of right and wrong first answers and checks the rules for what comes back.
     @Test func comebacks() throws {
         var random = seeded(2)
-        let start = try #require(Round(Shipped.roster(.great).nextTeam(after: []), streak: 3, using: &random))
-        for pattern in 0..<256 {
+        let start = try #require(Round(Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today), streak: 3, using: &random))
+        for pattern in 0..<1024 {
             var round = start, asked: [(slot: Int, isReturn: Bool)] = []
             while !round.isOver {
                 asked.append((round.current, round.isReturn))
@@ -343,24 +474,24 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                 #expect(streak == (round.isReturn ? before.1 : isRight ? before.1 + 1 : 0) && (!round.isReturn || right == before.0))
                 round.advance()
             }
-            #expect(asked.filter { !$0.isReturn }.map(\.slot) == Array(0..<8))
+            #expect(asked.filter { !$0.isReturn }.map(\.slot) == Array(0..<10))
             let returns = asked.indices.filter { asked[$0].isReturn }
-            let missed = (0..<8).filter { pattern >> $0 & 1 == 1 }
-            // The last one before the live questions only comes back if another does before it.
-            let expected = min(missed.count { $0 < 5 }, 2)
-            #expect(expected...max(expected, min(missed.count { $0 < 6 }, 2)) ~= returns.count, "\(missed) \(asked)")
+            let missed = (0..<10).filter { pattern >> $0 & 1 == 1 }
+            // The first two that are missed come back, but none after the 7th question, so nothing that is missed later than in the 5th.
+            #expect(returns.map { asked[$0].slot } == Array(missed.filter { $0 < 5 }.prefix(2)), "\(missed) \(asked)")
             #expect(Set(returns.map { asked[$0].slot }).count == returns.count)
             for index in returns {
                 let first = try #require(asked.firstIndex { $0.slot == asked[index].slot })
                 #expect(first < index && 2...3 ~= index - first && missed.contains(asked[index].slot))
                 #expect(!asked[..<index].contains { $0.slot >= 6 })
             }
-            #expect(round.right == 8 - missed.count && round.missed.count == missed.count && round.answered == 8)
+            #expect(round.right == 10 - missed.count && round.missed.count == missed.count && round.answered == 10)
             #expect(round.slots.count { $0.outcome == .recovered } == (pattern % 3 > 0 ? returns.count : 0))
             #expect(round.isFlawless == (pattern == 0))
             for slot in round.missed where pattern % 2 == 1 {
                 switch slot.question {
-                case .read, .count: #expect(slot.answerText == "You said \(slot.answer!.text.lowercased()).")
+                case .read, .count, .nextThrow, .canThrow, .timing:
+                    #expect(slot.answerText.lowercased() == "you said \(slot.question.text(slot.answer!).lowercased()).")
                 case .call(let call): #expect(slot.answerText.contains("early: \(call.charge.start) of \(call.charge.cost)."))
                 }
             }
@@ -369,11 +500,11 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
 
     @Test func aMissedCallSaysThatTheNextGoesOnAsIfOnTime() throws {
         var random = seeded(4)
-        let start = try #require(Round(Shipped.roster(.great).nextTeam(after: []), using: &random))
+        let start = try #require(Round(Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today), using: &random))
         for isMiss in [false, true] {
             var round = start
-            while round.current < 7 {
-                round.answer(isMiss && round.current == 6 ? .call(after: 0) : right(round.question))
+            while round.current < 9 {
+                round.answer(isMiss && round.current == 8 ? .call(after: 0) : right(round.question))
                 round.advance()
             }
             guard case .call(let second) = round.question else { Issue.record("not live"); return }
@@ -383,7 +514,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
 
     @Test func endingEarly() throws {
         var random = seeded(5)
-        var round = try #require(Round(Shipped.roster(.ultra).nextTeam(after: []), using: &random))
+        var round = try #require(Round(Shipped.roster(.ultra).nextTeam(Mastery(), on: Shipped.today), using: &random))
         for number in 0..<6 {
             round.answer(number == 5 ? nil : right(round.question))
             round.advance()
@@ -395,17 +526,101 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
 
     @Test func aRematchAsksOtherThings() throws {
         var random = seeded(6)
-        let team = try Shipped.roster(.master).nextTeam(after: [])
-        let first = try #require(Round(team, using: &random)), items = Set(first.slots.map(\.question.item))
+        let team = try Shipped.roster(.master).nextTeam(Mastery(), on: Shipped.today)
+        let first = try #require(Round(team, using: &random)), items = Set(first.slots.flatMap(\.question.items))
         let second = try #require(Round(team, avoiding: items, using: &random))
-        for slot in [0, 2, 4] { #expect(!items.contains(second.slots[slot].question.item)) }
-        #expect((1...5).filter { $0 % 2 == 1 }.contains { second.slots[$0].question.item != first.slots[$0].question.item })
+        for slot in [0, 2, 5] { #expect(items.isDisjoint(with: second.slots[slot].question.items)) }
+        #expect([1, 3, 6].contains { second.slots[$0].question.items != first.slots[$0].question.items })
+    }
+
+    /// What is due is asked first, also among the attacks.
+    @Test func theMostDueIsAsked() throws {
+        let team = try Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today)
+        for choice in Round.moveChoices(team) {
+            let wanted = zip(team, choice).map { $0.item($1) }, reads = team.map { $0.item(.fire) }
+            for seed in 0..<10 {
+                var random = seeded(UInt64(seed))
+                let round = try #require(Round(team, byDue: { items in items.filter { (wanted + reads).contains($0) } + items.filter { !(wanted + reads).contains($0) } }, using: &random))
+                #expect(Set([1, 3, 6].flatMap { round.slots[$0].question.items }) == Set(wanted))
+                for (slot, one) in zip([0, 2, 5], round.team) {
+                    guard case .read(let read) = round.slots[slot].question else { Issue.record("no read"); return }
+                    if read.answer == ReadAnswer(steps: PokemonType.fire.steps(against: one.types)) { #expect(read.attack == .fire) }
+                }
+            }
+        }
+    }
+
+    // MARK: Drills
+
+    @Test(arguments: League.allCases) func countsDrill(_ league: League) throws {
+        let roster = try Shipped.roster(league)
+        var random = seeded(8)
+        for _ in 0..<100 {
+            let round = try #require(Round.counts(roster, streak: 2, using: &random))
+            let counts = round.slots.compactMap { if case .count(let count) = $0.question { count } else { nil } }
+            #expect(round.kind == .drill(.counts) && round.team.isEmpty && round.streak == 2 && counts.count == 10)
+            #expect(Set(counts.map(\.opponent.id)).count == 10 && Set(round.slots.flatMap(\.question.items)).count == 10)
+            #expect(counts.count { $0.charge.moves == 5 } <= 1)
+        }
+        let due = roster.opponents.suffix(9).map { one in one.item(one.charged.first { one.charge($0).moves != 5 } ?? one.charged[0]) }
+        let round = try #require(Round.counts(roster, byDue: { items in items.filter(due.contains) + items.filter { !due.contains($0) } }, using: &random))
+        #expect(round.slots.flatMap(\.question.items).count(where: due.contains) >= 6)
+    }
+
+    @Test(arguments: League.allCases) func typesDrill(_ league: League) throws {
+        let roster = try Shipped.roster(league)
+        var random = seeded(9), answers: [ReadAnswer: Int] = [:]
+        for _ in 0..<150 {
+            let round = try #require(Round.types(roster, using: &random))
+            let reads = round.slots.compactMap { if case .read(let read) = $0.question { read } else { nil } }
+            #expect(round.kind == .drill(.types) && reads.count == 10 && Set(reads.map { SortedTyping($0.opponent.types) }).count == 10)
+            for read in reads { answers[read.answer, default: 0] += 1 }
+        }
+        for answer in ReadAnswer.allCases { #expect(abs(Double(answers[answer] ?? 0) / 1500 - 1.0 / 3) < 0.05) }
+        let one = roster.opponents[40], item = one.item(.ice)
+        let hits = (0..<50).count { _ in
+            Round.types(roster, byDue: { items in items.filter { $0 == item } + items.filter { $0 != item } }, using: &random)!.slots.contains { $0.question.items == [item] }
+        }
+        #expect(hits > 40)  // unless none of the ten drawn answers was that of the item
+    }
+
+    @Test func timingDrill() throws {
+        let moves = try Shipped.timingMoves()
+        var random = seeded(10), seen: Set<[MasteryItem]> = []
+        for _ in 0..<200 {
+            let round = Round.timing(moves, using: &random), items = round.slots.map(\.question.items)
+            #expect(round.kind == .drill(.timing) && items.count == 10 && Set(items).count == 10)
+            #expect(round.slots.count { $0.question.isRight(.timing(after: nil)) } == 3)
+            for slot in round.slots {
+                guard case .timing(let question) = slot.question else { Issue.record("not timing"); return }
+                #expect(question.yours != question.theirs || question.yours.turns == 5)  // there is only one such move
+            }
+            seen.formUnion(items)
+        }
+        #expect(seen.count == 25)  // every pair of turns
+        #expect(try TimingMoves(rankings: [], moves: Shipped.moves.get()) == nil)
+    }
+
+    /// The words of a drill's end and beginning.
+    @Test func drillWords() throws {
+        var random = seeded(11)
+        let roster = try Shipped.roster(.ultra), moves = try Shipped.timingMoves()
+        var round = Round.timing(moves, using: &random)
+        #expect(round.sourceText(.great) == "Fast moves of the top 100 in PvPoke's three leagues.")
+        #expect(Round.counts(roster, using: &random)!.sourceText(.ultra) == "From PvPoke's Ultra League top 100, with PvPoke's moves.")
+        #expect(Round.types(roster, using: &random)!.sourceText(.ultra) == "Pokemon from PvPoke's Ultra League top 100.")
+        #expect(Round.Drill.allCases.map(\.title) == ["Counts", "Timing", "Types"])
+        while !round.isOver {
+            round.answer(right(round.question))
+            round.advance()
+        }
+        #expect(round.isFlawless && round.scoreText == "10 of 10 right the first time")
     }
 
     @Test func theSameSeedGivesTheSameRound() throws {
         func texts(_ seed: UInt64) throws -> [String] {
             var random = seeded(seed)
-            return try #require(Round(Shipped.roster(.great).nextTeam(after: []), using: &random)).slots.map { "\($0.question.setting) \($0.question.prompt) \($0.question.options)" }
+            return try #require(Round(Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today), using: &random)).slots.map { "\($0.question.setting) \($0.question.prompt) \($0.question.options)" }
         }
         #expect(try texts(5) == texts(5) && texts(5) != texts(6))
     }

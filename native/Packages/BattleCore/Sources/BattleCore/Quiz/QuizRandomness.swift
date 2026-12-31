@@ -8,6 +8,12 @@ public protocol QuizRandomness {
 
 extension QuizRandomness {
     mutating func pick<Element>(_ items: [Element]) -> Element { items[index(below: items.count)] }
+
+    mutating func shuffled<Element>(_ items: [Element]) -> [Element] {
+        var items = items
+        for last in stride(from: items.count - 1, to: 0, by: -1) { items.swapAt(last, index(below: last + 1)) }
+        return items
+    }
 }
 
 public struct QuizRandom<Generator: RandomNumberGenerator>: QuizRandomness {

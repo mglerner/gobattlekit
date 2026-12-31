@@ -28,6 +28,8 @@ public enum PokemonType: String, CaseIterable, Sendable {
     case normal, fire, water, electric, grass, ice, fighting, poison, ground
     case flying, psychic, bug, rock, ghost, dragon, dark, steel, fairy
 
+    public var name: String { rawValue.capitalized }
+
     public func effectiveness(against defender: PokemonType) -> Effectiveness {
         let matchups = Self.chart[self]!
         return if matchups.strong.contains(defender) { .superEffective }

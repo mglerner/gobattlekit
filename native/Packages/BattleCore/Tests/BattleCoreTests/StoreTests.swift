@@ -23,23 +23,30 @@ import Testing
         data.preferences.offlineOnly = true
         data.preferences.play = .pvpoke
         data.migration = MigrationRecord()
-        data.recordPractice(.timing, score: playedScore(), results: [PracticeResult(PracticeItem(.timing, ["A", "B"]), isFirstTry: false)],
-                            isReview: false)
+        data.preferences.waitsAfterAnswer = true
+        data.practiceHistory = try! JSONDecoder().decode(PracticeHistory.self, from: Data("""
+            {"records":{"timing":{"bestStreak":3,"lastPlayed":820000000.5,"misses":[{"count":1,"item":{"ids":["A","B"],"kind":"timing"}}],"sessions":2}}}
+            """.utf8))
+        data.record(perfectRound(), in: .ultra, moves: try! Shipped.moves.get(), on: Shipped.today)
     }
 
-    private func playedScore() -> QuizScore {
-        var random = QuizRandom()
-        var session = QuizSession(TypeQuiz(), using: &random)
-        session.answer(session.question.correctAnswer)
-        return session.score
+    private func perfectRound() -> Round {
+        var random = seeded(1), round = Round(try! Shipped.roster(.ultra).nextTeam(Mastery(), on: Shipped.today), using: &random)!
+        while !round.isOver {
+            if case .call(let call) = round.question { round.answer(.call(after: call.charge.moves)) } else { round.answer(round.question.options.first(where: round.question.isRight)) }
+            round.advance()
+        }
+        return round
     }
 
     private static let newFields = ["skippedRows", "practiceHistory", "isOfflineOnly", "playName"]
+    /// What version 3 added.
+    private static let newestFields = ["mastery", "flawless", "isWaitingAfterAnswers"]
 
     /// Version 1 had none of `newFields`. During development there were also files of it with the last two, and of
     /// version 2 with one of the first two.
     @Test(arguments: [(1, newFields), (1, Array(newFields[..<2])), (2, newFields.filter { $0 != "skippedRows" }),
-                      (2, newFields.filter { $0 != "practiceHistory" })])
+                      (2, newFields.filter { $0 != "practiceHistory" }), (2, [])])
     func olderFilesAreRead(_ version: Int, _ missing: [String]) async throws {
         let container = try Container()
         try await container.store().update { fill(&$0) }
@@ -48,8 +55,8 @@ import Testing
         guard var document = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
               var fields = document["data"] as? [String: Any],
               var preferences = fields["preferences"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
-        #expect(document["schemaVersion"] as? Int == 2)
-        for field in missing { #expect((fields.removeValue(forKey: field) ?? preferences.removeValue(forKey: field)) != nil, "\(field)") }
+        #expect(document["schemaVersion"] as? Int == 3)
+        for field in missing + Self.newestFields { #expect((fields.removeValue(forKey: field) ?? preferences.removeValue(forKey: field)) != nil, "\(field)") }
         fields["preferences"] = preferences
         document["schemaVersion"] = version
         document["data"] = fields
@@ -62,15 +69,20 @@ import Testing
         #expect(old.practiceHistory == (missing.contains("practiceHistory") ? nil : data.practiceHistory))
         #expect(old.targets == data.targets && old.imported == data.imported && old.manual == data.manual)
         #expect(old.importedAt == data.importedAt && old.migration == data.migration)
+        #expect(data.mastery != nil && data.flawlessLeagues == [.ultra] && data.preferences.waitsAfterAnswer)
+        #expect(old.mastery == nil && old.flawlessLeagues.isEmpty && old.hasOldHistory == !missing.contains("practiceHistory"))
         var expected = data.preferences
+        expected.waitsAfterAnswer = false
         if missing.contains("isOfflineOnly") { (expected.offlineOnly, expected.play) = (false, .pogodives) }
         #expect(old.preferences == expected)
+        let round = perfectRound(), moves = try Shipped.moves.get()
         try await store.update { data in
-            data.recordPractice(.types, score: playedScore(), results: [PracticeResult(PracticeItem(.typeEffectiveness, ["fire", "ice"]), isFirstTry: true)], isReview: false)
+            data.record(round, in: .great, moves: moves, on: Shipped.today)
             data.addManual(mon("New"))
         }
         let saved = try await container.store().load()
-        #expect(saved.practiceHistory?[.types]?.sessions == 1 && saved.manual.count == 2)
+        #expect(saved.mastery?.bestStreak == 10 && saved.flawlessLeagues == [.great] && saved.manual.count == 2)
+        #expect(saved.practiceHistory == old.practiceHistory)
     }
 
     @Test func savedDataReadsBackTheSame() async throws {
@@ -82,6 +94,7 @@ import Testing
         try await store.update { fill(&$0) }
         let data = try await store.load()
         #expect(data.skippedRows == 3)
+        #expect(data.mastery?.items.count == 6 && data.mastery?.streak == 10 && data.flawlessLeagues == [.ultra])
         #expect(data.imported[1].pokemon.level.isNaN && data.imported[2].pokemon.level == -.infinity)
         #expect(data.targets[0].spec.text == #"{"attack":0.0,"defense":143,"ivs":[[0,15,15]]}"#)
         #expect(data.manual[0].pokemon.name == "Ninetales (Alolan)" && data.manual[0].pokemon.isShadow)
@@ -171,14 +184,14 @@ import Testing
     }
 
     @Test func newerSchemaIsNeverOverwritten() async throws {
-        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":3,"data":{"what":"ever"}}"#.utf8)
+        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":4,"data":{"what":"ever"}}"#.utf8)
         for (other, isCurrent) in [(nil, true), (Data("bad".utf8), false)] as [(Data?, Bool)] {
             let container = try Container()
             try container.write(newer, to: isCurrent ? container.storeFile : container.previousFile)
             if let other { try container.write(other, to: container.storeFile) }
             let store = container.store()
-            await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.load() }
-            await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.update { fill(&$0) } }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(4)) { try await store.load() }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(4)) { try await store.update { fill(&$0) } }
             #expect(try Data(contentsOf: isCurrent ? container.storeFile : container.previousFile) == newer)
             #expect(try DiskFiles().names(in: container.storeFolder)?.count == (isCurrent ? 1 : 2))
         }
@@ -189,12 +202,12 @@ import Testing
         try await store.update { fill(&$0) }
         let data = try await store.load()
         try newer.write(to: container.storeFile)
-        await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.update { $0.clearImported() } }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(4)) { try await store.update { $0.clearImported() } }
         #expect(try Data(contentsOf: container.storeFile) == newer)
         #expect(try await store.load() == data)
         try Data("other".utf8).write(to: container.storeFile)
         await #expect(throws: UserDataStore.StoreError.changedOnDisk) { try await store.update { $0.clearImported() } }
-        await #expect(throws: UserDataStore.StoreError.newerSchema(3)) { try await store.importBackup(newer) }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(4)) { try await store.importBackup(newer) }
     }
 
     @Test func fileThatCannotBeReadIsNotTakenForDamaged() async throws {

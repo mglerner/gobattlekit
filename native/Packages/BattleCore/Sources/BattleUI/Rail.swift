@@ -14,6 +14,8 @@ public struct RailContent: Equatable, Sendable {
     var extra = 0
     /// Draws the line where the charged move is ready, and hatches what is missing up to there or left over after it.
     var cost: Int?
+    /// Two lines instead, for two moves, with their costs under them and nothing hatched.
+    var costs: [Int] = []
     var isNumbered = true
     /// The energy at the right end.
     let length: Int
@@ -25,6 +27,16 @@ public struct RailContent: Equatable, Sendable {
     public static func counted(_ charge: EnergyCharge, _ count: Int) -> Self {
         Self(start: charge.start, gain: charge.gain, done: min(count, charge.moves), extra: max(count - charge.moves, 0), cost: charge.cost,
              length: charge.start + max(count, charge.moves) * charge.gain)
+    }
+
+    /// A later throw, before the answer: only what the one before left over.
+    public static func leftOver(start: Int, gain: Int) -> Self { Self(start: start, gain: gain, length: EnergyCharge.cap) }
+
+    /// So many moves that have finished.
+    /// - Parameter costs: Of two charged moves, once the answer is given.
+    public static func finished(_ charge: EnergyCharge, _ count: Int, costs: [Int] = []) -> Self {
+        // The last block may reach over the energy that there can be.
+        Self(gain: charge.gain, done: count, costs: costs, length: EnergyCharge.cap)
     }
 
     /// During a live question the rail is always as long as the most energy there can be, so its length says nothing.
@@ -55,7 +67,7 @@ public struct Rail: View {
     @State private var isShown: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public static let height: CGFloat = 38
+    public static let height: CGFloat = 46
 
     /// - Parameters:
     ///   - name: Of the fast move, above. Nil leaves out the words, as at accessibility text sizes.
@@ -74,9 +86,16 @@ public struct Rail: View {
             GeometryReader { geometry in bar(geometry.size.width) }.frame(height: Self.height)
             if name != nil {
                 // Laid out also without a line, so that nothing moves when it comes.
+                if !content.costs.isEmpty {
+                    ZStack(alignment: .leading) {
+                        ForEach(content.costs, id: \.self) { cost in AtPlace(x: place(Double(cost))) { Text("\(cost)").typeRole(.number) } }
+                    }
+                    .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+                } else {
                 let cost = content.cost.map { costName.map { name in "\(name) \(content.cost ?? 0)" } ?? "\($0)" }
                 AtPlace(x: place(Double(content.cost ?? 0))) { Text(cost ?? note ?? " ").typeRole(.number).lineLimit(1) }
                     .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+                }
             }
         }
         .foregroundStyle(.white)
@@ -111,7 +130,7 @@ public struct Rail: View {
                     part(from, from + gain, width) { shape in
                         shape.fill(.gold)
                         shape.fill(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center))
-                        if !isSplit(index) { number(index + 1, gain, width).foregroundStyle(.onGold) }
+                        if !isSplit(index), !isCut(index) { number(index + 1, gain, width).foregroundStyle(.onGold) }
                     }
                     .scaleEffect(isShown || dropsLine || reduceMotion ? 1 : 0.4).opacity(isShown || dropsLine ? 1 : 0).animation(landing(index), value: isShown)
                 }
@@ -130,6 +149,7 @@ public struct Rail: View {
                     }
                     .opacity(isShown ? 1 : 0).animation(landing(content.done + index), value: isShown)
                 }
+                ForEach(content.costs, id: \.self) { mark(Double($0), width) }
                 if let cost = content.cost.map(Double.init) { line(cost, reached: start + Double(content.done) * gain, width) }
             }
             .frame(height: Self.height - 10)
@@ -158,10 +178,20 @@ public struct Rail: View {
             }
             .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
         }
+        mark(cost, width)
+    }
+
+    private func mark(_ cost: Double, _ width: CGFloat) -> some View {
         Capsule().fill(.white).frame(width: 4, height: Self.height + 8).shadow(color: .black.opacity(0.5), radius: 2)
             .frame(height: Self.height - 10)  // it may stand out above and below
             .offset(x: (width - 10) * place(cost) - 2)
             .offset(y: isShown || reduceMotion ? 0 : -26).opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+    }
+
+    /// One of two lines goes through the number of this block, which is then left out: its neighbours have theirs.
+    private func isCut(_ index: Int) -> Bool {
+        let middle = (Double(content.start) + (Double(index) + 0.5) * Double(content.gain))
+        return content.costs.contains { abs(Double($0) - middle) < 3.5 }
     }
 
     /// The line goes through this block.

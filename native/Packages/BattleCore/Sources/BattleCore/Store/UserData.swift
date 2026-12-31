@@ -25,20 +25,40 @@ public struct UserData: Codable, Equatable, Sendable {
     public var preferences = Preferences()
     /// What was taken from the old app's files. Nil until that was done.
     public var migration: MigrationRecord?
-    /// Nil until a quiz was finished. Not in schema version 1.
-    public private(set) var practiceHistory: PracticeHistory?
+    /// What the quizzes before schema version 3 left. Nothing adds to it any more, and nothing deletes it. Not in schema version 1.
+    public internal(set) var practiceHistory: PracticeHistory?
+    /// What the user knows of counts, timings and types. Nil until something was answered or `practiceHistory` was taken over. Not
+    /// before schema version 3, like the next one.
+    public private(set) var mastery: Mastery?
+    /// The leagues in which a round against a team was all right, in the order of `League.allCases`.
+    private var flawless: [League]?
 
     public init() {}
 
     // MARK: Practice
 
-    /// Adds a finished quiz to the history. Does nothing without a finished question.
-    public mutating func recordPractice(_ quiz: PracticeQuiz, score: QuizScore, results: [PracticeResult],
-                                        isReview: Bool, at date: Date = Date()) {
-        guard !results.isEmpty else { return }
-        var history = practiceHistory ?? PracticeHistory()
-        history.record(quiz, score: score, results: results, isReview: isReview, at: date)
-        practiceHistory = history
+    public var flawlessLeagues: [League] { flawless ?? [] }
+
+    /// Adds the answers of a round from the one at `first` on, so that a round saved half way can be saved again at its end and
+    /// counts nothing twice. Does nothing without a new answer.
+    public mutating func record(_ round: Round, from first: Int = 0, in league: League, moves: Moves, on today: PracticeDay) {
+        guard round.given.count > first else { return }
+        var mastery = mastery ?? Mastery()
+        mastery.record(round, from: first, moves: moves, on: today)
+        self.mastery = mastery
+        if round.kind == .team, round.isFlawless, !flawlessLeagues.contains(league) {
+            flawless = League.allCases.filter { $0 == league || flawlessLeagues.contains($0) }
+        }
+    }
+
+    /// Whether the misses of the older quizzes wait for `takeOverHistory`.
+    public var hasOldHistory: Bool { mastery == nil && practiceHistory != nil }
+
+    /// Makes `mastery` from what the older quizzes left, once; see `Mastery(migrating:)`. The history itself stays.
+    /// - Parameter rankings: Of every league.
+    public mutating func takeOverHistory(moves: Moves, rankings: [Rankings], on today: PracticeDay) {
+        guard hasOldHistory, let practiceHistory else { return }
+        mastery = Mastery(migrating: practiceHistory, moves: moves, rankings: rankings, on: today)
     }
 
     // MARK: Targets
@@ -236,6 +256,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     private var isOfflineOnly: Bool?
     private var playName: String?
     private var isAskModelOff: Bool?
+    /// Not before schema version 3.
+    private var isWaitingAfterAnswers: Bool?
 
     /// Never download anything.
     public var offlineOnly: Bool {
@@ -247,6 +269,12 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var asksModel: Bool {
         get { !(isAskModelOff ?? false) }
         set { isAskModelOff = newValue ? nil : true }
+    }
+
+    /// In a quiz, whether the next question waits for a tap also after a right answer.
+    public var waitsAfterAnswer: Bool {
+        get { isWaitingAfterAnswers ?? false }
+        set { isWaitingAfterAnswers = newValue ? true : nil }
     }
 
     /// How both sides play in the simulated battles that matchups are read from.

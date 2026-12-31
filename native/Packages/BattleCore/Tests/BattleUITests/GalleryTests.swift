@@ -74,7 +74,6 @@ import Testing
             }
             .heroCard(.hero([.water, .ground]), symbol: "drop.fill")
             Text("A card").card()
-            HStack { StreakBadge(0, label: "Streak 0"); StreakBadge(4, label: "Streak 4") }
             ForEach(League.allCases, id: \.self) { Text($0.label).typeRole(.hero).heroCard(.hero($0), symbol: "timer") }
         }
     }
@@ -92,8 +91,36 @@ import Testing
                 Rail(.called(EnergyCharge(gain: 13, cost: 45), 3), name: "Hex", costName: "Surf")
                 Rail(.called(EnergyCharge(gain: 13, cost: 45), 5), name: "Hex", costName: "Surf")
                 Rail(.leftOver(EnergyCharge(gain: 13, cost: 45)), name: "Hex")
+                Rail(.leftOver(start: 6, gain: 11), name: "Bubble")
+                Rail(.called(EnergyCharge(start: 6, gain: 11, cost: 60), 5), name: "Bubble", costName: "Play Rough")
+                Rail(.finished(charge, 5), name: "Mud Shot")
+                Rail(.finished(charge, 5, costs: [35, 55]), name: "Mud Shot")
             }
             .heroCard(.hero([.water, .fairy]))
+        }
+    }
+
+    /// Two moves of 3 turns and 2: once asking, once answered; then the widest and the narrowest, and one without a difference.
+    @Test func lanes() throws {
+        func question(_ yours: Int, _ theirs: Int) -> TimingDrillQuestion {
+            TimingDrillQuestion(yours: FastMove(id: "A", name: "Dragon Tail", energyGain: 9, turns: yours), theirs: FastMove(id: "B", name: "Thunder Fang", energyGain: 5, turns: theirs))
+        }
+        try gallery("lanes") {
+            VStack(spacing: Spacing.xl) {
+                Lanes(question(3, 2), isRevealed: false)
+                ForEach([[3, 2], [5, 4], [1, 5], [4, 5], [4, 2]], id: \.self) { Lanes(question($0[0], $0[1]), isRevealed: true) }
+            }
+            .heroCard(.timing)
+        }
+    }
+
+    @Test func wall() throws {
+        try gallery("wall") {
+            ForEach([46.0, 29, 14], id: \.self) { size in
+                ForEach(WallState.Standing.allCases, id: \.self) { standing in
+                    HStack(spacing: 5) { ForEach(PokemonType.allCases.prefix(7), id: \.self) { WallTile([$0, .steel], standing, size: size) } }
+                }
+            }
         }
     }
 

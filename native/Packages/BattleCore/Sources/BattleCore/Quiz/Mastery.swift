@@ -78,6 +78,18 @@ public struct Mastery: Equatable, Sendable {
         byItem[item] = entry
     }
 
+    /// The answers of a round from the one at `first` on, and its streak.
+    mutating func record(_ round: Round, from first: Int = 0, moves: Moves, on today: PracticeDay) {
+        for given in round.given.dropFirst(first) {
+            let isRight = given.answer.map(given.question.isRight) ?? false
+            // A question about two moves shows only with a miss which of them is not known.
+            for item in isRight ? given.question.items : given.question.misjudged(by: given.answer) {
+                record(item, isRight: isRight, as: round.context(of: given), moves: moves, on: today)
+            }
+        }
+        recordStreak(round.streak, longest: round.longestStreak)
+    }
+
     /// Call it when a round is saved.
     /// - Parameters:
     ///   - streak: As it is now.
@@ -92,6 +104,9 @@ public struct Mastery: Equatable, Sendable {
     }
 
     // MARK: Questions
+
+    /// Asked before, and with the numbers that hold now.
+    public func hasMet(_ item: MasteryItem, moves: Moves) -> Bool { current(item, moves) != nil }
 
     /// Right on two different days, not missed since, and with the numbers that hold now.
     public func isKnown(_ item: MasteryItem, moves: Moves) -> Bool {
@@ -138,6 +153,19 @@ public struct Mastery: Equatable, Sendable {
     /// Nil if it was never asked, or with other numbers.
     private func current(_ item: MasteryItem, _ moves: Moves) -> Entry? {
         byItem[item].flatMap { $0.numbers == item.numbers(in: moves) ? $0 : nil }
+    }
+}
+
+extension Round {
+    func context(of given: Given) -> AnswerContext {
+        if given.isReturn { return .comeback }
+        if isRematch { return .rematch }
+        return switch given.question {
+        case .read, .count, .timing: .firstAsk
+        case .nextThrow: .nextThrow
+        case .canThrow: .whatCanItThrow
+        case .call: .callIt
+        }
     }
 }
 

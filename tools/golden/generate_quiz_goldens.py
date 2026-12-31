@@ -4,8 +4,7 @@
     .venv/bin/python tools/golden/generate_quiz_goldens.py
 
 The oracle is the real Python app: data/gamemaster.py, data/effectiveness.py,
-data/fetcher.py, and the quiz screens themselves (on the test suite's toga
-stub), whose random draws are recorded so that Swift can replay them. Input is
+data/fetcher.py. Input is
 the committed quiz_gamemaster.json and quiz_rankings_*.json. No network, no user
 cache. Same inputs, same bytes.
 
@@ -16,7 +15,6 @@ cache. Same inputs, same bytes.
 quiz_manifest.json records the date and hashes of the source files.
 """
 import argparse
-import asyncio
 import datetime
 import hashlib
 import io
@@ -25,7 +23,6 @@ import json
 import logging
 import os
 import pathlib
-import random
 import sys
 import tempfile
 import types
@@ -40,7 +37,6 @@ from tests._toga_stub import install_toga_stub  # noqa: E402
 install_toga_stub()
 
 from gobattlekit.data import effectiveness, fetcher, gamemaster  # noqa: E402
-from gobattlekit.screens import quiz, timing_quiz, type_quiz  # noqa: E402
 
 GOLDENS = (REPO / 'native' / 'Packages' / 'BattleCore' / 'Tests'
            / 'BattleCoreTests' / 'Goldens')
@@ -204,134 +200,6 @@ def types_golden():
                       in effectiveness.effectiveness_to_words.items()]}
 
 
-# -- whole quiz sessions ------------------------------------------------------
-
-class Draws:
-    """Stands in for the `random` module of a quiz screen; records each draw:
-    [x] for random(), [length, index] for choice()."""
-
-    def __init__(self, seed):
-        self.rng, self.log, self.mon = random.Random(seed), [], None
-
-    def random(self):
-        self.log.append([self.rng.random()])
-        return self.log[-1][0]
-
-    def choice(self, items):
-        if not items:
-            raise IndexError
-        self.log.append([len(items), self.rng.randrange(len(items))])
-        item = items[self.log[-1][1]]
-        if isinstance(item, dict):
-            self.mon = item['speciesId']
-        return item
-
-
-async def no_sleep(_):
-    pass
-
-
-def session(module, screen, describe, questions, seed, *build_args):
-    """Play a real screen with recorded draws and seeded taps."""
-    draws, taps = Draws(seed), random.Random(seed + 1)
-    tasks = []
-    out = []
-    with mock.patch.object(module, 'random', draws), \
-            mock.patch.object(asyncio, 'create_task',
-                              lambda c: tasks.append(c) or mock.MagicMock()), \
-            mock.patch.object(asyncio, 'sleep', no_sleep):
-        if module is timing_quiz:
-            screen._ensure_data()
-            screen.ranked_fast_move_ids.sort()  # it was a set
-        screen.build(*build_args)
-        for number in range(questions):
-            options = list(screen.answer_buttons)
-            right = options.index(screen.right_answer)
-            row = {**describe(screen, draws), 'draws': draws.log,
-                   'right': right, 'taps': []}
-            draws.log = []
-            skill = 0.9 if number % 40 < 20 else 0.4
-            extra = taps.choice([0, 1, 2])  # taps after the question is over
-            while not screen._question_over or extra:
-                extra -= screen._question_over
-                pick = (right if taps.random() < skill
-                        else taps.randrange(len(options)))
-                screen._make_answer_handler(options[pick])(None)
-                row['taps'].append([
-                    pick, screen.score, screen.max_score, screen.streak,
-                    screen.max_streak, int(screen._question_over)])
-            row['tallies'] = list(screen._extra_stats().values())
-            out.append(row)
-            assert len(tasks) == 1
-            try:
-                tasks.pop().send(None)  # _advance_question
-            except StopIteration:
-                pass
-    return out
-
-
-def move_count(screen, draws):
-    return {'species': draws.mon, 'ids': [screen.fast_id, screen.charged_id],
-            'kind': screen.question_type}
-
-
-def timing(screen, draws):
-    return {'names': [screen.your_fast_name, screen.their_fast_name],
-            'turns': [screen.your_turns, screen.their_turns]}
-
-
-def type_pair(screen, draws):
-    return {'types': [screen.attacker, screen.defender]}
-
-
-def sessions_golden(snapshot, rankings):
-    def mon(sid, *moveset):
-        return {'speciesId': sid, 'speciesName': sid.title(), 'rating': 1,
-                'moveset': list(moveset)}
-
-    def play(name, module, moves, ranks, count, seed):
-        use_data(snapshot if moves is None else moves,
-                 rankings if ranks is None else ranks)
-        case = {'name': name, 'gamemaster': None, 'rankings': None}
-        if moves is not None:
-            case['gamemaster'] = json.dumps({'moves': moves})
-            case['rankings'] = [json.dumps(ranks[lg]) for lg in LEAGUES]
-        if module is quiz:
-            screen = quiz.QuizScreen(mock.MagicMock())
-            case['league'] = name if moves is None else 'great'
-            case['questions'] = session(quiz, screen, move_count, count, seed,
-                                        case['league'])
-        else:
-            screen = timing_quiz.TimingQuizScreen(mock.MagicMock())
-            case['questions'] = session(timing_quiz, screen, timing, count,
-                                        seed)
-        return case
-
-    moves = [fast('A', 8, 2), fast('B', 7, 2), fast('NONE', 0, 2),
-             fast('BACK', -3, 2), charged('X', 35), charged('Y', 50),
-             charged('ZERO', 0)]
-    ranks = {'great': [
-        mon('good', 'A', 'X', 'Y'), mon('also', 'B', 'Y', 'X'),
-        mon('three', 'A', 'X', 'Y', 'Y'),
-        mon('short', 'A', 'X'), mon('same', 'A', 'X', 'X'),
-        mon('nofast', 'GONE', 'X', 'Y'), mon('zerofast', 'NONE', 'X', 'Y'),
-        mon('negative', 'BACK', 'X', 'Y'), mon('nocharged', 'A', 'X', 'GONE'),
-        mon('transform', 'A', 'X', 'ZERO'), mon('bare')],
-        'ultra': [], 'master': []}
-    few = {'great': [mon('a', 'A', 'X', 'Y'), mon('t', 'ZERO', 'X', 'Y')],
-           'ultra': [mon('b', 'B', 'X', 'Y')], 'master': [mon('n')]}
-    counts = [play(lg, quiz, None, None, 250, i * 10)
-              for i, lg in enumerate(LEAGUES)]
-    counts.append(play('unusable movesets, one turn count', quiz, moves, ranks,
-                       60, 40))
-    timings = [play('snapshot', timing_quiz, None, None, 400, 50),
-               # Every pair is (2, 2): each question uses up all 50 tries.
-               play('no variety', timing_quiz, moves, few, 5, 60)]
-    kinds = session(type_quiz, type_quiz.TypeQuizScreen(mock.MagicMock()),
-                    type_pair, 400, 70)
-    return {'move_count': counts, 'timing': timings, 'type': kinds}
-
-
 # -- cache policy -------------------------------------------------------------
 
 NOW = 1_000_000_000
@@ -452,7 +320,6 @@ def main():
     write('quiz_charging.json', charging_golden(moves))
     write('quiz_timing.json', timing_golden())
     write('quiz_types.json', types_golden())
-    write('quiz_sessions.json', sessions_golden(moves, rankings))
     write('quiz_cache.json', cache_golden())
 
 

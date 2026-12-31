@@ -367,6 +367,37 @@ private func day(_ text: String) -> PracticeDay { PracticeDay(text)! }
         #expect(Mastery(migrating: history, moves: moves, rankings: [], on: today).items.map(\.key) == ["timing/2/3", "timing/3/2"])
     }
 
+    /// The file of version 2 as the app opens it: taken over once, saved as version 3, and nothing else in it lost.
+    @Test func anOldFileIsTakenOverOnce() async throws {
+        let container = try Container()
+        try container.write(Data(Self.version2.utf8), to: container.storeFile)
+        let store = container.store(), old = try await store.load()
+        #expect(old.hasOldHistory && old.mastery == nil && old.flawlessLeagues.isEmpty && !old.preferences.waitsAfterAnswer)
+        let moves = try Shipped.moves.get(), rankings = try League.allCases.map(Shipped.rankings), today = Shipped.today
+        try await store.update { $0.takeOverHistory(moves: moves, rankings: rankings, on: today) }
+
+        let new = try await container.store().load()
+        #expect(new.mastery?.items.map(\.key) == ["count/BUBBLE/PLAY_ROUGH", "read/dragon/fairy", "timing/2/3", "timing/3/2"])
+        #expect(new.mastery?.bestStreak == 17 && !new.hasOldHistory && new.practiceHistory == old.practiceHistory)
+        #expect(try String(decoding: Data(contentsOf: container.storeFile), as: UTF8.self).contains(#""schemaVersion":3"#))
+        #expect(try Data(contentsOf: container.previousFile) == Data(Self.version2.utf8))
+        var rest = new
+        rest.practiceHistory = old.practiceHistory
+        #expect(rest.preferences == old.preferences && rest.imported == old.imported && rest.targets == old.targets)
+
+        // Later answers are not overwritten by a second time.
+        try await store.update { $0.takeOverHistory(moves: moves, rankings: rankings, on: today.adding(5)) }
+        #expect(try await store.load() == new)
+
+        // A backup of version 2 replaces everything, and is taken over in turn.
+        try await store.importBackup(Data(Self.version2.utf8))
+        #expect(try await store.load().hasOldHistory)
+        // Without a history there is nothing to do.
+        var empty = UserData()
+        empty.takeOverHistory(moves: moves, rankings: rankings, on: today)
+        #expect(empty == UserData())
+    }
+
     @Test func nothingToMigrate() throws {
         #expect(try Mastery(migrating: PracticeHistory(), moves: quizMoves(), rankings: [], on: day("2026-12-30")) == Mastery())
     }

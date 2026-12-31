@@ -183,21 +183,12 @@ public struct TypeTile: View {
 
     public var body: some View {
         let size = min(size, 60)
-        RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(fill)
+        RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(LinearGradient.tile(types))
             .overlay {
                 Image(systemName: (types.first ?? .normal).symbol).font(.system(size: size * 0.44, weight: .semibold)).foregroundStyle(.white)
             }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
-    }
-
-    /// Brighter than a card, because a symbol needs less contrast than text. Two types share it along the diagonal.
-    private var fill: LinearGradient {
-        let first = (types.first ?? .normal).swatch.light.behindWhite(3.2)
-        let last = types.count > 1 ? types[1].swatch.light.behindWhite(3.2) : first
-        return LinearGradient(stops: [.init(color: first.color, location: 0), .init(color: first.color, location: 0.7),
-                                      .init(color: last.color, location: 0.7), .init(color: last.color, location: 1)],
-                              startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
 
@@ -254,7 +245,16 @@ extension LinearGradient {
     public static func hero(_ types: [PokemonType]) -> LinearGradient { LinearGradient(Palette.hero(types)) }
     public static func hero(_ league: League) -> LinearGradient { LinearGradient(Palette.hero(league)) }
 
-    /// Of the two quizzes that are about no league.
+    /// Brighter than a card, because a symbol needs less contrast than text. Two types share it along the diagonal.
+    static func tile(_ types: [PokemonType]) -> LinearGradient {
+        let first = (types.first ?? .normal).swatch.light.behindWhite(3.2)
+        let last = types.count > 1 ? types[1].swatch.light.behindWhite(3.2) : first
+        return LinearGradient(stops: [.init(color: first.color, location: 0), .init(color: first.color, location: 0.7),
+                                      .init(color: last.color, location: 0.7), .init(color: last.color, location: 1)],
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    /// Of the two drills that are about no league.
     public static let timing = LinearGradient(Palette.timing)
     public static let typeQuiz = LinearGradient(Palette.typeQuiz)
 

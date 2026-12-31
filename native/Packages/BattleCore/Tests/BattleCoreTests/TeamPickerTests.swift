@@ -190,5 +190,8 @@ import Testing
         #expect(WallState.knownGloss == "Known: right on two different days, not missed since.")
         #expect(WallState.rematchNote == "Does not count toward known today.")
         #expect(WallState.Standing.allCases.map(\.text) == ["Not met", "Met", "Known"])
+        #expect(wall.allText == "All 100" && wall.tallyText == "14 known, 0 met, 86 not met" && !wall.isUnlit)
+        #expect(try self.wall(known: 0, of: 7).isUnlit)
+        #expect(wall.spoken(2) == "Number 3, s2. . Known.")  // these have no types
     }
 }

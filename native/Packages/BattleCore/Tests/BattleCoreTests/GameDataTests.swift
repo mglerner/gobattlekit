@@ -91,7 +91,7 @@ func quizRankings(_ league: String, order: Rankings.Order = .pvpoke) throws -> R
                 for (i, chargedID) in table.charged.enumerated() {
                     let sequence = try charged(chargedID).fastMovesNeeded(with: fast(fastID))
                     #expect(sequence == row.sequence[i], "\(fastID) \(chargedID)")
-                    #expect(sequence.map { pythonText(.first($0[0])) } ?? "None" == row.first[i],
+                    #expect(sequence.map { $0[0] <= 20 ? "\($0[0])" : "more" } ?? "None" == row.first[i],
                             "\(fastID) \(chargedID)")
                 }
             }
@@ -109,14 +109,6 @@ func quizRankings(_ league: String, order: Rankings.Order = .pvpoke) throws -> R
         let many = try #require(iceBeam.fastMovesNeeded(with: mudShot, charges: 6))
         #expect(many.count == 6)
         #expect(0..<mudShot.energyGain ~= many.reduce(0, +) * mudShot.energyGain - 6 * iceBeam.energy)
-    }
-
-    private func pythonText(_ answer: MoveCountAnswer) -> String {
-        switch answer {
-        case .count(let count): "\(count)"
-        case .more: "more"
-        case .sequence(let counts): "\(counts)"
-        }
     }
 }
 

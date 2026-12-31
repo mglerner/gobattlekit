@@ -1,28 +1,21 @@
 import Foundation
 
-/// The kinds of question in a round against a team.
+/// The kinds of question in a round.
 public enum DrillFormat: Hashable, CaseIterable, Sendable {
     /// How hard an attack hits, by type.
     case read
     /// How many fast moves to charge a move.
     case count
+    /// How many more, from what a throw left over.
+    case nextThrow
+    /// Which of its charged moves a Pokemon has the energy for.
+    case canThrow
     /// Live: tap when the move is ready.
     case call
     /// The same move once more, from the energy that the first throw left over.
     case callAgain
-}
-
-/// The fact that a question is about. The same fact may be asked about several Pokemon.
-public enum DrillItem: Hashable, Sendable {
-    /// An attack into a Pokemon's types, in the order of `PokemonType.allCases`.
-    case read(PokemonType, [PokemonType])
-    /// Move ids. The league does not matter.
-    case count(fast: String, charged: String)
-    case timing(yourTurns: Int, theirTurns: Int)
-
-    public static func read(_ attack: PokemonType, into types: [PokemonType]) -> Self {
-        .read(attack, PokemonType.allCases.filter(types.contains))
-    }
+    /// After which fast move to throw. Never in a round against a team.
+    case timing
 }
 
 public enum ReadAnswer: Int, Hashable, CaseIterable, Sendable {
@@ -34,39 +27,74 @@ public enum ReadAnswer: Int, Hashable, CaseIterable, Sendable {
 
 public enum DrillAnswer: Hashable, Sendable {
     case read(ReadAnswer)
+    /// So many fast moves.
     case count(Int)
+    case canThrow(ThrowChoice)
     /// The tap came when so many fast moves had finished.
     case call(after: Int)
+    /// Throw after so many of your fast moves. Nil: it makes no difference.
+    case timing(after: Int?)
 }
 
 public enum DrillQuestion: Hashable, Sendable {
     case read(ReadQuestion)
     case count(CountQuestion)
+    case nextThrow(NextThrowQuestion)
+    case canThrow(CanThrowQuestion)
     case call(CallQuestion)
+    case timing(TimingDrillQuestion)
 
     /// A question can have several right answers. An answer to another kind of question is wrong.
     public func isRight(_ answer: DrillAnswer) -> Bool {
         switch (self, answer) {
         case (.read(let question), .read(let answer)): answer == question.answer
         case (.count(let question), .count(let count)): count == question.charge.moves
+        case (.nextThrow(let question), .count(let count)): count == question.charge.moves
+        case (.canThrow(let question), .canThrow(let choice)): choice == question.answer
         case (.call(let question), .call(let count)): count == question.charge.moves
+        case (.timing(let question), .timing(let count)): question.isRight(after: count)
         default: false
         }
     }
 
-    public var item: DrillItem {
+    /// The charged moves that the question is about, in the order of `items`.
+    public var charged: [ChargedMove] {
         switch self {
-        case .read(let question): .read(question.attack, into: question.opponent.types)
-        case .count(let question): .count(fast: question.opponent.fast.id, charged: question.charged.id)
-        case .call(let question): .count(fast: question.opponent.fast.id, charged: question.charged.id)
+        case .read, .timing: []
+        case .count(let question): [question.charged]
+        case .nextThrow(let question): [question.charged]
+        case .canThrow(let question): [question.cheaper, question.dearer]
+        case .call(let question): [question.charged]
         }
     }
 
-    public var opponent: Opponent {
+    /// The facts that the question is about.
+    public var items: [MasteryItem] {
+        switch self {
+        case .read(let question): [question.opponent.item(question.attack)]
+        case .count(let question): [question.opponent.item(question.charged)]
+        case .nextThrow(let question): [question.opponent.item(question.charged)]
+        case .canThrow(let question): [question.cheaper, question.dearer].map(question.opponent.item)
+        case .call(let question): [question.opponent.item(question.charged)]
+        case .timing(let question): [question.item]
+        }
+    }
+
+    /// The facts that a wrong answer shows not to be known. All of them after "Show me" (nil).
+    public func misjudged(by answer: DrillAnswer?) -> [MasteryItem] {
+        guard case .canThrow(let question) = self, case .canThrow(let choice) = answer else { return items }
+        return question.misjudged(by: choice).map(question.opponent.item)
+    }
+
+    /// Whom it is about. Nil for timing, which is about two moves.
+    public var opponent: Opponent? {
         switch self {
         case .read(let question): question.opponent
         case .count(let question): question.opponent
+        case .nextThrow(let question): question.opponent
+        case .canThrow(let question): question.opponent
         case .call(let question): question.opponent
+        case .timing: nil
         }
     }
 
@@ -75,7 +103,10 @@ public enum DrillQuestion: Hashable, Sendable {
         switch self {
         case .read: ReadAnswer.allCases.map(DrillAnswer.read)
         case .count(let question): question.options.map(DrillAnswer.count)
+        case .nextThrow(let question): question.options.map(DrillAnswer.count)
+        case .canThrow: ThrowChoice.allCases.map(DrillAnswer.canThrow)
         case .call: []
+        case .timing: TimingDrillQuestion.counts.map { DrillAnswer.timing(after: $0) } + [.timing(after: nil)]
         }
     }
 }
@@ -88,12 +119,13 @@ public struct ReadQuestion: Hashable, Sendable {
     public var steps: Int { attack.steps(against: opponent.types) }
     public var answer: ReadAnswer { ReadAnswer(steps: steps) }
 
-    /// Draws the answer first and then a type that has it, or neutral attacks would be more than half.
-    static func draw(_ opponent: Opponent, except avoided: Set<DrillItem>, using random: inout some QuizRandomness) -> ReadQuestion {
-        let new = PokemonType.allCases.filter { !avoided.contains(.read($0, into: opponent.types)) }
+    /// Draws the answer first and then the type that has it and is the most due, or neutral attacks would be more than half.
+    static func draw(_ opponent: Opponent, except avoided: Set<MasteryItem>, byDue: DueOrder, using random: inout some QuizRandomness) -> ReadQuestion {
+        let new = PokemonType.allCases.filter { !avoided.contains(opponent.item($0)) }
         let attacks = new.isEmpty ? PokemonType.allCases : new
         let groups = ReadAnswer.allCases.map { answer in attacks.filter { ReadAnswer(steps: $0.steps(against: opponent.types)) == answer } }
-        return ReadQuestion(opponent: opponent, attack: random.pick(random.pick(groups.filter { !$0.isEmpty })))
+        let group = random.shuffled(random.pick(groups.filter { !$0.isEmpty })), first = byDue(group.map(opponent.item))[0]
+        return ReadQuestion(opponent: opponent, attack: group.first { opponent.item($0) == first }!)
     }
 }
 
@@ -146,6 +178,18 @@ public struct CallQuestion: Hashable, Sendable {
 
     /// The seconds that so many turns take.
     public static func seconds(turns: Double) -> Double { turns * secondsPerTurn }
+}
+
+/// The same facts, the most due first. Equals stay in their order.
+public typealias DueOrder = ([MasteryItem]) -> [MasteryItem]
+
+/// The energy up to one use of a charged move.
+public struct EnergyCharge: Hashable, Sendable {
+    /// Left over from the use before.
+    public let start: Int
+    public let gain: Int
+    public let moves: Int
+    public let cost: Int
 }
 
 extension EnergyCharge {

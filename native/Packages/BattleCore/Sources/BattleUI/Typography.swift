@@ -30,7 +30,7 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
         switch self {
         case .display: (44, .largeTitle)
         case .hero, .stage: (32, .largeTitle)
-        case .answer: (34, .largeTitle)
+        case .answer: (40, .largeTitle)
         case .section: (22, .title2)
         case .rowName, .body: (17, .body)
         case .detail, .number: (15, .subheadline)

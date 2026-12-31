@@ -8,64 +8,65 @@ public struct Opponent: Hashable, Sendable, Identifiable {
     public let fast: FastMove
     /// Different ones, each of which the fast move can charge.
     public let charged: [ChargedMove]
+    /// False if PvPoke lists a charged move that cannot be asked about.
+    public let knowsAllMoves: Bool
     /// A throw may change its form, and with it the fast move.
     public let changesForm: Bool
+
+    init(id: SpeciesID, name: String, types: [PokemonType], fast: FastMove, charged: [ChargedMove], knowsAllMoves: Bool = true, changesForm: Bool = false) {
+        (self.id, self.name, self.types, self.fast, self.charged) = (id, name, types, fast, charged)
+        (self.knowsAllMoves, self.changesForm) = (knowsAllMoves, changesForm)
+    }
 
     /// Whether questions of this kind have one true answer for it.
     public func supports(_ format: DrillFormat) -> Bool {
         switch format {
         case .read: true
         case .count: !charged.isEmpty
+        case .nextThrow: !NextThrowQuestion.all(self).isEmpty
+        case .canThrow: CanThrowQuestion.moves(self) != nil
         // A second charged move, because the count of the first was just asked. For now only moves that leave time to think.
         case .call: charged.count > 1 && fast.turns >= 2
         case .callAgain: supports(.call) && !changesForm
+        case .timing: false
         }
     }
 
     func charge(_ move: ChargedMove, from energy: Int = 0) -> EnergyCharge {
         EnergyCharge(start: energy, gain: fast.energyGain, cost: move.energy)
     }
+
+    func item(_ move: ChargedMove) -> MasteryItem { .count(fast: fast.id, charged: move.id) }
+    func item(_ attack: PokemonType) -> MasteryItem { .read(attack, SortedTyping(types)!) }
 }
 
 /// Whom a round can be against: the ranked Pokemon of a league, best first. Shadow and normal with the same moves are one.
 public struct Roster: Sendable {
     public let league: League
     public let opponents: [Opponent]
+    private let picker: TeamPicker
 
     /// Nil if there is no team among them.
     public init?(_ rankings: Rankings, moves: Moves, species: SpeciesTable, league: League) {
-        struct Key: Hashable { let name: String, moveset: [String] }
-        func key(_ ranked: RankedSpecies) -> Key { Key(name: species[ranked.id]?.unshadowedName ?? ranked.name, moveset: ranked.moveset) }
+        guard let picker = TeamPicker(rankings: rankings, moves: moves, changesForm: { species[$0]?.changesForm == true }) else { return nil }
+        struct Key: Hashable { let name: String, fast: String?, charged: Set<String> }
+        func key(_ ranked: RankedSpecies) -> Key {
+            Key(name: species[ranked.id]?.unshadowedName ?? ranked.name, fast: ranked.moveset.first, charged: Set(ranked.moveset.dropFirst()))
+        }
         var seen: [Key: Bool] = [:]  // whether a normal form has these moves
         for ranked in rankings.top { seen[key(ranked), default: false] = seen[key(ranked)] == true || species[ranked.id]?.isShadow != true }
         var used: Set<Key> = []
-        self.league = league
+        (self.league, self.picker) = (league, picker)
         opponents = rankings.top.compactMap { ranked in
             let key = key(ranked)
-            guard used.insert(key).inserted, let known = species[ranked.id], !known.types.isEmpty,
-                  let fast = ranked.moveset.first.flatMap({ moves.fast[$0] }), fast.energyGain > 0 else { return nil }
-            var charged: [ChargedMove] = []
-            for id in ranked.moveset.dropFirst() {
-                guard let move = moves.charged[id], 1...EnergyCharge.cap ~= move.energy, !charged.contains(move) else { continue }
-                charged.append(move)
-            }
-            return Opponent(id: ranked.id, name: seen[key] == true ? key.name : "Shadow " + key.name, types: known.types, fast: fast,
-                            charged: charged, changesForm: known.changesForm)
+            guard used.insert(key).inserted, SortedTyping(ranked.types) != nil, let known = CountableMoves(ranked, moves) else { return nil }
+            return Opponent(id: ranked.id, name: seen[key] == true ? key.name : "Shadow " + key.name, types: ranked.types, fast: known.fast,
+                            charged: known.charged, knowsAllMoves: known.isComplete, changesForm: species[ranked.id]?.changesForm == true)
         }
-        if team(notIn: []) == nil { return nil }
     }
 
-    /// The highest ranked three that were not played yet, or the highest of all if no team is left. The third is one that can be
-    /// asked everything that the third is asked.
-    public func nextTeam(after played: Set<SpeciesID>) -> [Opponent] { team(notIn: played) ?? team(notIn: [])! }
-
-    private func team(notIn played: Set<SpeciesID>) -> [Opponent]? {
-        let left = opponents.filter { !played.contains($0.id) }
-        func first(for place: Int, except chosen: [Opponent], where isGood: (Opponent) -> Bool = { _ in true }) -> Opponent? {
-            left.first { one in !chosen.contains(one) && Round.plan[place].allSatisfy(one.supports) && isGood(one) }
-        }
-        guard let third = first(for: 2, except: []), let one = first(for: 0, except: [third]) else { return nil }
-        let two = first(for: 1, except: [third, one]) { !Round.moveChoices([one, $0, third]).isEmpty }
-        return two.map { [one, $0, third] }
+    /// The three that are due the most, in the order of their questions; see `TeamPicker`.
+    public func nextTeam(_ mastery: Mastery, on today: PracticeDay) -> [Opponent] {
+        picker.nextTeam(mastery, on: today).map { ranked in opponents.first { $0.id == ranked.id }! }
     }
 }
