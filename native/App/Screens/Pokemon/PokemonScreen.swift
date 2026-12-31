@@ -83,7 +83,7 @@ private struct PokemonPage: View {
                 }
                 if !facts.opponents.isEmpty {
                     SiteLink(league: verdict.league, species: verdict.species, builds: facts.builds, opponents: facts.opponents,
-                             copies: ordered.filter { $0.place != nil }.map(\.copy.ivs))
+                             copies: ordered.filter { $0.place != nil }.map(\.copy.ivs), owned: verdict.copies.map(\.copy.pokemon))
                 }
             }
         }
@@ -144,15 +144,18 @@ private struct PickBar: View {
     }
 }
 
-/// To the site's Meta Explorer, on the player's own copies.
+/// To the site's Meta Explorer, on the player's own copies, and to the Pokemon's dive page with them in its list.
 struct SiteLink: View {
     let league: League
     let species: Species
     let builds: SpeciesBuilds?
     let opponents: [MetaExplorerLink.Pokemon]
     let copies: [IVs]
+    /// Every copy on this page, for the link to the dive page. Nil for no such link.
+    var owned: [OwnedPokemon]?
     var play: DivePlay?
     @Environment(\.openURL) private var openURL
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         let link = MetaExplorerLink(
@@ -167,6 +170,16 @@ struct SiteLink: View {
             .accessibilityIdentifier("pokemon.site")
             Text("Its Meta Explorer opens in your browser with \(link.copyCount == 0 ? "this Pokemon" : link.copyCount == 1 ? "this copy" : "\(link.copyCount) of your copies") and \(link.opponentCount) opponents.")
                 .typeRole(.note).foregroundStyle(.inkSoft)
+            if let builds, let owned, let table = model.game?.species {
+                let page = DivePageLink(page: builds.page, species: species.id, copies: owned, table: table)
+                Button { openURL(page.url) } label: {
+                    Label("Open its dive page", systemImage: "arrow.up.right")
+                }
+                .buttonStyle(.outlined)
+                .accessibilityIdentifier("pokemon.divepage")
+                Text(page.note)
+                    .typeRole(.note).foregroundStyle(.inkSoft)
+            }
         }
     }
 }

@@ -81,6 +81,7 @@ struct DataPage: View {
                 Text("From pogodives.com, when battle results that did not come with the app are first needed: the list of what it has, and the file for that Pokemon.")
                 Text("Downloads send nothing about you: no name or identifier, none of your Pokemon, their IVs or your targets. As with any download, the server sees your internet address, and pogodives.com which species' file is asked for.")
                 Text("Two links take something along when you touch them, so that the site receives it: Open on pogodives.com, the IVs of up to six of your copies; See the spreads on pvpivs.com, what the target asks for.")
+                Text("Open its dive page writes your copies of that Pokemon into the address: what each is, its IVs and level, and whether it is lucky, for up to 200. They are in the part after the #, which a browser does not send to a site: the page reads them on your phone.")
             } header: {
                 FormHeader("What is downloaded")
             }

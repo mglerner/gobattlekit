@@ -88,6 +88,7 @@ shot pokemon-evolves    -fixture builds -route pokemon:wooper
 both pokemon-mega       -fixture builds -route pokemon:sableye_mega
 shot pokemon-mega-AX    -fixture builds -route pokemon:sableye_mega -textSize AX5
 shot pokemon-mega-copies -fixture builds -route pokemon:sableye_mega -scroll 700
+shot pokemon-mega-links -fixture builds -route pokemon:sableye_mega -scroll 5000
 shot pokemon-mega-none  -fixture empty -route pokemon:sableye_mega
 shot pokemon-mega-none-AX -fixture empty -route pokemon:sableye_mega -textSize AX5
 shot target-mega-none   -fixture empty -route 'target:great/sableye_mega/Gen bulk 170.26'
