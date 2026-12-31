@@ -675,7 +675,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
     @Test func drillWords() throws {
         let slow = FastMove(id: "S", name: "Incinerate", energyGain: 20, turns: 5), quick = FastMove(id: "Q", name: "Mud Shot", energyGain: 9, turns: 1)
         #expect([slow, quick].map(\.turnsText) == ["5 turns", "1 turn"])
-        #expect(TimingDrillQuestion.premise == "You have the energy to throw. Both fast moves start together, then repeat without a pause.")
+        #expect(TimingDrillQuestion.premise == "You have the energy. Both start together and never pause.")
         let play = ChargedMove(id: "P", name: "Play Rough", energy: 60), bubble = FastMove(id: "B", name: "Bubble", energyGain: 11, turns: 3)
         let azumarill = Opponent(id: SpeciesID(rawValue: "azumarill"), name: "Azumarill", types: [.water, .fairy], fast: bubble, charged: [play])
         #expect(NextThrowQuestion.all(azumarill).map(\.startText) == ["6 left over"])
@@ -689,7 +689,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         }
         #expect(round.isFlawless && round.scoreText == "10 of 10 right the first time")
         // The chips: turns, and when to throw.
-        for slot in round.slots { #expect(slot.chipText.contains(" v ") && slot.question.fact.hasSuffix(slot.chipDetail == "no diff." ? "no difference" : slot.chipDetail.replacing("\n", with: " "))) }
+        for slot in round.slots { #expect(slot.chipText.contains(" v ") && slot.question.fact.hasSuffix(slot.chipDetail.replacing("\n", with: " "))) }
         let types = try #require(Round.types(Shipped.roster(.great), using: &random)), counts = try #require(Round.counts(Shipped.roster(.great), using: &random))
         for slot in types.slots { #expect(slot.chipDetail == slot.question.opponent!.types.map(\.name).joined(separator: "\n")) }
         for slot in counts.slots { 

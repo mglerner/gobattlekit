@@ -91,7 +91,7 @@ final class PracticeTests: XCTestCase {
         let app = launch("-fixture", "empty", "-route", "practice", "-seed", "5")
         XCTAssertTrue(element("practice.drill.timing", in: app).waitForExistence(timeout: 20))
         element("practice.drill.timing", in: app).tap()
-        expect("quiz.prompt", "You have the energy to throw. Both fast moves start together, then repeat without a pause. You: Metal Claw, 2 turns. They: Volt Switch, 4 turns.", in: app)
+        expect("quiz.prompt", "You have the energy. Both start together and never pause. You: Metal Claw, 2 turns. They: Volt Switch, 4 turns.", in: app)
         // "Show me" and "Got it", ten times and at most twice more for those that come back.
         for _ in 0..<12 where !element("quiz.summary.score", in: app).exists {
             element("quiz.show", in: app).tap()

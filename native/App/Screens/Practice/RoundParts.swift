@@ -655,11 +655,11 @@ struct CallMoments: View {
     var body: some View {
         HStack(spacing: Spacing.s) {
             ForEach(question.moments(given: given), id: \.moves) { moment in
-                VStack(spacing: 0) {
-                    Text(moment.movesText).typeRole(.number).opacity(0.9)
-                    Text("\(moment.energy)").font(.system(size: 44, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(height: 48)
+                VStack(spacing: Spacing.s) {
+                    Text(moment.movesText).typeRole(.rowName).opacity(0.9)
+                    Text("\(moment.energy)").font(.system(size: 62, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(height: 66)
                     Text(moment.stateText).typeRole(.rowName)
-                    Label(moment.givenText ?? " ", systemImage: moment.isReady ? "hand.raised.slash.fill" : "hand.tap.fill").typeRole(.chip).labelStyle(.titleAndIcon).padding(.top, 2).opacity(moment.isGiven ? 1 : 0)
+                    Label(moment.givenText ?? " ", systemImage: moment.isReady ? "hand.raised.slash.fill" : "hand.tap.fill").typeRole(.chip).labelStyle(.titleAndIcon).padding(.top, Spacing.s).opacity(moment.isGiven ? 1 : 0)
                 }
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .foregroundStyle(moment.isOnTime ? .inkOnWhite : .white)
@@ -682,6 +682,18 @@ struct CallMoments: View {
         }
     }
 }
+
+/// The end of a list that scrolls: more text fades out instead of being cut in half. What is in the list ends with as much space.
+struct FadesOut: ViewModifier {
+    static let height: CGFloat = 36
+
+    func body(content: Content) -> some View {
+        // Not over the top, where the colors of the screen reach under the clock.
+        content.mask { VStack(spacing: 0) { Rectangle().padding(.top, -400); LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Self.height) } }
+    }
+}
+
+extension View { func fadesOut() -> some View { modifier(FadesOut()) } }
 
 /// One of several slanted bands that fill the width between them.
 struct Band: Shape {

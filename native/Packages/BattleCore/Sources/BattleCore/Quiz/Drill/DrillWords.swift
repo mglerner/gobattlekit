@@ -285,7 +285,7 @@ extension FastMove {
 
 extension TimingDrillQuestion {
     /// Once, over the first question.
-    public static let premise = "You have the energy to throw. Both fast moves start together, then repeat without a pause."
+    public static let premise = "You have the energy. Both start together and never pause."
     static let sameText = "No difference"
 
     /// "1 or 3"
@@ -409,12 +409,12 @@ extension Round.Slot {
     /// Beside a check mark.
     public static let recoveredText = "right the 2nd time"
 
-    /// Under the answer in that chip: whose it is, a form or a second type on a line of its own. "Ninetales\nAlolan", "Ghost\nFairy", "after\n1 or 3"
+    /// Under the answer in that chip: whose it is or when, in lines so short that none has to shrink. "Ninetales\nAlolan", "Ghost\nFairy", "after\n1 or 3"
     public var chipDetail: String {
         switch question {
         case .read(let read): read.opponent.types.map(\.name).joined(separator: "\n")
-        case .timing(let timing): timing.goodCounts.isEmpty ? "no diff." : "after\n\(timing.list(timing.goodCounts))"
-        default: question.opponent.map { [SplitName($0.name).name, SplitName($0.name).form].compactMap(\.self).joined(separator: "\n") } ?? ""
+        case .timing(let timing): timing.goodCounts.isEmpty ? "no\ndifference" : "after\n\(timing.list(timing.goodCounts))"
+        default: question.opponent.map { [SplitName($0.name).name, SplitName($0.name).form?.replacing(" ", with: "\n")].compactMap(\.self).joined(separator: "\n") } ?? ""
         }
     }
 

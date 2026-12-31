@@ -339,7 +339,7 @@ private struct RoundScreen: View {
                 place(158, 100, .topLeading) {
                     VStack(alignment: .leading, spacing: 6) {
                         words
-                        if run.round.current == 0 { Text(TimingDrillQuestion.premise).typeRole(.detail).opacity(0.9).lineLimit(2).minimumScaleFactor(0.8) }
+                        if run.round.current == 0 { Text(TimingDrillQuestion.premise).typeRole(.detail).opacity(0.9).lineLimit(1).minimumScaleFactor(0.6) }
                     }
                 }
                 place(267, 146) { lanes(timing, height: 60) }
@@ -368,6 +368,7 @@ private struct RoundScreen: View {
             }
         }
         .lineLimit(1).minimumScaleFactor(0.6)
+        .dynamicTypeSize(...(isTiming ? DynamicTypeSize.large : .accessibility5))  // its lines fill the width: larger ones would shrink, each to another size
         .modifier(Prompt(spoken: spokenQuestion, focus: $focus))
     }
 
@@ -405,9 +406,9 @@ private struct RoundScreen: View {
                 if run.round.isRight == true {
                     place(418, 352) { CallKey(question: live) }.accessibilityHidden(true)  // the verdict says it
                 } else {
-                    place(440, 132) { CallMoments(question: live, given: given) }
+                    place(424, 236) { CallMoments(question: live, given: given) }
                         .accessibilityElement(children: .contain).accessibilityLabel(result.headline)
-                    place(590, 30) { Text(live.needsText).typeRole(.figure).lineLimit(1).minimumScaleFactor(0.7) }
+                    place(688, 30) { Text(live.needsText).typeRole(.figure).lineLimit(1).minimumScaleFactor(0.7) }
                 }
             } else if isStill {
                 place(500, 262) { stillPad }.accessibilitySortPriority(3)
@@ -615,13 +616,12 @@ private struct RoundScreen: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.l).padding(.bottom, Spacing.xl)
+                .padding(.horizontal, Spacing.l).padding(.bottom, FadesOut.height)
             }
             .id("\(run.number) \(isAnswered)")  // from its top again
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicatorsFlash(trigger: run.number)
-            // More text fades out instead of being cut in half. At the end, this is only the space under it.
-            .mask { VStack(spacing: 0) { Rectangle(); LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Spacing.xl) } }
+            .fadesOut()
             .padding(.horizontal, -Spacing.l)
             .foregroundStyle(.white)
             if run.isAsking {

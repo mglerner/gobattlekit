@@ -90,8 +90,9 @@ struct RoundSummary: View {
             .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
             if isDrill ? open != nil : !round.missed.isEmpty {
                 ScrollView {
-                    Group { if isDrill { openQuestion } else { missed } }.padding(.horizontal, Spacing.l).padding(.vertical, Spacing.m)
+                    Group { if isDrill { openQuestion } else { missed } }.padding(.horizontal, Spacing.l).padding(.top, Spacing.m).padding(.bottom, FadesOut.height)
                 }
+                .fadesOut()
                 .scrollBounceBehavior(.basedOnSize)
             }
         }
@@ -130,7 +131,9 @@ struct RoundSummary: View {
                 }
                 .padding(.horizontal, Spacing.l)
             }
+            .padding(.bottom, FadesOut.height)
         }
+        .fadesOut()
     }
 
     /// A file that waits until this screen is closed.
@@ -383,10 +386,12 @@ struct RoundSummary: View {
 
     /// Its ten questions, the right ones filled and the missed ones hollow. Each opens under them.
     private var chips: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s), count: 5), spacing: Spacing.s) {
+        // Nearly touching, so that the longest names have room.
+        let lines = round.slots.map { $0.chipDetail.count { $0 == "\n" } + 1 }.max() ?? 1
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 5), spacing: 5) {
             ForEach(round.slots.indices, id: \.self) { index in
                 let slot = round.slots[index]
-                Button { withAnimation(reduceMotion ? nil : Motion.open) { open = open == index ? nil : index } } label: { DrillChip(slot: slot, isOpen: open == index) }
+                Button { withAnimation(reduceMotion ? nil : Motion.open) { open = open == index ? nil : index } } label: { DrillChip(slot: slot, lines: lines, isOpen: open == index) }
                     .buttonStyle(.row)
                     .disabled(slot.outcome == nil)
                     .accessibilityLabel(slot.outcome == nil ? "Not asked" : "\(slot.question.fact.plainSpaces). \(slot.isMissed ? "Missed" : "Right").")
@@ -471,9 +476,10 @@ private struct BandFlood: View, Animatable {
 /// A question of a drill in little: whose it was, by the colors of its type, and its answer.
 private struct DrillChip: View {
     let slot: Round.Slot
+    /// Under the answer, at most, in all ten.
+    let lines: Int
     let isOpen: Bool
 
-    /// Its lines may name two types.
     private var isRead: Bool {
         if case .read = slot.question { true } else { false }
     }
@@ -492,14 +498,18 @@ private struct DrillChip: View {
             if slot.outcome == nil {
                 Text("-")
             } else {
-                Image(systemName: types.symbol).font(.system(size: 19 * types.symbolScale, weight: .bold)).frame(height: 22)
-                Text(slot.chipText).typeRole(.figure).lineLimit(1).minimumScaleFactor(0.6)
-                Text(slot.chipDetail).font(.system(size: 11, weight: .semibold, design: .rounded)).multilineTextAlignment(.center).lineLimit(isRead ? 2 : 1).minimumScaleFactor(0.7)
+                HStack(spacing: 3) {
+                    Image(systemName: types.symbol).font(.system(size: (isRead ? 16 : 19) * types.symbolScale, weight: .bold))
+                    if isRead { Image(systemName: "arrow.right").font(.system(size: 9, weight: .heavy)) }  // into the types under it
+                }
+                .frame(height: 22).offset(x: isRead && slot.isMissed ? -5 : 0)  // beside the mark in the corner
+                Text(slot.chipText).font(.system(size: isRead ? 17 : 20, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.9)
+                Text(slot.chipDetail).font(.system(size: 12, weight: .semibold, design: .rounded)).multilineTextAlignment(.center).lineLimit(lines).allowsTightening(true).minimumScaleFactor(0.9)  // only on the narrowest phones
             }
         }
         .foregroundStyle(isRight ? .white : slot.outcome == nil ? .inkSoft : .ink)
-        .padding(.horizontal, 6)
-        .frame(maxWidth: .infinity, minHeight: isRead ? 86 : 74)
+        .padding(.horizontal, 1)
+        .frame(maxWidth: .infinity, minHeight: 60 + 15 * CGFloat(lines))
         .background {
             if isRight {
                 shape.fill(LinearGradient.band(types))
@@ -514,7 +524,7 @@ private struct DrillChip: View {
         .overlay(alignment: .topTrailing) {
             if let outcome = slot.outcome, outcome != .right {
                 Image(systemName: outcome == .missed ? "xmark" : "arrow.counterclockwise").font(.system(size: 10, weight: .black))
-                    .foregroundStyle(.ink).padding(7)
+                    .foregroundStyle(.ink).padding(5)
             }
         }
     }

@@ -242,6 +242,7 @@ shot stage-ice         -fixture empty -route quiz:team -league ultra -seed 12 -t
 both drill-counts     -fixture practice-many -route quiz:counts -seed 5
 shot drill-counts-missed -fixture practice-many -route quiz:counts -seed 5 -play on,few
 shot drill-counts-end -fixture practice-many -route quiz:counts -seed 5 -play on*10
+shot drill-counts-end-missed -fixture practice-many -route quiz:counts -league master -seed 3 -play on*9,many,next
 shot drill-types      -fixture practice-many -route quiz:types -seed 5 -play on
 shot drill-types-end  -fixture practice-many -route quiz:types -seed 5 -play on*9,wrong,next
 both drill-timing     -fixture empty -route quiz:timing -seed 5
@@ -315,6 +316,8 @@ shot help-pokemon     -fixture box -route settings:help.pokemon
 shot help-targets     -fixture box -route settings:help.targets
 shot help-team        -fixture box -route settings:help.team
 shot help-wall        -fixture box -route settings:help.wall
+shot help-counts      -fixture box -route settings:help.counts
+shot help-types       -fixture box -route settings:help.types
 shot help-timing      -fixture box -route settings:help.timing
 shot help-wall-old    -fixture practice-old -route settings:help.wall
 both credits          -fixture box -route settings:credits
