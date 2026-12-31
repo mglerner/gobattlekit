@@ -106,7 +106,7 @@ import Testing
         var first = try round()
         play(&first)
         let (one, afterOne) = report(first, UserData(), on: today)
-        #expect(one.wallText == "3 new on your wall." && one.wallDetail == "A tile fills when all its counts were right on two days, not missed since.")
+        #expect(one.wallText == "3 new on your wall." && one.wallDetail == "A tile fills only after right counts on two different days.")
         #expect(one.records == ["Best yet: 10 in a row", "First 10 of 10 in Great League"])
         #expect(one.before.tiles.allSatisfy { $0.standing == .notMet } && one.after.tiles.count { $0.standing == .met } >= 3)
 

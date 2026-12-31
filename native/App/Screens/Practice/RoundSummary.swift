@@ -10,7 +10,7 @@ struct RoundSummary: View {
     let round: Round
     let league: League
     let report: RoundReport
-    /// Why the round was not saved.
+    /// If the round was not saved.
     let saveProblem: String?
     let next: () -> Void
     let rematch: () -> Void
@@ -421,7 +421,7 @@ struct RoundSummary: View {
 
     private var rematchButton: some View {
         Button(action: rematch) { Text("Rematch").lineLimit(1).frame(maxWidth: isLarge ? .infinity : nil, minHeight: 36) }.buttonStyle(.outlined)
-            .accessibilityHint("The same three, new questions. \(WallState.rematchNote)")
+            .accessibilityHint("The same three. Some questions may repeat. \(WallState.rematchNote)")
             .accessibilityIdentifier("quiz.rematch")
     }
 

@@ -39,7 +39,7 @@ FormNote("On: every copy counts up to level 51 in Great and Ultra League. Off: u
             } header: {
                 FormHeader("Practice")
             } footer: {
-                FormNote("On: the next question waits until you tap Next. Off: after a right answer it comes by itself.")
+                FormNote("On: the next question waits until you tap Next. Off: after a right answer it comes by itself. With VoiceOver, Switch Control or very large text it always waits.")
             }
             AskSettings()
             Section {

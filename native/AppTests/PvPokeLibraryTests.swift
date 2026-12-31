@@ -47,6 +47,19 @@ import Testing
         #expect(try library.current(.great).isDownloaded)
     }
 
+    /// 8 pm on 30 December in New York is the next day in Greenwich.
+    @Test func theDayIsWhereTheUserIs() async throws {
+        let data = try resource(.great), evening = try Date("2026-12-31T01:00:00Z", strategy: .iso8601)
+        var library = PvPokeLibrary(folder: folder.url, transport: FakeServer { _, _ in DownloadResponse(status: 200, data: data) }, now: { evening },
+                                    bundled: .init(data: { try resource($0) }, days: [.great: "2026-12-31"], gamemasterHash: "bundled"))
+        library.zone = try #require(TimeZone(identifier: "America/New_York"))
+        #expect(await library.refresh(.great, force: false) == nil)
+        let copy = try library.current(.great)
+        #expect(copy.day == "2026-12-30" && copy.isDownloaded)
+        library.zone = .gmt
+        #expect(try library.current(.great).day == "2026-12-31")
+    }
+
     @Test func badAnswersChangeNothing() async throws {
         let good = try resource(.great)
         let server = FakeServer { _, _ in DownloadResponse(status: 200, data: good, validators: .init(etag: "a")) }

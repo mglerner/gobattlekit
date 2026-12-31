@@ -3,8 +3,8 @@ import Foundation
 // The words about what the user knows.
 
 extension WallState {
-    /// Under the wall.
-    public static let knownGloss = "Known: right on two different days, not missed since."
+    /// Under the wall. It says "only": which right answers count is in the help.
+    public static let knownGloss = "Known only after each of its counts was right on two different days. A missed count undoes it."
     /// Beside the button for a rematch.
     public static let rematchNote = "A rematch fills no tiles. Misses still count."
 
@@ -15,10 +15,10 @@ extension WallState {
     public static let invitation = "Color in the top \(Rankings.topCount)"
     /// What there is to do, while no tile is full.
     public static let invitationDetail = "Learn how fast each one charges. \(fillRule)"
-    static let fillRule = "A tile fills when all its counts were right on two days, not missed since."
+    static let fillRule = "A tile fills only after right counts on two different days."
     /// On the card that leads to the wall, once a tile is full: what the picture shows, and what waits.
     public var filledDetail: String {
-        "Filled: right on two different days, not missed since." + (dueCount == 0 ? "" : " \(dueCount) \(dueCount == 1 ? "has" : "have") a count due today.")
+        Self.fillRule + (dueCount == 0 ? "" : " Of all \(tiles.count), \(dueCount) \(dueCount == 1 ? "has" : "have") a count due today.")
     }
     /// Beside the dot of what is asked again today.
     public static let dueText = "Due"
@@ -39,17 +39,17 @@ extension WallState {
         return "Number \(index + 1), \(tile.species.name). \(tile.species.types.map(\.name).joined(separator: " and ")). \(tile.standing.text)." + (tile.isDue ? " \(Self.dueText) today." : "")
     }
 
-    /// "You can count 14 of the top 100." Before the first, how many were met.
+    /// "14 of the top 100 known." Before the first, how many were met.
     public var countText: String {
         let top = "the top \(tiles.count)"
         return switch knownCount {
         case 0: "You have met \(tiles.count { $0.standing != .notMet }) of \(top)."
-        case tiles.count: "You can count all of \(top)."
-        default: "You can count \(knownCount) of \(top)."
+        case tiles.count: "All of \(top) known."
+        default: "\(knownCount) of \(top) known."
         }
     }
 
-    /// What a round added: "New on your wall: Mimikyu.", "1 tile filled, 2 new. You can count 14 of the top 100." Nil if nothing was ever met.
+    /// What a round added: "New on your wall: Mimikyu.", "1 tile filled, 2 new. 14 of the top 100 known." Nil if nothing was ever met.
     public func roundText(since before: WallState) -> String? {
         guard tiles.contains(where: { $0.standing != .notMet }) else { return nil }
         let added = zip(tiles, before.tiles).filter { $0.standing != .notMet && $1.standing == .notMet }.map(\.0), new = added.count, filled = filledCount(since: before)

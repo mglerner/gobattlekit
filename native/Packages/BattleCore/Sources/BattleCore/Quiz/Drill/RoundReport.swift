@@ -2,7 +2,7 @@
 public struct RoundReport: Sendable {
     /// Of the round's league. They differ only in the Pokemon that were asked about.
     public let before, after: WallState
-    /// "3 new on your wall. You can count 14 of the top 100." After a drill that asks no counts only if a tile is new.
+    /// "3 new on your wall. 14 of the top 100 known." After a drill that asks no counts only if a tile is new.
     public let wallText: String?
     /// What to do next about them, while nothing is known yet.
     public let wallDetail: String?

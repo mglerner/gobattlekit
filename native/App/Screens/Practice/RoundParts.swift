@@ -227,7 +227,7 @@ struct ReadPicture: View {
                 cell(type, factor: question.factorText(for: type))
                     .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(type.stageFill).stroke(.white.opacity(0.6), lineWidth: 1.5) }
             }
-            Text("= \(isRevealed ? question.factorText : "?")").typeRole(isSmall ? .figure : .section).lineLimit(1).minimumScaleFactor(0.7)
+            Text(isRevealed ? question.resultText : "= ?").typeRole(isSmall ? .figure : .section).lineLimit(1).minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
                 .frame(width: isSmall ? 72 : 88, alignment: .leading)
         }
@@ -646,7 +646,7 @@ private struct LightBands: Shape {
     }
 }
 
-/// After a miss, around the moment to call: before the move was ready, when it became ready, and after. The player's tap is marked.
+/// After a miss, around the moment to call: before the move was ready, when it became ready, and after. The player's tap is marked, or that there was none.
 struct CallMoments: View {
     let question: CallQuestion
     /// Nil if the player asked to be shown.
@@ -659,7 +659,7 @@ struct CallMoments: View {
                     Text(moment.movesText).typeRole(.number).opacity(0.9)
                     Text("\(moment.energy)").font(.system(size: 44, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(height: 48)
                     Text(moment.stateText).typeRole(.rowName)
-                    Label("your tap", systemImage: "hand.tap.fill").typeRole(.chip).labelStyle(.titleAndIcon).padding(.top, 2).opacity(moment.isGiven ? 1 : 0)
+                    Label(moment.givenText ?? " ", systemImage: moment.isReady ? "hand.raised.slash.fill" : "hand.tap.fill").typeRole(.chip).labelStyle(.titleAndIcon).padding(.top, 2).opacity(moment.isGiven ? 1 : 0)
                 }
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .foregroundStyle(moment.isOnTime ? .inkOnWhite : .white)

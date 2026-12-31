@@ -62,7 +62,8 @@ extension DrillQuestion {
         case .count(let question): [.init("How many \(question.opponent.fast.pluralName.unbroken) to"), .init("\(question.charged.name.unbroken)?", isMain: true)]
         case .nextThrow(let question): [.init("\(question.opponent.fast.pluralName.unbroken) to the next one?", isMain: true)]
         case .canThrow: [.init("What can it throw?", isMain: true)]
-        case .timing: [.init("Leave the fewest turns of their move.", isMain: true), .init("Throw after which of yours?")]
+        // The second line is the rule of `ChargeTiming`: without it, a moment that ends both moves would seem to leave nothing.
+        case .timing: [.init("Leave the fewest turns of their move.", isMain: true), .init("If one just ended, the whole next one is left."), .init("Throw after which of yours?")]
         case .call(let question): [.init("Tap when it can throw"), .init(question.charged.name.unbroken, isMain: true)]
         }
     }
@@ -95,15 +96,16 @@ extension DrillQuestion {
         }
     }
 
-    /// The fact in one line: "Bubble to Play Rough: 6".
+    /// The fact in one line: "Azumarill: 6 Bubbles to Play Rough". With the Pokemon, because the same moves can count differently for another one:
+    /// Psycho Cut gives Aegislash less.
     public var fact: String {
         switch self {
         case .read(let question): "\(question.attack.name) into \(question.typing): \(question.factorText)"
-        case .count(let question): "\(question.opponent.fast.name.unbroken) to \(question.charged.name.unbroken): \(question.charge.moves)"
-        case .nextThrow(let question): "\(question.opponent.fast.name.unbroken) to the next \(question.charged.name.unbroken): \(question.charge.moves)"
-        case .canThrow(let question): "\(question.countText): \(question.text(question.answer).lowercasedFirst(if: question.answer == .nothing))"
+        case .count(let question): "\(question.opponent.name): \(question.opponent.fast.text(question.charge.moves)) to \(question.charged.name.unbroken)"
+        case .nextThrow(let question): "\(question.opponent.name): \(question.opponent.fast.text(question.charge.moves)) to the next \(question.charged.name.unbroken)"
+        case .canThrow(let question): "\(question.opponent.name), \(question.countText): \(question.insideText(question.answer))"
         case .timing(let question): question.fact
-        case .call(let question): "\(question.opponent.fast.name.unbroken) to \(question.isAgain ? "the next " : "")\(question.charged.name.unbroken): \(question.charge.moves)"
+        case .call(let question): "\(question.opponent.name): \(question.opponent.fast.text(question.charge.moves)) to \(question.isAgain ? "the next " : "")\(question.charged.name.unbroken)"
         }
     }
 }
@@ -136,6 +138,8 @@ extension ReadQuestion {
 
     /// What all types together make of it: "0.39x".
     public var factorText: String { factorTextOf(steps) }
+    /// At the end of the picture: "= 0.625x", and with the sign for "about" if it is rounded, such as 0.390625.
+    public var resultText: String { (abs(Double(factorText.dropLast())! - pow(1.6, Double(steps))) < 1e-9 ? "= " : "\u{2248} ") + factorText }
     /// "1.6x"
     public func factorText(for type: PokemonType) -> String { factorTextOf(attack.effectiveness(against: type).step) }
 
@@ -222,7 +226,7 @@ extension EnergyCharge {
 
 extension CanThrowQuestion {
     /// "5 Mud Shots"
-    fileprivate var countText: String { "\(count) \((count == 1 ? opponent.fast.name : opponent.fast.pluralName).unbroken)" }
+    fileprivate var countText: String { opponent.fast.text(count) }
     fileprivate var setting: String { "\(countText) so far. No energy spent." }
 
     /// Where the moves are: "4 x 9 = 36". Energy stops at 100: "7 x 16: full, 100".
@@ -235,9 +239,15 @@ extension CanThrowQuestion {
     func text(_ choice: ThrowChoice) -> String {
         switch choice {
         case .nothing: "Nothing yet"
-        case .cheaper: cheaper.name.unbroken
+        case .cheaper: "Only \(cheaper.name.unbroken)"
         case .either: "\(cheaper.name.unbroken) or \(dearer.name.unbroken)"
         }
+    }
+
+    /// The same inside a sentence: "only Aqua Tail"
+    func insideText(_ choice: ThrowChoice) -> String {
+        let text = text(choice)
+        return choice == .either ? text : text.prefix(1).lowercased() + text.dropFirst()
     }
 
     /// After a miss it answers the player's choice: "Not Dynamic Punch: it has 36 of 45."
@@ -262,6 +272,9 @@ extension CanThrowQuestion {
 }
 
 extension FastMove {
+    /// "5 Mud Shots"
+    func text(_ count: Int) -> String { "\(count) \((count == 1 ? name : pluralName).unbroken)" }
+
     /// "Mud Shots", "Volt Switches", "Geomancies"
     var pluralName: String {
         if ["x", "ch", "sh", "s"].contains(where: name.hasSuffix) { return name + "es" }
@@ -276,7 +289,7 @@ extension TimingDrillQuestion {
     static let sameText = "No difference"
 
     /// "1 or 3"
-    private func list(_ counts: [Int]) -> String { counts.map(String.init).joined(separator: " or ") }
+    fileprivate func list(_ counts: [Int]) -> String { counts.map(String.init).joined(separator: " or ") }
 
     /// "3 turns v 2: after 1 or 3"
     fileprivate var fact: String {
@@ -309,7 +322,7 @@ extension TimingDrillQuestion {
         guard let count else {
             // Against those that leave the most.
             let most = Self.counts.map(turnsLeft).max()!, others = Self.counts.filter { turnsLeft(after: $0) == most }
-            return DrillVerdict("It does matter.", why, "After \(list(others)), \(most == theirs.turns ? "all " : "")\(most).")
+            return DrillVerdict("It does matter.", why, "After \(list(others)), \(most == theirs.turns ? "all " : "")\(turnsText(most)) are left.")
         }
         let left = turnsLeft(after: count)
         return DrillVerdict(left == theirs.turns ? "After \(count), their next move begins." : "After \(count): \(turnsText(left)) left in their move.", why)
@@ -317,11 +330,6 @@ extension TimingDrillQuestion {
 }
 
 func turnsText(_ turns: Int) -> String { turns == 1 ? "1 turn" : "\(turns) turns" }
-
-extension String {
-    /// "nothing yet", inside a sentence.
-    fileprivate func lowercasedFirst(if isInside: Bool) -> String { isInside ? prefix(1).lowercased() + dropFirst() : self }
-}
 
 extension CallQuestion {
     /// Before the second call: what the first throw left over.
@@ -347,7 +355,7 @@ extension CallQuestion {
         let need = charge.moves, energy = charge.energy(after: need)
         guard let count else { return DrillVerdict("Ready \(afterText).", "\(energy) energy, \(charge.leftOverText).") }
         if count == need { return DrillVerdict("Right on time.", "\(movesText): \(energy) energy, \(charge.leftOverText).") }
-        guard count < need else { return DrillVerdict("One late.", "It was ready \(afterText): \(energy) energy.") }
+        guard count < need else { return DrillVerdict("No call in time.", "It was ready \(afterText): \(energy) energy.") }
         return DrillVerdict("\(numberWord(need - count)) early: \(charge.energy(after: count)) of \(charge.cost).", "Ready \(afterText): \(energy) energy.")
     }
 
@@ -357,7 +365,7 @@ extension CallQuestion {
         public let moves: Int
         public let energy: Int
         public let isReady: Bool
-        /// The player tapped here.
+        /// The player tapped here, or if it is late had not tapped by then.
         public let isGiven: Bool
         /// The right one.
         public let isOnTime: Bool
@@ -366,8 +374,10 @@ extension CallQuestion {
         public var movesText: String { "after \(moves)" }
         /// "not ready", "ready", and after the moment to tap "late".
         public var stateText: String { isOnTime ? "ready" : isReady ? "late" : "not ready" }
+        /// Under it, where the player's answer stands. Nobody taps late: the question ends by itself.
+        public var givenText: String? { !isGiven ? nil : isReady && !isOnTime ? "no call yet" : "your tap" }
         /// For reading aloud: "after 3: 27 energy, not ready, your tap"
-        public var spoken: String { "\(movesText): \(energy) energy, \(stateText)" + (isGiven ? ", your tap" : "") }
+        public var spoken: String { ["\(movesText): \(energy) energy", stateText, givenText].compactMap(\.self).joined(separator: ", ") }
     }
 
     /// The one before it was ready, the one that made it ready and the one after; or the player's, if that was earlier, in place of the last.
@@ -390,7 +400,7 @@ extension Round.Slot {
         switch answer {
         case nil: "You asked to be shown."
         case .call: question.verdict(on: answer).headline
-        case .canThrow(.cheaper), .canThrow(.either): "You said \(question.text(answer!))."
+        case .canThrow(let choice): if case .canThrow(let can) = question { "You said \(can.insideText(choice))." } else { nil }
         case .timing(let count?): "You said after \(count)."
         case .some(let answer): "You said \(question.text(answer).lowercased())."
         }
@@ -399,12 +409,12 @@ extension Round.Slot {
     /// Beside a check mark.
     public static let recoveredText = "right the 2nd time"
 
-    /// Under the answer in that chip: whose it is, the second type on a line of its own. "Mimikyu", "into Ghost,\nFairy", "after 1 or 3"
+    /// Under the answer in that chip: whose it is, a form or a second type on a line of its own. "Ninetales\nAlolan", "Ghost\nFairy", "after\n1 or 3"
     public var chipDetail: String {
         switch question {
-        case .read(let read): "into \(read.opponent.types.map(\.name).joined(separator: ",\n"))"
-        case .timing(let timing): timing.goodCounts.isEmpty ? "no diff." : timing.whenText
-        default: question.opponent.map { SplitName($0.name).name } ?? ""
+        case .read(let read): read.opponent.types.map(\.name).joined(separator: "\n")
+        case .timing(let timing): timing.goodCounts.isEmpty ? "no diff." : "after\n\(timing.list(timing.goodCounts))"
+        default: question.opponent.map { [SplitName($0.name).name, SplitName($0.name).form].compactMap(\.self).joined(separator: "\n") } ?? ""
         }
     }
 
@@ -427,6 +437,8 @@ extension Round {
     /// Nil if the round was played to its end.
     public var stoppedText: String? { isComplete ? nil : "You stopped early." }
     public var isComplete: Bool { answered == slots.count }
+    /// If its end could not be saved. Some of it may have been, in the background.
+    public static let unsavedText = "Not all of this round is saved. It is tried again after the next round. What is not saved is lost if you tap Done."
     /// All right the first time, up to the end.
     public var isFlawless: Bool { right == slots.count }
 

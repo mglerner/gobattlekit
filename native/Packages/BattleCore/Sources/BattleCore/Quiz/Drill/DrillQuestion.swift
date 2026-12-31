@@ -30,7 +30,7 @@ public enum DrillAnswer: Hashable, Sendable {
     /// So many fast moves.
     case count(Int)
     case canThrow(ThrowChoice)
-    /// The tap came when so many fast moves had finished.
+    /// The tap came when so many fast moves had finished. One more than it takes: there was no tap in time.
     case call(after: Int)
     /// Throw after so many of your fast moves. Nil: it makes no difference.
     case timing(after: Int?)
@@ -173,7 +173,7 @@ public struct CallQuestion: Hashable, Sendable {
     /// What a tap at that moment means.
     public func answer(at seconds: Double) -> DrillAnswer { .call(after: min(Int(moves(at: seconds)), charge.moves + 1)) }
 
-    /// When the move after the one that makes it ready finishes. Without a tap by then it is one late.
+    /// When the move after the one that makes it ready finishes. Without a tap by then there was no call in time.
     public var secondsUntilLate: Double { Double(charge.moves + 1) * secondsPerMove }
 
     /// The seconds that so many turns take.

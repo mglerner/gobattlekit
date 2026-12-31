@@ -35,7 +35,7 @@ final class PracticeTests: XCTestCase {
 
     /// The questions of seed 12 before the calls.
     private static let answers = [("Dragon into Mimikyu", "Resisted"), ("How many Shadow Claws to Play Rough?", "8"), ("Fire into Cramorant", "Resisted"), ("How many Pecks to Surf?", "6"),
-                                  ("Pecks to the next one?", "6"), ("Ground into Melmetal", "Super effective"), ("How many Thunder Shocks to Dynamic Punch?", "5"), ("What can it throw?", "Double Iron Bash")]
+                                  ("Pecks to the next one?", "6"), ("Ground into Melmetal", "Super effective"), ("How many Thunder Shocks to Dynamic Punch?", "5"), ("What can it throw?", "Only Double Iron Bash")]
 
     /// From the card through a whole round, with the calls in the form without a clock, to the wall and the next team.
     func testPlaysARoundAgainstATeam() {
@@ -105,7 +105,7 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(element("quiz.chip.4", in: app).isSelected)
         keep("drill summary", of: app)
         element("quiz.again", in: app).tap()
-        expect("quiz.prompt", "Leave the fewest turns of their move. Throw after which of yours?", in: app)
+        expect("quiz.prompt", "Leave the fewest turns of their move. If one just ended, the whole next one is left. Throw after which of yours?", in: app)
     }
 
     /// The live pad with its clock: not tapping is late.
@@ -117,7 +117,7 @@ final class PracticeTests: XCTestCase {
         }
         XCTAssertTrue(element("quiz.pad", in: app).waitForExistence(timeout: 5))
         XCTAssertEqual(element("quiz.pad", in: app).label, "Call it")  // at any time: it does not say when
-        expect("quiz.reveal", "One late.", in: app)
+        expect("quiz.reveal", "No call in time.", in: app)
     }
 
     /// A right call with all its motion: the color comes, and leaves the result.

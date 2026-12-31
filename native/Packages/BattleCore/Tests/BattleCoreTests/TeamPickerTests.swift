@@ -163,21 +163,38 @@ import Testing
         for charged in ["A", "B"] { mastery.record(.count(fast: "F", charged: charged), isRight: true, as: .firstAsk, moves: moves, on: today.adding(1)) }
         let second = wall(mastery, moves)
         #expect(second.tiles.map(\.standing) == [.known, .known, .met, .known, .met, .notMet, .notMet])
-        #expect(second.countText == "You can count 3 of the top 7." && second.title == second.countText)
-        #expect(second.filledCount(since: first) == 3 && second.roundText(since: first) == "3 tiles filled. You can count 3 of the top 7.")
-        #expect(second.roundText(since: empty) == "3 tiles filled, 5 new. You can count 3 of the top 7." && second.roundText(since: second) == "You can count 3 of the top 7.")
+        #expect(second.countText == "3 of the top 7 known." && second.title == second.countText)
+        #expect(second.filledCount(since: first) == 3 && second.roundText(since: first) == "3 tiles filled. 3 of the top 7 known.")
+        #expect(second.roundText(since: empty) == "3 tiles filled, 5 new. 3 of the top 7 known." && second.roundText(since: second) == "3 of the top 7 known.")
         // Right on two days in a row: the second day is over, and it is asked again in three.
         func due(_ day: Int) -> [Bool] { WallState(rankings: rankings, mastery: mastery, moves: moves, on: today.adding(day)).tiles.map(\.isDue) }
         #expect(second.dueCount == 0 && due(1).allSatisfy { !$0 } && due(9) == [true, true, true, true, true, false, false])
         func detail(_ day: Int) -> String { WallState(rankings: rankings, mastery: mastery, moves: moves, on: today.adding(day)).filledDetail }
-        #expect(detail(1) == "Filled: right on two different days, not missed since." && detail(9) == detail(1) + " 5 have a count due today.")
+        #expect(detail(1) == "A tile fills only after right counts on two different days.")
+        #expect(detail(9) == detail(1) + " Of all 7, 5 have a count due today.")  // more than the 3 that are filled
         let items: Set<MasteryItem> = [.count(fast: "F", charged: "A"), .count(fast: "F", charged: "B"), .count(fast: "F", charged: "C")]
         #expect(mastery.dueCount(items, moves: moves, on: today.adding(1)) == 0 && mastery.dueCount(items, moves: moves, on: today.adding(9)) == 2)  // C was never asked
 
         // New game data, then a miss.
         #expect(try wall(mastery, self.moves(65)).tiles.map(\.standing) == [.met, .met, .met, .known, .met, .notMet, .notMet])
         mastery.record(.count(fast: "F", charged: "B"), isRight: false, as: .callIt, moves: moves, on: today.adding(2))
-        #expect(wall(mastery, moves).countText == "You can count 1 of the top 7.")
+        #expect(wall(mastery, moves).countText == "1 of the top 7 known.")
+    }
+
+    /// Calling it right on two days makes nothing known, and one late call takes away what was: so the short lines say "only" and "missed".
+    @Test func onlyTheCountQuestionFills() throws {
+        let moves = try moves(), rankings = try rankings([["F", "A"]]), item = MasteryItem.count(fast: "F", charged: "A")
+        func known(_ answers: [(AnswerContext, Bool)]) -> Int {
+            var mastery = Mastery()
+            for (day, answer) in answers.enumerated() { mastery.record(item, isRight: answer.1, as: answer.0, moves: moves, on: today.adding(day)) }
+            return WallState(rankings: rankings, mastery: mastery, moves: moves).knownCount
+        }
+        for context in AnswerContext.allCases where context != .firstAsk {
+            #expect(known([(context, true), (context, true)]) == 0 && known([(.firstAsk, true), (.firstAsk, true)]) == 1)
+            #expect(known([(.firstAsk, true), (.firstAsk, true), (context, false)]) == 0)
+        }
+        // A miss in between starts the two days over.
+        #expect(known([(.firstAsk, true), (.callIt, false), (.firstAsk, true)]) == 0)
     }
 
     private func wall(known: Int, of total: Int) throws -> WallState {
@@ -188,8 +205,8 @@ import Testing
     }
 
     @Test func words() throws {
-        for (known, text) in [(0, "You have met 0 of the top 100."), (1, "You can count 1 of the top 100."),
-                              (14, "You can count 14 of the top 100."), (100, "You can count all of the top 100.")] {
+        for (known, text) in [(0, "You have met 0 of the top 100."), (1, "1 of the top 100 known."),
+                              (14, "14 of the top 100 known."), (100, "All of the top 100 known.")] {
             #expect(try wall(known: known, of: 100).countText == text)
         }
         let wall = try wall(known: 14, of: 100)
@@ -199,9 +216,9 @@ import Testing
                                    ("Zacian (Crowned Sword)", "Zacian", "Crowned Sword"), ("Tapu Fini", "Tapu Fini", nil)] as [(String, String, String?)] {
             #expect(SplitName(full).name == name && SplitName(full).form == form)
         }
-        #expect(WallState.knownGloss == "Known: right on two different days, not missed since.")
+        #expect(WallState.knownGloss == "Known only after each of its counts was right on two different days. A missed count undoes it.")
         #expect(WallState.invitation == "Color in the top 100")
-        #expect(WallState.invitationDetail == "Learn how fast each one charges. A tile fills when all its counts were right on two days, not missed since.")
+        #expect(WallState.invitationDetail == "Learn how fast each one charges. A tile fills only after right counts on two different days.")
         #expect(WallState.rematchNote == "A rematch fills no tiles. Misses still count.")
         #expect(WallState.Standing.allCases.map(\.text) == ["Not met", "Met", "Known"])
         #expect(wall.allText == "All 100" && wall.tallyText == "14 known, 0 met, 86 not met" && !wall.isUnlit)

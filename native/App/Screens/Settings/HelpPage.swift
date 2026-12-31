@@ -73,33 +73,34 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
             Part("Sharing", "Share in the menu of a target makes a text, and Import reads it on another phone. Import also reads what Copy for IV scanner on pogodives.com copies."),
         ]
         case .team: [
-            Part("", "Ten questions about three opponents from PvPoke's top \(Rankings.topCount), in the league that you chose at the top of the Practice tab. They have the moves that PvPoke lists for them. The next team is the three whose move counts are most due for you, and among equals the highest ranked."),
+            Part("", "Ten questions about three opponents from PvPoke's top \(Rankings.topCount), in the league that you chose at the top of the Practice tab. They have the moves that PvPoke lists for them. Who is next depends on which of their move counts are due for you, and on their rank."),
             Part("How well does it hit", "You see an attacking type and the types of the opponent. The answer is resisted, neutral or super effective. It is about types only, not about how strong the move is."),
             Part("How many to a charged move", "Fast moves give energy, and charged moves cost it. The question is how many of its fast moves the opponent needs before it has the energy for a charged move, from 0 energy. The first time you meet a pair of moves you see their energies."),
             Part("How many to the next one", "The opponent has thrown its charged move as soon as it could. Energy that is left over counts toward the next. So the second throw takes as many fast moves as the first, or one fewer."),
             Part("What can it throw", "You see how many fast moves the opponent has finished, and say which of its charged moves it can throw by then."),
-            Part("Call it", "After a count of 3, 2, 1 the opponent's fast moves land at the speed of a battle. Tap the large key when the charged move is ready: after the fast move that makes it ready, and before the next one ends. The key looks the same all the time, so it is up to you to count. The second time it starts with the energy that was left over. With Reduce Motion, VoiceOver, Switch Control or very large text you add the fast moves yourself, without a clock."),
+            Part("Call it", "After a count of 3, 2, 1 the opponent's fast moves land at the speed of a battle. Tap the large key when the charged move is ready: after the fast move that makes it ready, and before the next one ends. The key never shows that the move is ready, so it is up to you to count. The second time it starts with the energy that was left over. With Reduce Motion, VoiceOver, Switch Control or very large text you add the fast moves yourself, without a clock."),
             Part("Missed questions", "If you miss one of the first \(Round.returning) questions, it comes back once, two at most in a round. The score counts only what was right the first time. Show me counts as a miss."),
-            Part("Rematch", "The same three with new questions. What you get right in it fills no tiles, because you have just seen the answers. A miss still counts, and so does your run of right answers."),
+            Part("Rematch", "The same three once more. Some questions may repeat. What you get right in it fills no tiles. A miss still counts, and so does your run of right answers."),
         ]
         case .wall: [
-            Part("", "The wall has a tile for each of the top \(Rankings.topCount) Pokemon of the league. An outline is one that you have not met. With a filled corner: you were asked about it, or one of its move counts about another Pokemon that has the same moves. A gold dot: one of its counts is due again today. All of it filled: you know the counts of all its charged moves."),
-            Part("Known", "\(WallState.knownGloss) A count comes up again after \(Mastery.intervals.dropLast().map(String.init).joined(separator: ", ")) and then \(Mastery.intervals.last!) days, as long as you get it right."),
-            Part("When a move changes", "If newer game data changes the energy of a move, its counts are not known any more until you have been asked again."),
-            Part(Self.olderTitle, "If you practiced with an earlier version of this app, what you had missed then comes up first, if one of the questions here is about it, and your longest streak was kept. Questions about four throws in a row are gone, and so are the points."),
+            Part("", "The wall has a tile for each of the top \(Rankings.topCount) Pokemon of the league. An outline is one that you have not met. Pale with a filled corner: you have met it, in a question about it or, if they share moves, about another Pokemon. A gold dot: one of its counts is due again today. All of it filled: you know the counts of all its charged moves."),
+            Part("Known", "A count is known once you got How many ... to ...? right, and right again on a later day, with no miss of it in between or since. A miss of it in any question takes it away, also a call or Show me. Right answers to other kinds of question, to one that comes back and in a rematch do not make it known."),
+            Part("Due", "A right count is due again after \(Mastery.intervals[0]) day, then after \(Mastery.intervals.dropFirst().dropLast().map(String.init).joined(separator: ", ")) and from then on \(Mastery.intervals.last!) days, if you get it right each time it is due. After a miss it is due the next day. What is due is preferred, but may not come up that day."),
+            Part("When a move changes", "You know a count for the energy and the turns that its moves had. If newer game data changes them, it takes two different days again."),
+            Part(Self.olderTitle, "If you practiced with an earlier version of this app, what you had missed then is due from the first day, if one of the questions here is about it, and the longest streak of its quizzes was kept. Questions about four throws in a row are gone, and so are the points."),
         ]
         case .counts: [
-            Part("", "Ten questions about how many fast moves a charged move takes, from 0 energy, for ten Pokemon of the league. The counts that are most due for you come first. If you know them, you know when your opponent can throw."),
-            Part("The wall", "What you get right here counts for the wall as in a round against a team."),
+            Part("", "Ten questions about how many fast moves a charged move takes, from 0 energy, for ten Pokemon of the league. Counts that are due for you are preferred. If you know them and count all its fast moves, you know when a Pokemon with these moves can first throw."),
+            Part("The wall", "A first answer here counts for the wall like one to How many ... to ...? against a new team."),
         ]
         case .timing: [
             Part("", "A battle runs in turns of half a second, and a fast move takes one to five of them. If you throw a charged move while your opponent is in the middle of a fast move, some turns of that move are left. Good timing leaves the fewest."),
-            Part("The question", "You see how many turns your fast move takes and how many theirs takes. Both start together. After which of your moves do you throw, so that the fewest turns of theirs are left? If several numbers are right, any of them counts, and all are marked afterwards. For some pairs it makes no difference."),
+            Part("The question", "You see how many turns your fast move takes and how many theirs takes. Both start together. After which of your moves do you throw, so that the fewest turns of theirs are left? If one of theirs ends at that moment, the next one has begun and all its turns are left. If several numbers are right, any of them counts, and all are marked afterwards. For some pairs it makes no difference."),
             Part("Which moves", "The fast moves of the top \(Rankings.topCount) Pokemon in PvPoke's rankings for each league."),
         ]
         case .types: [
-            Part("", "Every move has a type, and every Pokemon has one or two. They decide how much of the damage gets through: 1.6 times for a type that is weak to the attack, 0.625 times for one that resists it, and 0.39 times for one that resists it twice over. With two types the numbers are multiplied."),
-            Part("The question", "Ten attacking types against ten Pokemon of the league. Resisted is less than 1x, neutral is 1x and super effective is more."),
+            Part("", "Every move has a type, and every Pokemon has one or two. They decide how much of the damage gets through: 1.6 times for a type that is weak to the attack, 0.625 times for one that resists it, and 0.39 times for one that resists it twice over. With two types the numbers are multiplied. 0.39 and 0.24 are rounded."),
+            Part("The question", "Ten questions, each an attacking type against a different Pokemon of the league. Resisted is less than 1x, neutral is 1x and super effective is more."),
         ]
         }
     }

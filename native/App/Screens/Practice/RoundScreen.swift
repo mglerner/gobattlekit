@@ -19,7 +19,7 @@ struct RoundCover: View {
     @State private var saving: Task<Void, Never>?
     /// Rounds that are over and could not be saved.
     @State private var unsaved: [RoundRun] = []
-    /// Why the last save did not work.
+    /// What to say if the last save did not work.
     @State private var saveProblem: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -79,7 +79,7 @@ struct RoundCover: View {
         if kind == .team, let team = Harness.team(quizzes.teams[league]) { next = Round(team, using: &random) }
         #endif
         guard let round = next else {
-            return failure = "The rankings of this league have too little to ask about."
+            return failure = "PvPoke's rankings have too little to ask about."
         }
         report = nil
         run = RoundRun(round, mastery: known.mastery ?? Mastery(), moves: quizzes.moves, frozenTurns: frozenTurns)
@@ -108,11 +108,12 @@ struct RoundCover: View {
             await earlier?.value
             let late = unsaved.filter { $0 !== run }.map { (round: $0.round, first: $0.saved) }, first = run.saved
             guard round.given.count > first else { return }
-            saveProblem = await model.reasonNotToSave { data in
+            let reason = await model.reasonNotToSave { data in
                 quizzes.takeOverHistory(in: &data, on: today)  // or what is new would take its place
                 for (round, first) in late + [(round, first)] { data.record(round, from: first, in: league, moves: quizzes.moves, on: today) }
             }
-            if saveProblem == nil {
+            saveProblem = reason == nil ? nil : Round.unsavedText
+            if reason == nil {
                 run.saved = round.given.count
                 unsaved = []
             } else if round.isOver, !unsaved.contains(where: { $0 === run }) {

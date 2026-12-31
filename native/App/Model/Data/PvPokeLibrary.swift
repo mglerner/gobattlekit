@@ -56,7 +56,7 @@ struct PvPokeLibrary: Sendable {
     /// The version in use of one file.
     struct Copy: Sendable {
         let data: Data
-        /// ISO date: of PvPoke's timestamp in the gamemaster, or the day the rankings were last known to be current.
+        /// ISO date: of PvPoke's timestamp in the gamemaster, or the day, where the user is, on which the rankings were last known to be current.
         let day: String
         let isDownloaded: Bool
     }
@@ -65,6 +65,8 @@ struct PvPokeLibrary: Sendable {
     let transport: any Transport
     let now: @Sendable () -> Date
     let bundled: Bundled
+    /// Where the user is.
+    var zone = TimeZone.autoupdatingCurrent
 
     func cache(_ file: PvPokeFile) -> FileCache {
         let url = folder.appending(path: file.name + ".download")
@@ -75,8 +77,8 @@ struct PvPokeLibrary: Sendable {
     func current(_ file: PvPokeFile) throws -> Copy {
         if file == .gamemaster { return try currentGamemaster().copy }
         let day = bundled.days[file] ?? ""
-        if let download = cache(file).open(), case let checked = Self.day(download.header.checkedAt), checked >= day {
-            return Copy(data: download.data, day: checked, isDownloaded: true)
+        if let download = cache(file).open(), Self.day(download.header.checkedAt, in: .gmt) >= day {
+            return Copy(data: download.data, day: Self.day(download.header.checkedAt, in: zone), isDownloaded: true)
         }
         return Copy(data: try bundled.data(file), day: day, isDownloaded: false)
     }
@@ -102,7 +104,7 @@ struct PvPokeLibrary: Sendable {
         await download(file.url, into: cache(file), force: force, by: transport, now: now, isReadable: file.isReadable).problem
     }
 
-    static func day(_ date: Date) -> String {
-        date.formatted(Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day())
+    static func day(_ date: Date, in zone: TimeZone) -> String {
+        date.formatted(Date.ISO8601FormatStyle(timeZone: zone).year().month().day())
     }
 }
