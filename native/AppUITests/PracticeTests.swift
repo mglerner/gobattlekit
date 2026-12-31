@@ -35,12 +35,12 @@ final class PracticeTests: XCTestCase {
 
     /// The questions of seed 12 before the calls.
     private static let answers = [("Dragon into Mimikyu", "Resisted"), ("How many Shadow Claws to Play Rough?", "8"), ("Fire into Cramorant", "Resisted"), ("How many Pecks to Surf?", "6"),
-                                  ("How many Pecks to the next Surf?", "6"), ("Ground into Melmetal", "Super effective"), ("How many Thunder Shocks to Dynamic Punch?", "5"), ("What can it throw?", "Double Iron Bash")]
+                                  ("Pecks to the next one?", "6"), ("Ground into Melmetal", "Super effective"), ("How many Thunder Shocks to Dynamic Punch?", "5"), ("What can it throw?", "Double Iron Bash")]
 
     /// From the card through a whole round, with the calls in the form without a clock, to the wall and the next team.
     func testPlaysARoundAgainstATeam() {
         let app = launch("-fixture", "empty", "-route", "practice", "-seed", "12", "-stillCalls")
-        expect("practice.wall", "Light up the wall", in: app)
+        expect("practice.wall", "Color in the top 100", in: app)
         element("practice.team.play", in: app).tap()
         for (number, question) in Self.answers.dropLast().enumerated() {
             expect("quiz.prompt", question.0, in: app)
@@ -58,15 +58,15 @@ final class PracticeTests: XCTestCase {
         expect("quiz.prompt", "Tap when it can throw Double Iron Bash.", in: app)
         for _ in 0..<4 { element("quiz.move", in: app).tap() }
         element("quiz.ready", in: app).tap()
-        expect("quiz.prompt", "1 energy left. Again! Tap when it can throw Double Iron Bash.", in: app)
+        expect("quiz.prompt", "It threw. 1 energy left. Tap when it can throw Double Iron Bash.", in: app)
         for _ in 0..<3 { element("quiz.move", in: app).tap() }
         element("quiz.ready", in: app).tap()
         expect("quiz.reveal", "One early: 28 of 35.", in: app)
         element("quiz.next", in: app).tap()
 
         expect("quiz.summary.score", "8 of 10 right the first time", in: app)
-        expect("quiz.summary.wall", "3 new tiles.", in: app)
-        expect("quiz.summary.records", "Longest run yet: 7", in: app)
+        expect("quiz.summary.wall", "3 new on your wall.", in: app)
+        expect("quiz.summary.records", "Best yet: 7 in a row", in: app)
         XCTAssertFalse(element("quiz.summary.unsaved", in: app).exists)
         keep("team summary", of: app)
         element("quiz.missed.1", in: app).tap()
@@ -91,7 +91,7 @@ final class PracticeTests: XCTestCase {
         let app = launch("-fixture", "empty", "-route", "practice", "-seed", "5")
         XCTAssertTrue(element("practice.drill.timing", in: app).waitForExistence(timeout: 20))
         element("practice.drill.timing", in: app).tap()
-        expect("quiz.prompt", "You have the energy. Both fast moves start together, with no pauses. You: Metal Claw, 2 turns. They: Volt Switch, 4 turns.", in: app)
+        expect("quiz.prompt", "You have the energy to throw. Both fast moves start together, then repeat without a pause. You: Metal Claw, 2 turns. They: Volt Switch, 4 turns.", in: app)
         // "Show me" and "Got it", ten times and at most twice more for those that come back.
         for _ in 0..<12 where !element("quiz.summary.score", in: app).exists {
             element("quiz.show", in: app).tap()
@@ -101,8 +101,11 @@ final class PracticeTests: XCTestCase {
         }
         expect("quiz.summary.score", "0 of 10 right the first time", in: app)
         XCTAssertFalse(element("quiz.rematch", in: app).exists)
+        element("quiz.chip.4", in: app).tap()  // any of the ten opens
+        XCTAssertTrue(element("quiz.chip.4", in: app).isSelected)
+        keep("drill summary", of: app)
         element("quiz.again", in: app).tap()
-        expect("quiz.prompt", "Throw as their move is about to end. After which of yours?", in: app)
+        expect("quiz.prompt", "Leave the fewest turns of their move. Throw after which of yours?", in: app)
     }
 
     /// The live pad with its clock: not tapping is late.
@@ -113,6 +116,7 @@ final class PracticeTests: XCTestCase {
             answer(question.1, in: app).tap()
         }
         XCTAssertTrue(element("quiz.pad", in: app).waitForExistence(timeout: 5))
+        XCTAssertEqual(element("quiz.pad", in: app).label, "Call it")  // at any time: it does not say when
         expect("quiz.reveal", "One late.", in: app)
     }
 
@@ -139,7 +143,7 @@ final class PracticeTests: XCTestCase {
         expect("quiz.prompt", "Fire into Cramorant", in: app)
         element("quiz.end", in: app).tap()
         expect("quiz.summary.score", "2 of 2", in: app)
-        expect("quiz.summary.wall", "1 new tile.", in: app)
+        expect("quiz.summary.wall", "New on your wall: Mimikyu.", in: app)
         element("close", in: app).tap()
         expect("practice.wall", "0 known, 1 met, 99 not met", in: app)
     }
