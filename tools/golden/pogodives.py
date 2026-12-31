@@ -52,11 +52,12 @@ def published_builds():
                     path)['files']
 
 
-def published_dives():
-    """The manifest's entries for the .pgdx files with every spread."""
+def published_dives(kind='core'):
+    """The manifest's entries for the .pgdx files with every spread: how each
+    battle ends, or with 'scores' its exact score."""
     path = 'meta/data/manifest.json'
     return [f for f in document(fetch(path), 'pgdx-manifest', 2, path)['files']
-            if f['kind'] == 'core']
+            if f['kind'] == kind]
 
 
 def stamps(entry):

@@ -9,7 +9,7 @@ cup. The output is those files, byte for byte, and dives_manifest.json: the
 site's manifest cut down to them. A file that the app has already is not
 fetched again. Same files on the site, same bytes.
 
-Run tools/golden/extract_builds.py first. Stops, and writes nothing, if a file
+Run tools/golden/extract_builds.py first, and bundle_averages.py after. Stops, and writes nothing, if a file
 is not from the simulation of its builds (the stamps, which name the simulator
 and gamemaster, and the date must be equal), if the files of a league do not
 go with the builds of that league one to one, or if a file differs from its
