@@ -13,17 +13,18 @@ extension View {
     ///   - origin: In this view's own coordinates.
     ///   - progress: 0 is nothing, 1 is all of it. Animatable. Without motion it is the opacity.
     ///   - isDraining: On the way back to 0: the same way, with a calmer edge. It makes no difference at 0 and at 1, so change it there.
+    ///   - wave: Of one more wave, only darker, that runs out through the color while it is full: 0 to 1. Animatable on its own.
     ///   - strength: Of the edge, 0 to 1.
     ///   - words: On the color. They come and go with it.
-    func flood(_ color: Color, depth: Color? = nil, from origin: CGPoint, progress: Double, isDraining: Bool = false, strength: Double = 1,
+    func flood(_ color: Color, depth: Color? = nil, from origin: CGPoint, progress: Double, isDraining: Bool = false, wave: Double = 0, strength: Double = 1,
                @ViewBuilder words: () -> some View = { EmptyView() }) -> some View {
-        modifier(Flood(progress: progress, color: color, depth: depth ?? color.mix(with: .black, by: 0.22), origin: origin,
+        modifier(Flood(progress: progress, wave: wave, color: color, depth: depth ?? color.mix(with: .black, by: 0.22), origin: origin,
                        isDraining: isDraining, strength: strength, words: words()))
     }
 }
 
 private struct Flood<Words: View>: ViewModifier, Animatable {
-    var progress: Double
+    var progress, wave: Double
     let color, depth: Color
     let origin: CGPoint
     let isDraining: Bool
@@ -32,19 +33,19 @@ private struct Flood<Words: View>: ViewModifier, Animatable {
     @Environment(\.effectForm) private var form
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    nonisolated var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
+    nonisolated var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(progress, wave) }
+        set { (progress, wave) = (newValue.first, newValue.second) }
     }
 
     func body(content: Content) -> some View {
         let moves = form.isMoving(reduceMotion: reduceMotion), progress = min(max(progress, 0), 1)
-        let (color, depth, origin, strength, calm) = (color, depth, origin, strength, isDraining ? 1.0 : 0.0)
+        let (color, depth, origin, strength, calm, wave) = (color, depth, origin, strength, isDraining ? 1.0 : 0.0, wave)
         content
             .compositingGroup()  // or the shader runs once for every layer in here, and its light adds up
             .visualEffect { view, geometry in
                 view.layerEffect(ShaderLibrary.flood(.float2(geometry.size), .float2(origin), .float(progress), .color(color), .color(depth),
-                                                     .float(strength), .float(calm)),
+                                                     .float(strength), .float(calm), .float(wave)),
                                  maxSampleOffset: CGSize(width: 18, height: 18), isEnabled: moves && progress > 0)
             }
             .overlay {

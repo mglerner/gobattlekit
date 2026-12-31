@@ -28,7 +28,7 @@ static float ahead(float2 v, float r, float reach, float progress) {
 }
 
 [[ stitchable ]] half4 flood(float2 p, SwiftUI::Layer layer, float2 size, float2 origin, float progress, half4 color, half4 depth,
-                             float strength, float calm) {
+                             float strength, float calm, float wave) {
     // The layer is a little larger than the view, for the lens.
     if (any(p < 0) || any(p > size)) return layer.sample(p);
     float2 v = p - origin;
@@ -37,9 +37,14 @@ static float ahead(float2 v, float r, float reach, float progress) {
     float life = smoothstep(0.0, 0.1, progress) * (1 - 0.5 * smoothstep(0.6, 1.0, progress)) * strength;
 
     half4 paint = mix(color, depth, half(smoothstep(0.05, 1.05, r / reach)));
-    // Swell behind the edge, only darker, so that white words keep their contrast.
-    float swell = exp(min(d, 0.0) / 170) * fall(0.7, 1.0, progress);
-    paint.rgb *= half(1 - 0.15 * swell * strength * (0.5 - 0.5 * cos(d / 15)));
+    // One trough behind the edge, only darker, so that white words keep their contrast. More of them would look like a target.
+    float trough = (d + 62) / 34;
+    paint.rgb *= half(1 - 0.16 * strength * fall(0.7, 1.0, progress) * exp(-trough * trough));
+    // And one that runs out later, through the whole color. Its edge is as uneven as the first.
+    if (wave > 0 && wave < 1) {
+        float far = (ahead(v, r, reach, wave) + 40) / 60;
+        paint.rgb *= half(1 - 0.15 * strength * sin(3.14159 * wave) * exp(-far * far));
+    }
 
     // Full paint further in: nothing to look up.
     if (d < -72) return half4(paint.rgb + dither(p), 1);

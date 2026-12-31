@@ -35,7 +35,7 @@ enum EffectShaders {
         guard areAvailable else { return }
         let one = Shader.Argument.float(1), pair = Shader.Argument.float2(1, 1), color = Shader.Argument.color(.white)
         let shaders: [(String, [Shader.Argument], Shader.UsageType)] = [
-            ("flood", [pair, pair, one, color, color, one, one], .layerEffect),
+            ("flood", [pair, pair, one, color, color, one, one, one], .layerEffect),
             ("floodReveal", [pair, pair, one], .colorEffect),
             ("tapRipple", [pair, pair, one, color, one], .layerEffect),
             ("liquid", [pair, one, one, one, one, color, color], .colorEffect),
