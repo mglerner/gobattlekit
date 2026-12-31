@@ -134,7 +134,7 @@ struct WhichToBuildSection: View {
     private var basis: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             if let builds = facts.builds, let vintage = facts.vintage {
-                Text("Simulated by pogodives.com: \(builds.opponents) opponents, its own battle AI, data of \(dateText(vintage.rankingsDate)), level \(levelText(vintage.levelCap)) at most.")
+                Text(builds.basis(date: builds.simulatedDate.map(dateText), levelCap: vintage.levelCap))
             }
             if facts.builds != nil && model.data.preferences.play == .pvpoke { Text("Compare uses PvPoke's battle AI, as you chose in Settings. Builds do not.") }
             if facts.isOlder, facts.builds != nil {

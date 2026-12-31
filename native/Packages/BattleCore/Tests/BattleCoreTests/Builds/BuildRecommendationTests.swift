@@ -204,7 +204,7 @@ import Testing
             #expect(result.verdicts.allSatisfy { $0.record == nil })
         }
         let mine = bundledBuilds.vintage, old = DiveStamps(engineHash: "old", gamemasterHash: mine.stamps.gamemasterHash)
-        let other = BuildVintage(stamps: old, gopvpsimCommit: "", rankingsDate: "", renderedDate: "", levelCap: 50)
+        let other = BuildVintage(stamps: old, levelCap: 50)
         let result = try Self.recommend(two, page, .allShields, dive: dive(Fixture.azumarill), vintage: other)
         #expect(result.diveUse == .refused(.differentVintage(dive: mine.stamps, builds: old)))
         #expect(result.verdicts.allSatisfy { $0.record == nil })
@@ -212,7 +212,7 @@ import Testing
             let builds = page.builds
             return BuildPage(id: page.id, league: page.league, builds: SpeciesBuilds(
                 diveSpecies: builds.diveSpecies, isShadow: builds.isShadow, moveset: moveset, page: builds.page,
-                opponents: builds.opponents, decisionMatchups: builds.decisionMatchups, presets: builds.presets))
+                simulatedDate: builds.simulatedDate, opponents: builds.opponents, decisionMatchups: builds.decisionMatchups, presets: builds.presets))
         }
         #expect(try Self.recommend(two, with(DiveMoveset(label: "BUBBLE / PLAY_ROUGH"), page), .allShields,
                                    dive: dive(Fixture.azumarill)).diveUse == .refused(.differentDive))

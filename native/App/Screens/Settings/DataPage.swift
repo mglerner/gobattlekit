@@ -5,6 +5,8 @@ import SwiftUI
 /// Where every number is from and as of when, what is downloaded, and how to stop that.
 struct DataPage: View {
     @Environment(AppModel.self) private var model
+    /// Of the builds and matchups in the app.
+    @State private var simulated: [League: String] = [:]
 
     private var updates: DataUpdates { model.updates }
     private var isOfflineOnly: Bool { model.data.preferences.offlineOnly }
@@ -63,10 +65,13 @@ struct DataPage: View {
             }
 
             Section {
-                row("Downloaded", dives).accessibilityIdentifier("settings.data.dives")
+                ForEach(League.allCases.filter { simulated[$0] != nil }, id: \.self) { league in
+                    row("\(league.label) League", simulated[league]!).accessibilityIdentifier("settings.data.simulated.\(league.rawValue)")
+                }
+                row("Downloaded battle results", dives).accessibilityIdentifier("settings.data.dives")
                 if let problem = updates.diveProblem { Text(problem.text("PoGoDives")).foregroundStyle(.ink) }
             } header: {
-                FormHeader("Battle results from PoGoDives")
+                FormHeader("Builds and battle results from PoGoDives")
             } footer: {
                 FormNote("Those for Great and Ultra League come with the app. None are published for Master League.")
             }
@@ -80,6 +85,9 @@ struct DataPage: View {
                 FormHeader("What is downloaded")
             }
             .foregroundStyle(.ink)
+        }
+        .task {
+            for league in League.allCases { simulated[league] = await BuildDesk.shared.simulated(in: league) }
         }
     }
 

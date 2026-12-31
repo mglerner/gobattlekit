@@ -24,7 +24,7 @@ struct BuildsSection: View {
                     RegionCard(region: family, promise: family.promise(of: builds), best: nil, copies: copies)
                         .accessibilityIdentifier("pokemon.family.\(family.name)")
                 }
-                Text("These counts are only of simulated battles that IVs decide, against top opponents. From pogodives.com, data of \(dateText(vintage.rankingsDate)), level \(levelText(vintage.levelCap)) at most.")
+                Text(builds.countsNote(date: builds.simulatedDate.map(dateText), levelCap: vintage.levelCap))
                     .typeRole(.note).foregroundStyle(.inkSoft)
             } else {
                 Text("The site has no builds for this choice of shields.").typeRole(.body).foregroundStyle(.ink).card()
@@ -72,7 +72,7 @@ private struct StairSteps: View {
     var body: some View {
         // The site repeats a step for each HP; an equal one adds nothing.
         let distinct = steps.enumerated().filter { $0.offset == 0 || $0.element.defense != steps[$0.offset - 1].defense }.map(\.element)
-        let text = distinct.map { "\($0.defense.formatted(.number.precision(.fractionLength(1...2)).grouping(.never))) at HP \(Int($0.stamina))" }
+        let text = distinct.map { "\($0.defense.formatted(.number.precision(.fractionLength(1...4)).grouping(.never))) at HP \(Int($0.stamina))" }
         Text("The more HP, the less Defense it needs: \(text.joined(separator: ", ")).")
     }
 }

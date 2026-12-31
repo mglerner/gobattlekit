@@ -56,11 +56,6 @@ import Testing
                     #expect(build.region.reachability.qualifying == build.region.spreads.count, label)
                     #expect(build.region.reachability.total == 4096)
                 }
-                // The one text that says whether the rule can be taken at its word.
-                for region in preset.builds.map(\.region) where !region.rule.hasPrefix("no two- or") {
-                    #expect((region.ruleCaveat == nil) == region.notes.contains { $0.hasPrefix("The rule fits exactly") },
-                            label)
-                }
             }
         }
     }
@@ -75,24 +70,16 @@ import Testing
         #expect(vintage.stamps == DiveStamps(engineHash: dives.stamps.engine_hash,
                                              gamemasterHash: dives.stamps.gamemaster_hash))
         #expect(vintage.stamps == (try dive(Fixture.azumarill)).stamps)
-        #expect(vintage.rankingsDate == "2026-12-19" && vintage.renderedDate == "2026-12-20")
-        #expect(vintage.levelCap == League.great.maxLevel)
-        #expect(vintage.gopvpsimCommit.count == 40)
-    }
-
-    /// gopvpsim rounds 99.5% and more to "100%" beside nonzero counts; the app must not repeat that.
-    @Test func noInexactRuleIsSaidToCoverEverything() throws {
-        var seen = 0
-        for page in buildPages {
-            for preset in page.builds.presets.values {
-                for region in preset.builds.map(\.region) + preset.families {
-                    guard let caveat = region.ruleCaveat else { continue }
-                    #expect(!caveat.hasPrefix("100%"))
-                    if caveat.hasPrefix("over 99% of the same spreads (") { seen += 1 }
-                }
-            }
-        }
-        #expect(seen > 0)
+        // Never for best buddies, at level 51.
+        #expect(vintage.levelCap == League.great.maxLevel && vintage.levelCap == League.ultra.maxLevel)
+        #expect(bundledBuilds.simulatedDates(in: .great) == "2026-12-19"..."2026-12-19")
+        #expect(bundledBuilds.simulatedDates(in: .ultra) == "2026-12-19"..."2026-12-19")
+        #expect(bundledBuilds.simulatedDates(in: .master) == nil)
+        // A date, never a time.
+        for page in buildPages { #expect(page.builds.simulatedDate?.wholeMatch(of: /\d{4}-\d\d-\d\d/) != nil, "\(page.builds.page)") }
+        // With one day unknown, none is given for the league.
+        let unknown = try Self.azumarill { $0["simulated"] = nil }
+        #expect(unknown.builds(for: SpeciesID(rawValue: "azumarill"), in: .great)?.simulatedDate == nil && unknown.simulatedDates(in: .great) == nil)
     }
 
     @Test func texts() throws {
@@ -101,8 +88,8 @@ import Testing
         #expect(builds.decisionMatchups == 37)
         let primary = try #require(builds[.primary])
         #expect(primary.region.name == "Build 1 (primary)")
-        #expect(primary.region.rule.hasPrefix("Def >= 130.20 and HP >= 186"))
-        #expect(primary.region.ruleCaveat?.hasPrefix("99% of the same spreads") == true)
+        #expect(primary.region.rule == "Def >= 130.20 and HP >= 186")
+        #expect(primary.region.ruleError == .init(extra: 8, missed: 0))
         #expect(primary.region.reachability.qualifying == 1027)
         #expect(primary.guaranteedInPreset == 18 && primary.region.guaranteed == 33)
         #expect(primary.best == .init(ivs: IVs(0, 11, 15)!, wins: 117, total: 201))
@@ -180,7 +167,8 @@ import Testing
         for length in [0, 1, 100, whole.count / 2, whole.count - 1] {
             #expect(BundledBuilds(whole.prefix(length)) == nil, "\(length)")
         }
-        #expect(BundledBuilds(try Self.file { $0["version"] = 2 }) == nil)
+        #expect(BundledBuilds(try Self.file { $0["version"] = 1 }) == nil)
+        #expect(BundledBuilds(try Self.file { $0["version"] = 3 }) == nil)
         #expect(BundledBuilds(try Self.file { $0["format"] = "x" }) == nil)
         #expect(BundledBuilds(Data("[]".utf8)) == nil)
     }
@@ -221,7 +209,7 @@ import Testing
 
         let changes: [(inout [String: Any]) -> Void] = [
             { $0["role"] = "sideways" }, { $0["role"] = "primary" }, { $0["mask"] = 99 }, { $0["mask"] = -1 },
-            { $0["size"] = 1 }, { $0["rule"] = nil }, { $0["best"] = [4096, 1, 1] }, { $0["steps"] = [[1]] },
+            { $0["size"] = 1 }, { $0["rule"] = 5 }, { $0["rule_off"] = [1] }, { $0["best"] = [4096, 1, 1] }, { $0["steps"] = [[1]] },
         ]
         for change in changes {
             let damaged = try changingBuild(change)

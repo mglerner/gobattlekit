@@ -72,8 +72,7 @@ extension BuildRegion {
 
     /// "Close, not exact: the rule lets in 1 IV spread that is not in this group and misses 3 that are." Nil if the rule is exact.
     public var plainCaveat: String? {
-        guard let ruleCaveat, let match = ruleCaveat.firstMatch(of: /\((\d+) extra, (\d+) missed\)/),
-              let extra = Int(match.1), let missed = Int(match.2) else { return ruleCaveat }
+        guard let (extra, missed) = ruleError.map({ ($0.extra, $0.missed) }) else { return nil }
         let lets = "lets in \(extra) IV \(extra == 1 ? "spread that is" : "spreads that are") not in this group"
         let misses = "misses \(missed)\(extra == 0 ? " IV \(missed == 1 ? "spread" : "spreads")" : "") that \(missed == 1 ? "is" : "are")\(extra == 0 ? " in this group" : "")"
         return "Close, not exact: the rule " + [extra == 0 ? nil : lets, missed == 0 ? nil : misses].compactMap(\.self).joined(separator: " and ") + "."
@@ -89,9 +88,15 @@ extension BuildPlacement {
 }
 
 extension BuildRegion {
+    /// The bounds that `rule` is made of: "Atk >= 107.90", and "staircase" for a defense that depends on the HP.
+    private static func parts(_ rule: String) -> [Substring] {
+        rule.replacing(/Def >= d\(HP\) \[\d+ steps?\]/, with: "staircase").split(separator: " and ")
+    }
+
     /// `rule` in pieces of a few characters: "Atk 107.90+". Nil if it is not made of bounds.
     public var pills: [String]? {
-        let parts = rule.replacing(" (bulk box)", with: "").replacing(/\ \+ Def\/HP staircase \(\d+ steps?\)/, with: " and staircase").split(separator: " and ")
+        guard let rule else { return nil }
+        let parts = Self.parts(rule)
         let pills = parts.map { part -> String? in
             if part == "staircase" { return "Def depends on HP" }
             guard let match = part.wholeMatch(of: /(Atk|Def|HP) (>=|<=) ([\d.]+)/) else { return nil }
@@ -102,8 +107,8 @@ extension BuildRegion {
 
     /// `rule` in the app's words: "Defense 130.20 or more and HP 186 or more". What it does not know stays as it is.
     public var plainRule: String {
-        if let match = rule.firstMatch(of: /^no two- or three-stat rule fits; (\d+) spreads by list$/) { return "No simple stat rule: \(match.1) specific IV spreads" }
-        let parts = rule.replacing(" (bulk box)", with: "").replacing(/\ \+ Def\/HP staircase \(\d+ steps?\)/, with: " and staircase").split(separator: " and ")
+        guard let rule else { return "No simple stat rule: \(spreads.count) specific IV spreads" }
+        let parts = Self.parts(rule)
         let plain = parts.map { part -> String? in
             if part == "staircase" { return "enough Defense for its HP" }
             guard let match = part.wholeMatch(of: /(Atk|Def|HP)(?: \+ ([\d.]+)\*HP)? (>=|<=) ([\d.]+)/) else { return nil }
@@ -112,6 +117,26 @@ extension BuildRegion {
             return "\(stat)\(sum) \(match.4) or \(match.3 == ">=" ? "more" : "less")"
         }
         return plain.contains(nil) ? rule : plain.compactMap(\.self).joined(separator: " and ")
+    }
+}
+
+/// Where builds and simulated battles are from. A date is given as text for the reader and has no time of day.
+extension SpeciesBuilds {
+    /// "Simulated Dec 19, 2026 by pogodives.com: 67 opponents, its own battle AI, level 50 at most."
+    public func basis(date: String?, levelCap: Double) -> String {
+        "Simulated \(date.map { "\($0) " } ?? "")by pogodives.com: \(opponents) opponents, its own battle AI, level \(levelText(levelCap)) at most."
+    }
+
+    /// Under the builds: what the counts in their cards are of.
+    public func countsNote(date: String?, levelCap: Double) -> String {
+        "These counts are only of simulated battles that IVs decide, against top opponents. Simulated \(date.map { "\($0) " } ?? "")by pogodives.com, level \(levelText(levelCap)) at most."
+    }
+}
+
+extension BuildVintage {
+    /// Of all builds of a league: "Simulated Dec 19, 2026, for level 50", or "Simulated Dec 19, 2026 to Dec 20, 2026, for level 50".
+    public func simulated(from first: String, to last: String) -> String {
+        "Simulated \(first)\(last == first ? "" : " to \(last)"), for level \(levelText(levelCap))"
     }
 }
 

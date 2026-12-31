@@ -5,8 +5,9 @@
 
 Two oracles: the dive page's own JavaScript (run by build_oracle.js) says which
 build each spread is in, and gopvpsim's reader of the published .pgdx files
-says how many matchups a spread wins. gopvpsim is only read. Run
-extract_builds.py first; the pages must be the same.
+says how many matchups a spread wins. gopvpsim is only read. The bundled builds come
+from the site's own files (extract_builds.py), so the pages in gopvpsim's
+userdata/website/ must be those that are live.
 
 Written: Goldens/build_groups.json. `hashes` covers every page and preset, by
 a SHA-256 of what `pages` spells out for a few: the names of the groups in
@@ -38,6 +39,30 @@ COPIES = [[0, 15, 15], [15, 15, 15], [0, 11, 15], [4, 15, 13], [2, 14, 7],
           [1, 15, 14], [10, 10, 10]]
 
 
+def default_gopvpsim():
+    """Beside the main checkout, also when this is a worktree of it."""
+    common = subprocess.run(
+        ['git', '-C', str(builds.REPO), 'rev-parse', '--path-format=absolute',
+         '--git-common-dir'], capture_output=True, text=True, check=True)
+    return pathlib.Path(common.stdout.strip()).parents[1] / 'gopvpsim'
+
+
+def read_page(path):
+    """(DATA, the payload of the section "Which one to build?")"""
+    text = path.read_text('utf-8')
+    data, _ = json.JSONDecoder().raw_decode(
+        text, text.index('var DATA = ') + len('var DATA = '))
+    start = text.index('<details class="wb-root"')
+    # A best-buddy copy, for level 51, comes later and inside a <template>.
+    opened, closed = (text.rfind(t, 0, start)
+                      for t in ('<template', '</template>'))
+    assert closed >= opened, f'{path}: the first section is in a template'
+    head = '<script type="application/json" class="wb-data">'
+    script = text.index(head, start)
+    return data, json.loads(text[script + len(head):
+                                 text.index('</script>', script)])
+
+
 def digits(groups):
     return ''.join('0123456789'[k] for k in groups)
 
@@ -46,7 +71,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--gopvpsim', type=pathlib.Path)
     sim = (parser.parse_args().gopvpsim
-           or builds.default_gopvpsim()).resolve()
+           or default_gopvpsim()).resolve()
     sys.path[:0] = [str(sim / 'src'), str(sim / 'scripts')]
     import numpy as np
     import meta_export
@@ -62,7 +87,7 @@ def main():
     payloads, ranks, wins = [], {}, {}
     for dive in dives:
         slug = dive['slug']
-        data, payload, _ = builds.read_page(
+        data, payload = read_page(
             sim / 'userdata' / 'website' / slug / dive['html_base'])
         payloads.append(payload['bp'])
         ranks[slug] = data['spRanks']

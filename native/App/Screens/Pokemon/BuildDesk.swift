@@ -107,6 +107,12 @@ actor BuildDesk {
 
     func builds(for id: SpeciesID, in league: League) -> SpeciesBuilds? { bundled?.builds(for: id, in: league) }
 
+    /// When the builds of a league, and the matchups that come with them, were simulated: "Simulated Dec 19, 2026, for level 50".
+    func simulated(in league: League) -> String? {
+        guard let bundled, let days = bundled.simulatedDates(in: league) else { return nil }
+        return bundled.vintage.simulated(from: dateText(days.lowerBound), to: dateText(days.upperBound))
+    }
+
     func facts(_ question: Question, _ state: DiveState) async -> PokemonFacts? {
         #if DEBUG
         let start = ContinuousClock.now

@@ -114,10 +114,42 @@ import Testing
     private static let folder = URL(filePath: #filePath).deletingLastPathComponent()
         .appending(path: "../../../../../App/Resources/Dives").standardized
 
+    /// The rule that a card shows selects the spreads of the region, but for as many as the card says.
+    private static func checkRule(of region: BuildRegion, _ dive: DiveCore, _ label: Comment) {
+        guard let rule = region.rule else { return }
+        let floors = Dictionary(uniqueKeysWithValues: region.steps.map { ($0.stamina, $0.defense) })
+        let parts = rule.split(separator: " and ").filter { !$0.contains("d(HP)") }
+        let bounds = parts.compactMap { part -> (stat: Substring, weight: Double, isFloor: Bool, value: Double)? in
+            guard let match = part.wholeMatch(of: /(Atk|Def|HP)(?: \+ ([\d.]+)\*HP)? (>=|<=) ([\d.]+)/), let value = Double(match.4) else { return nil }
+            return (match.1, match.2.flatMap { Double($0) } ?? 0, match.3 == ">=", value)
+        }
+        #expect(bounds.count == parts.count && rule.contains("d(HP)") == !floors.isEmpty, label)
+        var allowed: [Bool] = Array(repeating: true, count: dive.spreads.count)
+        for bound in bounds {
+            for (index, spread) in dive.spreads.enumerated() {
+                let stats = spread.stats, stat = bound.stat == "Atk" ? stats.attack : bound.stat == "Def" ? stats.defense : Double(stats.stamina)
+                let value = stat + bound.weight * Double(stats.stamina)
+                if bound.isFloor ? value < bound.value : value > bound.value { allowed[index] = false }
+            }
+        }
+        var extra = 0, missed = 0
+        for (index, spread) in dive.spreads.enumerated() {
+            let fits = allowed[index] && (floors.isEmpty || floors[Double(spread.stats.stamina)].map { spread.stats.defense >= $0 } ?? false)
+            if fits != region.spreads.contains(spread.ivs) { if fits { extra += 1 } else { missed += 1 } }
+        }
+        #expect(extra == region.ruleError?.extra ?? 0 && missed == region.ruleError?.missed ?? 0, label)
+    }
+
     /// Each is as its manifest says, and goes with one page of bundled builds: the same battles, the same
     /// Pokemon, and the wins that the page prints.
     @Test func goWithTheBuilds() throws {
-        let manifest = try DiveManifest(Data(contentsOf: Self.folder.appending(path: "dives_manifest.json")))
+        struct Dates: Decodable {
+            struct File: Decodable { let file, simulated_at: String }
+            let files: [File]
+        }
+        let json = try Data(contentsOf: Self.folder.appending(path: "dives_manifest.json"))
+        let manifest = try DiveManifest(json)
+        let dates = Dictionary(uniqueKeysWithValues: try JSONDecoder().decode(Dates.self, from: json).files.map { ($0.file, $0.simulated_at) })
         let table = try gopvpsimSpecies()
         #expect(manifest.stamps == [bundledBuilds.vintage.stamps] && manifest.unreadableEntries == 0)
         var pages: Set<String> = []
@@ -126,7 +158,12 @@ import Testing
             let id = try #require(table.id(species: file.species, shadow: file.isShadow))
             let page = try #require(bundledBuilds.all(for: id, in: file.league).first { $0.diveSpecies == file.species })
             pages.insert(page.page)
+            // Equal stamps leave the rankings open that the opponents come from, so the day must be the same too.
+            #expect(dates[file.name]?.prefix(10) == page.simulatedDate.map { $0[...] }, "\(file.name)")
             #expect(dive.plays.contains(.pogodives) && dive.plays.contains(.pvpoke), "\(file.name)")
+            for preset in page.presets.values {
+                for region in preset.builds.map(\.region) + preset.families { Self.checkRule(of: region, dive, "\(file.name) \(region.name)") }
+            }
             let copies = page.presets[.allShields]!.builds.enumerated().map { DiveCopy(id: "\($0)", ivs: $1.best.ivs) }
             let result = try #require(BuildRecommendation(copies, as: id, in: file.league, preset: .allShields, builds: page,
                                                           vintage: bundledBuilds.vintage, dive: dive, species: table))

@@ -248,7 +248,8 @@ private struct ComparePage: View {
 
     /// Never folded away: a result is only true under these.
     private var assumptions: some View {
-        let date = facts.vintage.map { ", data of \(dateText($0.rankingsDate))" } ?? ""
+        // Only if the battles are those of the builds is it their date.
+        let date = facts.vintage == nil ? "" : facts.builds?.simulatedDate.map { ", simulated \(dateText($0))" } ?? ""
         let newer = facts.isOlder ? " PvPoke's data has changed since, but not for these Pokemon and their moves." : ""
         return Text("""
             Assumes \(facts.species.name) with \(facts.moveset), even if yours knows others. Opponents: PvPoke's moves and default IVs. \
