@@ -17,6 +17,8 @@ struct PokemonFacts: Sendable {
     let advice: [String: PowerUpAdvice]
     /// What it can still evolve into that has builds in this league.
     let evolvesInto: [Species]
+    /// The Mega and Primal forms that it can take, now or once evolved, and that have builds in this league.
+    let forms: [Species]
     /// The species whose game data changed since the simulations, if builds and wins are withheld for that.
     let changed: [String]
     /// The app works with newer game data than the simulations did, though nothing here changed as far as is known.
@@ -172,6 +174,7 @@ actor BuildDesk {
             }),
             evolvesInto: bundled?.buildable(from: id, in: league, species: question.species)
                 .filter { $0 != id }.compactMap { question.species[$0] } ?? [],
+            forms: question.engine.temporaryForms(of: id).filter { bundled?.builds(for: $0.id, in: league) != nil },
             changed: answer.changed, isOlder: question.simulated.currentHash != hash)
     }
 

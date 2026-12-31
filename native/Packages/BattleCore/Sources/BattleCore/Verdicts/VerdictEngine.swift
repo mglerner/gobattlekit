@@ -52,24 +52,40 @@ public struct TargetSource: Sendable {
 /// buddy. It is checked and ranked at a cap of 51, and its verdict says so.
 ///
 /// Which species a copy is checked as, and what meets a target, is `TargetChecker`'s rule, applied to each
-/// source of targets apart; a copy is then a hit if it is one in any source.
+/// source of targets apart; a copy is then a hit if it is one in any source. Mega and Primal forms are not in that rule, which is
+/// Python's: a copy is checked as those too, beside what it is checked as anyway, because it stays what it is.
 public struct VerdictEngine: Sendable {
     public let checker: TargetChecker
     /// For copies that are above the level cap of `checker` already. Nil if none can be.
     private let bestBuddyChecker: TargetChecker?
     private let earlier: [SpeciesID: Set<SpeciesID>]
+    /// The Mega and Primal forms that a Pokemon can take, now or once it has evolved.
+    private let temporary: [SpeciesID: [SpeciesID]]
     private let sources: [(source: TargetSource, evolutions: [SpeciesID: [SpeciesID]])]
     private let dex: DexNumbers
+    private let formOverLimit: FormOverLimit
 
-    /// - Parameter bestBuddy: Power up to level 51 also where the league's normal cap is 50.
-    public init(species: SpeciesTable, dex: DexNumbers, league: League, bestBuddy: Bool, sources: [TargetSource]) {
+    /// - Parameters:
+    ///   - bestBuddy: Power up to level 51 also where the league's normal cap is 50.
+    ///   - formOverLimit: Another rule than the app's, for tests.
+    public init(species: SpeciesTable, dex: DexNumbers, league: League, bestBuddy: Bool, sources: [TargetSource],
+                formOverLimit: FormOverLimit = .rule) {
+        self.formOverLimit = formOverLimit
         checker = TargetChecker(species: species, league: league,
                                 maxLevel: bestBuddy ? League.bestBuddyMaxLevel : league.maxLevel)
         bestBuddyChecker = checker.maxLevel >= League.bestBuddyMaxLevel ? nil
             : TargetChecker(species: species, league: league, maxLevel: League.bestBuddyMaxLevel)
-        earlier = species.evolution.lines.values.reduce(into: [:]) { earlier, line in
+        var earlier: [SpeciesID: Set<SpeciesID>] = species.evolution.lines.values.reduce(into: [:]) { earlier, line in
             for (position, id) in line.enumerated() { earlier[id, default: []].formUnion(line[..<position]) }
         }
+        var temporary: [SpeciesID: [SpeciesID]] = [:]
+        for form in species.all {
+            // Not what the families say of it: see `TemporaryForm`.
+            guard let base = form.temporary?.base else { continue }
+            earlier[form.id] = earlier[base, default: []].union([base])
+            for id in earlier[form.id]! { temporary[id, default: []].append(form.id) }
+        }
+        (self.earlier, self.temporary) = (earlier, temporary)
         self.dex = dex
         let checker = checker
         self.sources = sources.map { ($0, checker.evolutions(with: $0.set)) }
@@ -149,15 +165,26 @@ public struct VerdictEngine: Sendable {
         var builds: [SpeciesID] = []
         for (source, evolutions) in sources {
             for id in checker.candidates(for: pokemon, current, targets: source.set, evolutions: evolutions)
-            where !builds.contains(id) && source.set[id]?.items(in: league)?.isEmpty == false { builds.append(id) }
+            where !builds.contains(id) && (id == current || !id.isTemporaryForm) && hasTargets(source, id) { builds.append(id) }
         }
-        return builds.isEmpty ? [current] : builds
+        if builds.isEmpty { builds = [current] }
+        return builds + temporaryForms(of: current).map(\.id).filter { id in
+            sources.contains { hasTargets($0.source, id) } && checker.allowsGender(of: pokemon, as: id)
+        }
+    }
+
+    private func hasTargets(_ source: TargetSource, _ id: SpeciesID) -> Bool { source.set[id]?.items(in: league)?.isEmpty == false }
+
+    /// The Mega and Primal forms that a Pokemon can take, now or once it has evolved, by name. None for a shadow.
+    public func temporaryForms(of id: SpeciesID) -> [Species] {
+        (checker.species[id]?.isShadow == false ? temporary[id] ?? [] : []).compactMap { checker.species[$0] }
     }
 
     /// What can evolve into this species, whatever the gender. Also for one in the middle of a line, such as Wartortle.
+    /// For a Mega or Primal form, the Pokemon that takes it and what evolves into that.
     public func earlier(than id: SpeciesID) -> Set<SpeciesID> { earlier[id] ?? [] }
 
-    /// The copies that are this species or can evolve into it.
+    /// The copies that are this species, can evolve into it, or can take this form.
     public func copies(of id: SpeciesID, in all: [OwnedCopy]) -> [OwnedCopy] {
         let line = earlier(than: id)
         return all.filter { copy in
@@ -178,7 +205,7 @@ public struct VerdictEngine: Sendable {
         }
         let bestBuddyRanks = copies.contains { isAboveLevelCap($0.pokemon) } ? bestBuddyChecker?.rankTable(of: id) : nil
         let verdicts = copies.map { copy in
-            if let bestBuddyChecker, let bestBuddyRanks, isAboveLevelCap(copy.pokemon) {
+            if let bestBuddyChecker, let bestBuddyRanks, isAboveLevelCap(copy.pokemon), !isLowered(copy.pokemon, as: species) {
                 return verdict(on: copy, as: species, targets, bestBuddyRanks, bestBuddyChecker)
             }
             return verdict(on: copy, as: species, targets, ranks, checker)
@@ -208,9 +235,12 @@ public struct VerdictEngine: Sendable {
     private func verdict(on copy: OwnedCopy, as species: Species, _ targets: [CheckedTarget],
                          _ ranks: RankTable, _ checker: TargetChecker) -> CopyVerdict {
         let pokemon = copy.pokemon
-        let build = build(pokemon, as: species, ranks, checker)
+        var build = build(pokemon, as: species, ranks, checker), scaledFrom: Double?
+        if isLowered(pokemon, as: species), let stats = checker.stats(of: species.id, pokemon.ivs), let rank = ranks.rank(of: pokemon.ivs) {
+            (build, scaledFrom) = (.fits(stats, rank: rank), pokemon.level)
+        }
         var results: [TargetVerdict] = []
-        let mayBePastCap = pokemon.hasNoCP && canBePastCap(species, pokemon.ivs)
+        let mayBePastCap = pokemon.hasNoCP && canBePastCap(species, pokemon.ivs) && !isScaledDown(species)
         if case .fits(let stats, let rank) = build {
             results = targets.map { target in
                 let outcome = outcome(of: target.target, stats.stats, pokemon.ivs, rank)
@@ -220,9 +250,18 @@ public struct VerdictEngine: Sendable {
         }
         let current = checker.species.id(named: pokemon.species)
         return CopyVerdict(copy: copy, evolvesFrom: current == species.id ? nil : pokemon.species, build: build,
-                           targets: results, switchedOffCount: switchedOffCount(for: species.id), mayBePastCap: mayBePastCap,
-                           builtAs: species.name, league: league,
+                           targets: results, switchedOffCount: switchedOffCount(for: species.id), mayBePastCap: mayBePastCap, scaledFrom: scaledFrom, alwaysFits: isScaledDown(species),
+                           builtAs: species, league: league,
                            maxLevel: checker.maxLevel, isBestBuddy: checker.maxLevel > self.checker.maxLevel)
+    }
+
+    /// Whether the game would lower one that is over the limit.
+    func isScaledDown(_ species: Species) -> Bool { species.temporary != nil && formOverLimit == .scaledDown }
+
+    /// Whether it lowers this one, whose level and CP are known.
+    private func isLowered(_ pokemon: OwnedPokemon, as species: Species) -> Bool {
+        guard isScaledDown(species), !pokemon.hasNoCP, let level = CPMultiplier.table.first(where: { $0.level == pokemon.level }) else { return false }
+        return IVMath.cp(species.base, pokemon.ivs, at: level) > league.maxCP
     }
 
     /// Whether some level gives these IVs more than the league allows.

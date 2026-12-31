@@ -204,7 +204,7 @@ public struct BundledBuilds: Sendable {
     /// What a Pokemon of this species could be built as: itself or anything it can still evolve into, if that
     /// has builds in this league. Sorted by id, itself first.
     ///
-    /// Never a Mega or Primal form, which nothing evolves into for good, unless `id` is one. A plain Pokemon
+    /// Never a Mega or Primal form, unless `id` is one: see `VerdictEngine.temporaryForms(of:)`. A plain Pokemon
     /// gives no shadows. Gender is not looked at; no species with builds depends on it today.
     public func buildable(from id: SpeciesID, in league: League, species table: SpeciesTable) -> [SpeciesID] {
         var later: Set<SpeciesID> = []
@@ -216,13 +216,6 @@ public struct BundledBuilds: Sendable {
         }
         later.remove(id)
         return ([id] + later.sorted { $0.rawValue < $1.rawValue }).filter { !all(for: $0, in: league).isEmpty }
-    }
-}
-
-extension SpeciesID {
-    /// A Mega or Primal form, such as `charizard_mega_x`.
-    var isTemporaryForm: Bool {
-        rawValue.split(separator: "_").contains { $0 == "mega" || $0 == "primal" }
     }
 }
 

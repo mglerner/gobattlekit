@@ -279,7 +279,7 @@ private final class Maker {
             ?? words.text(.levelUnknown, about: verdict) ?? words.levelFact(verdict))
         if let cost = cost(verdict) {
             let from = levelText(verdict.copy.level!), to = levelText(min(verdict.built!.level, PowerUpCost.maxLevel))
-            add("cost", .cost, cost.isNothing ? "It needs no stardust or candy: it is at level \(from) already."
+            add("cost", .cost, cost.isNothing ? "It needs no stardust or candy: " + (check?.scaledNote?.lowercasedFirst ?? "it is at level \(from) already.")
                 : "From level \(from) to \(to) it takes \(cost.text).", costNotes(verdict))
         }
         add("buddy", .buddy, buddySentence(verdict, check), [bestBuddy(verdict) != nil ? buddyNote : nil, doubt])
@@ -330,7 +330,8 @@ private final class Maker {
             luckyNote(verdict),
             verdict.built!.level > PowerUpCost.maxLevel
                 ? caveat("caveat.lastlevel", "The last level, to \(levelText(verdict.built!.level)), cannot be paid for: only your best buddy gets it.") : nil,
-            input.checks[verdict.id]?.evolvesFrom.map { caveat("caveat.evolving.\($0)", "Evolving from \($0) costs candy too, which is not counted.") },
+            input.checks[verdict.id]?.stillToEvolve.map { caveat("caveat.evolving.\($0)", "Evolving from \($0) costs candy too, which is not counted.") },
+            species.temporary.map { caveat("caveat.form", "The \($0.noun) itself costs \($0.isPrimal ? "Primal" : "Mega") Energy, which is not counted.") },
         ]
     }
 
@@ -348,7 +349,7 @@ private final class Maker {
         if check?.isBestBuddy == true { return words.text(.tooHighForLeague, about: verdict) }
         guard verdict.place != nil, !evolvesFirst(verdict), let built = verdict.built else { return nil }
         if league == .master { return "You can power it up to level \(levelText(PowerUpCost.maxLevel)). Only as your best buddy does it reach level \(levelText(built.level)), which the numbers here count on." }
-        if let more = bestBuddy(verdict) { return "As your best buddy it could go to level \(levelText(more.level)), for \(more.cp) CP instead of \(built.cp)." }
+        if let more = bestBuddy(verdict) { return "As your best buddy it could go to level \(levelText(more.level)), for \(more.cp) CP\(species.asForm) instead of \(built.cp)." }
         return "A best buddy's extra level is of no use to it: it stops at level \(levelText(built.level)), because of the limit of \(league.maxCP) CP."
     }
 

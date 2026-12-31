@@ -260,7 +260,10 @@ public struct TargetLibrary: Sendable {
 extension SpeciesTable {
     /// What a search string finds besides the species it is for. It can ask neither for a form nor for "not a
     /// shadow".
+    ///
+    /// For a Mega or Primal form it finds the Pokemon that takes it, so the notes are those of that one.
     func searchNotes(for species: Species, _ search: SearchString) -> [String] {
+        if let base = (species.temporary?.base).flatMap({ self[$0] }) { return searchNotes(for: base, search) }
         func isMega(_ species: Species) -> Bool { species.name.contains("(Mega") }  // only during a battle or a raid
         func list(_ names: [String]) -> String {
             let shown = names.count > 4 ? names.prefix(3) + ["\(names.count - 3) others"] : names[...]

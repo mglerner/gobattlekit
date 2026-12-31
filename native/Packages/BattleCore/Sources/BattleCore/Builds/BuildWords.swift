@@ -50,6 +50,15 @@ extension BuildRegion {
 public enum Gloss {
     public static let build = "A build: IVs that share a set of simulated wins."
     public static let target = "A target: a stat goal; strict ones are met by very few IVs."
+
+    /// On the page of a Mega or Primal form. Nil for all others.
+    public static func form(_ page: SpeciesVerdict) -> String? {
+        page.species.temporary.map {
+            "A \($0.noun) keeps IVs and level and raises CP. CP here is as \(page.species.name)."
+                + (page.hasScaledForm ? " In the Mega leagues the game lowers a CP over the limit for the battle; this app assumes to the highest level that fits." : "")
+                + (page.hasFormOverLimit ? " Builds and wins here are for one of \(page.league.maxCP) CP or less." : "")
+        }
+    }
 }
 
 extension Build {
@@ -229,7 +238,7 @@ public struct BuildAnswer: Hashable, Sendable {
     public init?(_ recommendation: BuildRecommendation, species: String, league: League,
                  checks: [String: CopyVerdict], advice: [String: PowerUpAdvice] = [:], isWithheld: Bool = false) {
         let words = BuildWords(recommendation, species: species, league: league, checks: checks, advice: advice)
-        let all = recommendation.verdicts, best = recommendation.best
+        let all = recommendation.verdicts, best = recommendation.best, form = words.asForm
         guard !all.isEmpty else { return nil }
         guard let first = best.first else {
             // Best buddies above level 50 fit the league. Only the order here, like the builds, stops at 50.
@@ -240,19 +249,19 @@ public struct BuildAnswer: Hashable, Sendable {
                 details = all.count == 1
                     ? [words.text(.tooHighForLeague, about: buddy), words.text(words.strictReason(buddy), about: buddy)].compactMap(\.self)
                     : ["\(buddies.count == 1 ? "One is" : "\(buddies.count) are") above level \(levelText(league.maxLevel)), which only a best buddy reaches"
-                        + (buddies.count == all.count ? "." : "; the others are over \(league.maxCP) CP.") + " The order is for level \(levelText(league.maxLevel))."]
+                        + (buddies.count == all.count ? "." : "; the others are over \(league.maxCP) CP\(form).") + " The order is for level \(levelText(league.maxLevel))."]
                 shown = details
                 targets = nil
                 return
             }
             if all.count == 1 {
-                headline = "Your one copy, \(first(all)), is too high for \(league.label) League."
+                headline = "Your one copy, \(first(all)), is \(form.isEmpty ? "too high for \(league.label) League" : "over \(league.maxCP) CP" + form)."
             } else {
-                headline = "None of your \(all.count) copies fits \(league.label) League."
+                headline = form.isEmpty ? "None of your \(all.count) copies fits \(league.label) League." : "Your \(all.count) copies are all over \(league.maxCP) CP\(form)."
             }
             let reasons = all.compactMap { words.text(.tooHighForLeague, about: $0) }
             action = nil
-            details = Set(reasons).count == 1 ? [reasons[0]] : ["Each is over \(league.maxCP) CP or above level \(levelText(league.maxLevel))."]
+            details = Set(reasons).count == 1 ? [reasons[0]] : [!form.isEmpty ? FormOverLimit.notKnownText : "Each is over \(league.maxCP) CP or above level \(levelText(league.maxLevel))."]
             shown = details
             targets = nil
             return
@@ -380,11 +389,20 @@ public struct BuildWords: Sendable {
         (self.recommendation, self.species, self.league, self.checks, self.advice) = (recommendation, species, league, checks, advice)
     }
 
+    /// After a CP on the page of a Mega or Primal form: " as Sableye (Mega)", because the game shows another one. Else empty.
+    var asForm: String { checks.values.first?.builtAs.asForm ?? "" }
+
+    /// It may be over the limit already.
+    private func isDoubtful(_ verdict: BuildRecommendation.Verdict) -> Bool {
+        verdict.reasons.contains(.levelUnknown) && checks[verdict.id]?.alwaysFits != true
+    }
+
     /// The headline about the first copy, in a build: "Power up 0/14/8." only if that is what is left to do, "Use 0/14/8." if nothing is,
     /// else "First choice: 0/14/8."
     func choice(_ verdict: BuildRecommendation.Verdict) -> String {
         let ivs = verdict.copy.ivs.text
-        if verdict.reasons.contains(.levelUnknown) { return "First choice: \(ivs), if it still fits." }
+        if isDoubtful(verdict) { return "First choice: \(ivs), if it still fits." }
+        if verdict.reasons.contains(.levelUnknown) { return "First choice: \(ivs)." }
         if case .evolveFirst = advice[verdict.id] { return "First choice: \(ivs)." }
         return verdict.reasons.contains(.needsPowerUp) ? "Power up \(ivs)." : "Use \(ivs)."
     }
@@ -403,7 +421,7 @@ public struct BuildWords: Sendable {
     public func placeOnPage(_ verdict: BuildRecommendation.Verdict, isSaved: Bool = false) -> String? {
         guard let place = verdict.place else { return nil }
         let count = recommendation.verdicts.count, isShared = verdict.reasons.contains(.tied)
-        let doubt = verdict.reasons.contains(.levelUnknown) && verdict.built?.level != league.maxLevel ? ", if it still fits" : ""
+        let doubt = isDoubtful(verdict) && verdict.built?.level != league.maxLevel ? ", if it still fits" : ""
         if count == 1 { return "\(isSaved ? "Your" : "Would be your") only \(species)\(doubt)." }
         let start = isSaved ? (isShared ? "Tied for #" : "#") : (isShared ? "Would tie for #" : "Would be #")
         return "\(start)\(place) of your \(count) \(species)\(doubt)."
@@ -423,7 +441,7 @@ public struct BuildWords: Sendable {
     public func placeFigure(_ verdict: BuildRecommendation.Verdict) -> PlaceFigure? {
         guard let place = verdict.place else { return nil }
         let count = recommendation.verdicts.count, hasCP = checks[verdict.id]?.copy.pokemon.cp ?? 0 > 0
-        let doubt = verdict.reasons.contains(.levelUnknown) && verdict.built?.level != league.maxLevel
+        let doubt = isDoubtful(verdict) && verdict.built?.level != league.maxLevel
             ? "Only if it still fits: " + (hasCP ? "its level is unknown." : "enter its CP to check.") : nil
         if count == 1 { return PlaceFigure(figure: "Only copy", caption: "Your only \(species), if you save it", doubt: doubt) }
         return PlaceFigure(figure: "#\(place) of \(count)", caption: "\(verdict.reasons.contains(.tied) ? "tied " : "")among your \(species), if you save it", doubt: doubt)
@@ -440,10 +458,11 @@ public struct BuildWords: Sendable {
         guard let built = verdict.built else { return nil }
         let level = verdict.copy.level
         if case .evolveFirst = advice[verdict.id] { return level.map { "Level \(levelText($0)) now." } ?? "Level unknown." }
-        if let level, level < built.level { return "Level \(levelText(level)) to \(levelText(built.level)), for \(built.cp) CP." }
-        if let level { return "Already at level \(levelText(level)): \(built.cp) CP." }
+        if let level, level < built.level { return "Level \(levelText(level)) to \(levelText(built.level)), for \(built.cp) CP\(asForm)." }
+        if let from = checks[verdict.id]?.scaledFrom { return "Level \(levelText(from)), plays at level \(levelText(built.level)): \(built.cp) CP\(asForm)." }
+        if let level { return "Already at level \(levelText(level)): \(built.cp) CP\(asForm)." }
         let cp = checks[verdict.id]?.copy.pokemon.cp ?? 0
-        return (cp > 0 ? "\(cp) CP now, level" : "Level and CP") + " unknown. Would be \(built.cp) CP at level \(levelText(built.level))."
+        return (cp > 0 ? "\(cp) CP now, level" : "Level and CP") + " unknown. Would be \(built.cp) CP\(asForm) at level \(levelText(built.level))."
     }
 
     /// What `VerdictEngine` says about the targets, as a reason. Nil if it did not check them.
@@ -502,6 +521,7 @@ public struct BuildWords: Sendable {
         case .tooHighForLeague:
             if case .overCP(let cp) = check?.build {
                 // The CP is what it has as this species, not what the game shows before it evolves.
+                if !asForm.isEmpty { return "\(check?.evolvesFrom == nil ? "It has \(cp) CP" : "It would have \(cp) CP")\(asForm), over \(league.maxCP). \(FormOverLimit.notKnownText)" }
                 return check?.evolvesFrom == nil ? "It already has \(cp) CP. The limit is \(league.maxCP)."
                     : "As \(species) it would have \(cp) CP. The limit is \(league.maxCP)."
             }
@@ -511,9 +531,10 @@ public struct BuildWords: Sendable {
             return "It is already over \(league.maxCP) CP."
         case .needsPowerUp:
             guard let from = verdict.copy.level, let built = verdict.built else { return nil }
-            return "Power it up from level \(levelText(from)) to \(levelText(built.level)), for \(built.cp) CP."
+            return "Power it up from level \(levelText(from)) to \(levelText(built.level)), for \(built.cp) CP\(asForm)."
         case .levelUnknown:
             guard let built = verdict.built else { return nil }
+            if check?.alwaysFits == true { return "Its level is unknown. It plays at level \(levelText(built.level)) at most." }
             return "Its level is unknown. It fits only if it is not above level \(levelText(built.level)) now."
 
         case .aheadByBuild:

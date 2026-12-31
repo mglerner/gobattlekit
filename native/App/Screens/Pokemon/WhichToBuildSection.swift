@@ -23,6 +23,9 @@ struct WhichToBuildSection: View {
         let words = BuildWords(recommendation, species: species.name, league: league, checks: checks, advice: facts.advice)
         VStack(alignment: .leading, spacing: Spacing.m) {
             AnswerCard(species: species, answer: facts.answer(recommendation.preset), hasBuilds: facts.builds != nil)
+            if let gloss = Gloss.form(facts.verdict) {
+                Text(gloss).typeRole(.detail).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs).accessibilityIdentifier("pokemon.form")
+            }
             missingWins
             ForEach(facts.evolvesInto, id: \.id) { later in
                 RouteLink(route: .pokemon(later.id)) {
@@ -31,10 +34,17 @@ struct WhichToBuildSection: View {
                 .buttonStyle(.row)
                 .accessibilityIdentifier("pokemon.evolves.\(later.id.rawValue)")
             }
+            ForEach(facts.forms, id: \.id) { form in
+                RouteLink(route: .pokemon(form.id)) {
+                    LinkRow(title: form.name, detail: form.temporary?.linkText(from: species.id) ?? "", symbol: "arrow.up.forward.circle.fill")
+                }
+                .buttonStyle(.row)
+                .accessibilityIdentifier("pokemon.form.\(form.id.rawValue)")
+            }
             if !recommendation.verdicts.isEmpty { copies(words, checks) }
             if picked == nil {
                 let isEmpty = recommendation.verdicts.isEmpty
-                Button { model.router.sheet = .check(CheckRequest(species: species.id)) } label: {
+                Button { model.router.sheet = .check(CheckRequest(species: species.temporary?.base ?? species.id)) } label: {
                     Label("Check \(isEmpty ? "one" : "another one")", systemImage: "square.and.pencil").frame(maxWidth: .infinity)
                 }
                 .modifier(MainOrOther(isMain: isEmpty))
@@ -165,11 +175,12 @@ private struct AnswerCard: View {
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
+        let none = species.noCopies, noneDetail = none.detail + (hasBuilds ? " The builds below say what to look for." : "")
         VStack(alignment: .leading, spacing: Spacing.m) {
             // At the largest sizes the first screen is for the answer.
             if !type.isAccessibilitySize { TypeChips(types: species.types) }
             VStack(alignment: .leading, spacing: Spacing.m) {
-                Text((answer?.headline ?? "You have no \(species.name) yet").tidy).typeRole(.hero)
+                Text((answer?.headline ?? none.headline).tidy).typeRole(.hero)
                 // Before the rest, so that it is on the first screen at any text size.
                 if let targets = answer?.targets {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
@@ -185,12 +196,12 @@ private struct AnswerCard: View {
                     }
                     .typeRole(.rowName)
                 }
-                let why = answer?.shown ?? ["Nor anything that evolves into it." + (hasBuilds ? " The builds below say what to look for." : "")]
+                let why = answer?.shown ?? [noneDetail]
                 if !why.isEmpty { Text(why.joined(separator: " ").tidy).typeRole(.body) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(answer?.spoken ?? "You have no \(species.name) yet. Nor anything that evolves into it." + (hasBuilds ? " The builds below say what to look for." : ""))
+            .accessibilityLabel(answer?.spoken ?? "\(none.headline). \(noneDetail)")
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("pokemon.answer")
             if type.isAccessibilitySize { TypeChips(types: species.types) }
@@ -352,7 +363,7 @@ private struct CopyRow: View {
         var parts: [String] = []
         if let check, model.isTypedIn(check.copy) { parts.append("Typed in.") }
         if verdict.reasons.contains(.tied) { parts.append("Tied.") }
-        if let from = check?.evolvesFrom { parts.append("Now \(from).") }
+        if let from = check?.stillToEvolve { parts.append("Now \(from).") }
         if verdict.place != nil, let note = verdict.placement?.note { parts.append(note) }
         if let reason = words.text(.tooHighForLeague, about: verdict) {
             parts.append(reason)

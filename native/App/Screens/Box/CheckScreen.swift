@@ -408,7 +408,7 @@ private struct CheckView: View {
     }
 
     private var notes: [String] {
-        check.copy.rank == nil ? [] : [check.copy.outdatedNote, check.copy.bestBuddyNote].compactMap(\.self)
+        check.copy.rank == nil ? [] : [check.copy.outdatedNote, check.copy.bestBuddyNote, check.copy.scaledNote].compactMap(\.self)
     }
 
     /// Nil without targets.

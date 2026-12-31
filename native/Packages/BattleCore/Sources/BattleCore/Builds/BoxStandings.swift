@@ -76,7 +76,7 @@ public struct BoxStandings: Sendable {
                     let usable = verdict.copies.map(\.diveCopy).filter { !BuildRecommendation.isTooHigh($0, as: verdict.species, in: box.league) }
                     let placed = usable.filter { regions.placement(of: $0.ivs).tier.isBuild }
                     standing = !placed.isEmpty ? .inBuild : usable.isEmpty ? .noneFits : .notInBuild
-                    if !placed.isEmpty, placed.allSatisfy({ $0.level == nil }) { unsure += 1 }
+                    if !placed.isEmpty, placed.allSatisfy({ $0.level == nil }), !verdict.copies.contains(where: \.alwaysFits) { unsure += 1 }
                 }
             } else {
                 standing = !verdict.targets.isEmpty ? .targetsOnly : verdict.switchedOffCount > 0 ? .switchedOff : .nothing
@@ -124,6 +124,7 @@ public struct BoxStandings: Sendable {
 extension CopyVerdict {
     /// For builds and matchups. Without a CP, or with one that no level has, its level is unknown.
     public var diveCopy: DiveCopy {
-        DiveCopy(id: id.uuidString, ivs: ivs, level: build != .unknownLevel && !copy.pokemon.hasNoCP ? copy.pokemon.level : nil)
+        // One that the game scales down is at the level that it plays at.
+        DiveCopy(id: id.uuidString, ivs: ivs, level: scaledFrom != nil ? stats?.level : build != .unknownLevel && !copy.pokemon.hasNoCP ? copy.pokemon.level : nil)
     }
 }

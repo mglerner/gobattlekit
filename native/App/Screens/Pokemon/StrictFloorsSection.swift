@@ -53,7 +53,7 @@ struct StrictFloorsSection: View {
 
     /// What it asks for, how rare that is, and the copies that meet it or else the closest. The rest is on its own page.
     private func row(_ target: CheckedTarget, isLink: Bool) -> some View {
-        let tally = TargetTally(target.id, copies), closest = tally.closest(to: target.id)
+        let tally = TargetTally(target.id, copies, of: verdict.species), closest = tally.closest(to: target.id)
         return HStack(spacing: Spacing.s) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(target.name).typeRole(.rowName).foregroundStyle(.ink)

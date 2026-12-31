@@ -200,8 +200,10 @@ public struct CopyVerdict: Sendable, Identifiable {
     }
 
     public let copy: OwnedCopy
-    /// Its name now, if it still has to evolve.
+    /// Its name now, if it is checked as something else: what it evolves into, or a Mega or Primal form.
     public let evolvesFrom: String?
+    /// The same, but nil for one that can take the form as it is.
+    public var stillToEvolve: String? { evolvesFrom == builtAs.temporary?.baseName ? nil : evolvesFrom }
     public let build: Build
     /// In the order of the target file. Empty if nothing was checked.
     public let targets: [TargetVerdict]
@@ -209,7 +211,11 @@ public struct CopyVerdict: Sendable, Identifiable {
     public let switchedOffCount: Int
     /// It was entered without a CP, and a copy with these IVs can be past the cap.
     public let mayBePastCap: Bool
-    let builtAs: String
+    /// Its level now, if it is judged at a lower one because the game scales a Mega form down.
+    let scaledFrom: Double?
+    /// The game would lower it if it were over the limit, so it fits whatever its level is.
+    let alwaysFits: Bool
+    let builtAs: Species
     let league: League
     /// The highest level it was powered up to, if its CP allowed.
     public let maxLevel: Double
@@ -219,6 +225,11 @@ public struct CopyVerdict: Sendable, Identifiable {
     /// "At level 50.5 it must be a best buddy, so it counts up to level 51." Nil for all others.
     public var bestBuddyNote: String? {
         isBestBuddy ? "At level \(levelText(copy.pokemon.level)) it must be a best buddy, so it counts up to level \(levelText(maxLevel))." : nil
+    }
+
+    /// "It is level 45 and plays at level 28.5." Nil for all others.
+    public var scaledNote: String? {
+        scaledFrom.flatMap { from in stats.map { "It is level \(levelText(from)) and plays at level \(levelText($0.level))." } }
     }
 
     /// "That target may be out of date." About the targets that `sentence` says are met. Nil if there is no doubt.
@@ -294,7 +305,7 @@ public struct CopyVerdict: Sendable, Identifiable {
 
     private func noted(_ text: String) -> String {
         guard case .fits = build else { return text }
-        return ([text] + [outdatedNote, bestBuddyNote].compactMap(\.self)).joined(separator: " ")
+        return ([text] + [outdatedNote, bestBuddyNote, scaledNote].compactMap(\.self)).joined(separator: " ")
     }
 
     private var shortVerdict: String {
@@ -311,14 +322,15 @@ public struct CopyVerdict: Sendable, Identifiable {
     private var longVerdict: String {
         switch build {
         case .overCP(let cp):
-            return "Too high: \(cp) CP\(evolvesFrom == nil ? "" : " as \(builtAs)"), limit \(league.maxCP)."
+            if builtAs.temporary != nil { return "\(cp) CP\(builtAs.asForm), over \(league.maxCP). \(FormOverLimit.notKnownText)" }
+            return "Too high: \(cp) CP\(evolvesFrom == nil ? "" : " as \(builtAs.name)"), limit \(league.maxCP)."
         case .unknownLevel:
             return "Its level could not be read, so it was not checked."
         case .fits:
             break
         }
         guard !targets.isEmpty else {
-            return switchedOffCount > 0 ? NoTargets.sentence(builtAs, league, switchedOff: switchedOffCount) : "No targets for \(builtAs) in this league."
+            return switchedOffCount > 0 ? NoTargets.sentence(builtAs.name, league, switchedOff: switchedOffCount) : "No targets for \(builtAs.name) in this league."
         }
         let met = reached.map(\.target.name)
         let missed = targets.filter { target in !reached.contains { $0.id == target.id } }
@@ -345,7 +357,7 @@ extension CopyVerdict {
         func text(_ count: Int, _ verbs: (String, String), _ reason: String) -> String? {
             count == 0 ? nil : isOne ? reason : "\(count) \(count == 1 ? verbs.0 : verbs.1) \(reason)"
         }
-        let evolved = over.first { $0.evolvesFrom != nil }.map { " as \($0.builtAs)" } ?? ""
+        let evolved = over.first { $0.evolvesFrom != nil }.map { " as \($0.builtAs.name)" } ?? ""
         return [text(over.count, ("is", "are"), "over \(copies.first?.league.maxCP ?? 0) CP" + evolved),
                 text(unknown, ("has", "have"), "no known level"),
                 unread == 0 ? nil : "the target cannot be read"].compactMap(\.self)
@@ -450,6 +462,10 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     public var noTargets: String? {
         targets.isEmpty ? NoTargets.sentence(species.name, league, switchedOff: switchedOffCount) : nil
     }
+    /// A Mega or Primal form, and a copy that the game lowers.
+    public var hasScaledForm: Bool { copies.contains { $0.scaledFrom != nil } }
+    /// The same, if it is not known whether it does.
+    public var hasFormOverLimit: Bool { species.temporary != nil && copies.contains { if case .overCP = $0.build { true } else { false } } }
     public var hitCount: Int { copies.count { $0.metCount > 0 } }
     /// Copies without a CP that meet a target only if they are not already past the cap.
     public var possibleCount: Int { copies.count { $0.metCount == 0 && $0.possibleCount > 0 } }
@@ -514,9 +530,13 @@ public struct TargetTally: Sendable {
     public let missed: [CopyVerdict]
     /// Too high for the league, without a known level, or against a target that cannot be read.
     public let unchecked: [CopyVerdict]
+    private let species: Species
 
-    /// - Parameter id: The target's.
-    public init(_ id: String, _ copies: [CopyVerdict]) {
+    /// - Parameters:
+    ///   - id: The target's.
+    ///   - species: The one that it is for.
+    public init(_ id: String, _ copies: [CopyVerdict], of species: Species) {
+        self.species = species
         func outcome(_ copy: CopyVerdict) -> TargetVerdict.Outcome? { copy.outcome(of: id) }
         met = copies.filter { outcome($0) == .met }
         possible = copies.filter { outcome($0) == .metIfUnderCap }
@@ -527,7 +547,7 @@ public struct TargetTally: Sendable {
     /// "None of your 3 copies is sure to meet it. 1 may, if it still fits 1500 CP. 1 is over 1500 CP."
     public var sentence: String {
         let all = met.count + possible.count + missed.count + unchecked.count
-        if all == 0 { return "You have none in your box, nor anything that evolves into it." }
+        if all == 0 { return species.noneInBox }
         if all == 1 {
             if !met.isEmpty { return "Your one copy meets it." }
             if !possible.isEmpty { return "Your one copy may meet it, if it still fits \(possible[0].league.maxCP) CP." }
@@ -576,7 +596,7 @@ public struct BoxVerdict: Sendable {
     /// Copies whose species the gamemaster does not have. Never dropped silently.
     public let unrecognized: [OwnedCopy]
     public let copyCount: Int
-    /// Copies that meet a target. One that could evolve into two species with targets counts once.
+    /// Copies that meet a target. One that is checked as two species, such as two evolutions, counts once.
     public let hitCopyCount: Int
     /// Copies that were checked against at least one target.
     public let checkedCopies: Set<UUID>

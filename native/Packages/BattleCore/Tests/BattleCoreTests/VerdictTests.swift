@@ -43,7 +43,8 @@ import Testing
         }
     }
 
-    /// The explanations may not disagree with the matcher that the Python goldens check.
+    /// The explanations may not disagree with the matcher that the Python goldens check. Python knows nothing of Mega forms but what the
+    /// gamemaster's families say, so they are left out here: see `TemporaryFormsTests`.
     @Test(arguments: League.allCases, [false, true]) func agreesWithTheChecker(league: League, bestBuddy: Bool) throws {
         let engine = try engine(league, bestBuddy: bestBuddy)
         let copies = manyCopies
@@ -52,9 +53,10 @@ import Testing
         let buddies = TargetChecker(species: species, league: league, maxLevel: League.bestBuddyMaxLevel)
         let hits = engine.checker.hits(for: copies.filter { !isAbove($0) }.map(\.pokemon), targets: bundled.targets)
             .merging(buddies.hits(for: copies.filter(isAbove).map(\.pokemon), targets: bundled.targets), uniquingKeysWith: +)
-        let box = engine.box(copies)
-        #expect(Set(box.hits.map(\.id)) == Set(hits.keys))
-        for verdict in box.hits {
+            .filter { !$0.key.isTemporaryForm }
+        let found = engine.box(copies).hits.filter { !$0.id.isTemporaryForm }
+        #expect(Set(found.map(\.id)) == Set(hits.keys))
+        for verdict in found {
             let expected = hits[verdict.id]!
             let found = verdict.copies.filter { $0.metCount > 0 }
             #expect(found.count == expected.count)
@@ -329,7 +331,7 @@ import Testing
         let noLevel = copy("Azumarill", [15, 0, 0], level: .nan), high = copy("Azumarill", [15, 15, 15], level: 50)
         func tally(_ copies: OwnedCopy...) throws -> TargetTally {
             let page = try #require(engine.verdict(for: id, copies: copies))
-            return TargetTally(try #require(page.targets.first { $0.name == "Attack 101.32" }).id, page.copies)
+            return TargetTally(try #require(page.targets.first { $0.name == "Attack 101.32" }).id, page.copies, of: page.species)
         }
         func fresh(_ copy: OwnedCopy) -> OwnedCopy { OwnedCopy(updatedAt: .distantPast, pokemon: copy.pokemon) }
         #expect(try tally().sentence == "You have none in your box, nor anything that evolves into it.")

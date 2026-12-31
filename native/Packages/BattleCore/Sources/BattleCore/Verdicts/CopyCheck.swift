@@ -16,7 +16,9 @@ public struct CopyCheck: Sendable, Identifiable {
         let current, final: String
         public let cp: Int
         /// "Fits as Azumarill if this Marill's CP is 512 or less."
-        public var text: String { "Fits as \(final) if this \(current)'s CP is \(cp) or less." }
+        public var text: String { "Fits as \(final) if this \(current)'s CP is \(cp) or less." + (isForm ? " Whether the game scales a higher one down is not known." : "") }
+        /// `final` is a Mega or Primal form.
+        let isForm: Bool
     }
 }
 
@@ -76,14 +78,14 @@ extension VerdictEngine {
     }
 
     func limit(of pokemon: OwnedPokemon, as final: Species) -> CopyCheck.EvolutionLimit? {
-        guard let id = checker.species.id(named: pokemon.species), id != final.id, let current = checker.species[id],
+        guard let id = checker.species.id(named: pokemon.species), id != final.id, !isScaledDown(final), let current = checker.species[id],
               let level = checker.stats(of: final.id, pokemon.ivs)?.level, level < checker.maxLevel,
               let index = CPMultiplier.index(of: level) else { return nil }
         func cp(_ index: Int) -> Int { IVMath.cp(current.base, pokemon.ivs, at: CPMultiplier.table[index]) }
         // At the lowest levels the next level can show the same CP, and that one does not fit.
         let tooMuch = cp(index + 1)
         guard let fitting = (0...index).last(where: { cp($0) < tooMuch }) else { return nil }
-        return .init(current: current.name, final: final.name, cp: cp(fitting))
+        return .init(current: current.name, final: final.name, cp: cp(fitting), isForm: final.temporary != nil)
     }
 }
 

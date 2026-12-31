@@ -135,7 +135,7 @@ private struct TargetPage: View {
             } else if target.use == .hidden {
                 Text("Not checked, because simulated targets are off.").typeRole(.body).foregroundStyle(.ink)
             } else if let verdict {
-                let tally = TargetTally(target.checked.id, verdict.copies)
+                let tally = TargetTally(target.checked.id, verdict.copies, of: species)
                 Text(tally.sentence).typeRole(.body).foregroundStyle(.ink)
                     .accessibilityIdentifier("target.copies")
                 if let line { TargetLine(line: line, copies: verdict.copies, target: target.checked.id) }
@@ -170,7 +170,7 @@ private struct TargetPage: View {
 
     /// "7/15/13, IV rank 12 of 4096, now a Meditite"
     private func copyText(_ copy: CopyVerdict) -> String {
-        [copy.ivText, copy.rank.map { "IV rank \($0) of 4096" }, copy.evolvesFrom.map { "still \($0)" },
+        [copy.ivText, copy.rank.map { "IV rank \($0) of 4096" }, copy.stillToEvolve.map { "still \($0)" },
          copy.outcome(of: target.checked.id) == .metIfUnderCap ? "CP not entered" : nil,
          copy.isBestBuddy ? "a best buddy, counted up to level \(levelText(copy.maxLevel))" : nil].compactMap(\.self).joined(separator: ", ")
     }

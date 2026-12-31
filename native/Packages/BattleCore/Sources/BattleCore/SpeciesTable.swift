@@ -22,6 +22,8 @@ public struct Species: Hashable, Sendable {
     public var types: [PokemonType] = []
     /// Turns into another form in battle, which may have other moves: Aegislash, say.
     public var changesForm = false
+    /// If this is a Mega or Primal form.
+    public var temporary: TemporaryForm?
 
     public var isShadow: Bool { name.hasSuffix(Self.shadowSuffix) }
     /// The name without " (Shadow)". With `isShadow`, how gopvpsim's .pgdx files name a species.
@@ -57,9 +59,15 @@ public struct SpeciesTable: Sendable {
                                                 types: (entry.types ?? []).compactMap(PokemonType.init),
                                                 changesForm: entry.formChange != nil)
         }
-        byID = Dictionary(byName.values.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        var byID = Dictionary(byName.values.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         idByName = byName.mapValues(\.id)
         evolution = EvolutionLines(entries, idByName: idByName)
+        for id in byID.keys {
+            guard let base = id.baseOfTemporaryForm.flatMap({ byID[$0] }) else { continue }
+            byID[id]!.temporary = TemporaryForm(base: base.id, baseName: base.name, isPrimal: id.rawValue.hasSuffix("_primal"),
+                                                baseHasEarlier: evolution.lines.values.contains { $0.firstIndex(of: base.id) ?? 0 > 0 })
+        }
+        self.byID = byID
     }
 
     public subscript(id: SpeciesID) -> Species? { byID[id] }
