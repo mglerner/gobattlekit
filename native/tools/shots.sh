@@ -37,6 +37,7 @@ shot box-AX           -fixture box -route box -textSize AX5
 both box-empty        -fixture empty -route box
 shot box-empty-AX     -fixture empty -route box -textSize AX5
 shot box-ultra        -fixture box -route box -league ultra
+shot box-builds       -fixture builds -route box
 both box-ultra-builds -fixture builds -route box -league ultra
 shot box-ultra-withheld -fixture builds -route box -league ultra -gameDataChanged
 both box-master       -fixture box -route box -league master
@@ -83,6 +84,14 @@ shot pokemon-ultra-copies -fixture builds -route pokemon:talonflame -league ultr
 shot pokemon-ultra-builds -fixture builds -route pokemon:talonflame -league ultra -scroll 2000
 shot pokemon-master     -fixture builds -route pokemon:florges -league master
 shot pokemon-evolves    -fixture builds -route pokemon:wooper
+# A Mega form: its copies are the plain Sableye, some of them over 1500 CP as the Mega, which the game lowers.
+both pokemon-mega       -fixture builds -route pokemon:sableye_mega
+shot pokemon-mega-AX    -fixture builds -route pokemon:sableye_mega -textSize AX5
+shot pokemon-mega-copies -fixture builds -route pokemon:sableye_mega -scroll 700
+shot pokemon-mega-none  -fixture empty -route pokemon:sableye_mega
+shot pokemon-mega-none-AX -fixture empty -route pokemon:sableye_mega -textSize AX5
+shot target-mega-none   -fixture empty -route 'target:great/sableye_mega/Gen bulk 170.26'
+shot check-mega         -fixture builds -route check:sableye,4/13/15
 both pokemon-downloading -fixture builds -route pokemon:quagsire -dive downloading
 both pokemon-offline    -fixture builds -route pokemon:quagsire -dive offline
 shot pokemon-unreadable -fixture builds -route pokemon:quagsire -dive unreadable

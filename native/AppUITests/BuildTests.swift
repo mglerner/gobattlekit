@@ -94,6 +94,39 @@ final class BuildTests: XCTestCase {
         XCTAssertTrue(copy.label.contains("Place \(number)"), "Check: \(place). The page: \(copy.label)")
     }
 
+    /// A Sableye counts for its Mega form too, with the CP that it has as that. A shadow does not.
+    func testMegaListsThePlainCopies() {
+        var app = launch("-fixture", "builds", "-route", "pokemon:sableye_mega")
+        let answer = expect("pokemon.answer", contains: "CP as Sableye (Mega)", in: app).label
+        XCTAssertFalse(answer.contains("You have no"), answer)
+        expect("pokemon.form", contains: "keeps IVs and level", in: app)
+        expect("pokemon.form", contains: "this app assumes to the highest level that fits", in: app)
+        for (ivs, text) in [("4/15/14", "CP as Sableye (Mega)"), ("14/3/8", "CP as Sableye (Mega)"), ("0/14/11", "Level 51, plays at level "),
+                            ("1/14/14", "Level 40, plays at level ")] {
+            let copy = element("pokemon.copy.\(ivs)", in: app)
+            reveal(copy, in: app)
+            XCTAssertTrue(copy.label.contains(text), "\(ivs): \(copy.label)")
+        }
+        XCTAssertFalse(element("pokemon.copy.2/15/13", in: app).exists)
+
+        // Both have a row in the Box, and the page of the one leads to the other.
+        app = launch("-fixture", "builds", "-route", "box")
+        expect("box.summary", in: app)
+        for id in ["sableye", "sableye_mega"] {
+            let row = element("box.row.\(id)", in: app)
+            for _ in 0..<30 where !row.exists { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(row.exists, id)
+        }
+        app = launch("-fixture", "builds", "-route", "pokemon:sableye")
+        let link = expect("pokemon.form.sableye_mega", contains: "Its Mega Evolution", in: app)
+        reveal(link, in: app)
+        link.tap()
+        expect("pokemon.answer", contains: "CP as Sableye (Mega)", in: app)
+
+        app = launch("-fixture", "empty", "-route", "pokemon:sableye_mega")
+        expect("pokemon.answer", contains: "You have no Sableye that can Mega Evolve. A shadow cannot.", in: app)
+    }
+
     /// Ultra League has the same with builds and wins of its own, without a download.
     func testUltraLeague() {
         var app = launch("-fixture", "builds", "-route", "box", "-league", "ultra")

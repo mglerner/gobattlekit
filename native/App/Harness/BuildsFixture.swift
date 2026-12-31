@@ -18,7 +18,9 @@ let buildsFixture: [(species: String, copies: [String])] = [
     ("Corviknight", ["15/15/15@35", "10/10/10@30"]),
     ("Stunfisk (Galarian)", ["0/15/11@20", "12/7/10@35", "7/3/3@40"]),
     // A best buddy at level 51.
-    ("Sableye", ["0/14/11@51", "1/14/14@40", "14/3/8@25"]),
+    // As Sableye (Mega) the first two are over 1500 CP, so the game lowers them. A shadow cannot Mega Evolve.
+    ("Sableye", ["0/14/11@51", "1/14/14@40", "14/3/8@25", "4/15/14@20"]),
+    ("Sableye (Shadow)", ["2/15/13@20"]),
     // Nothing published in Great League; stat floors only in Ultra League.
     ("Gyarados", ["0/2/5@12.5", "8/5/7@8"]),
     ("Baxcalibur", ["1/15/15@25", "8/12/3@20"]),
@@ -34,11 +36,12 @@ extension Fixture {
         var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"
         for (name, copies) in buildsFixture {
             let base = table[table.id(named: name)!]!.base
-            let parts = name.split(separator: "(").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " )")) }
+            let isShadow = name.hasSuffix(" (Shadow)")
+            let parts = name.replacing(" (Shadow)", with: "").split(separator: "(").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " )")) }
             for copy in copies {
                 let sides = copy.split(separator: "@"), numbers = sides[0].split(separator: "/").map { Int($0)! }
                 let ivs = IVs(numbers[0], numbers[1], numbers[2])!, level = CPMultiplier.table.first { $0.level == Double(sides[1])! }!
-                csv += "\(parts[0]),\(parts.count > 1 ? parts[1] : "Normal"),,\(IVMath.cp(base, ivs, at: level)),\(numbers[0]),\(numbers[1]),\(numbers[2]),\(level.level),0,0\n"
+                csv += "\(parts[0]),\(parts.count > 1 ? parts[1] : "Normal"),,\(IVMath.cp(base, ivs, at: level)),\(numbers[0]),\(numbers[1]),\(numbers[2]),\(level.level),\(isShadow ? 1 : 0),0\n"
             }
         }
         let pokemon = PokeGenieCSV(Data(csv.utf8))!.pokemon
