@@ -34,8 +34,8 @@ final class PracticeTests: XCTestCase {
     }
 
     /// The questions of seed 12 before the calls.
-    private static let answers = [("Dragon attack into Mimikyu", "Resisted"), ("How many to charge Play Rough", "8"), ("Fire attack into Cramorant", "Resisted"), ("How many to charge Surf", "6"),
-                                  ("How many Peck until the next one?", "6"), ("Ground attack into Melmetal", "Super effective"), ("How many to charge Dynamic Punch", "5"), ("What does it have the energy for?", "Double Iron Bash")]
+    private static let answers = [("Dragon into Mimikyu", "Resisted"), ("How many Shadow Claws to Play Rough?", "8"), ("Fire into Cramorant", "Resisted"), ("How many Pecks to Surf?", "6"),
+                                  ("How many Pecks to the next Surf?", "6"), ("Ground into Melmetal", "Super effective"), ("How many Thunder Shocks to Dynamic Punch?", "5"), ("What can it throw?", "Double Iron Bash")]
 
     /// From the card through a whole round, with the calls in the form without a clock, to the wall and the next team.
     func testPlaysARoundAgainstATeam() {
@@ -48,24 +48,24 @@ final class PracticeTests: XCTestCase {
             expect("quiz.streak", "\(number + 1) in a row", in: app)
         }
         // A swipe down does not end the round.
-        expect("quiz.prompt", "What does it have the energy for?", in: app)
+        expect("quiz.prompt", "What can it throw?", in: app)
         app.swipeDown(velocity: .fast)
         // "Show me" is a miss, and waits. So near the end it does not come back.
         element("quiz.show", in: app).tap()
         expect("quiz.reveal", "Only Double Iron Bash", in: app)
         element("quiz.next", in: app).tap()
 
-        expect("quiz.prompt", "Melmetal is attacking. Tap when Double Iron Bash is ready.", in: app)
+        expect("quiz.prompt", "Tap when it can throw Double Iron Bash.", in: app)
         for _ in 0..<4 { element("quiz.move", in: app).tap() }
         element("quiz.ready", in: app).tap()
-        expect("quiz.prompt", "Tap when the next Double Iron Bash is ready.", in: app)
+        expect("quiz.prompt", "1 energy left. Again! Tap when it can throw Double Iron Bash.", in: app)
         for _ in 0..<3 { element("quiz.move", in: app).tap() }
         element("quiz.ready", in: app).tap()
         expect("quiz.reveal", "One early: 28 of 35.", in: app)
         element("quiz.next", in: app).tap()
 
         expect("quiz.summary.score", "8 of 10 right the first time", in: app)
-        expect("quiz.summary.wall", "3 new. You can count none of the top 100 yet.", in: app)
+        expect("quiz.summary.wall", "3 new tiles.", in: app)
         expect("quiz.summary.records", "Longest run yet: 7", in: app)
         XCTAssertFalse(element("quiz.summary.unsaved", in: app).exists)
         keep("team summary", of: app)
@@ -77,7 +77,7 @@ final class PracticeTests: XCTestCase {
 
         // The three were met, and it is others' turn.
         expect("practice.wall", "0 known, 3 met, 97 not met", in: app)
-        XCTAssertFalse(app.staticTexts["Mimikyu"].exists)
+        XCTAssertFalse(element("practice.team.names", in: app).label.contains("Mimikyu"))
         element("practice.wall", in: app).tap()
         expect("wall.tile.1", "Number 2, Mimikyu. Ghost and Fairy. Met.", in: app)
         expect("wall.tile.4", "Not met.", in: app)
@@ -91,7 +91,7 @@ final class PracticeTests: XCTestCase {
         let app = launch("-fixture", "empty", "-route", "practice", "-seed", "5")
         XCTAssertTrue(element("practice.drill.timing", in: app).waitForExistence(timeout: 20))
         element("practice.drill.timing", in: app).tap()
-        expect("quiz.prompt", "Both fast moves start together, with no pauses. You: Metal Claw, 2 turns. They: Volt Switch, 4 turns.", in: app)
+        expect("quiz.prompt", "You have the energy. Both fast moves start together, with no pauses. You: Metal Claw, 2 turns. They: Volt Switch, 4 turns.", in: app)
         // "Show me" and "Got it", ten times and at most twice more for those that come back.
         for _ in 0..<12 where !element("quiz.summary.score", in: app).exists {
             element("quiz.show", in: app).tap()
@@ -102,7 +102,7 @@ final class PracticeTests: XCTestCase {
         expect("quiz.summary.score", "0 of 10 right the first time", in: app)
         XCTAssertFalse(element("quiz.rematch", in: app).exists)
         element("quiz.again", in: app).tap()
-        expect("quiz.prompt", "Throw after which of your moves?", in: app)
+        expect("quiz.prompt", "Throw as their move is about to end. After which of yours?", in: app)
     }
 
     /// The live pad with its clock: not tapping is late.
@@ -113,7 +113,7 @@ final class PracticeTests: XCTestCase {
             answer(question.1, in: app).tap()
         }
         XCTAssertTrue(element("quiz.pad", in: app).waitForExistence(timeout: 5))
-        expect("quiz.reveal", "One late. It was ready after 4.", in: app)
+        expect("quiz.reveal", "One late.", in: app)
     }
 
     /// What was answered is kept when the app goes to the background and is closed there.
@@ -123,15 +123,15 @@ final class PracticeTests: XCTestCase {
             expect("quiz.prompt", question.0, in: app)
             answer(question.1, in: app).tap()
         }
-        expect("quiz.prompt", "Fire attack into Cramorant", in: app)
+        expect("quiz.prompt", "Fire into Cramorant", in: app)
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
         app.activate()
         // The round goes on where it was, and its end counts nothing twice.
-        expect("quiz.prompt", "Fire attack into Cramorant", in: app)
+        expect("quiz.prompt", "Fire into Cramorant", in: app)
         element("quiz.end", in: app).tap()
         expect("quiz.summary.score", "2 of 2", in: app)
-        expect("quiz.summary.wall", "1 new.", in: app)
+        expect("quiz.summary.wall", "1 new tile.", in: app)
         element("close", in: app).tap()
         expect("practice.wall", "0 known, 1 met, 99 not met", in: app)
     }
@@ -142,7 +142,7 @@ final class PracticeTests: XCTestCase {
         // The two moves of a missed count, and no question about lost data.
         XCTAssertTrue(element("practice.team.play", in: app).waitForExistence(timeout: 20))
         XCTAssertFalse(app.alerts.firstMatch.exists)
-        XCTAssertTrue(app.descendants(matching: .any)["Azumarill"].firstMatch.waitForExistence(timeout: 10))
+        expect("practice.team.names", "Azumarill", in: app)
     }
 
     /// The answers and the explanation can be reached in the largest text, and a call has no clock there.

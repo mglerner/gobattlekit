@@ -119,7 +119,7 @@ final class BoxInputTests: XCTestCase {
         element("quiz.prompt", in: app)
         element("quiz.end", in: app).tap()
         element("quiz.summary.score", in: app)
-        XCTAssertTrue(element("notice.text", in: app).label.contains("when you finish this quiz"))
+        XCTAssertTrue(element("notice.text", in: app).label.contains("Tap Done to open the import."))
         element("close", in: app).tap()
         XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
         element("close", in: app).tap()
