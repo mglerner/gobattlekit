@@ -678,7 +678,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         // The chips: turns, and when to throw.
         for slot in round.slots { #expect(slot.chipText.contains(" v ") && slot.question.fact.hasSuffix(slot.chipDetail == "no diff." ? "no difference" : slot.chipDetail)) }
         let types = try #require(Round.types(Shipped.roster(.great), using: &random)), counts = try #require(Round.counts(Shipped.roster(.great), using: &random))
-        for slot in types.slots { #expect(slot.chipDetail == "into " + slot.question.opponent!.types.map(\.name).joined(separator: ", ")) }
+        for slot in types.slots { #expect(slot.chipDetail == "into " + slot.question.opponent!.types.map(\.name).joined(separator: ",\n")) }
         for slot in counts.slots { #expect(slot.question.opponent!.name.contains(slot.chipDetail) && !slot.chipDetail.isEmpty) }
     }
 

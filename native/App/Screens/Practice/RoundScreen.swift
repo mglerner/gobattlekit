@@ -506,7 +506,7 @@ private struct RoundScreen: View {
         case .nextThrow: HStack(spacing: Spacing.s) { tiles { Text(run.question.text($0)).font(.system(size: isLarge ? 50 : 60, weight: .heavy, design: .rounded)) } }
         case .canThrow:
             VStack(spacing: Spacing.s) {
-                tiles { answer in Text(run.question.text(answer)).typeRole(isLarge ? .rowName : .figure).lineLimit(isLarge ? 2 : 1).minimumScaleFactor(isLarge ? 0.4 : 0.7)
+                tiles { answer in Text(run.question.text(answer)).typeRole(isLarge ? .rowName : .figure).lineLimit(type > .xLarge ? 2 : 1).minimumScaleFactor(isLarge ? 0.4 : 0.6)
                     .multilineTextAlignment(.center).padding(.horizontal, isLarge ? Spacing.m : 40) }
             }
         case .timing:

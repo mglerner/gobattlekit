@@ -399,10 +399,10 @@ extension Round.Slot {
     /// Beside a check mark.
     public static let recoveredText = "right the 2nd time"
 
-    /// Under the answer in that chip: whose it is. "Mimikyu", "into Ghost, Fairy", "after 1 or 3"
+    /// Under the answer in that chip: whose it is, the second type on a line of its own. "Mimikyu", "into Ghost,\nFairy", "after 1 or 3"
     public var chipDetail: String {
         switch question {
-        case .read(let read): "into \(read.opponent.types.map(\.name).joined(separator: ", "))"
+        case .read(let read): "into \(read.opponent.types.map(\.name).joined(separator: ",\n"))"
         case .timing(let timing): timing.goodCounts.isEmpty ? "no diff." : timing.whenText
         default: question.opponent.map { SplitName($0.name).name } ?? ""
         }

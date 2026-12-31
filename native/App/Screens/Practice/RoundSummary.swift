@@ -473,6 +473,11 @@ private struct DrillChip: View {
     let slot: Round.Slot
     let isOpen: Bool
 
+    /// Its lines may name two types.
+    private var isRead: Bool {
+        if case .read = slot.question { true } else { false }
+    }
+
     private var types: PokemonType {
         switch slot.question {
         case .read(let read): read.attack
@@ -489,12 +494,12 @@ private struct DrillChip: View {
             } else {
                 Image(systemName: types.symbol).font(.system(size: 19 * types.symbolScale, weight: .bold)).frame(height: 22)
                 Text(slot.chipText).typeRole(.figure).lineLimit(1).minimumScaleFactor(0.6)
-                Text(slot.chipDetail).font(.system(size: 11, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(slot.chipDetail).font(.system(size: 11, weight: .semibold, design: .rounded)).multilineTextAlignment(.center).lineLimit(isRead ? 2 : 1).minimumScaleFactor(0.7)
             }
         }
         .foregroundStyle(isRight ? .white : slot.outcome == nil ? .inkSoft : .ink)
-        .padding(.horizontal, 5)
-        .frame(maxWidth: .infinity, minHeight: 74)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, minHeight: isRead ? 86 : 74)
         .background {
             if isRight {
                 shape.fill(LinearGradient.band(types))
