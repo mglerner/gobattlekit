@@ -130,6 +130,8 @@ extension DrillQuestion {
 extension FastMove {
     /// Under its name: "+11 energy"
     public var gainText: String { "+\(energyGain) energy" }
+    /// "1 turn", "3 turns"
+    public var turnsText: String { BattleCore.turnsText(turns) }
 }
 
 extension ChargedMove {
@@ -168,8 +170,8 @@ extension CanThrowQuestion {
         case .either: "Either one: \(energy) energy."
         }
         let counts = [cheaper, dearer].map { opponent.charge($0).moves }
-        return DrillVerdict(headline: headline, details: ["\(cheaper.name) costs \(cheaper.energy), ready after \(counts[0]).",
-                                                          "\(dearer.name) costs \(dearer.energy), ready after \(counts[1])."])
+        return DrillVerdict(headline: headline, details: ["\(cheaper.name): \(cheaper.energy) energy, after \(counts[0]).",
+                                                          "\(dearer.name): \(dearer.energy) energy, after \(counts[1])."])
     }
 }
 
@@ -200,13 +202,13 @@ extension TimingDrillQuestion {
         guard case .pattern(let pattern) = timing else {
             return DrillVerdict(headline: "It makes no difference.", details: ["Each of yours ends together with one of theirs."])
         }
-        let good = "After \(goodText): \(turnsText(turnsLeft(after: pattern.start))) left in their move, the fewest."
+        let fewest = turnsText(turnsLeft(after: pattern.start))
         guard !isRight, let count else {
-            return DrillVerdict(headline: "Throw after \(goodText).", details: [good, "Every \(pattern.step) of yours it is the same again."])
+            return DrillVerdict(headline: "Throw after \(goodText).", details: ["\(fewest) left in their move, the fewest.", "Every \(pattern.step) of yours it is the same again."])
         }
         let left = turnsLeft(after: count)
         let headline = left == theirs.turns ? "After \(count), their next move begins." : "After \(count): \(turnsText(left)) left in their move."
-        return DrillVerdict(headline: headline, details: [good])
+        return DrillVerdict(headline: headline, details: ["After \(goodText): only \(fewest) left in their move."])
     }
 }
 
@@ -292,6 +294,11 @@ extension Round {
         case .drill(.timing): "Fast moves of the top \(Rankings.topCount) in PvPoke's three leagues."
         }
     }
+}
+
+extension NextThrowQuestion {
+    /// Under the rail while asking: "6 left over"
+    public var startText: String { "\(charge.start) left over" }
 }
 
 extension CallQuestion {

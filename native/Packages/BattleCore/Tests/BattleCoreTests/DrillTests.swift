@@ -263,7 +263,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                 #expect(drill.receipt == "\(question.count) \(shots): \(ready.isEmpty ? "nothing yet" : right)")
                 let verdict = drill.verdict(on: nil)
                 #expect(verdict.headline == (ready.count == 0 ? "Nothing yet" : ready.count == 1 ? "Only \(ready[0])" : "Either one") + ": \(energy) energy.")
-                for (move, (cost, count)) in zip(one.charged, zip(costs, counts)) { #expect(verdict.details.contains("\(move.name) costs \(cost), ready after \(count).")) }
+                for (move, (cost, count)) in zip(one.charged, zip(costs, counts)) { #expect(verdict.details.contains("\(move.name): \(cost) energy, after \(count).")) }
                 for text in [verdict.headline] + verdict.details { #expect(numbers(text).allSatisfy { $0 <= 100 }) }
                 // A miss is a miss of the moves about which the answer was wrong.
                 for option in drill.options {
@@ -317,12 +317,13 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                         #expect(verdict == DrillVerdict(headline: "It makes no difference.", details: ["Each of yours ends together with one of theirs."]))
                         continue
                     }
-                    #expect(verdict.details[0] == "After \(list): \(fewest) turn\(fewest == 1 ? "" : "s") left in their move, the fewest.")
+                    let left = "\(fewest) turn\(fewest == 1 ? "" : "s")"
                     if case .timing(let count?) = option, !good.contains(count) {
                         let turns = all[count - 1]
+                        #expect(verdict.details == ["After \(list): only \(left) left in their move."])
                         #expect(verdict.headline == (turns == theirs ? "After \(count), their next move begins." : "After \(count): \(turns) turn\(turns == 1 ? "" : "s") left in their move."))
                     } else {
-                        #expect(verdict.headline == "Throw after \(list).")
+                        #expect(verdict.headline == "Throw after \(list)." && verdict.details[0] == "\(left) left in their move, the fewest.")
                         let step = numbers(verdict.details[1])[0]
                         for index in good[0]...40 { #expect((all[index - 1] == fewest) == ((index - good[0]) % step == 0)) }
                     }
@@ -603,6 +604,12 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
 
     /// The words of a drill's end and beginning.
     @Test func drillWords() throws {
+        let slow = FastMove(id: "S", name: "Incinerate", energyGain: 20, turns: 5), quick = FastMove(id: "Q", name: "Mud Shot", energyGain: 9, turns: 1)
+        #expect([slow, quick].map(\.turnsText) == ["5 turns", "1 turn"] && [slow, quick].map(\.gainText) == ["+20 energy", "+9 energy"])
+        #expect(TimingDrillQuestion.premise == "You already have the energy. Both fast moves start together, with no pauses.")
+        let play = ChargedMove(id: "P", name: "Play Rough", energy: 60), bubble = FastMove(id: "B", name: "Bubble", energyGain: 11, turns: 3)
+        let azumarill = Opponent(id: SpeciesID(rawValue: "azumarill"), name: "Azumarill", types: [.water, .fairy], fast: bubble, charged: [play])
+        #expect(NextThrowQuestion.all(azumarill).map(\.startText) == ["6 left over"])
         var random = seeded(11)
         let roster = try Shipped.roster(.ultra), moves = try Shipped.timingMoves()
         var round = Round.timing(moves, using: &random)

@@ -92,9 +92,9 @@ public struct Rail: View {
                     }
                     .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
                 } else {
-                let cost = content.cost.map { costName.map { name in "\(name) \(content.cost ?? 0)" } ?? "\($0)" }
-                AtPlace(x: place(Double(content.cost ?? 0))) { Text(cost ?? note ?? " ").typeRole(.number).lineLimit(1) }
-                    .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+                    let cost = content.cost.map { costName.map { name in "\(name) \(content.cost ?? 0)" } ?? "\($0)" }
+                    AtPlace(x: place(Double(content.cost ?? 0))) { Text(cost ?? note ?? " ").typeRole(.number).lineLimit(1) }
+                        .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
                 }
             }
         }

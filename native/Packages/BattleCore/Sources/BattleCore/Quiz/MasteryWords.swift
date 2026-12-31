@@ -4,7 +4,7 @@ extension WallState {
     /// Under the wall.
     public static let knownGloss = "Known: right on two different days, not missed since."
     /// Beside the button for a rematch.
-    public static let rematchNote = "Does not count toward known today."
+    public static let rematchNote = "A rematch does not count toward known today."
 
     /// Whether nothing was asked yet about any of them.
     public var isUnlit: Bool { tiles.allSatisfy { $0.standing == .notMet } }

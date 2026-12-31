@@ -8,15 +8,17 @@ import SwiftUI
 public struct Lanes: View {
     let question: TimingDrillQuestion
     let isRevealed: Bool
-    let hasNames: Bool
+    let height: CGFloat
+    let hasLabels: Bool
     let isAnimated: Bool
     @State private var isShown: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let height: CGFloat = 28
-
-    public init(_ question: TimingDrillQuestion, isRevealed: Bool, hasNames: Bool = true, isAnimated: Bool = false) {
-        (self.question, self.isRevealed, self.hasNames, self.isAnimated) = (question, isRevealed, hasNames, isAnimated)
+    /// - Parameters:
+    ///   - height: Of one lane.
+    ///   - hasLabels: "You" and "They" before the lanes, if there is room for words.
+    public init(_ question: TimingDrillQuestion, isRevealed: Bool, height: CGFloat = 32, hasLabels: Bool = true, isAnimated: Bool = false) {
+        (self.question, self.isRevealed, self.height, self.hasLabels, self.isAnimated) = (question, isRevealed, height, hasLabels, isAnimated)
         _isShown = State(initialValue: !isAnimated)
     }
 
@@ -27,24 +29,25 @@ public struct Lanes: View {
     private var turns: Int { (mine * yours + theirs - 1) / theirs * theirs }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            if hasNames { name("You: \(question.yours.name)") }
-            GeometryReader { geometry in lanes(geometry.size.width) }.frame(height: 2 * Self.height + 6)
-            if hasNames { name("They: \(question.theirs.name)") }
+        HStack(spacing: Spacing.s) {
+            if hasLabels {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(["You", "They"], id: \.self) { Text($0).typeRole(.number).fixedSize().frame(height: height) }
+                }
+            }
+            GeometryReader { geometry in lanes(geometry.size.width) }.frame(height: 2 * height + 6)
         }
         .foregroundStyle(.white)
         .onAppear { isShown = true }
         .accessibilityHidden(true)  // the words say the same
     }
 
-    private func name(_ text: String) -> some View { Text(text).typeRole(.number).lineLimit(1).minimumScaleFactor(0.8) }
-
     private func lanes(_ width: CGFloat) -> some View {
         let unit = width / Double(turns)
         return ZStack(alignment: .topLeading) {
             VStack(spacing: 6) {
                 ForEach(0..<2) { _ in
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.black.opacity(0.26)).stroke(.white.opacity(0.22), lineWidth: 1).frame(height: Self.height)
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.black.opacity(0.26)).stroke(.white.opacity(0.22), lineWidth: 1).frame(height: height)
                 }
             }
             ForEach(0..<(isRevealed ? mine : 1), id: \.self) { index in
@@ -60,16 +63,16 @@ public struct Lanes: View {
                     shape.fill(.white.opacity(0.28))
                     shape.strokeBorder(.white.opacity(0.85), lineWidth: 1.5)
                 }
-                .offset(y: Self.height + 6)
+                .offset(y: height + 6)
                 .modifier(Landing(isShown: isShown || index == 0, animation: landing(index * mine * theirs / turns)))
             }
             if isRevealed {
                 ForEach(question.goodCounts, id: \.self) { count in
                     let left = question.turnsLeft(after: count)
                     block(count * yours, left, unit) { shape in Hatch().stroke(.white, lineWidth: 1.5).clipShape(shape) }
-                        .offset(y: Self.height + 6)
+                        .offset(y: height + 6)
                         .opacity(isShown ? 1 : 0).animation(landing(mine), value: isShown)
-                    Capsule().fill(.white).frame(width: 4, height: 2 * Self.height + 16).shadow(color: .black.opacity(0.5), radius: 2)
+                    Capsule().fill(.white).frame(width: 4, height: 2 * height + 16).shadow(color: .black.opacity(0.5), radius: 2)
                         .offset(x: unit * Double(count * yours) - 2, y: -5)
                         .opacity(isShown ? 1 : 0).animation(landing(mine), value: isShown)
                 }
@@ -79,7 +82,7 @@ public struct Lanes: View {
 
     private func block(_ start: Int, _ length: Int, _ unit: CGFloat, @ViewBuilder _ content: (RoundedRectangle) -> some View) -> some View {
         ZStack { content(RoundedRectangle(cornerRadius: 6, style: .continuous)) }
-            .frame(width: max(unit * Double(length) - 4, 0), height: Self.height - 6)
+            .frame(width: max(unit * Double(length) - 4, 0), height: height - 6)
             .offset(x: unit * Double(start) + 2, y: 3)
     }
 
