@@ -29,6 +29,9 @@ struct PokemonScreen: View {
 
     private func load() async {
         guard let question = model.question(about: id), let results = model.results?.id else { return }
+        #if DEBUG
+        let start = ContinuousClock.now
+        #endif
         let builds = await BuildDesk.shared.builds(for: id, in: question.league)
         for await state in dives.dive(for: id, in: question.league, builds: builds) {
             let facts = await BuildDesk.shared.facts(question, state)
@@ -38,6 +41,9 @@ struct PokemonScreen: View {
             if let facts { BoxAnswers.shared.add(facts, of: results, model) }
         }
         #if DEBUG
+        // The main actor is free again once the page is laid out.
+        try? await Task.sleep(for: .milliseconds(1))
+        Harness.time("page \(id.rawValue)", since: start)
         Harness.scroll($scroll)
         #endif
     }

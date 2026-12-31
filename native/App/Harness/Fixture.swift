@@ -36,6 +36,8 @@ enum Fixture: String {
     case targets
     /// The states of the Pokemon page; see `buildsFixture`.
     case builds
+    /// Few and many copies of one species: see `fillMany`.
+    case many
 
     var environment: AppEnvironment {
         let folder = FileManager.default.temporaryDirectory.appending(path: "fixture-\(rawValue)")
@@ -90,6 +92,7 @@ enum Fixture: String {
             try await Fixture.box.fill(store, folder)
             try await store.update { $0.targets += try targetsFixture() }
         case .builds: try await fillBuilds(store, at: date)
+        case .many: try await fillMany(store, at: date)
         case .big:
             let species = try GameData.bundledOnly().species
             var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"

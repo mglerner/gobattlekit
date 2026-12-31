@@ -31,6 +31,27 @@ let buildsFixture: [(species: String, copies: [String])] = [
 ]
 
 extension Fixture {
+    /// 1 Lapras, 2 Azumarill, 27 Sableye and 620 Tinkatink, 20 of them evolved. IVs and levels are from a fixed sequence, so many
+    /// Tinkatink share theirs.
+    func fillMany(_ store: UserDataStore, at date: Date) async throws {
+        let table = try GameData.bundledOnly().species
+        var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"
+        var state: UInt64 = 7
+        func next(_ limit: Int) -> Int {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int(state >> 33) % limit
+        }
+        for (name, count) in [("Lapras", 1), ("Azumarill", 2), ("Sableye", 27), ("Tinkaton", 20), ("Tinkatink", 600)] {
+            let base = table[table.id(named: name)!]!.base
+            for _ in 0..<count {
+                let ivs = IVs(next(16), next(16), next(16))!, level = CPMultiplier.table[name == "Tinkaton" ? 20 + next(18) : 2 * next(24)]
+                csv += "\(name),Normal,,\(IVMath.cp(base, ivs, at: level)),\(ivs.attack),\(ivs.defense),\(ivs.stamina),\(level.level),0,\(next(30) == 0 ? 1 : 0)\n"
+            }
+        }
+        let pokemon = PokeGenieCSV(Data(csv.utf8))!.pokemon
+        try await store.update { $0.replaceImported(with: pokemon, at: date) }
+    }
+
     func fillBuilds(_ store: UserDataStore, at date: Date) async throws {
         let table = try GameData.bundledOnly().species
         var csv = "Name,Form,Gender,CP,Atk IV,Def IV,Sta IV,Level Min,Shadow/Purified,Lucky\n"

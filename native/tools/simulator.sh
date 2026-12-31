@@ -33,13 +33,16 @@ shot)
     token=$$-$RANDOM
     signal=$(xcrun simctl get_app_container "$SIM" "$ID" data)/tmp/ready-$token
     # The previous picture must not pass for this one if anything below fails.
-    rm -f "$out"
+    timings=$(dirname "$signal")/timings.txt
+    rm -f "$out" "$timings"
     xcrun simctl launch --terminate-running-process "$SIM" "$ID" -ready "$token" "$@" >/dev/null
     for _ in $(seq 1 "$(( ${READY_TIMEOUT:-60} * 5 ))"); do
         if [ -e "$signal" ]; then
             message=$(cat "$signal")
             rm -f "$signal"
             xcrun simctl io "$SIM" screenshot --type=png "$out" >/dev/null 2>&1
+            # Of `-timings`.
+            [ ! -e "$timings" ] || cp "$timings" "${out%.png}.timings.txt"
             if [ -n "$message" ]; then echo "simulator.sh: $message (see $out)" >&2; exit 1; fi
             echo "$out"
             exit 0
