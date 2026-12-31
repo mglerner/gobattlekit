@@ -97,14 +97,14 @@ final class BuildTests: XCTestCase {
     /// A Sableye counts for its Mega form too, with the CP that it has as that. A shadow does not.
     func testMegaListsThePlainCopies() {
         var app = launch("-fixture", "builds", "-route", "pokemon:sableye_mega")
-        let answer = expect("pokemon.answer", contains: "CP as Sableye (Mega)", in: app).label
+        let answer = expect("pokemon.answer", contains: "Use 1/14/14.", in: app).label
         XCTAssertFalse(answer.contains("You have no"), answer)
         expect("pokemon.form", contains: "keeps IVs and level", in: app)
         expect("pokemon.form", contains: "this app assumes to the highest level that fits", in: app)
-        for (ivs, text) in [("4/15/14", "CP as Sableye (Mega)"), ("14/3/8", "CP as Sableye (Mega)"), ("0/14/11", "Level 51, plays at level "),
-                            ("1/14/14", "Level 40, plays at level ")] {
+        for (ivs, text) in [("1/14/14", "Level 40, plays at level "), ("14/3/8", "CP as Sableye (Mega)"), ("4/15/14", "CP as Sableye (Mega)"),
+                            ("0/14/11", "Level 51, plays at level ")] {
             let copy = element("pokemon.copy.\(ivs)", in: app)
-            reveal(copy, in: app)
+            for _ in 0..<20 where !copy.exists { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(copy.label.contains(text), "\(ivs): \(copy.label)")
         }
         XCTAssertFalse(element("pokemon.copy.2/15/13", in: app).exists)
@@ -121,7 +121,7 @@ final class BuildTests: XCTestCase {
         let link = expect("pokemon.form.sableye_mega", contains: "Its Mega Evolution", in: app)
         reveal(link, in: app)
         link.tap()
-        expect("pokemon.answer", contains: "CP as Sableye (Mega)", in: app)
+        expect("pokemon.form", contains: "CP here is as Sableye (Mega).", in: app)
 
         app = launch("-fixture", "empty", "-route", "pokemon:sableye_mega")
         expect("pokemon.answer", contains: "You have no Sableye that can Mega Evolve. A shadow cannot.", in: app)
@@ -212,11 +212,11 @@ final class BuildTests: XCTestCase {
         for arguments in [["-network", "newer"], ["-league", "master"]] {
             app = launch("-fixture", "box", "-route", "box", arguments[0], arguments[1])
             let summary = expect("box.summary", contains: "meet a target", in: app)
-            if arguments[0] == "-network" {
-                // The newer data arrives while the Box is on screen. Its note and the end of the builds come together.
-                let newer = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'out of date'"), object: summary)
-                XCTAssertEqual(XCTWaiter().wait(for: [newer], timeout: 20), .completed, summary.label)
-            }
+            // The newer data arrives while the Box is on screen, and so does the league of the launch argument.
+            // The note of the newer data and the end of the builds come together.
+            let format = arguments[0] == "-network" ? "label CONTAINS 'out of date'" : "NOT label CONTAINS 'build'"
+            let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: summary)
+            XCTAssertEqual(XCTWaiter().wait(for: [arrived], timeout: 20), .completed, summary.label)
             XCTAssertFalse(summary.label.contains("build"), summary.label)
             // Only for the newer game data, in which Medicham changed.
             XCTAssertEqual(summary.label.contains("Some targets may be out of date."), arguments[0] == "-network", summary.label)
