@@ -186,7 +186,7 @@ shot team-count-shown $team -play on,show
 shot team-count-AX    $team -play on -textSize AX5
 shot team-count-missed-AX $team -play on,few -textSize AX5
 shot team-count-met   -fixture practice-many -route quiz:team -seed 12 -play on
-shot team-again       $team -play on,few,next,on*3
+shot team-again       $team -play on,few,next,on*2
 both team-next        $team -play on*4
 both team-next-right  $team -play on*4,right
 shot team-next-missed $team -play on*4,wrong
@@ -199,10 +199,19 @@ shot team-can-shown   $team -play on*7,show
 shot team-can-AX      $team -play on*7 -textSize AX5
 shot team-can-missed-AX $team -play on*7,wrong -textSize AX5
 both team-call        $team -play on*8 -laneTurn 5
-both team-call-flood  $team -play on*8,flood
+both team-call-lead   $team -play on*8 -laneTurn -2
+# The color after a right call, held on its way out and back, for two types.
+flood2="-fixture empty -route quiz:team -seed 3 -team mimikyu,cramorant,azumarill"
+for at in 0.25 0.55 1; do
+    shot "team-flood-$at"   $team -play on*8,right -floodAt $at
+    shot "team-flood2-$at"  $flood2 -play on*8,right -floodAt $at
+done
+shot team-flood-drain $team -play on*8,right -drainAt 0.5
+shot team-call-lit    $flood2 -play on*8 -laneTurn 3.2
+shot team-ripple      $team -play on -rippleAt 0.35
 shot team-call-right  $team -play on*8,right
-shot team-call-early  $team -play on*8,early
-shot team-call-late   $team -play on*8,late
+both team-call-early  $team -play on*8,early
+both team-call-late   $team -play on*8,late
 shot team-call-again  $team -play on*9 -laneTurn 3
 shot team-call-again-missed $team -play on*8,early,next -laneTurn 1
 shot team-call-still  $team -play on*8,move,move,move -stillCalls
@@ -214,10 +223,19 @@ shot team-can-XXXL    $team -play on*7,wrong -textSize XXXL
 shot team-read-XXXL   $team -play wrong -textSize XXXL
 both team-end         $team -play on,wrong,next,on*7,early,next,on
 both team-end-perfect $team -play on*10
+shot team-end-finish  $team -play on*10 -finishAt 0.5
+shot team-end-low     $team -play on,show$(printf ",next,show%.0s" 1 2 3 4 5 6 7 8 9 10),next
 shot team-end-many    -fixture practice-many -route quiz:team -seed 12 -play on*10
 shot team-end-notice  $team -play on*2,wrong,end -share box
 shot team-end-early   $team -play on*2,wrong,end
 shot team-end-AX      $team -play on,wrong,next,on*7,early,next,on -textSize AX5
+# A stage in the colors of each type that has its own. Flying and Steel are in the team above.
+# Some of them come second, because the third question needs energy left over.
+for one in dark:umbreon:3 normal:lopunny:1 electric:electrode_hisuian:1 rock:cradily:3 ground:marowak:3; do
+    IFS=: read -r type id steps <<< "$one"
+    shot "stage-$type" -fixture empty -route quiz:team -seed 12 -team "$id,cramorant,melmetal" -play "on*$steps"
+done
+shot stage-ice         -fixture empty -route quiz:team -league ultra -seed 12 -team walrein,cramorant,melmetal -play on
 # The drills.
 both drill-counts     -fixture practice-many -route quiz:counts -seed 5
 shot drill-counts-missed -fixture practice-many -route quiz:counts -seed 5 -play on,few
@@ -296,6 +314,7 @@ shot help-targets     -fixture box -route settings:help.targets
 shot help-team        -fixture box -route settings:help.team
 shot help-wall        -fixture box -route settings:help.wall
 shot help-timing      -fixture box -route settings:help.timing
+shot help-wall-old    -fixture practice-old -route settings:help.wall
 both credits          -fixture box -route settings:credits
 shot credits-AX       -fixture box -route settings:credits -textSize AX5
 shot credits-end      -fixture box -route settings:credits -scroll end
