@@ -74,7 +74,7 @@ private struct WallCard: View {
         }
         .buttonStyle(.row)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(wall.isUnlit ? "\(wall.title). \(WallState.invitationDetail)" : "\(wall.countText) \(wall.tallyText). \(WallState.knownGloss)")
+        .accessibilityLabel(wall.isUnlit ? "\(wall.title). \(wall.tallyText). \(WallState.invitationDetail)" : "\(wall.title) \(wall.tallyText). \(WallState.knownGloss)")
         .accessibilityHint("Shows \(wall.allText.lowercased())")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("practice.wall")

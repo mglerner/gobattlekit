@@ -61,8 +61,10 @@ private struct Sweeps: TimelineSchedule {
             if isPaused {
                 next = nil
             } else {
-                let elapsed = max(now.timeIntervalSince(start), 0), into = elapsed.truncatingRemainder(dividingBy: Self.period)
-                next = now.addingTimeInterval(into > Self.sweep ? Self.period - into : 1.0 / (mode == .lowFrequency ? 1 : 60))
+                let elapsed = max(now.timeIntervalSince(start), 0), rounds = (elapsed / Self.period).rounded(.down)
+                // A little into the next one: what is left of a rest can be less than a Date can tell apart, and then this would never end.
+                next = elapsed - rounds * Self.period > Self.sweep ? start.addingTimeInterval((rounds + 1) * Self.period + 0.001)
+                    : now.addingTimeInterval(1.0 / (mode == .lowFrequency ? 1 : 60))
             }
             return now
         }

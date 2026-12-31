@@ -36,9 +36,11 @@ struct NextTeamCard: View {
         .heroCard(.hero(model.league))
         .modifier(QuizSource(id: "team", namespace: namespace))
         .task(id: team.isEmpty) {
-            guard !team.isEmpty, !isSwept else { return }
+            guard !team.isEmpty else { return }
             try? await Task.sleep(for: .seconds(0.4))
             isSwept = true
+            try? await Task.sleep(for: .seconds(1.25))
+            isSwept = false
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("practice.team")
