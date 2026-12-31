@@ -38,6 +38,7 @@ public struct Round: Sendable {
         fileprivate let comeback: DrillQuestion?
         /// Nil until it is answered.
         public fileprivate(set) var outcome: Outcome?
+        public var isMissed: Bool { outcome == .missed || outcome == .recovered }
         /// Nil also if the player asked to be shown.
         public fileprivate(set) var answer: DrillAnswer?
         /// How many questions had been asked when it was missed.
@@ -214,7 +215,7 @@ public struct Round: Sendable {
     /// First answers, without those of questions that came back.
     public var answered: Int { slots.count { $0.outcome != nil } }
     public var right: Int { slots.count { $0.outcome == .right } }
-    public var missed: [Slot] { slots.filter { $0.outcome == .missed || $0.outcome == .recovered } }
+    public var missed: [Slot] { slots.filter(\.isMissed) }
 
     /// Nil asks to be shown, which is a miss. Nothing happens once the question is answered: a second tap cannot change it.
     public mutating func answer(_ answer: DrillAnswer?) {

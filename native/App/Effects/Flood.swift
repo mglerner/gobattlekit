@@ -10,9 +10,9 @@ extension View {
     /// Shaders cannot draw UIKit views: none of a scroll view, a text field or a map in here.
     /// - Parameters:
     ///   - depth: The color far from the origin. The same as `color` or darker, so that words on it keep their contrast.
-    ///   - origin: In this view's own coordinates.
+    ///   - origin: In this view's own coordinates. Animatable, so that the color can drain to another place.
     ///   - progress: 0 is nothing, 1 is all of it. Animatable. Without motion it is the opacity.
-    ///   - isDraining: On the way back to 0: the same way, with a calmer edge. It makes no difference at 0 and at 1, so change it there.
+    ///   - isDraining: On the way back to 0: the same way, with a calmer edge, and the words go first. It makes no difference at 0 and at 1, so change it there.
     ///   - wave: Of one more wave, only darker, that runs out through the color while it is full: 0 to 1. Animatable on its own.
     ///   - strength: Of the edge, 0 to 1.
     ///   - words: On the color. They come and go with it.
@@ -26,16 +26,16 @@ extension View {
 private struct Flood<Words: View>: ViewModifier, Animatable {
     var progress, wave: Double
     let color, depth: Color
-    let origin: CGPoint
+    var origin: CGPoint
     let isDraining: Bool
     let strength: Double
     let words: Words
     @Environment(\.effectForm) private var form
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    nonisolated var animatableData: AnimatablePair<Double, Double> {
-        get { AnimatablePair(progress, wave) }
-        set { (progress, wave) = (newValue.first, newValue.second) }
+    nonisolated var animatableData: AnimatablePair<AnimatablePair<Double, Double>, CGPoint.AnimatableData> {
+        get { AnimatablePair(AnimatablePair(progress, wave), origin.animatableData) }
+        set { (progress, wave, origin.animatableData) = (newValue.first.first, newValue.first.second, newValue.second) }
     }
 
     func body(content: Content) -> some View {
@@ -64,7 +64,7 @@ private struct Flood<Words: View>: ViewModifier, Animatable {
                         view.colorEffect(ShaderLibrary.floodReveal(.float2(geometry.size), .float2(origin), .float(progress)), isEnabled: moves && progress < 1)
                     }
                     // Without motion after the words that were there have faded, not over them.
-                    .opacity(moves ? progress > 0 ? 1 : 0 : max(progress * 2 - 1, 0)).allowsHitTesting(false).accessibilityHidden(true)
+                    .opacity(moves ? isDraining ? max(progress * 4 - 3, 0) : progress > 0 ? 1 : 0 : max(progress * 2 - 1, 0)).allowsHitTesting(false).accessibilityHidden(true)
             }
     }
 }

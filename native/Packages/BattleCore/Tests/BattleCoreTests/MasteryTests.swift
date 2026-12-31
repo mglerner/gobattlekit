@@ -235,10 +235,10 @@ private func day(_ text: String) -> PracticeDay { PracticeDay(text)! }
 
     @Test func streaks() {
         var mastery = Mastery()
-        #expect(mastery.longestRunText(4) == nil && mastery.longestRunText(5) == "Longest run yet: 5")
+        #expect(mastery.longestRunText(4) == nil && mastery.longestRunText(5) == "Best yet: 5 in a row")
         mastery.recordStreak(3, longest: 14)
         #expect(mastery.streak == 3 && mastery.bestStreak == 14)
-        #expect(mastery.longestRunText(14) == nil && mastery.longestRunText(15) == "Longest run yet: 15")
+        #expect(mastery.longestRunText(14) == nil && mastery.longestRunText(15) == "Best yet: 15 in a row")
         mastery.recordStreak(0, longest: 6)
         #expect(mastery.streak == 0 && mastery.bestStreak == 14)
     }
@@ -379,7 +379,7 @@ private func day(_ text: String) -> PracticeDay { PracticeDay(text)! }
         let new = try await container.store().load()
         #expect(new.mastery?.items.map(\.key) == ["count/BUBBLE/PLAY_ROUGH", "read/dragon/fairy", "timing/2/3", "timing/3/2"])
         #expect(new.mastery?.bestStreak == 17 && !new.hasOldHistory && new.practiceHistory == old.practiceHistory)
-        #expect(try String(decoding: Data(contentsOf: container.storeFile), as: UTF8.self).contains(#""schemaVersion":3"#))
+        #expect(try String(decoding: Data(contentsOf: container.storeFile), as: UTF8.self).contains(#""schemaVersion":4"#))
         #expect(try Data(contentsOf: container.previousFile) == Data(Self.version2.utf8))
         var rest = new
         rest.practiceHistory = old.practiceHistory

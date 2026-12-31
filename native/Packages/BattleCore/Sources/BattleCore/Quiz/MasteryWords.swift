@@ -6,14 +6,20 @@ extension WallState {
     /// Under the wall.
     public static let knownGloss = "Known: right on two different days, not missed since."
     /// Beside the button for a rematch.
-    public static let rematchNote = "In a rematch, only misses count."
+    public static let rematchNote = "A rematch fills no tiles. Misses still count."
 
     /// Whether none is known yet.
     public var isUnlit: Bool { knownCount == 0 }
     /// Over the wall. Never that the user can count none: a count from the first one on.
     public var title: String { isUnlit ? Self.invitation : countText }
-    public static let invitation = "Light up the wall"
-    public static let invitationDetail = "Meet one for its corner, know its counts for the rest."
+    public static let invitation = "Color in the top \(Rankings.topCount)"
+    /// What there is to do, while no tile is full.
+    public static let invitationDetail = "Learn how fast each one charges. \(fillRule)"
+    static let fillRule = "A tile fills when all its counts were right on two days, not missed since."
+    /// On the card that leads to the wall, once a tile is full: what the picture shows, and what waits.
+    public var filledDetail: String {
+        "Filled: right on two different days, not missed since." + (dueCount == 0 ? "" : " \(dueCount) \(dueCount == 1 ? "has" : "have") a count due today.")
+    }
     /// Beside the dot of what is asked again today.
     public static let dueText = "Due"
     public var dueCount: Int { tiles.count(where: \.isDue) }
@@ -43,14 +49,15 @@ extension WallState {
         }
     }
 
-    /// What a round added: "3 new tiles.", "1 tile filled, 2 new. You can count 14 of the top 100." Nil if nothing was ever met.
+    /// What a round added: "New on your wall: Mimikyu.", "1 tile filled, 2 new. You can count 14 of the top 100." Nil if nothing was ever met.
     public func roundText(since before: WallState) -> String? {
         guard tiles.contains(where: { $0.standing != .notMet }) else { return nil }
-        let new = newCount(since: before), filled = filledCount(since: before)
+        let added = zip(tiles, before.tiles).filter { $0.standing != .notMet && $1.standing == .notMet }.map(\.0), new = added.count, filled = filledCount(since: before)
         func number(_ count: Int) -> String { count == 1 ? "1 tile" : "\(count) tiles" }
         let gained: String? = switch (filled, new) {
         case (0, 0): nil
-        case (0, _): "\(new) new \(new == 1 ? "tile" : "tiles")."
+        case (0, 1): "New on your wall: \(added[0].species.name)."
+        case (0, _): "\(new) new on your wall."
         case (_, 0): "\(number(filled)) filled."
         default: "\(number(filled)) filled, \(new) new."
         }
@@ -58,7 +65,7 @@ extension WallState {
     }
 
     /// Under it, while no tile is full.
-    public static let nextStep = "Get their counts right on two days to fill them."
+    public static let nextStep = fillRule
 
     /// "8 of 10"
     public func countText(in section: Section) -> String { "\(knownCount(in: section)) of \(section.places.count)" }

@@ -1,17 +1,16 @@
 // The questions about what comes after the first count: the next throw, and which move a Pokemon can throw.
 
-/// "Play Rough! 6 energy left over. How many Bubbles to the next Play Rough?" It was thrown as soon as it was ready.
+/// "It threw Play Rough. 6 energy left. Bubbles to the next one?" It was thrown as soon as it was ready.
 public struct NextThrowQuestion: Hashable, Sendable {
     public let opponent: Opponent
     public let charged: ChargedMove
     /// From what the first throw left over, which is never nothing.
     public let charge: EnergyCharge
 
+    /// Fast moves for the throw before, from 0 energy.
+    var first: Int { opponent.charge(charged).moves }
     /// As many as the first time, or one fewer. Smaller first.
-    public var options: [Int] {
-        let first = opponent.charge(charged).moves
-        return [first - 1, first]
-    }
+    public var options: [Int] { [first - 1, first] }
 
     /// The moves that leave something over. Aegislash is out: its throw changes the energy of its fast move.
     static func all(_ opponent: Opponent) -> [NextThrowQuestion] {
@@ -41,7 +40,7 @@ public enum ThrowChoice: Int, Hashable, CaseIterable, Sendable {
     case either
 }
 
-/// "5 Mud Shots from 0 energy, none spent. What can it throw?"
+/// "5 Mud Shots so far. No energy spent. What can it throw?"
 public struct CanThrowQuestion: Hashable, Sendable {
     public let opponent: Opponent
     /// By cost.

@@ -56,9 +56,6 @@ final class RoundRun {
     /// Tells one question on screen from the next.
     var number: String { "\(round.current) \(round.isReturn)" }
 
-    /// The fact of the question before this one, where it helps with this one or at least does no harm.
-    private(set) var receipt: String?
-
     /// Fast moves that finished by a moment, with the part of the one under way.
     func moves(at date: Date) -> Double {
         guard case .call(let call) = question else { return 0 }
@@ -107,7 +104,7 @@ final class RoundRun {
         if stillMoves > call.charge.moves { answer(.call(after: stillMoves)) }
     }
 
-    /// The still form: "It's ready".
+    /// The still form: "Call it".
     func callStill() { answer(.call(after: stillMoves)) }
 
     /// After a miss, or a right answer that waits.
@@ -173,16 +170,14 @@ final class RoundRun {
 
     private func goOn() {
         cancel()
-        let last = question
         withAnimation(hasMotion ? .snappy(duration: 0.3) : nil) {
             round.advance()
-            receipt = round.isOver ? nil : last.receipt(before: question)
             if !round.isOver { began() }
         }
         ignoreTaps(for: .milliseconds(200))
     }
 
-    /// The line comes down, the color runs out from it, a last wave runs through it, and it drains back to what is left over.
+    /// The line comes down, the color runs out from it, a last wave runs through it, and it drains into the key that was tapped.
     private func floodScreen() {
         guard floods else { return showsResult = true }
         later(0.14) { $0.flood = .full }

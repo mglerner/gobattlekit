@@ -11,8 +11,8 @@ struct PracticeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 let today = model.environment.today(), team = quizzes?.teams[model.league]?.nextTeam(model.data.mastery ?? Mastery(), on: today) ?? []
-                NextTeamCard(team: team)
-                if let wall = quizzes?.wall(model.league, model.data, on: today) { WallCard(wall: wall, next: Set(team.map(\.id))) }
+                NextTeamCard(team: team, due: quizzes.map { (model.data.mastery ?? Mastery()).dueCount(of: team, moves: $0.moves, on: today) } ?? 0)
+                if let wall = quizzes?.wall(model.league, model.data, on: today) { WallCard(wall: wall) }
                 Drills()
             }
             .padding(.horizontal, Spacing.l).padding(.top, Spacing.xs).padding(.bottom, Spacing.m)
@@ -30,12 +30,12 @@ struct PracticeScreen: View {
     }
 }
 
-/// The first thirty tiles of the wall. Leads to all of it.
+/// The first twenty tiles of the wall. Leads to all of it.
 private struct WallCard: View {
     let wall: WallState
-    /// The next team, which has a ring.
-    let next: Set<SpeciesID>
     @Environment(\.dynamicTypeSize) private var type
+
+    private var detail: String { wall.isUnlit ? WallState.invitationDetail : wall.filledDetail }
 
     var body: some View {
         RouteLink(route: .wall) {
@@ -53,28 +53,23 @@ private struct WallCard: View {
                 }
                 // Cut to whole rows, whatever the width of the phone.
                 WallGrid(columns: 10, spacing: 6) {
-                    ForEach(wall.tiles.prefix(30)) { tile in
+                    ForEach(wall.tiles.prefix(20)) { tile in
                         Color.clear.aspectRatio(1, contentMode: .fit)
                             .overlay {
                                 GeometryReader { geometry in
                                     WallTile(tile.species.types, tile.standing, isShadow: SplitName(tile.species.name).form?.contains("Shadow") == true, size: geometry.size.width)
-                                        .overlay {
-                                            if next.contains(tile.id) {
-                                                RoundedRectangle(cornerRadius: geometry.size.width * 0.3 + 2, style: .continuous).strokeBorder(.ink, lineWidth: 2).padding(-2.5)
-                                            }
-                                        }
                                 }
                             }
                     }
                 }
-                Text(wall.isUnlit ? WallState.invitationDetail : WallState.knownGloss).typeRole(.note).foregroundStyle(.inkSoft)
+                Text(detail).typeRole(.note).foregroundStyle(.inkSoft)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             }
             .card(padding: Spacing.m)
         }
         .buttonStyle(.row)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(wall.isUnlit ? "\(wall.title). \(wall.tallyText). \(WallState.invitationDetail)" : "\(wall.title) \(wall.tallyText). \(WallState.knownGloss)")
+        .accessibilityLabel(wall.isUnlit ? "\(wall.title). \(wall.tallyText). \(detail)" : "\(wall.title) \(wall.tallyText). \(detail)")
         .accessibilityHint("Shows \(wall.allText.lowercased())")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("practice.wall")
@@ -103,7 +98,7 @@ private struct Drills: View {
                     }
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .padding(.horizontal, 10)
-                    .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
                     .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(.card).stroke(.hairline, lineWidth: 1) }
                     .modifier(QuizSource(id: drill.rawValue, namespace: namespace))
                 }

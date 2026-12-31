@@ -92,7 +92,7 @@ public struct TeamPicker: Sendable {
 public struct WallState: Equatable, Sendable {
     public enum Standing: Hashable, CaseIterable, Sendable {
         case notMet
-        /// One of its counts was asked, perhaps of another Pokemon with the same moves.
+        /// Something was asked about it, or one of its counts was, of another Pokemon with the same moves.
         case met
         /// The counts of all its charged moves are known.
         case known
@@ -110,13 +110,19 @@ public struct WallState: Equatable, Sendable {
     public let tiles: [Tile]
     public var knownCount: Int { tiles.count { $0.standing == .known } }
 
-    /// - Parameter today: Nil leaves out what is due.
-    public init(rankings: Rankings, mastery: Mastery, moves: Moves, on today: PracticeDay? = nil) {
+    /// - Parameters:
+    ///   - metSpecies: That any question was about.
+    ///   - today: Nil leaves out what is due.
+    public init(rankings: Rankings, mastery: Mastery, met metSpecies: Set<SpeciesID> = [], moves: Moves, on today: PracticeDay? = nil) {
+        // A round asks about a shadow and its twin with the same moves as one.
+        struct Key: Hashable { let id: Substring, moveset: Set<String> }
+        func key(_ species: RankedSpecies) -> Key { Key(id: species.id.rawValue.hasSuffix("_shadow") ? species.id.rawValue.dropLast(7) : species.id.rawValue[...], moveset: Set(species.moveset)) }
+        let asked = Set(rankings.top.filter { metSpecies.contains($0.id) }.map(key))
         tiles = rankings.top.map { species in
-            guard let countable = CountableMoves(species, moves) else { return Tile(species: species, standing: .notMet, isDue: false) }
+            guard let countable = CountableMoves(species, moves) else { return Tile(species: species, standing: asked.contains(key(species)) ? .met : .notMet, isDue: false) }
             let isKnown = countable.isComplete && countable.items.allSatisfy { mastery.isKnown($0, moves: moves) }
             let met = countable.items.filter { mastery[$0] != nil }
-            return Tile(species: species, standing: isKnown ? .known : met.isEmpty ? .notMet : .met,
+            return Tile(species: species, standing: isKnown ? .known : met.isEmpty && !asked.contains(key(species)) ? .notMet : .met,
                         isDue: today.map { today in met.contains { mastery.isDue($0, moves: moves, on: today) } } ?? false)
         }
     }

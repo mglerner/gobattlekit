@@ -77,7 +77,7 @@ struct Quizzes: Sendable {
     }
 
     func wall(_ league: League, _ data: UserData, on today: PracticeDay) -> WallState? {
-        rankings[league].map { WallState(rankings: $0, mastery: data.mastery ?? Mastery(), moves: moves, on: today) }
+        rankings[league].map { WallState(rankings: $0, mastery: data.mastery ?? Mastery(), met: data.metSpecies, moves: moves, on: today) }
     }
 
     func takeOverHistory(in data: inout UserData, on today: PracticeDay) {

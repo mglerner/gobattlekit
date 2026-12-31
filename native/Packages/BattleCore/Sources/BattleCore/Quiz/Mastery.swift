@@ -98,9 +98,9 @@ public struct Mastery: Equatable, Sendable {
         (self.streak, bestStreak) = (streak, max(bestStreak, longest, streak))
     }
 
-    /// "Longest run yet: 14". Nil unless it is, or if it is too short to mention. Ask before `recordStreak`.
+    /// "Best yet: 14 in a row". Nil unless it is, or if it is too short to mention. Ask before `recordStreak`.
     public func longestRunText(_ longest: Int) -> String? {
-        longest >= 5 && longest > bestStreak ? "Longest run yet: \(longest)" : nil
+        longest >= 5 && longest > bestStreak ? "Best yet: \(longest) in a row" : nil
     }
 
     // MARK: Questions
@@ -117,6 +117,12 @@ public struct Mastery: Equatable, Sendable {
     public func isDue(_ item: MasteryItem, moves: Moves, on today: PracticeDay) -> Bool {
         current(item, moves).map { isDue($0, on: today) } ?? true
     }
+
+    /// How many different counts of these Pokemon were asked before and come up again today.
+    public func dueCount(of team: [Opponent], moves: Moves, on today: PracticeDay) -> Int {
+        dueCount(Set(team.flatMap { one in one.charged.map(one.item) }), moves: moves, on: today)
+    }
+    func dueCount(_ items: Set<MasteryItem>, moves: Moves, on today: PracticeDay) -> Int { items.count { byItem[$0] != nil && isDue($0, moves: moves, on: today) } }
 
     /// The same items: first those that are due, the longest overdue first, then those never asked, then the others by their day.
     /// Equals stay in their order.

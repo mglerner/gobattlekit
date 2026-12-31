@@ -32,12 +32,15 @@ public struct UserData: Codable, Equatable, Sendable {
     public private(set) var mastery: Mastery?
     /// The leagues in which a round against a team was all right, in the order of `League.allCases`.
     private var flawless: [League]?
+    /// The ids of the Pokemon that a question was about, sorted. Not before schema version 4.
+    private var met: [String]?
 
     public init() {}
 
     // MARK: Practice
 
     public var flawlessLeagues: [League] { flawless ?? [] }
+    public var metSpecies: Set<SpeciesID> { Set((met ?? []).map(SpeciesID.init)) }
 
     /// Adds the answers of a round from the one at `first` on, so that a round saved half way can be saved again at its end and
     /// counts nothing twice. Does nothing without a new answer.
@@ -46,6 +49,8 @@ public struct UserData: Codable, Equatable, Sendable {
         var mastery = mastery ?? Mastery()
         mastery.record(round, from: first, moves: moves, on: today)
         self.mastery = mastery
+        let new = Set(round.given.dropFirst(first).compactMap(\.question.opponent?.id.rawValue)).subtracting(met ?? [])
+        if !new.isEmpty { met = ((met ?? []) + new).sorted() }
         if round.kind == .team, round.isFlawless, !flawlessLeagues.contains(league) {
             flawless = League.allCases.filter { $0 == league || flawlessLeagues.contains($0) }
         }

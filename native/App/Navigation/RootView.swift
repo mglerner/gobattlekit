@@ -46,6 +46,7 @@ extension View {
 }
 
 private struct MainView: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -80,7 +81,7 @@ private struct MainView: View {
         }
         // On dismissal, not when `quiz` becomes nil: nothing can be shown before the cover is gone.
         .fullScreenCover(item: $router.quiz, onDismiss: uncovered) { request in
-            RoundCover(kind: request.kind).onAppear { router.isCovered = true }
+            RoundCover(kind: request.kind, scheme: scheme).onAppear { router.isCovered = true }
                 .modifier(QuizZoom(request: request))
         }
     }

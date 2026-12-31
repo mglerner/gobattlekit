@@ -106,8 +106,8 @@ import Testing
         var first = try round()
         play(&first)
         let (one, afterOne) = report(first, UserData(), on: today)
-        #expect(one.wallText == "3 new tiles." && one.wallDetail == "Get their counts right on two days to fill them.")
-        #expect(one.records == ["Longest run yet: 10", "First 10 of 10 in Great League"])
+        #expect(one.wallText == "3 new on your wall." && one.wallDetail == "A tile fills when all its counts were right on two days, not missed since.")
+        #expect(one.records == ["Best yet: 10 in a row", "First 10 of 10 in Great League"])
         #expect(one.before.tiles.allSatisfy { $0.standing == .notMet } && one.after.tiles.count { $0.standing == .met } >= 3)
 
         // The same again is neither new nor a record, and a shorter run is none either.
@@ -119,17 +119,42 @@ import Testing
         play(&early, until: 2)
         early.end()
         let (three, _) = report(early, UserData(), on: today)
-        #expect(three.wallText == "1 new tile." && three.records.isEmpty)
+        #expect(three.wallText == "New on your wall: Mimikyu." && three.records.isEmpty)
 
         var random = seeded(3)
         var timing = Round.timing(try Shipped.timingMoves(), using: &random)
         play(&timing)
         let (four, _) = report(timing, UserData(), on: today)
-        #expect(four.wallText == nil && four.records == ["Longest run yet: 10"])
+        #expect(four.wallText == nil && four.records == ["Best yet: 10 in a row"])
         var counts = try #require(Round.counts(Shipped.roster(.great), using: &random))
         play(&counts) { _ in false }
         let (five, afterFive) = report(counts, UserData(), on: today)
-        #expect(five.wallText == "\(five.after.newCount(since: five.before)) new tiles." && five.after.newCount(since: five.before) >= 10 && five.records.isEmpty && afterFive.flawlessLeagues.isEmpty)
+        #expect(five.wallText == "\(five.after.newCount(since: five.before)) new on your wall." && five.after.newCount(since: five.before) >= 10 && five.records.isEmpty && afterFive.flawlessLeagues.isEmpty)
+    }
+
+    /// Any question is enough to have met a Pokemon, also one that raises nothing.
+    @Test func anyQuestionMeets() throws {
+        let moves = try Shipped.moves.get(), rankings = try Shipped.rankings(.great)
+        func wall(_ data: UserData) -> WallState { WallState(rankings: rankings, mastery: data.mastery ?? Mastery(), met: data.metSpecies, moves: moves) }
+        var data = UserData(), round = try round()
+        play(&round, until: 3)
+        round.end()
+        data.record(round, in: .great, moves: moves, on: today)
+        #expect(data.metSpecies == Set(round.team.prefix(2).map(\.id)))
+        for one in round.team.prefix(2) { #expect(wall(data).tiles.first { $0.id == one.id }?.standing == .met) }
+        #expect(wall(data).tiles.first { $0.id == round.team[2].id }?.standing == .notMet)
+
+        var random = seeded(4), types = try #require(Round.types(Shipped.roster(.great), using: &random))
+        play(&types)
+        var after = data
+        after.record(types, in: .great, moves: moves, on: today)
+        let report = RoundReport(types, in: .great, before: data, after: after, rankings: rankings, moves: moves)
+        #expect(report.after.newCount(since: report.before) >= 8 && report.wallText == "\(report.after.newCount(since: report.before)) new on your wall.")
+        #expect(RoundReport(types, in: .great, before: after, after: after, rankings: rankings, moves: moves).wallText == nil)
+        // A shadow and its twin with the same moves are one opponent.
+        for one in wall(after).tiles where one.id.rawValue.hasSuffix("_shadow") {
+            if let twin = wall(after).tiles.first(where: { $0.id.rawValue + "_shadow" == one.id.rawValue }), Set(twin.species.moveset) == Set(one.species.moveset) { #expect(twin.standing == one.standing) }
+        }
     }
 
     @Test func leagues() {

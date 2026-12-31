@@ -40,8 +40,8 @@ import Testing
     }
 
     private static let newFields = ["skippedRows", "practiceHistory", "isOfflineOnly", "playName"]
-    /// What version 3 added.
-    private static let newestFields = ["mastery", "flawless", "isWaitingAfterAnswers"]
+    /// What version 3 added, and `met` of version 4.
+    private static let newestFields = ["mastery", "flawless", "isWaitingAfterAnswers", "met"]
 
     /// Version 1 had none of `newFields`. During development there were also files of it with the last two, and of
     /// version 2 with one of the first two.
@@ -55,7 +55,7 @@ import Testing
         guard var document = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
               var fields = document["data"] as? [String: Any],
               var preferences = fields["preferences"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
-        #expect(document["schemaVersion"] as? Int == 3)
+        #expect(document["schemaVersion"] as? Int == 4)
         for field in missing + Self.newestFields { #expect((fields.removeValue(forKey: field) ?? preferences.removeValue(forKey: field)) != nil, "\(field)") }
         fields["preferences"] = preferences
         document["schemaVersion"] = version
@@ -70,7 +70,7 @@ import Testing
         #expect(old.targets == data.targets && old.imported == data.imported && old.manual == data.manual)
         #expect(old.importedAt == data.importedAt && old.migration == data.migration)
         #expect(data.mastery != nil && data.flawlessLeagues == [.ultra] && data.preferences.waitsAfterAnswer)
-        #expect(old.mastery == nil && old.flawlessLeagues.isEmpty && old.hasOldHistory == !missing.contains("practiceHistory"))
+        #expect(old.mastery == nil && old.flawlessLeagues.isEmpty && old.metSpecies.isEmpty && data.metSpecies.count == 3 && old.hasOldHistory == !missing.contains("practiceHistory"))
         var expected = data.preferences
         expected.waitsAfterAnswer = false
         if missing.contains("isOfflineOnly") { (expected.offlineOnly, expected.play) = (false, .pogodives) }
@@ -83,6 +83,20 @@ import Testing
         let saved = try await container.store().load()
         #expect(saved.mastery?.bestStreak == 10 && saved.flawlessLeagues == [.great] && saved.manual.count == 2)
         #expect(saved.practiceHistory == old.practiceHistory)
+    }
+
+    /// Version 3 did not have the Pokemon that were asked about.
+    @Test func version3IsRead() async throws {
+        let container = try Container()
+        try await container.store().update { fill(&$0) }
+        let data = try await container.store().load()
+        guard var document = try JSONSerialization.jsonObject(with: Data(contentsOf: container.storeFile)) as? [String: Any], var fields = document["data"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
+        #expect((fields.removeValue(forKey: "met") as? [String])?.count == 3)
+        (document["schemaVersion"], document["data"]) = (3, fields)
+        try JSONSerialization.data(withJSONObject: document).write(to: container.storeFile)
+        let store = container.store(), old = try await store.load()
+        #expect(try await store.opening() == .normal)
+        #expect(old.metSpecies.isEmpty && old.mastery == data.mastery && old.flawlessLeagues == data.flawlessLeagues && old.preferences == data.preferences)
     }
 
     @Test func savedDataReadsBackTheSame() async throws {
@@ -184,14 +198,14 @@ import Testing
     }
 
     @Test func newerSchemaIsNeverOverwritten() async throws {
-        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":4,"data":{"what":"ever"}}"#.utf8)
+        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":5,"data":{"what":"ever"}}"#.utf8)
         for (other, isCurrent) in [(nil, true), (Data("bad".utf8), false)] as [(Data?, Bool)] {
             let container = try Container()
             try container.write(newer, to: isCurrent ? container.storeFile : container.previousFile)
             if let other { try container.write(other, to: container.storeFile) }
             let store = container.store()
-            await #expect(throws: UserDataStore.StoreError.newerSchema(4)) { try await store.load() }
-            await #expect(throws: UserDataStore.StoreError.newerSchema(4)) { try await store.update { fill(&$0) } }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(5)) { try await store.load() }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(5)) { try await store.update { fill(&$0) } }
             #expect(try Data(contentsOf: isCurrent ? container.storeFile : container.previousFile) == newer)
             #expect(try DiskFiles().names(in: container.storeFolder)?.count == (isCurrent ? 1 : 2))
         }
@@ -202,12 +216,12 @@ import Testing
         try await store.update { fill(&$0) }
         let data = try await store.load()
         try newer.write(to: container.storeFile)
-        await #expect(throws: UserDataStore.StoreError.newerSchema(4)) { try await store.update { $0.clearImported() } }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(5)) { try await store.update { $0.clearImported() } }
         #expect(try Data(contentsOf: container.storeFile) == newer)
         #expect(try await store.load() == data)
         try Data("other".utf8).write(to: container.storeFile)
         await #expect(throws: UserDataStore.StoreError.changedOnDisk) { try await store.update { $0.clearImported() } }
-        await #expect(throws: UserDataStore.StoreError.newerSchema(4)) { try await store.importBackup(newer) }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(5)) { try await store.importBackup(newer) }
     }
 
     @Test func fileThatCannotBeReadIsNotTakenForDamaged() async throws {

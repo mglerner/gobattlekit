@@ -52,11 +52,13 @@ struct StageLook: Equatable {
 struct Stage: View {
     let look: StageLook
     let height: CGFloat
+    /// Where the opponent's color begins, if two moves share the stage: between their lanes. Nil leaves it out.
+    var split: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            StageShape(look: look).id(look.id)
+            StageShape(look: look, split: split).id(look.id)
                 .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(Sweep()))
         }
         .frame(height: height)
@@ -69,15 +71,12 @@ extension Radius { static let stage: CGFloat = 38 }
 
 private struct StageShape: View {
     let look: StageLook
+    let split: CGFloat?
 
     var body: some View {
         Rectangle().fill(look.gradient)
             .overlay {
-                // The opponent's move has the lower right half.
-                if case .moves(_, let theirs) = look.colors {
-                    Below().fill(LinearGradient.hero([theirs]))
-                    Below(isEdge: true).stroke(.white.opacity(0.4), lineWidth: 1.5)
-                }
+                if let split { TheirHalf(look: look, split: split) }
             }
             .overlay(alignment: .topTrailing) {
                 // Faint, and beside the words.
@@ -85,19 +84,33 @@ private struct StageShape: View {
                     .foregroundStyle(.white.opacity(0.055)).rotationEffect(.degrees(-12)).offset(x: 56, y: 60)
             }
             .overlay {
-                // Shade behind the clock, so that the system writes it in white on every type.
+                // Shade behind the clock.
                 LinearGradient(stops: [.init(color: .black.opacity(0.22), location: 0), .init(color: .clear, location: 0.3)], startPoint: .top, endPoint: .bottom)
             }
             .clipped()
     }
+}
+
+/// The color of the opponent's move, from between the two lanes down.
+struct TheirHalf: View {
+    let look: StageLook
+    let split: CGFloat
+
+    var body: some View {
+        if case .moves(_, let theirs) = look.colors {
+            Rectangle().fill(LinearGradient.band(theirs)).padding(.top, split - 3).mask { Below(split: split) }
+            Below(split: split, isEdge: true).stroke(.white.opacity(0.4), lineWidth: 1.5)
+        }
+    }
 
     private struct Below: Shape {
+        let split: CGFloat
         var isEdge = false
 
         func path(in rect: CGRect) -> Path {
             Path { path in
-                path.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.86))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.4))
+                path.move(to: CGPoint(x: rect.minX, y: rect.minY + split + 3))
+                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + split - 3))
                 guard !isEdge else { return }
                 path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
                 path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
@@ -139,26 +152,31 @@ private struct Sweep: Transition {
 /// a dot is missed and right when it came back.
 struct Ticks: View {
     let round: Round
-    /// On the last screen no question is the current one.
-    var isOver = false
-    var size: CGFloat = 13
+    private let size: CGFloat = 13
 
     var body: some View {
         HStack(spacing: size * 0.8) {
             ForEach(0...(round.slots.last?.opponent ?? 0), id: \.self) { place in
                 HStack(spacing: size * 0.3) {
                     ForEach(round.slots.indices.filter { round.slots[$0].opponent == place }, id: \.self) { index in
-                        mark(round.slots[index].outcome, isCurrent: !isOver && index == round.current)
+                        OutcomeMark(outcome: round.slots[index].outcome, isCurrent: index == round.current, size: size)
                     }
                 }
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isOver ? "" : "Question \(round.current + 1) of \(round.slots.count)")
-        .accessibilityHidden(isOver)
+        .accessibilityLabel("Question \(round.current + 1) of \(round.slots.count)")
     }
+}
 
-    private func mark(_ outcome: Round.Outcome?, isCurrent: Bool) -> some View {
+/// How one question went.
+struct OutcomeMark: View {
+    /// Nil if it was not asked yet.
+    let outcome: Round.Outcome?
+    var isCurrent = false
+    let size: CGFloat
+
+    var body: some View {
         ZStack {
             switch outcome {
             case nil:
@@ -181,7 +199,19 @@ struct Ticks: View {
     }
 }
 
-/// Which attack flies into which types: the picture of the first question. With the answer the factors come in place of the question marks, and nothing moves.
+/// Right the first time in a row: two of the marks that stand for it. No symbol of a type.
+struct StreakMark: View {
+    var body: some View {
+        HStack(spacing: -5) {
+            Image(systemName: "checkmark.circle")
+            Image(systemName: "checkmark.circle.fill")
+        }
+        .imageScale(.small)
+    }
+}
+
+/// Which attack flies into which types, and what comes of both together: the picture of the first question. With the answer the factors
+/// come, and nothing moves.
 struct ReadPicture: View {
     let question: ReadQuestion
     let isRevealed: Bool
@@ -189,64 +219,93 @@ struct ReadPicture: View {
     var isSmall = false
 
     var body: some View {
-        HStack(spacing: Spacing.m) {
+        HStack(spacing: isSmall ? 6 : 9) {
             cell(question.attack, factor: nil)
                 .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(question.attack.stageFill).stroke(.white.opacity(0.9), lineWidth: 2) }
-            Image(systemName: "arrow.right").font(.system(size: 24, weight: .heavy))
-            HStack(spacing: Spacing.s) {
-                ForEach(question.opponent.types, id: \.self) { type in
-                    cell(type, factor: question.factorText(for: type))
-                        .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(type.stageFill).stroke(.white.opacity(0.6), lineWidth: 1.5) }
-                }
+            Image(systemName: "arrow.right").font(.system(size: isSmall ? 15 : 20, weight: .heavy))
+            ForEach(question.opponent.types, id: \.self) { type in
+                cell(type, factor: question.factorText(for: type))
+                    .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(type.stageFill).stroke(.white.opacity(0.6), lineWidth: 1.5) }
             }
+            Text("= \(isRevealed ? question.factorText : "?")").typeRole(isSmall ? .figure : .section).lineLimit(1).minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
+                .frame(width: isSmall ? 72 : 88, alignment: .leading)
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityHidden(true)  // the words name them all
     }
 
     private func cell(_ type: PokemonType, factor: String?) -> some View {
-        VStack(spacing: isSmall ? 3 : 8) {
+        VStack(spacing: isSmall ? 3 : 10) {
             Image(systemName: type.symbol).resizable().scaledToFit().fontWeight(.bold)
-                .frame(maxWidth: isSmall ? 26 : 58, maxHeight: isSmall ? 24 : 54).scaleEffect(type.symbolScale)
+                .frame(maxWidth: isSmall ? 26 : 54, maxHeight: isSmall ? 24 : 54).scaleEffect(type.symbolScale)
             Text(type.name).typeRole(isSmall ? .chip : .rowName).lineLimit(1).minimumScaleFactor(0.7)
+            if let factor, isRevealed { Text(factor).typeRole(isSmall ? .number : .figure).lineLimit(1).minimumScaleFactor(0.6) }
         }
-        .padding(.horizontal, 6).padding(.bottom, isSmall ? 24 : 34)
+        .padding(.horizontal, 5)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) {
-            if let factor {
-                // Something is asked here.
-                Text(isRevealed ? factor : "?").opacity(isRevealed ? 1 : 0.45).typeRole(isSmall ? .number : .question).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 4).padding(.bottom, isSmall ? 6 : 12)
-                    .contentTransition(.numericText())
-            }
-        }
     }
 }
 
-/// The moves of a question in the colors of their types, with the energies that it is about in large numbers.
+/// The moves of a question in the colors of their types, with the energies that it is about in large numbers. Two charged moves stand
+/// under each other, because their numbers are compared.
 struct MoveCells: View {
     let fast: FastMove
     let charged: [ChargedMove]
-    /// Once it is no secret: what the fast moves gave, instead of what one gives.
-    var total: Int?
+    /// Once it is no secret: what the fast moves gave, and with it which of the two are ready.
+    var result: CanThrowQuestion?
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            cell(fast.name, type: fast.type, number: total.map(String.init) ?? "+\(fast.energyGain)", after: "energy")
-            ForEach(charged, id: \.id) { move in cell(move.name, type: move.type, before: "needs", number: "\(move.energy)") }
+            if charged.count > 1 {
+                gained.frame(width: 112)
+                VStack(spacing: 4) { ForEach(charged, id: \.id, content: row) }
+            } else {
+                cell(fast.name, type: fast.type, number: "+\(fast.energyGain)", after: "energy")
+                ForEach(charged, id: \.id) { move in cell(move.name, type: move.type, before: "needs", number: "\(move.energy)") }
+            }
         }
         .foregroundStyle(.white)
         .dynamicTypeSize(...(charged.count > 1 ? DynamicTypeSize.large : .xxLarge))
         .accessibilityHidden(true)  // the question says it
     }
 
-    private func cell(_ name: String, type: PokemonType?, before: String? = nil, number: String, after: String? = nil) -> some View {
+    /// In the gold of the blocks that the move makes.
+    private var gained: some View {
         VStack(spacing: 0) {
+            Text(result?.sumText ?? "+\(fast.energyGain)").font(.system(size: result == nil ? 30 : 19, weight: .heavy, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(fast.name).typeRole(.number).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(.onGold)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.gold, in: .rect(cornerRadius: Radius.control, style: .continuous))
+    }
+
+    private func row(_ move: ChargedMove) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: (move.type ?? .normal).symbol).font(.system(size: 13, weight: .bold)).frame(width: 18)
+            Text(move.name).typeRole(.number).lineLimit(1).minimumScaleFactor(0.75)
+            Spacer(minLength: 0)
+            if result == nil { Text("needs").typeRole(.number).opacity(0.9) }
+            Text("\(move.energy)").typeRole(.figure)
+            if let result { VerdictMark(result.energy >= move.energy ? .met : .missed, size: 20, isOnHero: true) }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 9)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { RoundedRectangle(cornerRadius: 12, style: .continuous).fill((move.type ?? .normal).stageFill).stroke(.white.opacity(0.6), lineWidth: 1.5) }
+    }
+
+    private func cell(_ name: String, type: PokemonType?, before: String? = nil, number: String, after: String? = nil) -> some View {
+        VStack(spacing: 2) {
             HStack(spacing: 5) {
                 Image(systemName: (type ?? .normal).symbol).font(.system(size: 13, weight: .bold))
                 Text(name).typeRole(.number).lineLimit(1).minimumScaleFactor(0.6)
             }
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 if let before { Text(before).typeRole(.number) }
-                Text(number).font(.system(size: 32, weight: .heavy, design: .rounded)).monospacedDigit().contentTransition(.numericText())
+                Text(number).font(.system(size: 34, weight: .heavy, design: .rounded)).monospacedDigit()
                 if let after { Text(after).typeRole(.number) }
             }
             .lineLimit(1).minimumScaleFactor(0.7)
@@ -281,7 +340,7 @@ struct VerdictTile: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
-        .frame(maxWidth: .infinity, minHeight: 84)
+        .frame(maxWidth: .infinity, minHeight: 80)
         .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(.card).shadow(color: .black.opacity(0.22), radius: 12, y: 6) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(verdict.spoken(isRight: isRight))
@@ -448,7 +507,8 @@ struct LivePad: View {
         .accessibilityIdentifier("quiz.pad")
     }
 
-    static let label = "Now!"
+    /// What it does, at any time: nothing on it may say that now is the moment.
+    static let label = "Call it"
 
     private struct Face: View {
         let move: PokemonType
@@ -458,46 +518,102 @@ struct LivePad: View {
         let isDown: Bool
 
         var body: some View {
-            let shape = RoundedRectangle(cornerRadius: Radius.stage, style: .continuous), height: CGFloat = 9, isLit = beat == nil
-            ZStack {
-                shape.fill(move.stageEnd.mix(with: .black, by: 0.45)).padding(.top, height).shadow(color: .black.opacity(0.35), radius: isDown ? 6 : 16, y: isDown ? 2 : 9)
-                ZStack {
-                    shape.fill(LinearGradient(colors: [move.flood, move.floodDepth], startPoint: .top, endPoint: .bottom))
-                    // Light from above.
-                    shape.fill(RadialGradient(colors: [.white.opacity(0.3), .white.opacity(0)], center: UnitPoint(x: 0.5, y: 0.1), startRadius: 0, endRadius: 260)).opacity(isLit ? 1 : 0)
-                    shape.fill(.black.opacity(isLit ? 0 : 0.42))
-                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.35)], startPoint: .top, endPoint: .bottom), lineWidth: 2.5).opacity(isLit ? 1 : 0.4)
-                    if let pulse, pulse < 1 {
-                        RoundedRectangle(cornerRadius: Radius.stage - 12 * (1 - pulse), style: .continuous).inset(by: 1).stroke(.white.opacity(0.6 * (1 - pulse)), lineWidth: 3 + 5 * (1 - pulse))
-                            .padding(48 * (1 - pulse))
-                    }
-                    if let beat {
-                        VStack(spacing: 0) {
-                            Text("\(beat)").font(.system(size: 130, weight: .black, design: .rounded)).monospacedDigit().contentTransition(.identity)
-                            Text("Get ready").typeRole(.section)
-                        }
-                    } else {
-                        VStack(spacing: Spacing.m) {
-                            Image(systemName: move.symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 118, height: 112)
-                            Text(LivePad.label).font(.system(size: 52, weight: .black, design: .rounded))
-                        }
-                        .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
-                    }
+            PadKey(move: move, isLit: beat == nil, isDown: isDown) {
+                if let pulse, pulse < 1 {
+                    RoundedRectangle(cornerRadius: Radius.stage - 12 * (1 - pulse), style: .continuous).inset(by: 1).stroke(.white.opacity(0.6 * (1 - pulse)), lineWidth: 3 + 5 * (1 - pulse))
+                        .padding(48 * (1 - pulse))
                 }
-                .foregroundStyle(.white)
-                .padding(.top, isDown ? 6 : 0).padding(.bottom, isDown ? 3 : height)
+                if let beat {
+                    VStack(spacing: 0) {
+                        Text("\(beat)").font(.system(size: 130, weight: .black, design: .rounded)).monospacedDigit().contentTransition(.identity)
+                        Text("Get ready").typeRole(.section)
+                    }
+                } else {
+                    VStack(spacing: Spacing.m) {
+                        Image(systemName: move.symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 118, height: 112)
+                        Text(LivePad.label).font(.system(size: 52, weight: .black, design: .rounded))
+                    }
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                }
             }
         }
     }
 }
 
-/// What stands on the color after a right call.
-struct FloodWords: View {
+/// The large key in the color of a move, up or pressed.
+private struct PadKey<Content: View>: View {
+    let move: PokemonType
+    var isLit = true
+    let isDown: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.stage, style: .continuous), height: CGFloat = 9
+        ZStack {
+            shape.fill(move.stageEnd.mix(with: .black, by: 0.45)).padding(.top, height).shadow(color: .black.opacity(0.35), radius: isDown ? 6 : 16, y: isDown ? 2 : 9)
+            ZStack {
+                shape.fill(LinearGradient(colors: [move.flood, move.floodDepth], startPoint: .top, endPoint: .bottom))
+                // Light from above.
+                shape.fill(RadialGradient(colors: [.white.opacity(0.3), .white.opacity(0)], center: UnitPoint(x: 0.5, y: 0.1), startRadius: 0, endRadius: 260)).opacity(isLit ? 1 : 0)
+                shape.fill(.black.opacity(isLit ? 0 : 0.42))
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.35)], startPoint: .top, endPoint: .bottom), lineWidth: 2.5).opacity(isLit ? 1 : 0.4)
+                content
+            }
+            .foregroundStyle(.white)
+            .padding(.top, isDown ? 6 : 0).padding(.bottom, isDown ? 3 : height)
+        }
+    }
+}
+
+/// What the pad becomes after a right call: still pressed, in the color of the move, with what the player counted.
+struct CallKey: View {
     let question: CallQuestion
 
     var body: some View {
+        PadKey(move: question.type, isDown: true) {
+            VStack(spacing: Spacing.xs) {
+                Image(systemName: "checkmark").resizable().scaledToFit().fontWeight(.black).frame(width: 96, height: 84).padding(.bottom, Spacing.m)
+                Text(question.keyText).font(.system(size: 44, weight: .black, design: .rounded))
+                Text(question.energyText).typeRole(.figure)
+            }
+            .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+            .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, Spacing.xl)
+        }
+    }
+}
+
+extension CallQuestion {
+    /// Of the move to call.
+    var type: PokemonType { charged.type ?? opponent.types[0] }
+}
+
+/// What stands on the color after a right call.
+///
+/// Behind the words is the symbol of the move's type once more, large and faint, and on Steel two bands of light, which move on while the color stands.
+struct FloodWords: View {
+    let question: CallQuestion
+    let isDrifting: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        words.frame(maxWidth: .infinity, maxHeight: .infinity).background { depth.accessibilityHidden(true) }
+    }
+
+    private var depth: some View {
+        ZStack {
+            Image(systemName: question.type.symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 420, height: 420)
+                .foregroundStyle(.white.opacity(PokemonType.floodSymbolShare)).rotationEffect(.degrees(12)).offset(x: 110, y: -40)
+            if question.type == .steel {
+                LightBands(shift: isDrifting && !reduceMotion && hasMotion ? 60 : 0).fill(.white.opacity(PokemonType.floodBandShare))
+                    .animation(hasMotion && !reduceMotion ? .easeOut(duration: 0.9) : nil, value: isDrifting)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+    }
+
+    private var words: some View {
         VStack(spacing: 6) {
-            Image(systemName: (question.charged.type ?? question.opponent.types[0]).symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 140, height: 124).padding(.bottom, Spacing.l)
+            Image(systemName: question.type.symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 140, height: 124).padding(.bottom, Spacing.l)
             Text(question.charged.name).font(.system(size: 50, weight: .black, design: .rounded)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
             HStack(spacing: Spacing.s) {
                 Image(systemName: "checkmark.circle.fill")
@@ -510,7 +626,27 @@ struct FloodWords: View {
     }
 }
 
-/// Around the moment to call: before the move was ready, when it became ready, and after. The player's tap is marked.
+/// Two bands of light on metal, 70 and 24 points wide, that lean by 26 degrees.
+private struct LightBands: Shape {
+    var shift: Double
+    var animatableData: Double {
+        get { shift }
+        set { shift = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let tilt = tan(26 * Double.pi / 180), wider = 1 / cos(26 * Double.pi / 180)
+        return Path { path in
+            for (start, width) in [(-0.05 * rect.width, 70 * wider), (-0.05 * rect.width + 104 * wider, 24 * wider)] {
+                let low = start + shift, high = low + rect.height * tilt
+                path.addLines([CGPoint(x: low, y: rect.maxY), CGPoint(x: high, y: rect.minY), CGPoint(x: high + width, y: rect.minY), CGPoint(x: low + width, y: rect.maxY)])
+                path.closeSubpath()
+            }
+        }
+    }
+}
+
+/// After a miss, around the moment to call: before the move was ready, when it became ready, and after. The player's tap is marked.
 struct CallMoments: View {
     let question: CallQuestion
     /// Nil if the player asked to be shown.
@@ -519,18 +655,11 @@ struct CallMoments: View {
     var body: some View {
         HStack(spacing: Spacing.s) {
             ForEach(question.moments(given: given), id: \.moves) { moment in
-                VStack(spacing: Spacing.xs) {
+                VStack(spacing: 0) {
                     Text(moment.movesText).typeRole(.number).opacity(0.9)
-                    Text("\(moment.energy)").font(.system(size: 50, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                    Text("of \(question.charge.cost) energy").typeRole(.chip).opacity(0.9)
-                    Group {
-                        if moment.isGiven {
-                            Label("your tap", systemImage: moment.isOnTime ? "checkmark.circle.fill" : "xmark.circle")
-                        } else {
-                            Text(moment.isOnTime ? "ready" : " ")
-                        }
-                    }
-                    .typeRole(.chip).labelStyle(.titleAndIcon).padding(.top, Spacing.s)
+                    Text("\(moment.energy)").font(.system(size: 44, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(height: 48)
+                    Text(moment.stateText).typeRole(.rowName)
+                    Label("your tap", systemImage: "hand.tap.fill").typeRole(.chip).labelStyle(.titleAndIcon).padding(.top, 2).opacity(moment.isGiven ? 1 : 0)
                 }
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .foregroundStyle(moment.isOnTime ? .inkOnWhite : .white)
@@ -554,28 +683,21 @@ struct CallMoments: View {
     }
 }
 
-/// One of several slanted bands that fill the width between them, from below up to a level.
+/// One of several slanted bands that fill the width between them.
 struct Band: Shape {
     let index: Int
     let count: Int
     /// How far it leans, as a share of the height.
     let slope: Double
-    /// 1 is all of it.
-    var level = 1.0
     /// Only the line on top of it.
     var isTop = false
-    var animatableData: Double {
-        get { level }
-        set { level = newValue }
-    }
 
     func path(in rect: CGRect) -> Path {
         // A little wider, so that no seam shows.
-        let left = Self.left(index, count, slope, rect), right = Self.left(index + 1, count, slope, rect) + 1
-        let height = rect.height * min(max(level, 0), 1), top = rect.maxY - height, lean = height * slope
+        let left = Self.left(index, count, slope, rect), right = Self.left(index + 1, count, slope, rect) + 1, lean = rect.height * slope
         return Path { path in
-            path.move(to: CGPoint(x: left + lean, y: top))
-            path.addLine(to: CGPoint(x: right + lean, y: top))
+            path.move(to: CGPoint(x: left + lean, y: rect.minY))
+            path.addLine(to: CGPoint(x: right + lean, y: rect.minY))
             guard !isTop else { return }
             path.addLine(to: CGPoint(x: right, y: rect.maxY))
             path.addLine(to: CGPoint(x: left, y: rect.maxY))
@@ -616,50 +738,37 @@ struct Band: Shape {
 struct TeamBands: View {
     let team: [Opponent]
     let slope: Double
-    /// How far each is lit, from below. The rest of it is dark.
-    var levels = [1.0, 1, 1]
-    var isMoving = false
+    /// Of the corner at most.
+    var cornerSize: CGFloat = 46
+    /// After a round, those against whom all was right: they have a gold line on top, and the others are a little darker.
+    var perfect: [Bool]?
 
     var body: some View {
         ZStack {
             ForEach(team.indices, id: \.self) { index in
-                let types = team[index].types, first = LinearGradient.band(types.first ?? .normal), level = levels[index]
-                Band(index: index, count: team.count, slope: slope).fill(first)
-                if types.count > 1 { Corner(index: index, count: team.count, slope: slope).fill(LinearGradient(colors: [types[1].stageFill], startPoint: .top, endPoint: .bottom)) }
-                if level < 1 || isMoving {
-                    // What is not lit, over the whole band down to the level.
-                    Band(index: index, count: team.count, slope: slope).fill(.black.opacity(0.66)).mask { Unlit(level: level) }
-                        .animation(rise(index), value: level)
-                    Band(index: index, count: team.count, slope: slope, level: level, isTop: true).stroke(.white.opacity(level > 0 && level < 1 ? 0.95 : 0), lineWidth: 2.5)
-                        .animation(rise(index), value: level)
-                }
+                let types = team[index].types, band = Band(index: index, count: team.count, slope: slope)
+                band.fill(LinearGradient.band(types.first ?? .normal))
+                if types.count > 1 { Corner(index: index, count: team.count, slope: slope, size: cornerSize).fill(types[1].stageFill) }
+                if let perfect, !perfect[index] { band.fill(.black.opacity(0.25)) }
             }
             ForEach(1..<max(team.count, 2), id: \.self) { index in
                 if index < team.count { Band.Edge(index: index, count: team.count, slope: slope).stroke(.white.opacity(0.85), lineWidth: 2) }
             }
+            ForEach(team.indices.filter { perfect?[$0] == true }, id: \.self) { index in
+                Band(index: index, count: team.count, slope: slope, isTop: true).stroke(.gold, lineWidth: 5)  // half of it is cut off
+            }
         }
         .accessibilityHidden(true)
-    }
-
-    private func rise(_ index: Int) -> Animation? { isMoving && hasMotion ? .easeInOut(duration: 0.7).delay(0.14 * Double(index)) : nil }
-
-    private struct Unlit: Shape {
-        var level: Double
-        var animatableData: Double {
-            get { level }
-            set { level = newValue }
-        }
-
-        func path(in rect: CGRect) -> Path { Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * (1 - min(max(level, 0), 1)))) }
     }
 
     /// At the lower right of a band, cut off at 45 degrees as on a small tile.
     private struct Corner: Shape {
         let index, count: Int
         let slope: Double
+        let size: CGFloat
 
         func path(in rect: CGRect) -> Path {
-            let (middle, half) = Band.middle(index, count, slope, rect.size, y: rect.height), right = middle + half, size = min(rect.height * 0.3, 46)
+            let (middle, half) = Band.middle(index, count, slope, rect.size, y: rect.height), right = middle + half, size = min(rect.height * 0.3, size)
             // The side leans too, so the cut meets it a little further out.
             let up = size / (1 + slope)
             return Path { path in
@@ -706,7 +815,7 @@ struct TeamNames: View {
                 ForEach(team.indices, id: \.self) { index in
                     VStack(spacing: 0) {
                         Text(names[index].name).font(.system(size: max(size, 13), weight: .bold, design: .rounded))
-                        Text(names[index].form ?? " ").font(.system(size: 12, weight: .semibold, design: .rounded)).opacity(0.92)
+                        if names.contains(where: { $0.form != nil }) { Text(names[index].form ?? " ").font(.system(size: 12, weight: .semibold, design: .rounded)).opacity(0.92) }
                     }
                     .lineLimit(1).minimumScaleFactor(0.7)
                 }

@@ -4,8 +4,8 @@ import SwiftUI
 
 /// How the round went, what it adds to the wall, what was missed, and the next one.
 ///
-/// The three bands of the hub come back, each lit as far as it went against that opponent. A flawless round lights them all, with the largest
-/// moment of the app: the three colors run in one after the other, light passes over them once, and then it is still.
+/// The score stands on a calm ground. Under it the three bands of the hub come back, each with the marks of its questions. After a flawless
+/// round they fill all of it, with the largest moment of the app: the three colors run in one after the other, light passes over them once, and then it is still.
 struct RoundSummary: View {
     let round: Round
     let league: League
@@ -14,9 +14,9 @@ struct RoundSummary: View {
     let saveProblem: String?
     let next: () -> Void
     let rematch: () -> Void
-    /// Which missed question is open.
+    /// Which missed question is open, or in a drill which of all.
     @State private var open: Int?
-    /// The colors have risen.
+    /// The marks and the word are there.
     @State private var isShown = !hasMotion
     /// How far the colors of a flawless round have run in, all of them together.
     @State private var flood = 0.0
@@ -31,7 +31,9 @@ struct RoundSummary: View {
 
     private var isLarge: Bool { type.isAccessibilitySize }
     private var isDrill: Bool { round.team.isEmpty }
-    private static let slope = 0.2
+    private var slope: Double { round.isFlawless ? 0.1 : 0.2 }
+    /// Of the bands under the score.
+    private static let bandHeight: CGFloat = 168
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,7 +45,7 @@ struct RoundSummary: View {
             buttons.padding(.horizontal, Spacing.l).padding(.vertical, Spacing.m)
         }
         .background { Color.arena.ignoresSafeArea() }
-        .onAppear { if isDrill { open = round.missed.isEmpty ? nil : 0 } }
+        .onAppear { if isDrill { open = round.slots.firstIndex(where: \.isMissed) } }
         .task { await play() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("quiz.summary")
@@ -69,15 +71,15 @@ struct RoundSummary: View {
             try? await Task.sleep(for: .seconds(1.25))
             isSwept = false
         } else {
-            isShown = true
-            try? await Task.sleep(for: .seconds(1.1))
+            withAnimation(.spring(duration: 0.35, bounce: 0.4)) { isShown = true }
+            try? await Task.sleep(for: .seconds(0.9))
         }
         withAnimation(.spring(duration: 0.45, bounce: 0.25)) { hasLanded = true }
     }
 
     private var places: some View {
         VStack(spacing: 0) {
-            result.frame(maxWidth: .infinity, maxHeight: round.missed.isEmpty ? .infinity : isDrill ? 236 : 322)
+            result.frame(maxWidth: .infinity, maxHeight: isDrill ? open == nil ? .infinity : 200 : round.missed.isEmpty ? .infinity : 312)
                 .background { colors.ignoresSafeArea() }
             if hasNotice { notice.padding(.top, Spacing.m) }
             VStack(spacing: Spacing.m) {
@@ -86,9 +88,9 @@ struct RoundSummary: View {
                 if isDrill { chips }
             }
             .padding(.horizontal, Spacing.l).padding(.top, Spacing.m)
-            if !round.missed.isEmpty {
+            if isDrill ? open != nil : !round.missed.isEmpty {
                 ScrollView {
-                    Group { if isDrill { openMiss } else { missed } }.padding(.horizontal, Spacing.l).padding(.vertical, Spacing.m)
+                    Group { if isDrill { openQuestion } else { missed } }.padding(.horizontal, Spacing.l).padding(.vertical, Spacing.m)
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
@@ -138,25 +140,16 @@ struct RoundSummary: View {
     // MARK: The result
 
     private var colors: some View {
-        ZStack {
-            if isDrill {
-                Rectangle().fill(round.kind.gradient(league))
-                GeometryReader { geometry in
-                    let level = isShown ? Self.level(round.right, of: max(round.answered, 1), highest: 0.69) : 0, top = geometry.size.height * (1 - level)
-                    Rectangle().fill(.black.opacity(0.62)).frame(height: top)
-                    Rectangle().fill(.white.opacity(level > 0 && level < 1 ? 0.95 : 0)).frame(height: 2.5).offset(y: top)
-                }
-                .animation(hasMotion && !reduceMotion ? .easeInOut(duration: 0.8) : nil, value: isShown)
-            } else {
-                Color.black
-                TeamBands(team: round.team, slope: Self.slope, levels: round.team.indices.map(level), isMoving: !reduceMotion)
-            }
+        ZStack(alignment: .bottom) {
+            Rectangle().fill(round.kind.gradient(league))
+            if !isDrill { team.frame(maxHeight: round.isFlawless ? .infinity : Self.bandHeight) }
             if round.isFlawless, !isCalm {
                 ZStack {
                     let types = isDrill ? [Round.Drill.floodType(round.kind)] : round.team.map { $0.types[0] }
                     ForEach(types.indices, id: \.self) { index in
-                        BandFlood(type: types[index], index: index, count: types.count, slope: isDrill ? 0 : Self.slope, share: flood)
+                        BandFlood(type: types[index], index: index, count: types.count, slope: isDrill ? 0 : slope, share: flood)
                     }
+                    if !isDrill { opponents }
                 }
                 .transition(.opacity)
             }
@@ -165,14 +158,6 @@ struct RoundSummary: View {
         .sheen(strength: 0.4, isOn: isSwept)
         .accessibilityHidden(true)
     }
-
-    private func level(_ index: Int) -> Double {
-        guard isShown || round.isFlawless, let score = round.score(against: index) else { return 0 }
-        return Self.level(score.right, of: score.answered)
-    }
-
-    /// Less than all of them stays under the clock and the buttons, which the line would cross.
-    private static func level(_ right: Int, of answered: Int, highest: Double = 0.78) -> Double { right == answered ? 1 : highest * Double(right) / Double(answered) }
 
     private var done: some View {
         HStack {
@@ -194,34 +179,52 @@ struct RoundSummary: View {
             Spacer(minLength: 0)
             score
             Spacer(minLength: 0)
-            if !isDrill {
-                // The lower part of the bands. Only the names stand there, in the middle of each at that height.
-                Color.clear.frame(height: round.missed.isEmpty ? 190 : 140)
-            }
+            // The bands are in the background, up to the round corners. In the tall ones, only the names stand at the bottom.
+            if !isDrill { Color.clear.frame(height: Self.bandHeight + 10) }
         }
-        .overlay { if !isDrill { opponents.ignoresSafeArea() } }
         .foregroundStyle(.white)
     }
 
-    /// In each band its Pokemon, and how the round went against it.
+    private var team: some View {
+        ZStack {
+            TeamBands(team: round.team, slope: slope, cornerSize: 22, perfect: round.isFlawless ? nil : round.team.indices.map { index in round.score(against: index).map { $0.right == round.slots.count { $0.opponent == index } } ?? false })
+            opponents
+        }
+    }
+
+    /// In each band its Pokemon, and how the round went against it: a mark for each question, and the numbers.
     private var opponents: some View {
         GeometryReader { geometry in
             let height = geometry.size.height
             ZStack {
-                InBands(slope: Self.slope, y: 1 - 106 / height) {
+                InBands(slope: slope, y: 1 - 133 / height) {
                     ForEach(round.team) { one in
                         let type = one.types.first ?? .normal
                         Image(systemName: type.symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 40, height: 34).scaleEffect(type.symbolScale)
                     }
                 }
-                TeamNames(team: round.team, slope: Self.slope, y: 1 - 64 / height)
-                InBands(slope: Self.slope, y: 1 - 29 / height) {
+                TeamNames(team: round.team, slope: slope, y: 1 - 92 / height)
+                InBands(slope: slope, y: 1 - 60 / height) {
                     ForEach(round.team.indices, id: \.self) { index in
-                        Text(round.score(against: index).map { "\($0.right) of \($0.answered)" } ?? " ").typeRole(.figure)
+                        HStack(spacing: 4) {
+                            ForEach(round.slots.indices.filter { round.slots[$0].opponent == index }, id: \.self) { slot in
+                                OutcomeMark(outcome: round.slots[slot].outcome, size: 14)
+                                    .scaleEffect(isShown || reduceMotion ? 1 : 0.2).opacity(isShown ? 1 : 0)
+                                    .animation(hasMotion && !reduceMotion ? .spring(duration: 0.3, bounce: 0.45).delay(0.05 * Double(slot)) : nil, value: isShown)
+                            }
+                        }
+                        .fixedSize()
+                    }
+                }
+                InBands(slope: slope, y: 1 - 32 / height) {
+                    ForEach(round.team.indices, id: \.self) { index in
+                        Text(round.score(against: index).map { "\($0.right) of \($0.answered)" } ?? " ").typeRole(.figure).lineLimit(1).fixedSize()
                     }
                 }
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.35), radius: 5, y: 1)
         .accessibilityHidden(true)
     }
@@ -234,12 +237,12 @@ struct RoundSummary: View {
             }
             if isLarge {
                 Text(round.scoreText).typeRole(.section)
-            } else {
+            } else if !round.isFlawless {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    CountUp(round.right) { "\($0)" }.font(.system(size: round.isFlawless ? 40 : 88, weight: .black, design: .rounded))
-                    Text("of \(round.answered)").font(.system(size: round.isFlawless ? 26 : 36, weight: .heavy, design: .rounded)).opacity(0.92)
+                    CountUp(round.right) { "\($0)" }.font(.system(size: 88, weight: .black, design: .rounded))
+                    Text("of \(round.answered)").font(.system(size: 36, weight: .heavy, design: .rounded)).opacity(0.92)
                 }
-                .monospacedDigit()
+                .monospacedDigit().lineLimit(1).fixedSize().frame(height: 74)
                 if round.isComplete { Text("right the first time").typeRole(.rowName) }
             }
             if let stopped = round.stoppedText { Text(stopped).typeRole(.rowName) }
@@ -273,31 +276,30 @@ struct RoundSummary: View {
     @ViewBuilder private var gained: some View {
         if let text = report.wallText {
             let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.m)) : AnyLayout(HStackLayout(spacing: Spacing.m))
-            layout {
-                VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                layout {
                     Text(text).typeRole(.rowName).foregroundStyle(.ink).lineLimit(isLarge ? nil : 4)
-                    if let detail = report.wallDetail { Text(detail).typeRole(.detail).foregroundStyle(.inkSoft) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("quiz.summary.wall")
-                if !isDrill {
-                    HStack(spacing: Spacing.s) {
-                        ForEach(Array(round.team.enumerated()), id: \.offset) { index, one in
-                            if let before = report.before.tiles.first(where: { $0.id == one.id }), let after = report.after.tiles.first(where: { $0.id == one.id }) {
-                                let changes = before.standing != after.standing
-                                ZStack {
-                                    WallTile(one.types, before.standing, size: 46).opacity(hasLanded ? 0 : 1)
-                                    WallTile(one.types, after.standing, size: 46).opacity(hasLanded ? 1 : 0)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("quiz.summary.wall")
+                    if !isDrill {
+                        HStack(spacing: Spacing.s) {
+                            ForEach(Array(round.team.enumerated()), id: \.offset) { index, one in
+                                if let before = report.before.tiles.first(where: { $0.id == one.id }), let after = report.after.tiles.first(where: { $0.id == one.id }) {
+                                    let changes = before.standing != after.standing
+                                    ZStack {
+                                        WallTile(one.types, before.standing, size: 46).opacity(hasLanded ? 0 : 1)
+                                        WallTile(one.types, after.standing, size: 46).opacity(hasLanded ? 1 : 0)
+                                    }
+                                    .rotation3DEffect(.degrees(hasLanded && changes && hasMotion && !reduceMotion ? 360 : 0), axis: (x: 0, y: 1, z: 0))
+                                    .animation(hasMotion && !reduceMotion ? .spring(duration: 0.5, bounce: 0.2).delay(0.1 * Double(index)) : nil, value: hasLanded)
                                 }
-                                .rotation3DEffect(.degrees(hasLanded && changes && hasMotion && !reduceMotion ? 360 : 0), axis: (x: 0, y: 1, z: 0))
-                                .animation(hasMotion && !reduceMotion ? .spring(duration: 0.5, bounce: 0.2).delay(0.1 * Double(index)) : nil, value: hasLanded)
                             }
                         }
+                        .accessibilityHidden(true)
                     }
-                    .accessibilityHidden(true)
                 }
+                if let detail = report.wallDetail { Text(detail).typeRole(.note).foregroundStyle(.inkSoft).fixedSize(horizontal: false, vertical: true) }
             }
             .card(padding: Spacing.m)
         }
@@ -341,7 +343,7 @@ struct RoundSummary: View {
 
     private func missText(_ slot: Round.Slot) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(slot.missText).typeRole(.rowName).foregroundStyle(.ink)
+            Text(slot.question.fact).typeRole(.rowName).foregroundStyle(.ink)
             if let detail = slot.missDetail { Text(detail).typeRole(.detail).foregroundStyle(.inkSoft) }
             if slot.outcome == .recovered { Label(Round.Slot.recoveredText, systemImage: "checkmark").typeRole(.detail).labelStyle(.titleAndIcon).foregroundStyle(.gain) }
         }
@@ -349,10 +351,21 @@ struct RoundSummary: View {
     }
 
     @ViewBuilder private func explanation(_ slot: Round.Slot) -> some View {
+        let look = StageLook(slot.question)
         picture(slot).foregroundStyle(.white).padding(Spacing.m)
-            .background(StageLook(slot.question).gradient, in: .rect(cornerRadius: Radius.tile, style: .continuous))
-        VStack(alignment: .leading, spacing: 2) { ForEach(slot.question.verdict(on: slot.answer).details, id: \.self) { Text($0).typeRole(.detail).foregroundStyle(.ink) } }
+            .background {
+                ZStack {
+                    Rectangle().fill(look.gradient)
+                    // Between the two lanes.
+                    TheirHalf(look: look, split: Spacing.m + (isLarge ? 0 : 20) + laneHeight + 3)
+                }
+                .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
+            }
+        // After a right answer there is nothing to correct, but the reason is worth a look.
+        VStack(alignment: .leading, spacing: 2) { ForEach(slot.question.verdict(on: slot.outcome == .right ? nil : slot.answer).details, id: \.self) { Text($0).typeRole(.detail).foregroundStyle(.ink) } }
     }
+
+    private var laneHeight: CGFloat { isLarge ? 32 : 52 }
 
     @ViewBuilder private func picture(_ slot: Round.Slot) -> some View {
         let given: Int? = switch slot.answer { case .count(let count), .call(let count): count; default: nil }
@@ -361,40 +374,35 @@ struct RoundSummary: View {
         case .count(let count): Rail(.counted(count.charge, given ?? count.charge.moves), name: count.opponent.fast.name, costName: count.charged.name, hasWords: !isLarge)
         case .nextThrow(let next): Rail(.counted(next.charge, given ?? next.charge.moves), name: next.opponent.fast.name, costName: next.charged.name, hasWords: !isLarge)
         case .canThrow(let can): Rail(.finished(can.charge, can.count, costs: [can.cheaper, can.dearer]), hasWords: !isLarge)
-        case .timing(let timing): Lanes(timing, isRevealed: true, height: isLarge ? 32 : 52, hasLabels: !isLarge)
-        case .call(let call): Rail(.counted(call.charge, given ?? call.charge.moves), name: call.opponent.fast.name, costName: call.charged.name, hasWords: !isLarge)
+        case .timing(let timing): Lanes(timing, isRevealed: true, height: laneHeight, hasLabels: !isLarge)
+        case .call(let call): Rail(.called(call.charge, given ?? call.charge.moves), name: call.opponent.fast.name, costName: call.charged.name, hasWords: !isLarge)
         }
     }
 
     // MARK: The end of a drill
 
-    /// Its ten questions, the right ones filled and the missed ones hollow. A missed one opens under them.
+    /// Its ten questions, the right ones filled and the missed ones hollow. Each opens under them.
     private var chips: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s), count: 5), spacing: Spacing.s) {
             ForEach(round.slots.indices, id: \.self) { index in
-                let slot = round.slots[index], place = round.slots[..<index].count { $0.outcome == .missed || $0.outcome == .recovered }
-                if slot.outcome == .missed || slot.outcome == .recovered {
-                    Button { withAnimation(reduceMotion ? nil : Motion.open) { open = place } } label: { DrillChip(slot: slot, isOpen: open == place) }
-                        .buttonStyle(.row)
-                        .accessibilityLabel("\(slot.missText.plainSpaces). Missed.")
-                        .accessibilityAddTraits(open == place ? .isSelected : [])
-                        .accessibilityIdentifier("quiz.missed.\(place)")
-                } else {
-                    DrillChip(slot: slot, isOpen: false)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(slot.outcome == nil ? "Not asked" : "\(slot.question.fact.plainSpaces). Right.")
-                }
+                let slot = round.slots[index]
+                Button { withAnimation(reduceMotion ? nil : Motion.open) { open = open == index ? nil : index } } label: { DrillChip(slot: slot, isOpen: open == index) }
+                    .buttonStyle(.row)
+                    .disabled(slot.outcome == nil)
+                    .accessibilityLabel(slot.outcome == nil ? "Not asked" : "\(slot.question.fact.plainSpaces). \(slot.isMissed ? "Missed" : "Right").")
+                    .accessibilityAddTraits(open == index ? .isSelected : [])
+                    .accessibilityIdentifier("quiz.chip.\(index)")
             }
         }
     }
 
-    @ViewBuilder private var openMiss: some View {
-        if let open, round.missed.indices.contains(open) {
-            let slot = round.missed[open]
+    @ViewBuilder private var openQuestion: some View {
+        if let open, round.slots.indices.contains(open) {
+            let slot = round.slots[open]
             VStack(alignment: .leading, spacing: Spacing.m) {
                 HStack(spacing: Spacing.m) {
-                    VerdictMark(.missed, size: 26)
-                    missText(slot)
+                    VerdictMark(slot.isMissed ? .missed : .met, size: 26)
+                    if slot.isMissed { missText(slot) } else { Text(slot.question.fact).typeRole(.rowName).foregroundStyle(.ink) }
                 }
                 .accessibilityElement(children: .combine)
                 explanation(slot)
@@ -475,20 +483,22 @@ private struct DrillChip: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous), isRight = slot.outcome == .right
-        VStack(spacing: 5) {
+        VStack(spacing: 2) {
             if slot.outcome == nil {
                 Text("-")
             } else {
                 Image(systemName: types.symbol).font(.system(size: 19 * types.symbolScale, weight: .bold)).frame(height: 22)
                 Text(slot.chipText).typeRole(.figure).lineLimit(1).minimumScaleFactor(0.6)
+                Text(slot.chipDetail).font(.system(size: 11, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .foregroundStyle(isRight ? .white : slot.outcome == nil ? .inkSoft : .ink)
         .padding(.horizontal, 5)
-        .frame(maxWidth: .infinity, minHeight: 70)
+        .frame(maxWidth: .infinity, minHeight: 74)
         .background {
             if isRight {
                 shape.fill(LinearGradient.band(types))
+                if isOpen { shape.strokeBorder(Color.ink, lineWidth: 2.5) }
             } else if slot.outcome != nil {
                 shape.fill(.card)
                 shape.strokeBorder(isOpen ? Color.ink : .loss, style: StrokeStyle(lineWidth: isOpen ? 2.5 : 2, dash: isOpen ? [] : [5, 4]))
@@ -497,9 +507,9 @@ private struct DrillChip: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if let outcome = slot.outcome {
-                Image(systemName: outcome == .right ? "checkmark" : outcome == .missed ? "xmark" : "arrow.counterclockwise").font(.system(size: 10, weight: .black))
-                    .foregroundStyle(isRight ? .white : .ink).padding(7)
+            if let outcome = slot.outcome, outcome != .right {
+                Image(systemName: outcome == .missed ? "xmark" : "arrow.counterclockwise").font(.system(size: 10, weight: .black))
+                    .foregroundStyle(.ink).padding(7)
             }
         }
     }
@@ -552,7 +562,7 @@ extension Round.Kind {
 extension Round.Drill {
     var symbol: String {
         switch self {
-        case .counts: "bolt.fill"
+        case .counts: "number"  // not a type's symbol
         case .timing: "metronome.fill"
         case .types: "shield.lefthalf.filled"
         }
