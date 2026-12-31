@@ -158,75 +158,81 @@ shot box-previous     -fixture previous
 shot box-notopened    -fixture newer-data
 shot box-empty-legacy -fixture legacy-targets -route box
 shot box-legacy       -fixture legacy -route box
+# The Practice tab for a new player, one who has begun, one with many known, and one whose data is from the older quizzes.
+both practice-new     -fixture empty -route practice
 both practice         -fixture practice -route practice
-shot practice-fresh   -fixture empty -route practice -league ultra
-# Quizzes: a question, a wrong pick, the answer (found or not), the result.
-# A round against a team of three. Its questions: read, count; read, count; read, count, call, call again.
-team="-fixture practice -route quiz:team -seed 5"
-four=right,next,right,next,right,next,right,next
-calls=$four,right,next,right,next
-both team-hub         -fixture empty -route practice
-shot team-hub-ultra   -fixture practice -route practice -league ultra
-shot team-hub-master  -fixture empty -route practice -league master
-shot team-hub-AX      -fixture empty -route practice -textSize AX5
+both practice-many    -fixture practice-many -route practice
+shot practice-old     -fixture practice-old -route practice
+shot practice-ultra   -fixture practice-many -route practice -league ultra
+shot practice-master  -fixture empty -route practice -league master
+shot practice-AX      -fixture practice-many -route practice -textSize AX5
+shot practice-new-AX  -fixture empty -route practice -textSize AX5
+both wall             -fixture practice-many -route wall
+shot wall-end         -fixture practice-many -route wall -scroll end
+shot wall-new         -fixture empty -route wall
+shot wall-AX          -fixture practice-many -route wall -textSize AX5
+# A round against a team of three: read, count; read, count, next throw; read, count, what can it throw, call, call again.
+# `on` is a right answer and the next question.
+team="-fixture empty -route quiz:team -seed 12"
 both team-read        $team
 shot team-read-right  $team -play right
 shot team-read-missed $team -play wrong
 shot team-read-AX     $team -textSize AX5
-both team-count       $team -play right,next
-both team-count-right $team -play right,next,right
-shot team-count-few   $team -play right,next,few
-shot team-count-many  $team -play right,next,many
-shot team-count-shown $team -play right,next,show
-shot team-count-AX    $team -play right,next -textSize AX5
-shot team-count-missed-AX $team -play right,next,few -textSize AX5
-shot team-again       $team -play right,next,few,next,right,next,right,next
-shot team-again-back  $team -play right,next,few,next,right,next,right,next,right,next
-both team-call        $team -play $calls -laneTurn 5
-both team-call-flood  $team -play $calls,flood
-shot team-call-right  $team -play $calls,right
-shot team-call-early  $team -play $calls,early
-shot team-call-late   $team -play $calls,late
-shot team-call-again  $team -play $calls,right,next -laneTurn 3
-shot team-call-again-missed $team -play $calls,early,next -laneTurn 1
-shot team-call-still  $team -play $calls,move,move,move -stillCalls
-shot team-call-still-AX $team -play $calls,move,move -stillCalls -textSize AX5
-shot team-call-AX     $team -play $calls -laneTurn 5 -textSize AX5
-shot team-notice      $team -play right,next -share box
-shot team-count-XXXL  $team -play right,next,few -textSize XXXL
+both team-count       $team -play on
+both team-count-right $team -play on,right
+shot team-count-few   $team -play on,few
+shot team-count-many  $team -play on,many
+shot team-count-shown $team -play on,show
+shot team-count-AX    $team -play on -textSize AX5
+shot team-count-missed-AX $team -play on,few -textSize AX5
+shot team-count-met   -fixture practice-many -route quiz:team -seed 12 -play on
+shot team-again       $team -play on,few,next,on*3
+both team-next        $team -play on*4
+both team-next-right  $team -play on*4,right
+shot team-next-missed $team -play on*4,wrong
+shot team-next-AX     $team -play on*4 -textSize AX5
+shot team-next-missed-AX $team -play on*4,wrong -textSize AX5
+both team-can         $team -play on*7
+both team-can-right   $team -play on*7,right
+shot team-can-missed  $team -play on*7,wrong
+shot team-can-shown   $team -play on*7,show
+shot team-can-AX      $team -play on*7 -textSize AX5
+shot team-can-missed-AX $team -play on*7,wrong -textSize AX5
+both team-call        $team -play on*8 -laneTurn 5
+both team-call-flood  $team -play on*8,flood
+shot team-call-right  $team -play on*8,right
+shot team-call-early  $team -play on*8,early
+shot team-call-late   $team -play on*8,late
+shot team-call-again  $team -play on*9 -laneTurn 3
+shot team-call-again-missed $team -play on*8,early,next -laneTurn 1
+shot team-call-still  $team -play on*8,move,move,move -stillCalls
+shot team-call-AX     $team -play on*8,move,move -textSize AX5
+shot team-call-missed-AX $team -play on*8,early -textSize AX5
+shot team-notice      $team -play on -share box
+shot team-count-XXXL  $team -play on,few -textSize XXXL
+shot team-can-XXXL    $team -play on*7,wrong -textSize XXXL
 shot team-read-XXXL   $team -play wrong -textSize XXXL
-both team-end         $team -play right,next,few,next,right,next,right,next,right,next,right,next,right,next,early,next,right,next
-shot team-end-perfect $team -play $calls,right,next,right,next
-shot team-end-early   $team -play right,next,right,next,wrong,end
-shot team-end-AX      $team -play right,next,few,next,right,next,right,next,right,next,right,next,right,next,early,next,right,next -textSize AX5
-great="-route quiz:move_count_great -seed 5"
-both quiz-moves       -fixture practice $great
-shot quiz-moves-AX    -fixture practice $great -textSize AX5
-both quiz-moves-wrong -fixture practice $great -play wrong
-both quiz-moves-right -fixture practice $great -play wrong,right
-shot quiz-moves-right-AX -fixture practice $great -play wrong,right -textSize AX5
-both quiz-streak      -fixture practice $great -play right,next,right,next,right,next,right
-shot quiz-moves-out   -fixture practice $great -play wrong,wrong,wrong
-shot quiz-moves-four  -fixture practice $great -play right,next,right,next,right,next,wrong,right
-shot quiz-moves-four-AX -fixture practice $great -play right,next,right,next,right,next -textSize AX5
-both quiz-timing      -fixture practice -route quiz:timing -seed 6 -play wrong
-shot quiz-timing-AX   -fixture practice -route quiz:timing -seed 6 -textSize AX5
-both quiz-timing-right -fixture practice -route quiz:timing -seed 6 -play right,next,wrong,right
-shot quiz-timing-right-AX -fixture practice -route quiz:timing -seed 6 -play right,next,wrong,right -textSize AX5
-shot quiz-timing-same -fixture practice -route quiz:timing -seed 6 -play right
-both quiz-types       -fixture practice -route quiz:type -seed 9
-shot quiz-moves-end-AX -fixture practice $great -play wrong -scroll end -textSize AX5
-shot quiz-timing-end-AX -fixture practice -route quiz:timing -seed 6 -play right,next,wrong,right -scroll end -textSize AX5
-shot quiz-types-end-AX -fixture practice -route quiz:type -seed 9 -scroll end -textSize AX5
-shot quiz-types-XXXL  -fixture practice -route quiz:type -seed 9 -textSize XXXL
-shot quiz-timing-XXXL -fixture practice -route quiz:timing -seed 6 -play right,next,wrong,right -textSize XXXL
-shot quiz-types-AX    -fixture practice -route quiz:type -seed 9 -textSize AX5
-both quiz-types-wrong -fixture practice -route quiz:type -seed 9 -play right,next,wrong
-both quiz-summary     -fixture practice $great -play right,next,wrong,right,next,wrong,wrong,wrong,end
-shot quiz-summary-AX  -fixture practice $great -play right,next,wrong,right,next,wrong,wrong,wrong,end -textSize AX5
-shot quiz-summary-perfect -fixture empty -route quiz:type -seed 9 -play right,next,right,end
-shot quiz-summary-best -fixture practice $great -play right,next,right,end
-shot practice-AX      -fixture practice -route practice -textSize AX5
+both team-end         $team -play on,wrong,next,on*7,early,next,on
+both team-end-perfect $team -play on*10
+shot team-end-many    -fixture practice-many -route quiz:team -seed 12 -play on*10
+shot team-end-notice  $team -play on*2,wrong,end -share box
+shot team-end-early   $team -play on*2,wrong,end
+shot team-end-AX      $team -play on,wrong,next,on*7,early,next,on -textSize AX5
+# The drills.
+both drill-counts     -fixture practice-many -route quiz:counts -seed 5
+shot drill-counts-missed -fixture practice-many -route quiz:counts -seed 5 -play on,few
+shot drill-counts-end -fixture practice-many -route quiz:counts -seed 5 -play on*10
+shot drill-types      -fixture practice-many -route quiz:types -seed 5 -play on
+shot drill-types-end  -fixture practice-many -route quiz:types -seed 5 -play on*9,wrong,next
+both drill-timing     -fixture empty -route quiz:timing -seed 5
+both drill-timing-right -fixture empty -route quiz:timing -seed 5 -play right
+shot drill-timing-missed -fixture empty -route quiz:timing -seed 5 -play wrong
+shot drill-timing-2   -fixture empty -route quiz:timing -seed 5 -play on,right
+shot drill-timing-3   -fixture empty -route quiz:timing -seed 5 -play on*2,wrong
+shot drill-timing-AX  -fixture empty -route quiz:timing -seed 5 -textSize AX5
+shot drill-timing-missed-AX -fixture empty -route quiz:timing -seed 5 -play wrong -textSize AX5
+shot drill-timing-XXXL -fixture empty -route quiz:timing -seed 5 -play wrong -textSize XXXL
+shot drill-timing-end -fixture empty -route quiz:timing -seed 5 -play on*2,wrong,next,on*8
 # Targets: the list by filter, one target, the form, an import.
 both targets          -fixture targets -route targets
 both targets-mine     -fixture targets -route targets:mine
@@ -288,6 +294,7 @@ shot help-start-AX    -fixture box -route settings:help.start -textSize AX5
 shot help-pokemon     -fixture box -route settings:help.pokemon
 shot help-targets     -fixture box -route settings:help.targets
 shot help-team        -fixture box -route settings:help.team
+shot help-wall        -fixture box -route settings:help.wall
 shot help-timing      -fixture box -route settings:help.timing
 both credits          -fixture box -route settings:credits
 shot credits-AX       -fixture box -route settings:credits -textSize AX5

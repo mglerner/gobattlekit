@@ -33,6 +33,14 @@ FormNote("On: every copy counts up to level 51 in Great and Ultra League. Off: u
             } header: {
                 FormHeader("Battle AI for comparing copies")
             }
+            Section {
+                Toggle("Wait after each answer", isOn: preference(\.waitsAfterAnswer))
+                    .accessibilityIdentifier("settings.wait")
+            } header: {
+                FormHeader("Practice")
+            } footer: {
+                FormNote("On: the next question waits until you tap Next. Off: after a right answer it comes by itself.")
+            }
             AskSettings()
             Section {
                 link("Game data and downloads", .data, "data", "arrow.down.circle")

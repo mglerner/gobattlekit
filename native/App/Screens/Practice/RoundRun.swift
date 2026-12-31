@@ -3,36 +3,15 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// What rounds against a team leave behind until the app is closed. Nothing of it is saved yet.
-@MainActor @Observable
-final class TeamMemory {
-    /// Right the first time, in a row, over all rounds.
-    var streak = 0
-    fileprivate var met: Set<DrillItem> = []
-    private var played: [League: Set<SpeciesID>] = [:]
-    /// The questions as the Practice tab read them, so that a round opens without a wait.
-    @ObservationIgnored var quizzes: Quizzes?
-
-    func team(_ roster: Roster) -> [Opponent] { roster.nextTeam(after: played[roster.league] ?? []) }
-
-    /// Call when a round is over in which something was answered.
-    func didPlay(_ round: Round, in league: League) {
-        let team = round.team.map(\.id)
-        // All were played, and this team was the first again.
-        if let before = played[league], !before.isDisjoint(with: team) { played[league] = [] }
-        played[league, default: []].formUnion(team)
-    }
-}
-
 /// One round on screen. The questions and the score are BattleCore's; this adds the pace.
 @MainActor @Observable
-final class TeamRun {
+final class RoundRun {
     /// The color that fills the screen after a right call.
     enum Flood { case none, full, drained }
 
     private(set) var round: Round
-    /// The energies of the moves are given, because this pair was not asked before.
-    private(set) var showsFacts = false
+    /// The charged moves whose energy is given: those of the question, if one of its counts was not asked before.
+    private(set) var movesWithEnergy: [ChargedMove] = []
     /// When the first fast move of a live question begins. Nil while the app is in the background.
     private(set) var start: Date?
     /// Fast moves so far in the still form of a live question.
@@ -45,7 +24,12 @@ final class TeamRun {
     @ObservationIgnored var isStill = false
     @ObservationIgnored var waitsForTap = false
 
-    @ObservationIgnored private let memory: TeamMemory
+    /// How many of the round's answers are in the saved data.
+    @ObservationIgnored var saved = 0
+
+    /// Before the round.
+    @ObservationIgnored private let mastery: Mastery
+    @ObservationIgnored private let gameMoves: Moves
     /// The time, unless a picture needs a moment of it.
     @ObservationIgnored private let now: () -> Date
     /// Holds a live question at so many turns.
@@ -53,8 +37,8 @@ final class TeamRun {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var ignoresTapsUntil = ContinuousClock.now
 
-    init(_ round: Round, memory: TeamMemory, frozenTurns: Double? = nil, now: @escaping () -> Date = { .now }) {
-        (self.round, self.memory, self.frozenTurns, self.now) = (round, memory, frozenTurns, now)
+    init(_ round: Round, mastery: Mastery, moves: Moves, frozenTurns: Double? = nil, now: @escaping () -> Date = { .now }) {
+        (self.round, self.mastery, self.gameMoves, self.frozenTurns, self.now) = (round, mastery, moves, frozenTurns, now)
         began()
     }
 
@@ -83,8 +67,6 @@ final class TeamRun {
         guard isAsking, ContinuousClock.now >= ignoresTapsUntil else { return }
         cancel()
         round.answer(answer)
-        memory.streak = round.streak
-        memory.met.insert(question.item)
         ignoreTaps(for: .milliseconds(350))
         guard round.isRight == true else { return }
         if case .call = question { floodScreen() }
@@ -137,8 +119,10 @@ final class TeamRun {
     }
 
     private func began() {
-        // What was asked before is known to have been met, also in this round.
-        showsFacts = !memory.met.contains(question.item)
+        let met = Set(round.given.flatMap(\.question.items))
+        // One that is new is enough: half of the energies on the screen would look like a puzzle.
+        let isNew = zip(question.charged, question.items).contains { !met.contains($1) && !mastery.hasMet($1, moves: gameMoves) }
+        movesWithEnergy = isNew ? question.charged : []
         (flood, stillMoves) = (.none, 0)
         startClock()
     }
@@ -179,7 +163,7 @@ final class TeamRun {
         later(1.05) { $0.flood = .drained }
     }
 
-    private func later(_ seconds: Double, _ action: @escaping @MainActor (TeamRun) -> Void) {
+    private func later(_ seconds: Double, _ action: @escaping @MainActor (RoundRun) -> Void) {
         tasks.append(Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds), tolerance: .zero)
             if !Task.isCancelled, let self { action(self) }

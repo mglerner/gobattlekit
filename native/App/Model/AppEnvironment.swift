@@ -10,6 +10,8 @@ struct AppEnvironment: Sendable {
     /// Runs once, before the data is first read.
     var prepare: @Sendable (UserDataStore) async throws -> Void
     var downloads = DownloadEnvironment.none
+    /// The day that practice counts for, by the phone's clock.
+    var today: @Sendable () -> PracticeDay = { PracticeDay(.now, in: .current) }
 
     static let live = AppEnvironment(folder: { URL.applicationSupportDirectory.appending(path: "GoBattleKit") },
                                      prepare: { _ in }, downloads: .live)

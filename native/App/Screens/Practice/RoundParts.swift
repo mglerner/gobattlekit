@@ -2,17 +2,32 @@ import BattleCore
 import BattleUI
 import SwiftUI
 
-// What a round against a team is made of. Everything here stands on the stage, in white, unless it says otherwise.
+// What a round is made of. Everything here stands on the stage, in white, unless it says otherwise.
+
+/// What is behind a question: the opponent's types, or the colors of the timing drill.
+struct StageLook: Equatable {
+    let id: String
+    let gradient: LinearGradient
+    let symbol: String
+
+    init(_ opponent: Opponent?) {
+        id = opponent?.id.rawValue ?? "timing"
+        gradient = opponent.map { .hero($0.types) } ?? .timing
+        symbol = opponent.map { ($0.types.first ?? .normal).symbol } ?? "timer"
+    }
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+}
 
 /// The opponent's colors behind the upper part of the screen. Another opponent's sweep across it.
 struct Stage: View {
-    let opponent: Opponent
+    let look: StageLook
     let height: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            StageShape(types: opponent.types).id(opponent.id)
+            StageShape(look: look).id(look.id)
                 .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(Sweep()))
         }
         .frame(height: height)
@@ -24,14 +39,17 @@ struct Stage: View {
 extension Radius { static let stage: CGFloat = 38 }
 
 private struct StageShape: View {
-    let types: [PokemonType]
+    let look: StageLook
 
     var body: some View {
-        Rectangle().fill(LinearGradient.hero(types))
+        Rectangle().fill(look.gradient)
             .overlay(alignment: .topTrailing) {
                 // Wide symbols are no wider than the others, so that they do not run under the question.
-                Image(systemName: (types.first ?? .normal).symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 250, height: 250)
-                    .foregroundStyle(.white.opacity(0.09)).rotationEffect(.degrees(-12)).offset(x: 62, y: 92)
+                Image(systemName: look.symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 250, height: 250)
+                    .foregroundStyle(.white.opacity(0.11))
+                    // Fades out to the left, where the words are.
+                    .mask { LinearGradient(colors: [.black.opacity(0.1), .black], startPoint: .leading, endPoint: .trailing) }
+                    .rotationEffect(.degrees(-12)).offset(x: 62, y: 72)
             }
             .overlay {
                 // Shade behind the clock, so that the system writes it in white on every type.
@@ -78,9 +96,9 @@ struct Ticks: View {
     var size: CGFloat = 13
 
     var body: some View {
-        HStack(spacing: size * 0.95) {
-            ForEach(round.team.indices, id: \.self) { place in
-                HStack(spacing: size * 0.42) {
+        HStack(spacing: size * 0.8) {
+            ForEach(0...(round.slots.last?.opponent ?? 0), id: \.self) { place in
+                HStack(spacing: size * 0.3) {
                     ForEach(round.slots.indices.filter { round.slots[$0].opponent == place }, id: \.self) { index in
                         mark(round.slots[index].outcome, isCurrent: !isOver && index == round.current)
                     }
@@ -96,8 +114,7 @@ struct Ticks: View {
         ZStack {
             switch outcome {
             case nil:
-                Capsule().fill(.white.opacity(isCurrent ? 1 : 0.38)).frame(height: isCurrent ? size * 0.5 : size * 0.46)
-                    .frame(width: isCurrent ? size * 1.5 : size * 0.46)
+                Capsule().fill(.white.opacity(isCurrent ? 1 : 0.5)).frame(width: isCurrent ? size * 1.15 : size * 0.5, height: size * 0.5)
             case .right:
                 Circle().fill(.white)
                 Image(systemName: "checkmark").font(.system(size: size * 0.55, weight: .black)).foregroundStyle(.black.opacity(0.75))
@@ -110,7 +127,7 @@ struct Ticks: View {
                 }
             }
         }
-        .frame(width: outcome == nil && isCurrent ? size * 1.5 : size, height: size)
+        .frame(width: size * 1.15, height: size)  // always as wide, or the row would move at every answer
         .foregroundStyle(.white)
         .transaction { if !hasMotion { $0.animation = nil } }
     }
@@ -125,43 +142,69 @@ struct ReadPicture: View {
         HStack(spacing: Spacing.m) {
             cell(question.attack, factor: nil)
                 .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(question.attack.flood).stroke(.white.opacity(0.85), lineWidth: 2) }
-            Image(systemName: "arrow.right").font(.system(size: 22, weight: .heavy))
+            Image(systemName: "arrow.right").font(.system(size: 24, weight: .heavy))
             HStack(spacing: Spacing.s) {
                 ForEach(question.opponent.types, id: \.self) { type in
                     cell(type, factor: isRevealed ? question.factorText(for: type) : nil)
-                        .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(.black.opacity(0.24)).stroke(.white.opacity(0.25), lineWidth: 1) }
+                        .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(type.fill).stroke(.white.opacity(0.45), lineWidth: 1) }
                 }
             }
         }
         .accessibilityHidden(true)  // the words name them all
     }
 
+    /// Large while asking; the factors make it small.
     private func cell(_ type: PokemonType, factor: String?) -> some View {
-        VStack(spacing: 3) {
-            Image(systemName: type.symbol).font(.system(size: factor == nil ? 30 : 20, weight: .bold)).frame(height: factor == nil ? 38 : 24)
-            Text(type.name).typeRole(.chip).lineLimit(1).minimumScaleFactor(0.8)
-            if let factor { Text(factor).typeRole(.figure).lineLimit(1).transition(.scale(scale: 0.5).combined(with: .opacity)) }
+        let isLarge = !isRevealed
+        return VStack(spacing: isLarge ? 10 : 3) {
+            Image(systemName: type.symbol).resizable().scaledToFit().fontWeight(.bold)
+                .frame(maxWidth: isLarge ? 64 : 26, maxHeight: isLarge ? 64 : factor == nil ? 34 : 22)
+            Text(type.name).typeRole(isLarge ? .rowName : .chip).lineLimit(1).minimumScaleFactor(0.7)
+            if let factor { Text(factor).typeRole(.figure).lineLimit(1).minimumScaleFactor(0.7).transition(.scale(scale: 0.5).combined(with: .opacity)) }
         }
         .padding(.horizontal, 6)
-        .frame(maxWidth: 118, maxHeight: .infinity)
-        .frame(minWidth: 84)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-/// "Bubble +11", "Play Rough 60": the energies, for a pair of moves that is new.
-struct FactChips: View {
-    let facts: [String]
+/// The moves of a question as cards in the colors of their types: which one charges which, or both players' in the timing drill.
+struct MoveRow: View {
+    let question: DrillQuestion
+    /// The charged moves whose energy is given.
+    let withEnergy: [ChargedMove]
 
     var body: some View {
         HStack(spacing: Spacing.s) {
-            ForEach(facts, id: \.self) { fact in
-                Text(fact).lineLimit(1).minimumScaleFactor(0.8)
-                    .padding(.horizontal, 13).frame(height: 33)
-                    .background { Capsule().fill(.white.opacity(0.16)).stroke(.white.opacity(0.35), lineWidth: 1) }
+            if case .timing(let timing) = question {
+                card(timing.yours.name, type: timing.yours.type, over: "You", under: timing.yours.turnsText, isLow: true)
+                card(timing.theirs.name, type: timing.theirs.type, over: "They", under: timing.theirs.turnsText, isLow: true)
+            } else if let fast = question.opponent?.fast {
+                card(fast.name, type: fast.type, under: withEnergy.isEmpty ? nil : fast.gainText)
+                Image(systemName: "arrow.right").font(.system(size: 20, weight: .heavy))
+                ForEach(question.charged, id: \.id) { move in card(move.name, type: move.type, under: withEnergy.contains(move) ? move.costText : nil) }
             }
-            Spacer(minLength: 0)
         }
-        .typeRole(.number)
+        .foregroundStyle(.white)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityHidden(true)  // the question names them, and their energies
+    }
+
+    private func card(_ name: String, type: PokemonType?, over: String? = nil, under: String?, isLow: Bool = false) -> some View {
+        VStack(spacing: 3) {
+            if let over {
+                Text(over).typeRole(.note).opacity(0.9)
+            } else {
+                Image(systemName: (type ?? .normal).symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 26, height: 24)
+            }
+            Text(name).typeRole(.number).multilineTextAlignment(.center).lineLimit(isLow ? 1 : 2).minimumScaleFactor(0.65)
+            if let under { Text(under).typeRole(.note).lineLimit(1).minimumScaleFactor(0.8) }
+        }
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill((type ?? .normal).fill)
+                .stroke(.white.opacity(0.8), lineWidth: 1.5)
+        }
     }
 }
 
@@ -196,10 +239,10 @@ struct VerdictTile: View {
         HStack(spacing: Spacing.m) {
             if !type.isAccessibilitySize { VerdictMark(isRight ? .met : .missed, size: 34, draws: hasMotion) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(verdict.headline).typeRole(.figure).foregroundStyle(.ink)
+                Text(verdict.headline).typeRole(.figure).foregroundStyle(.ink).lineLimit(type.isAccessibilitySize ? nil : 1)
                 ForEach(verdict.details, id: \.self) { Text($0).typeRole(.detail).foregroundStyle(.inkSoft) }
             }
-            .lineLimit(type.isAccessibilitySize ? nil : 2).minimumScaleFactor(type.isAccessibilitySize ? 1 : 0.75)
+            .lineLimit(type.isAccessibilitySize ? nil : 2).minimumScaleFactor(type.isAccessibilitySize ? 1 : 0.55)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
@@ -215,6 +258,8 @@ struct DrillTile<Label: View>: View {
     let kind: TileKind
     /// Of a stage, instead of standing under it.
     var isOnStage = false
+    /// As wide as the screen: the mark stands at the end of the line instead of in the corner.
+    var isLow = false
     let action: () -> Void
     @ViewBuilder let label: Label
 
@@ -222,7 +267,7 @@ struct DrillTile<Label: View>: View {
         Button(action: action) {
             label.foregroundStyle(ink)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: isLow ? .trailing : .topTrailing) {
                     if let mark { Image(systemName: mark).font(.system(size: 14, weight: .black)).foregroundStyle(ink).padding(11) }
                 }
         }
@@ -335,7 +380,7 @@ struct LivePad: View {
 /// The color of the charged move runs over the whole screen from the line that was reached, with its name, and drains away.
 struct FloodLayer: View {
     let question: CallQuestion
-    let flood: TeamRun.Flood
+    let flood: RoundRun.Flood
     /// Where it starts.
     let origin: CGPoint
     /// Fades in and out in place.

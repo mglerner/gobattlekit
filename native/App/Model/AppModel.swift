@@ -18,8 +18,8 @@ final class AppModel {
     let router = Router()
     /// Imports, and the data of the Python app; see Screens/Box.
     let intake = Intake()
-    /// What rounds against a team leave behind until the app is closed.
-    let practice = TeamMemory()
+    /// The questions as the Practice tab read them, so that a round opens without a wait.
+    @ObservationIgnored var quizzesRead: Quizzes?
     /// Downloads of game data and dives; see `Model/Data`.
     let updates: DataUpdates
     private(set) var phase = Phase.opening
@@ -67,6 +67,7 @@ final class AppModel {
             newestGame = game
             self.store = store
             await refresh()
+            await takeOverPracticeHistory()
             phase = .ready
             Task { await refreshGameData() }
         } catch {
@@ -123,6 +124,7 @@ final class AppModel {
         try await store.importBackup(backup)
         data = try await store.load()
         await refresh()
+        await takeOverPracticeHistory()
     }
 
     /// A species that is not in the box's list gets a verdict too, with any copies that could become it.

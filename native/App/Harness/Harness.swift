@@ -9,10 +9,11 @@ import SwiftUI
 ///     -league NAME         great, ultra or master
 ///     -appearance dark     or light
 ///     -textSize AX5        XS S M L XL XXL XXXL AX1 to AX5
-///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings or a quiz
+///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings or the wall
 ///     -seed NUMBER         the same quiz questions every time
-///     -play right,next,... plays a quiz: right, wrong, next or end. Against a team also show, few, many, early, late, flood
-///                          (a right call while its color fills the screen), and in the still form move and ready
+///     -play right,next,... plays a round: right, wrong, show, next or end; few and many (the first and last answer); for a live
+///                          question early, late, flood (a right call while its color fills the screen), and in the still form
+///                          move and ready. A step can be repeated: right*3. `on` is right,next
 ///     -laneTurn 3.5        holds a live question at so many turns
 ///     -stillCalls          live questions in their form without motion
 ///     -import NAME         share a file with the app before it is open; see `ImportFixture`
@@ -82,7 +83,7 @@ enum Harness {
     static func run(_ model: AppModel) async {
         applyTraits()
         if arguments.contains("-noAnimations") { UIView.setAnimationsEnabled(false) }
-        if arguments.contains("-quizRunning") { model.router.quiz = .drill(.types) }
+        if arguments.contains("-quizRunning") { model.router.quiz = QuizRequest(kind: .drill(.types)) }
         if let name = value("-import") {
             if let file = ImportFixture(rawValue: name) { model.receive(file.write(in: model.environment.documents())) }
             else { complaints.append("unknown import \(name)") }
@@ -143,7 +144,10 @@ enum Harness {
     }
 
     static var quizSteps: [String] {
-        let steps = value("-play")?.split(separator: ",").map(String.init) ?? []
+        let steps = (value("-play") ?? "").split(separator: ",").flatMap { step -> [String] in
+            let parts = step.split(separator: "*")
+            return Array(repeating: parts[0] == "on" ? ["right", "next"] : [String(parts[0])], count: parts.count > 1 ? Int(parts[1]) ?? 1 : 1).flatMap(\.self)
+        }
         for step in steps where !["right", "wrong", "next", "end", "show", "few", "many", "early", "late", "flood", "move", "ready"].contains(step) { complaints.append("unknown step \(step)") }
         return steps
     }
@@ -164,10 +168,10 @@ enum Harness {
         settle { position.wrappedValue.scrollTo(y: y) }
     }
 
-    /// For a form or a quiz, which cannot scroll by points: `-scroll end`.
+    /// For a form or the wall, which does not scroll by points: `-scroll end`.
     static func scrollToEnd(_ scroll: @escaping @MainActor () -> Void) {
         guard let text = value("-scroll") else { return }
-        guard text == "end" else { return complaints.append("settings and quizzes only scroll to the end, not \(text)") }
+        guard text == "end" else { return complaints.append("the settings and the wall only scroll to the end, not \(text)") }
         settle(scroll)
     }
 
@@ -196,7 +200,7 @@ enum Harness {
         return routes.allSatisfy { route in
             switch route {
             case .pokemon(let id): model.game?.species[id] != nil
-            case .entries: true
+            case .entries, .wall: true
             case .target(let ref): model.targetLibrary?.target(ref) != nil
             case .compare(let request): model.game?.species[request.species] != nil
             }

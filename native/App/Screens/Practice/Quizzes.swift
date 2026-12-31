@@ -1,12 +1,10 @@
 import BattleCore
 import Foundation
 
-/// A quiz to open. The router shows it over everything else.
-enum QuizRequest: Hashable, Identifiable {
-    /// One kind of question, without an end; or only those missed before.
-    case drill(PracticeQuiz, isReview: Bool = false)
-    /// Rounds against teams of three. It grows out of the card that opened it.
-    case team(from: ZoomSource? = nil)
+/// Rounds to open. The router shows them over everything else, and they grow out of the card that opened them.
+struct QuizRequest: Hashable, Identifiable {
+    let kind: Round.Kind
+    var source: ZoomSource?
 
     var id: Self { self }
 }
@@ -28,48 +26,62 @@ extension AppModel {
         return try await Quizzes.make(rankings: rankings, moves: moves, species: species)
     }
 
+    /// Makes what the user knows out of the results of the older quizzes, once. Without a word if it cannot be done now: the results
+    /// stay, and it is tried again before anything new is saved.
+    func takeOverPracticeHistory() async {
+        guard data.hasOldHistory, let quizzes = try? await quizzes() else { return }
+        let today = environment.today()
+        _ = await reasonNotToSave { quizzes.takeOverHistory(in: &$0, on: today) }
+    }
+
     /// Changes with the data that `quizzes()` reads.
     var quizDataVersion: String { "\(game?.simulated.currentHash ?? "") \(updates.status.rankingsDay)" }
 }
 
-extension PracticeQuiz {
-    var title: String {
-        switch self {
-        case .moveCountGreat, .moveCountUltra, .moveCountMaster: "\(league!.label) League move counts"
-        case .timing: "Move timing"
-        case .types: "Type effectiveness"
-        }
-    }
-}
-
 /// The questions that the game data on this phone gives. Needs no network.
 struct Quizzes: Sendable {
-    struct NoQuestions: Error {}
-
-    let moveCounts: [League: MoveCountQuiz]
-    let timing: TimingQuiz
-    let types = TypeQuiz()
+    let moves: Moves
+    /// Of every league.
+    let rankings: [League: Rankings]
     /// Without a league that has no three Pokemon to ask about.
     let teams: [League: Roster]
+    let timing: TimingMoves?
 
     static func make(rankings: [League: Rankings], moves: Moves, species: SpeciesTable) async throws -> Quizzes {
         try await Task.detached {
-            guard let timing = TimingQuiz(rankings: League.allCases.compactMap { rankings[$0] }, moves: moves) else { throw NoQuestions() }
             var teams: [League: Roster] = [:]
             for (league, list) in rankings { teams[league] = Roster(list, moves: moves, species: species, league: league) }
-            return Quizzes(moveCounts: rankings.compactMapValues { MoveCountQuiz(rankings: $0, moves: moves) }, timing: timing, teams: teams)
+            return Quizzes(moves: moves, rankings: rankings, teams: teams, timing: TimingMoves(rankings: ordered(rankings), moves: moves))
         }.value
     }
 
-    /// The missed items that can still be asked, most missed first.
-    func missed(_ quiz: PracticeQuiz, in history: PracticeHistory?) -> [PracticeItem] {
-        let misses = (history?[quiz]?.misses ?? []).sorted { $0.count > $1.count }.map(\.item)
-        return switch quiz {
-        case .moveCountGreat, .moveCountUltra, .moveCountMaster:
-            misses.filter { moveCounts[quiz.league!]?.question(for: $0) != nil }
-        case .timing: misses.filter { timing.question(for: $0) != nil }
-        case .types: misses.filter { types.question(for: $0) != nil }
+    private static func ordered(_ rankings: [League: Rankings]) -> [Rankings] { League.allCases.compactMap { rankings[$0] } }
+
+    /// What to ask next. Nil if the data has too little to ask about.
+    /// - Parameters:
+    ///   - rematch: The round to play once more against the same team.
+    ///   - data: What the user knows and the streak come from here.
+    func round(_ kind: Round.Kind, in league: League, rematch: Round? = nil, _ data: UserData, on today: PracticeDay,
+               using random: inout some QuizRandomness) -> Round? {
+        let mastery = data.mastery ?? Mastery(), streak = mastery.streak
+        let byDue: DueOrder = { mastery.byDue($0, moves: moves, on: today) }
+        if case .drill(.timing) = kind { return timing.map { .timing($0, streak: streak, byDue: byDue, using: &random) } }
+        guard let roster = teams[league] else { return nil }
+        return switch kind {
+        case .drill(.counts): .counts(roster, streak: streak, byDue: byDue, using: &random)
+        case .drill(.types): .types(roster, streak: streak, byDue: byDue, using: &random)
+        default:
+            Round(rematch?.team ?? roster.nextTeam(mastery, on: today), streak: streak, isRematch: rematch != nil,
+                  avoiding: Set(rematch?.slots.flatMap(\.question.items) ?? []), byDue: byDue, using: &random)
         }
+    }
+
+    func wall(_ league: League, _ data: UserData) -> WallState? {
+        rankings[league].map { WallState(rankings: $0, mastery: data.mastery ?? Mastery(), moves: moves) }
+    }
+
+    func takeOverHistory(in data: inout UserData, on today: PracticeDay) {
+        data.takeOverHistory(moves: moves, rankings: Self.ordered(rankings), on: today)
     }
 }
 

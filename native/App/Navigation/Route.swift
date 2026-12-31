@@ -9,6 +9,8 @@ enum Route: Hashable {
     case entries
     case target(TargetRef)
     case compare(CompareRequest)
+    /// How far the user is with each of the top 100 of the league.
+    case wall
 }
 
 /// One at a time, over whatever tab is showing.
@@ -59,11 +61,12 @@ enum Destination: Hashable {
         case ("settings", nil): self = .sheet(.settings(nil))
         case ("quiz", let name?):
             if name == "team" {
-                self = .quiz(.team())
+                self = .quiz(QuizRequest(kind: .team))
             } else {
-                guard let quiz = PracticeQuiz(rawValue: name) else { return nil }
-                self = .quiz(.drill(quiz))
+                guard let drill = Round.Drill(rawValue: name) else { return nil }
+                self = .quiz(QuizRequest(kind: .drill(drill)))
             }
+        case ("wall", nil): self = .push(.practice, [.wall])
         case ("entries", nil): self = .push(.box, [.entries])
         case ("check", let pin): self = .sheet(.check(CheckRequest(pin ?? "")))
         case ("import", nil): self = .sheet(.importSummary)

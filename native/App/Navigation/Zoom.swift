@@ -21,6 +21,16 @@ struct RouteLink<Label: View>: View {
     }
 }
 
+/// A card that opens rounds, which grow out of it.
+struct QuizSource: ViewModifier {
+    let id: String
+    let namespace: Namespace.ID?
+
+    func body(content: Content) -> some View {
+        if let namespace { content.matchedTransitionSource(id: id, in: namespace) } else { content }
+    }
+}
+
 /// Gives a screen its namespace. The root view applies it to every screen.
 private struct ZoomScope: ViewModifier {
     @Namespace private var namespace
@@ -47,11 +57,7 @@ struct QuizZoom: ViewModifier {
     let request: QuizRequest
 
     func body(content: Content) -> some View {
-        if case .team(let source?) = request {
-            content.zoomDestination(from: source).interactiveDismissDisabled()
-        } else {
-            content
-        }
+        content.zoomDestination(from: request.source).interactiveDismissDisabled()
     }
 }
 

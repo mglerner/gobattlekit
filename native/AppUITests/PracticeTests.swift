@@ -1,6 +1,6 @@
 import XCTest
 
-/// Plays seeded quizzes: seed 5 in Great League first asks about Azumarill (6 Bubbles for Play Rough).
+/// Plays seeded rounds: seed 12 in Great League is against Mimikyu, Cramorant and Melmetal.
 @MainActor
 final class PracticeTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
@@ -33,98 +33,26 @@ final class PracticeTests: XCTestCase {
         add(picture)
     }
 
-    /// From the practice tab through three questions to the summary, a review round, and the history.
-    func testPlaysThreeQuestionsToTheSummary() {
-        let app = launch("-fixture", "empty", "-route", "practice", "-seed", "5")
-        expect("practice.quiz.move_count_great", "Not played yet", in: app)
-        element("practice.quiz.move_count_great", in: app).tap()
-        for (number, question) in Self.questions.enumerated() {
-            expect("quiz.prompt", question.prompt, in: app)
-            let right = answer(question.answer, in: app)
-            // Double taps throughout: they neither score twice nor skip a question.
-            right.doubleTap()
-            expect("quiz.score", "\(3 * number + 3) of \(3 * number + 3) points", in: app)
-            expect("quiz.score", "Streak \(number + 1)", in: app)
-            // The next question comes by itself.
-        }
-        element("quiz.end", in: app).tap()
-        expect("quiz.summary.score", "100%, 9 of 9 points", in: app)
-        XCTAssertFalse(element("quiz.review", in: app).exists)
-        keep("summary", of: app)
-        element("close", in: app).tap()
-        expect("practice.quiz.move_count_great", "Best 100% over 3 questions, best streak 3", in: app)
-    }
+    /// The questions of seed 12 before the calls.
+    private static let answers = [("Dragon attack into Mimikyu", "Resisted"), ("How many to charge Play Rough", "8"), ("Fire attack into Cramorant", "Resisted"), ("How many to charge Surf", "6"),
+                                  ("How many Peck until the next one?", "6"), ("Ground attack into Melmetal", "Super effective"), ("How many to charge Dynamic Punch", "5"), ("What does it have the energy for?", "Double Iron Bash")]
 
-    /// The first questions of seed 5.
-    private static let questions = [
-        (prompt: "Azumarill", answer: "6"), (prompt: "Altaria", answer: "13"), (prompt: "Gourgeist", answer: "2"),
-    ]
-
-    func testWrongPickIsDisabledAndCostsOneTry() {
-        let app = launch("-fixture", "empty", "-route", "quiz:move_count_great", "-seed", "5")
-        expect("quiz.tries", "3 tries, 3 points for the first", in: app)
-        let wrong = answer("5", in: app)
-        wrong.doubleTap()
-        expect("quiz.tries", "Not that one. 2 tries left, 2 points", in: app)
-        XCTAssertFalse(wrong.isEnabled)
-        XCTAssertEqual(wrong.value as? String, "Wrong")
-        answer("6", in: app).tap()
-        expect("quiz.score", "2 of 3 points", in: app)
-        expect("quiz.prompt", "Altaria", in: app)
-
-        element("quiz.end", in: app).tap()
-        element("quiz.missed.0", in: app).tap()
-        XCTAssertEqual(element("quiz.missed.0", in: app).value as? String, "Open")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '66 after 6, but only 55 after 5'")).firstMatch.exists)
-        XCTAssertTrue(app.staticTexts["You said: 5"].exists)
-        keep("missed question open", of: app)
-        element("quiz.review", in: app).tap()
-        expect("quiz.score", "Question 1 of 1", in: app)
-        expect("quiz.prompt", "Azumarill", in: app)
-        answer("6", in: app).tap()
-        expect("quiz.summary.score", "100%, 3 of 3 points", in: app)
-        element("close", in: app).tap()
-        // Right on the first try, so no longer missed.
-        expect("practice.quiz.move_count_great", "Best 66% over 1 question", in: app)
-        XCTAssertFalse(element("practice.review.move_count_great", in: app).exists)
-    }
-
-    func testTouchHoldsTheAnswer() {
-        let app = launch("-fixture", "empty", "-route", "quiz:type", "-seed", "9")
-        let first = element("quiz.prompt", in: app)
-        XCTAssertTrue(first.waitForExistence(timeout: 20))
-        let prompt = first.label
-        element("quiz.answer.0", in: app).tap()
-        first.tap()  // within the 1.5 seconds
-        XCTAssertFalse(app.wait(for: .notRunning, timeout: 4))
-        XCTAssertEqual(first.label, prompt)
-        element("quiz.next", in: app).tap()
-        let moved = expectation(for: NSPredicate(format: "label != %@", prompt), evaluatedWith: first)
-        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 10), .completed)
-    }
-
-    // MARK: Against a team
-
-    /// The questions of seed 5: Mimikyu, Cramorant, Melmetal.
-    private static let teamAnswers = [("Normal attack into Mimikyu", "Resisted"), ("Shadow Sneak", "7"), ("Flying attack into Cramorant", "Neutral"),
-                                      ("Fly", "6"), ("Fighting attack into Melmetal", "Super effective")]
-
-    /// From the card through a whole round, with the calls in the form without a clock.
+    /// From the card through a whole round, with the calls in the form without a clock, to the wall and the next team.
     func testPlaysARoundAgainstATeam() {
-        let app = launch("-fixture", "empty", "-route", "practice", "-seed", "5", "-stillCalls")
-        XCTAssertTrue(element("practice.team.play", in: app).waitForExistence(timeout: 20))
+        let app = launch("-fixture", "empty", "-route", "practice", "-seed", "12", "-stillCalls")
+        expect("practice.wall", "Light up the wall", in: app)
         element("practice.team.play", in: app).tap()
-        for (number, question) in Self.teamAnswers.enumerated() {
+        for (number, question) in Self.answers.dropLast().enumerated() {
             expect("quiz.prompt", question.0, in: app)
             answer(question.1, in: app).tap()
             expect("quiz.streak", "\(number + 1) in a row", in: app)
         }
         // A swipe down does not end the round.
-        expect("quiz.prompt", "Melmetal uses Thunder Shock", in: app)
+        expect("quiz.prompt", "What does it have the energy for?", in: app)
         app.swipeDown(velocity: .fast)
-        // "Show me" is a miss, and waits.
+        // "Show me" is a miss, and waits. So near the end it does not come back.
         element("quiz.show", in: app).tap()
-        expect("quiz.reveal", "It takes", in: app)
+        expect("quiz.reveal", "Only Double Iron Bash", in: app)
         element("quiz.next", in: app).tap()
 
         expect("quiz.prompt", "Melmetal is attacking. Tap when Double Iron Bash is ready.", in: app)
@@ -136,44 +64,100 @@ final class PracticeTests: XCTestCase {
         expect("quiz.reveal", "One early: 28 of 35.", in: app)
         element("quiz.next", in: app).tap()
 
-        expect("quiz.summary.score", "6 of 8 right the first time", in: app)
+        expect("quiz.summary.score", "8 of 10 right the first time", in: app)
+        expect("quiz.summary.wall", "3 new. You can count none of the top 100 yet.", in: app)
+        expect("quiz.summary.records", "Longest run yet: 7", in: app)
+        XCTAssertFalse(element("quiz.summary.unsaved", in: app).exists)
         keep("team summary", of: app)
         element("quiz.missed.1", in: app).tap()
         XCTAssertEqual(element("quiz.missed.1", in: app).value as? String, "Open")
         element("quiz.rematch", in: app).tap()
         expect("quiz.prompt", "Mimikyu", in: app)
         element("quiz.end", in: app).tap()  // nothing answered: no summary
-        // The three were played.
-        XCTAssertTrue(element("practice.team.play", in: app).waitForExistence(timeout: 10))
+
+        // The three were met, and it is others' turn.
+        expect("practice.wall", "0 known, 3 met, 97 not met", in: app)
         XCTAssertFalse(app.staticTexts["Mimikyu"].exists)
+        element("practice.wall", in: app).tap()
+        expect("wall.tile.1", "Number 2, Mimikyu. Ghost and Fairy. Met.", in: app)
+        expect("wall.tile.4", "Not met.", in: app)
+        keep("wall", of: app)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(element("practice.team.play", in: app).waitForExistence(timeout: 10))
+    }
+
+    /// Ten answers, whichever, to the end and another ten. A miss waits; a right answer goes on by itself.
+    func testPlaysADrill() {
+        let app = launch("-fixture", "empty", "-route", "practice", "-seed", "5")
+        XCTAssertTrue(element("practice.drill.timing", in: app).waitForExistence(timeout: 20))
+        element("practice.drill.timing", in: app).tap()
+        expect("quiz.prompt", "Both fast moves start together, with no pauses. You: Metal Claw, 2 turns. They: Volt Switch, 4 turns.", in: app)
+        // "Show me" and "Got it", ten times and at most twice more for those that come back.
+        for _ in 0..<12 where !element("quiz.summary.score", in: app).exists {
+            element("quiz.show", in: app).tap()
+            XCTAssertTrue(element("quiz.next", in: app).waitForExistence(timeout: 10))
+            element("quiz.next", in: app).tap()
+            _ = element("quiz.show", in: app).waitForExistence(timeout: 2)
+        }
+        expect("quiz.summary.score", "0 of 10 right the first time", in: app)
+        XCTAssertFalse(element("quiz.rematch", in: app).exists)
+        element("quiz.again", in: app).tap()
+        expect("quiz.prompt", "Throw after which of your moves?", in: app)
     }
 
     /// The live pad with its clock: not tapping is late.
     func testLiveCallRunsOut() {
-        let app = launch("-fixture", "empty", "-route", "quiz:team", "-seed", "5")
-        for question in Self.teamAnswers {
+        let app = launch("-fixture", "empty", "-route", "quiz:team", "-seed", "12")
+        for question in Self.answers {
             expect("quiz.prompt", question.0, in: app)
             answer(question.1, in: app).tap()
         }
-        expect("quiz.prompt", "Melmetal uses Thunder Shock", in: app)
-        element("quiz.show", in: app).tap()
-        expect("quiz.reveal", "It takes", in: app)
-        element("quiz.next", in: app).tap()
         XCTAssertTrue(element("quiz.pad", in: app).waitForExistence(timeout: 5))
         expect("quiz.reveal", "One late. It was ready after 4.", in: app)
     }
 
-    /// All answers can be reached, and the explanation read, in the largest text.
+    /// What was answered is kept when the app goes to the background and is closed there.
+    func testSavesInTheBackground() {
+        let app = launch("-fixture", "empty", "-route", "quiz:team", "-seed", "12")
+        for question in Self.answers.prefix(2) {
+            expect("quiz.prompt", question.0, in: app)
+            answer(question.1, in: app).tap()
+        }
+        expect("quiz.prompt", "Fire attack into Cramorant", in: app)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        // The round goes on where it was, and its end counts nothing twice.
+        expect("quiz.prompt", "Fire attack into Cramorant", in: app)
+        element("quiz.end", in: app).tap()
+        expect("quiz.summary.score", "2 of 2", in: app)
+        expect("quiz.summary.wall", "1 new.", in: app)
+        element("close", in: app).tap()
+        expect("practice.wall", "0 known, 1 met, 99 not met", in: app)
+    }
+
+    /// Results of the quizzes before schema version 3 are taken over on opening.
+    func testOpensAnOldFile() {
+        let app = launch("-fixture", "practice-old", "-route", "practice")
+        // The two moves of a missed count, and no question about lost data.
+        XCTAssertTrue(element("practice.team.play", in: app).waitForExistence(timeout: 20))
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Azumarill"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    /// The answers and the explanation can be reached in the largest text, and a call has no clock there.
     func testLargestText() {
-        let app = launch("-fixture", "empty", "-route", "quiz:move_count_great", "-seed", "5", "-textSize", "AX5")
-        let right = answer("6", in: app)
-        XCTAssertTrue(right.waitForExistence(timeout: 20))
-        for _ in 0..<8 where !right.isHittable { app.swipeUp(velocity: .slow) }
-        right.tap()
-        expect("quiz.reveal", "Right: 6", in: app)
-        app.swipeUp(velocity: .slow)
-        keep("answer AX5 scrolled", of: app)
-        element("quiz.next", in: app).tap()
-        expect("quiz.prompt", "Altaria", in: app)
+        let app = launch("-fixture", "empty", "-route", "quiz:team", "-seed", "12", "-textSize", "AX5")
+        for question in Self.answers {
+            expect("quiz.prompt", question.0, in: app)
+            let right = answer(question.1, in: app)
+            XCTAssertTrue(right.isHittable)
+            right.tap()
+            XCTAssertTrue(element("quiz.reveal", in: app).waitForExistence(timeout: 10))
+            element("quiz.next", in: app).tap()  // nothing goes on by itself
+        }
+        XCTAssertTrue(element("quiz.move", in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(element("quiz.pad", in: app).exists)
+        keep("call AX5", of: app)
     }
 }

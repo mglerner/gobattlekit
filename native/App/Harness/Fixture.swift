@@ -10,8 +10,12 @@ enum Fixture: String {
     case box
     /// 3000 imported Pokemon of several hundred species.
     case big
-    /// An empty box, but quizzes played before.
+    /// An empty box, but a few rounds were played: some Pokemon met and none known.
     case practice
+    /// Four weeks of practice: many known, some due again.
+    case practiceMany = "practice-many"
+    /// The data of schema version 2, with results of the quizzes that the app had then.
+    case practiceOld = "practice-old"
     /// What a player who used the Python app finds on the first launch: its files, and nothing of this app's.
     case legacy
     /// The same with damaged files and targets.
@@ -38,11 +42,13 @@ enum Fixture: String {
         let documents = folder.appending(path: "Documents")
         // Now, because the harness may put a shared file there before the data is opened.
         try? FileManager.default.removeItem(at: folder)
-        return AppEnvironment(folder: { folder }, documents: { documents }) { store in
+        return AppEnvironment(folder: { folder }, documents: { documents }, prepare: { store in
             guard !FileManager.default.fileExists(atPath: folder.appending(path: "user-data.json").path) else { throw CocoaError(.fileWriteFileExists) }
             try await self.fill(store, folder)
-        }
+        }, today: { Self.today })
     }
+
+    private static let today = PracticeDay("2026-12-28")!
 
     private func fill(_ store: UserDataStore, _ folder: URL) async throws {
         let date = Date(timeIntervalSince1970: 1_798_500_000)  // 28 December 2026
@@ -77,26 +83,9 @@ enum Fixture: String {
                 data.setTarget(species: "Medicham", league: .great, name: "My bulky one",
                                spec: RawJSON(#"{"attack": 105, "defense": 137.5, "stamina": 0}"#)!, at: date)
             }
-        case .practice:
-            try await store.update { data in
-                func play(_ quiz: PracticeQuiz, right: Int, missed: [PracticeItem], daysAgo: Double) {
-                    var random = QuizRandom()
-                    var session = QuizSession(TypeQuiz(), using: &random)
-                    for index in 0..<right + missed.count {
-                        let question = session.question
-                        session.answer(index < right ? question.correctAnswer : question.options.first { $0 != question.correctAnswer }!)
-                        session.advance(using: &random)
-                    }
-                    let results = (0..<right).map { PracticeResult(PracticeItem(.timing, ["\($0)"]), isFirstTry: true) }
-                        + missed.map { PracticeResult($0, isFirstTry: false) }
-                    data.recordPractice(quiz, score: session.score, results: results, isReview: false, at: date - daysAgo * 86400)
-                }
-                play(.moveCountGreat, right: 17, missed: [PracticeItem(.firstCharge, ["azumarill", "BUBBLE", "PLAY_ROUGH"]),
-                                                          PracticeItem(.chargeSequence, ["altaria", "DRAGON_BREATH", "MOONBLAST"]),
-                                                          PracticeItem(.firstCharge, ["blastoise", "BITE", "HYDRO_CANNON"])], daysAgo: 0)
-                play(.timing, right: 9, missed: [PracticeItem(.timing, ["DRAGON_TAIL", "THUNDER_FANG"])], daysAgo: 6)
-                play(.types, right: 24, missed: [], daysAgo: 20)
-            }
+        case .practice: try await store.update { try play(in: &$0, daysAgo: [3, 1, 1, 1], hasDrill: false) }
+        case .practiceMany: try await store.update { try play(in: &$0, daysAgo: Array((1...28).reversed()), hasDrill: true) }
+        case .practiceOld: try write(["user-data.json": oldPracticeData], in: folder)
         case .targets:
             try await Fixture.box.fill(store, folder)
             try await store.update { $0.targets += try targetsFixture() }
@@ -123,6 +112,31 @@ enum Fixture: String {
         }
     }
 
+    /// Real rounds in Great League, one a day, with a miss now and then.
+    private func play(in data: inout UserData, daysAgo: [Int], hasDrill: Bool) throws {
+        let game = try GameData.bundledOnly(), files = try PvPokeLibrary.Bundled.inApp()
+        let moves = Moves(gamemaster: try files.data(.gamemaster))!
+        let rankings = Rankings(try files.data(PvPokeFile(rankings: .great)), species: game.species)!
+        let quizzes = Quizzes(moves: moves, rankings: [.great: rankings], teams: [.great: Roster(rankings, moves: moves, species: game.species, league: .great)!], timing: nil)
+        var random = QuizRandom(SeededGenerator(state: 3)), asked = 0
+        for ago in daysAgo {
+            let day = Self.today.adding(-ago)
+            for kind in hasDrill ? [Round.Kind.team, .drill(.counts), .drill(.counts)] : [.team] {
+                var round = quizzes.round(kind, in: .great, data, on: day, using: &random)!
+                while !round.isOver {
+                    asked += 1
+                    if case .call(let call) = round.question {
+                        round.answer(.call(after: call.charge.moves))
+                    } else {
+                        round.answer(round.question.options.first { round.question.isRight($0) == !asked.isMultiple(of: 13) })
+                    }
+                    round.advance()
+                }
+                data.record(round, in: .great, moves: moves, on: day)
+            }
+        }
+    }
+
     /// Files by path, dated June 2026.
     private func write(_ files: [String: String], in folder: URL) throws {
         for (path, text) in files {
@@ -133,6 +147,16 @@ enum Fixture: String {
         }
     }
 }
+
+/// As the app saved it before schema version 3, with a miss of each kind.
+private let oldPracticeData = """
+    {"format":"gobattlekit-user-data","schemaVersion":2,"data":{"imported":[],"manual":[],"targets":[],"prunedTargets":[],"unreadableTargets":[],"preferences":{"skippedIntros":[],"bestBuddy":false,\
+    "showGeneratedTargets":true,"selectedLeague":"great"},"practiceHistory":{"records":{\
+    "move_count_great":{"bestStreak":11,"lastPlayed":820000000,"misses":[{"count":2,"item":{"ids":["azumarill","BUBBLE","PLAY_ROUGH"],"kind":"firstCharge"}},\
+    {"count":1,"item":{"ids":["altaria","DRAGON_BREATH","MOONBLAST"],"kind":"chargeSequence"}}],"sessions":4},\
+    "timing":{"bestStreak":3,"lastPlayed":820000000,"misses":[{"count":1,"item":{"ids":["DRAGON_TAIL","THUNDER_FANG"],"kind":"timing"}}],"sessions":1},\
+    "type":{"bestStreak":17,"lastPlayed":820000000,"misses":[{"count":1,"item":{"ids":["dragon","fairy"],"kind":"typeEffectiveness"}}],"sessions":1}}}}}
+    """
 
 extension GameData {
     /// What comes with the app.
