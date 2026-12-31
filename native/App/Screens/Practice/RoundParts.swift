@@ -266,14 +266,18 @@ struct VerdictTile: View {
     let isRight: Bool
     @Environment(\.dynamicTypeSize) private var type
 
+    /// Three lines, one size for the two small ones.
+    private var isTight: Bool { verdict.details.count > 1 && !type.isAccessibilitySize }
+
     var body: some View {
         HStack(spacing: Spacing.m) {
             if !type.isAccessibilitySize { VerdictMark(isRight ? .met : .missed, size: 34, draws: hasMotion) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(verdict.headline).typeRole(isRight ? .question : .figure).foregroundStyle(.ink).lineLimit(type.isAccessibilitySize ? nil : 1)
-                ForEach(verdict.details, id: \.self) { Text($0).typeRole(verdict.details.count > 1 && !type.isAccessibilitySize ? .note : .detail).foregroundStyle(.inkSoft) }
+                ForEach(verdict.details, id: \.self) { Text($0).typeRole(isTight ? .note : .detail).foregroundStyle(.inkSoft) }
             }
-            .lineLimit(type.isAccessibilitySize ? nil : 2).minimumScaleFactor(type.isAccessibilitySize ? 1 : 0.55)
+            .dynamicTypeSize(...(isTight ? DynamicTypeSize.large : .accessibility5))
+            .lineLimit(type.isAccessibilitySize ? nil : isTight ? 1 : 2).minimumScaleFactor(type.isAccessibilitySize ? 1 : 0.55)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)

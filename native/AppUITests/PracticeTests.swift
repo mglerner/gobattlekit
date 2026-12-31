@@ -116,6 +116,14 @@ final class PracticeTests: XCTestCase {
         expect("quiz.reveal", "One late.", in: app)
     }
 
+    /// A right call with all its motion: the color comes, and leaves the result.
+    func testRightCallEndsInItsResult() {
+        let app = launch("-fixture", "empty", "-route", "quiz:team", "-seed", "12", "-play", "on*8,right")
+        expect("quiz.reveal", "Right on time.", in: app)
+        XCTAssertTrue(element("quiz.next", in: app).waitForExistence(timeout: 5))
+        keep("right call", of: app)
+    }
+
     /// What was answered is kept when the app goes to the background and is closed there.
     func testSavesInTheBackground() {
         let app = launch("-fixture", "empty", "-route", "quiz:team", "-seed", "12")

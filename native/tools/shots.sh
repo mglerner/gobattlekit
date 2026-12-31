@@ -235,7 +235,7 @@ for one in dark:umbreon:3 normal:lopunny:1 electric:electrode_hisuian:1 rock:cra
     IFS=: read -r type id steps <<< "$one"
     shot "stage-$type" -fixture empty -route quiz:team -seed 12 -team "$id,cramorant,melmetal" -play "on*$steps"
 done
-shot stage-ice         -fixture empty -route quiz:team -league ultra -seed 12 -team walrein,cramorant,melmetal -play on
+shot stage-ice         -fixture empty -route quiz:team -league ultra -seed 12 -team walrein_shadow,cramorant,melmetal -play on*3
 # The drills.
 both drill-counts     -fixture practice-many -route quiz:counts -seed 5
 shot drill-counts-missed -fixture practice-many -route quiz:counts -seed 5 -play on,few

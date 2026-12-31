@@ -334,7 +334,8 @@ private struct RoundScreen: View {
                     HStack(spacing: Spacing.s) { ForEach(opponent?.types ?? [], id: \.self) { TypeChip($0, isOnHero: true) } }
                 }
                 place(190, 74, .leading) { words }
-                if let cells { place(265, 59) { cells } }
+                // The rail of "What can it throw?" has marks on top.
+                if let cells { place(isCanThrow ? 265 : 271, 59) { cells } }
                 place(330, 92, .bottom) { rail }
             }
         }

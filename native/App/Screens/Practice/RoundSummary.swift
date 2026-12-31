@@ -142,7 +142,7 @@ struct RoundSummary: View {
             if isDrill {
                 Rectangle().fill(round.kind.gradient(league))
                 GeometryReader { geometry in
-                    let level = isShown ? Self.level(round.right, of: max(round.answered, 1)) : 0, top = geometry.size.height * (1 - level)
+                    let level = isShown ? Self.level(round.right, of: max(round.answered, 1), highest: 0.69) : 0, top = geometry.size.height * (1 - level)
                     Rectangle().fill(.black.opacity(0.62)).frame(height: top)
                     Rectangle().fill(.white.opacity(level > 0 && level < 1 ? 0.95 : 0)).frame(height: 2.5).offset(y: top)
                 }
@@ -171,8 +171,8 @@ struct RoundSummary: View {
         return Self.level(score.right, of: score.answered)
     }
 
-    /// Less than all of them never comes up to the clock, whose digits the line would cross.
-    private static func level(_ right: Int, of answered: Int) -> Double { right == answered ? 1 : 0.78 * Double(right) / Double(answered) }
+    /// Less than all of them stays under the clock and the buttons, which the line would cross.
+    private static func level(_ right: Int, of answered: Int, highest: Double = 0.78) -> Double { right == answered ? 1 : highest * Double(right) / Double(answered) }
 
     private var done: some View {
         HStack {
@@ -288,8 +288,8 @@ struct RoundSummary: View {
                             if let before = report.before.tiles.first(where: { $0.id == one.id }), let after = report.after.tiles.first(where: { $0.id == one.id }) {
                                 let changes = before.standing != after.standing
                                 ZStack {
-                                    WallTile(one.types, before.standing, size: 52).opacity(hasLanded ? 0 : 1)
-                                    WallTile(one.types, after.standing, size: 52).opacity(hasLanded ? 1 : 0)
+                                    WallTile(one.types, before.standing, size: 46).opacity(hasLanded ? 0 : 1)
+                                    WallTile(one.types, after.standing, size: 46).opacity(hasLanded ? 1 : 0)
                                 }
                                 .rotation3DEffect(.degrees(hasLanded && changes && hasMotion && !reduceMotion ? 360 : 0), axis: (x: 0, y: 1, z: 0))
                                 .animation(hasMotion && !reduceMotion ? .spring(duration: 0.5, bounce: 0.2).delay(0.1 * Double(index)) : nil, value: hasLanded)
