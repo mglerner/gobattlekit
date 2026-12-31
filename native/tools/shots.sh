@@ -186,6 +186,7 @@ shot team-count-shown $team -play on,show
 shot team-count-AX    $team -play on -textSize AX5
 shot team-count-missed-AX $team -play on,few -textSize AX5
 shot team-count-met   -fixture practice-many -route quiz:team -seed 12 -play on
+shot team-can-met     -fixture practice-many -route quiz:team -seed 12 -team mimikyu,cramorant,melmetal -play on*7
 shot team-again       $team -play on,few,next,on*2
 both team-next        $team -play on*4
 both team-next-right  $team -play on*4,right
@@ -228,6 +229,7 @@ shot team-end-low     $team -play on,show$(printf ",next,show%.0s" 1 2 3 4 5 6 7
 shot team-end-many    -fixture practice-many -route quiz:team -seed 12 -play on*10
 shot team-end-notice  $team -play on*2,wrong,end -share box
 shot team-end-early   $team -play on*2,wrong,end
+shot team-end-early-right $team -play on*3,end
 shot team-end-AX      $team -play on,wrong,next,on*7,early,next,on -textSize AX5
 # A stage in the colors of each type that has its own. Flying and Steel are in the team above.
 # Some of them come second, because the third question needs energy left over.
