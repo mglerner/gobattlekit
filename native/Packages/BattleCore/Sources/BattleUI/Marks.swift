@@ -274,6 +274,8 @@ extension PokemonType {
     /// The same far from where it starts.
     public var floodDepth: Color { Palette.flood(self)[1].color }
     static let floodContrast = 3.4
+    /// How much white the large symbol and the bands on a flood add to it.
+    public static let floodSymbolShare = 0.07, floodBandShare = 0.1
 
     /// White text can stand on it.
     public var fill: Color { swatch.light.behindWhite(5.2).color }

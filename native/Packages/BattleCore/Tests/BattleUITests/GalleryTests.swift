@@ -87,6 +87,8 @@ import Testing
                 Rail(.empty(charge, showsCost: true), note: "from 0 energy")
                 Rail(.counted(charge, 6), name: "Bubble", costName: "Play Rough")
                 Rail(.counted(charge, 4))
+                Rail(.called(charge, 7), height: 64)
+                Rail(.empty(EnergyCharge(start: 6, gain: 11, cost: 60), showsCost: true), note: "6 left over", topNote: "The first Play Rough took 6", height: 60)
                 Rail(.counted(charge, 8))
                 Rail(.counted(EnergyCharge(gain: 5, cost: 60), 14))
                 Rail(.live(EnergyCharge(start: 7, gain: 13, cost: 45), 2.6), name: "Hex", height: 64)
@@ -160,6 +162,10 @@ import Testing
         // Only large text stands on a flood.
         for type in PokemonType.allCases {
             for color in Palette.flood(type) { #expect(color.contrast(with: RGB(0xFFFFFF)) >= 3.3, "white on \(type.name) flood") }
+            // Also where the large symbol is behind the words, and on Steel a band too.
+            var under = Palette.flood(type)[0].mixed(with: RGB(0xFFFFFF), PokemonType.floodSymbolShare)
+            if type == .steel { under = under.mixed(with: RGB(0xFFFFFF), PokemonType.floodBandShare) }
+            #expect(under.contrast(with: RGB(0xFFFFFF)) >= 3, "white on the symbol of the \(type.name) flood")
             #expect(type.tile.contrast(with: RGB(0xFFFFFF)) >= 3, "symbol on \(type.name) tile")
             // The gold blocks and their rail on the middle of the stage.
             #expect(Palette.gold.light.contrast(with: Palette.stage(type)[1]) >= 3, "gold on \(type.name) stage")

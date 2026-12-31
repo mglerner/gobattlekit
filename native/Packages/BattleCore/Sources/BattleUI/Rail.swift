@@ -12,6 +12,8 @@ public struct RailContent: Equatable, Sendable {
     var underWay = 0.0
     /// Moves that were not needed: dashed blocks.
     var extra = 0
+    /// Moves that finished after the line was reached: solid blocks with a rim.
+    var late = 0
     /// Draws the line where the charged move is ready.
     var cost: Int?
     /// Before the answer: the line stands there, and nothing is made of it.
@@ -27,6 +29,11 @@ public struct RailContent: Equatable, Sendable {
     /// The player's number of moves against what it takes.
     public static func counted(_ charge: EnergyCharge, _ count: Int) -> Self {
         Self(start: charge.start, gain: charge.gain, done: min(count, charge.moves), extra: max(count - charge.moves, 0), cost: charge.cost)
+    }
+
+    /// The moves that finished before the player's tap, against what it takes. Here also those past the line did.
+    public static func called(_ charge: EnergyCharge, _ count: Int) -> Self {
+        Self(start: charge.start, gain: charge.gain, done: min(count, charge.moves), late: max(count - charge.moves, 0), cost: charge.cost)
     }
 
     /// So many moves that have finished.
@@ -47,7 +54,7 @@ public struct RailContent: Equatable, Sendable {
 
 /// Energy as a rail that fast moves fill block by block, up to the line where the charged move is ready. White and gold, for a stage.
 ///
-/// Solid gold is there: paler what was left over, with a white rim what is more than needed. A dashed outline is not there: what is missing, or a
+/// Solid gold is there: paler what was left over, with a white rim what is more than needed or came after the line. A dashed outline is not there: what is missing, or a
 /// move that was not needed, which has its number.
 public struct Rail: View {
     let content: RailContent
@@ -55,7 +62,7 @@ public struct Rail: View {
     let costName: String?
     let isAnimated: Bool
     let dropsLine: Bool
-    let note: String?
+    let note, topNote: String?
     let hasWords: Bool
     let height: CGFloat
     let liquid: ((Double) -> AnyView)?
@@ -68,11 +75,12 @@ public struct Rail: View {
     ///   - isAnimated: The blocks land one after the other when the rail appears.
     ///   - dropsLine: Only the line comes in, on blocks that were there before.
     ///   - note: Under the left end.
+    ///   - topNote: Above the right end.
     ///   - hasWords: Not at accessibility text sizes, where they would need more room than there is.
     ///   - liquid: Fills the blocks up to a share of the length, instead of plain gold. It is cut to the blocks, so it can never seem to reach further than they do.
-    public init(_ content: RailContent, name: String? = nil, costName: String? = nil, isAnimated: Bool = false, dropsLine: Bool = false, note: String? = nil,
+    public init(_ content: RailContent, name: String? = nil, costName: String? = nil, isAnimated: Bool = false, dropsLine: Bool = false, note: String? = nil, topNote: String? = nil,
                 hasWords: Bool = true, height: CGFloat = 46, liquid: ((Double) -> AnyView)? = nil) {
-        (self.content, self.name, self.costName, self.isAnimated, self.dropsLine, self.note) = (content, name, costName, isAnimated, dropsLine, note)
+        (self.content, self.name, self.costName, self.isAnimated, self.dropsLine, self.note, self.topNote) = (content, name, costName, isAnimated, dropsLine, note, topNote)
         (self.hasWords, self.height, self.liquid) = (hasWords, height, liquid)
         _isShown = State(initialValue: !isAnimated && !dropsLine)
     }
@@ -82,8 +90,15 @@ public struct Rail: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            if hasWords, let name { Text(name).typeRole(.number).lineLimit(1) }
-            if hasWords, !content.costs.isEmpty {
+            if hasWords, name != nil || topNote != nil {
+                HStack(spacing: Spacing.m) {
+                    if let name { Text(name) }
+                    Spacer(minLength: 0)
+                    if let topNote { Text(topNote).opacity(0.9) }
+                }
+                .typeRole(.number).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            if !content.costs.isEmpty {
                 // Whose line it is, by the symbol of its type.
                 ZStack(alignment: .leading) {
                     ForEach(content.costs, id: \.id) { move in
@@ -108,6 +123,12 @@ public struct Rail: View {
                             .opacity(lineIsShown ? 1 : 0).animation(landing(content.done), value: isShown)
                     }
                 }
+            } else if !content.costs.isEmpty {
+                ZStack(alignment: .leading) {
+                    ForEach(content.costs, id: \.id) { move in AtPlace(x: place(Double(move.energy))) { Text("\(move.energy)").typeRole(.number) } }
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)  // the two stand side by side
+                .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
             }
         }
         .foregroundStyle(.white)
@@ -131,12 +152,13 @@ public struct Rail: View {
 
     private func bar(_ width: CGFloat) -> some View {
         let start = Double(content.start), gain = Double(content.gain), inner = height - 10
+        let filled = max(start + gain * (Double(content.done + content.late + content.extra) + content.underWay), content.isAsking ? 0 : Double(content.cost ?? 0))
         return ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.black.opacity(0.28))
             RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.24), lineWidth: 1)
             ZStack(alignment: .leading) {
-                // A scale: a mark every 10 energy.
-                ForEach(1..<10) { ten in
+                // A scale: a mark every 10 energy, on what is empty.
+                ForEach((1..<10).filter { Double($0 * 10) > filled }, id: \.self) { ten in
                     Capsule().fill(.white.opacity(ten == 5 ? 0.42 : 0.24)).frame(width: 1.5, height: ten == 5 ? inner * 0.42 : inner * 0.26).frame(height: inner, alignment: .bottom)
                         .offset(x: (width - 10) * Double(ten) / 10 - 0.75)
                 }
@@ -171,6 +193,13 @@ public struct Rail: View {
                         number(index + 1, size)
                     }
                     .opacity(isShown ? 1 : 0).animation(landing(index), value: isShown)
+                }
+                ForEach(froms(content.done..<content.done + content.late), id: \.index) { index, from in
+                    part(from, from + gain, width) { shape, size in
+                        shape.fill(.gold)
+                        shape.strokeBorder(.white, lineWidth: 2.5)
+                        number(index + 1, size).foregroundStyle(.onGold)
+                    }
                 }
                 ForEach(content.costs, id: \.id) { mark(Double($0.energy), width) }
                 if let cost = content.cost.map(Double.init) { line(cost, reached: start + Double(content.done) * gain, width) }

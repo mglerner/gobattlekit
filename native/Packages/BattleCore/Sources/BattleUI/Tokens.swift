@@ -141,11 +141,21 @@ enum Palette {
     }
 
     /// Fills the screen for a moment, under large white words: near the point where it starts, and far from it.
+    /// Hand-picked where the stage is too: brighter than its light end and as pure, never mixed with white.
     static func flood(_ type: PokemonType) -> [RGB] {
-        guard let ramp = ramp(type) else { return [type.swatch.light.behindWhite(PokemonType.floodContrast), type.swatch.light.behindWhite(5.2)] }
-        var first = ramp[0]
-        while first.mixed(with: RGB(0xFFFFFF), 0.02).contrast(with: RGB(0xFFFFFF)) > PokemonType.floodContrast { first = first.mixed(with: RGB(0xFFFFFF), 0.02) }
-        return [first, ramp[1]]
+        let colors: [UInt32]
+        switch type {
+        case .steel: colors = [0x2F86B5, 0x0F2350]
+        case .dark: colors = [0x8664D6, 0x231A5C]
+        case .normal: colors = [0xB8705A, 0x4A2048]
+        case .electric: colors = [0xC87000, 0x5A1E48]
+        case .ice: colors = [0x008CB4, 0x0C3A8C]
+        case .rock: colors = [0xA87A18, 0x4A2438]
+        case .ground: colors = [0xC8641A, 0x5A1C34]
+        case .flying: colors = [0x5A7AE6, 0x26288C]
+        default: return [type.swatch.light.behindWhite(PokemonType.floodContrast), type.swatch.light.behindWhite(5.2)]
+        }
+        return colors.map(RGB.init)
     }
 }
 
