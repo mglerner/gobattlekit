@@ -59,6 +59,14 @@ final class SettingsAndSearchTests: XCTestCase {
         let app = launch("-fixture", "box", "-network", "offline", "-route", "settings:data")
         wait(for: "settings.data.state", containing: "could not be reached", in: app)
         XCTAssertTrue(element("settings.data.gamemaster", in: app).label.contains("came with the app"))
+        for league in ["great", "ultra"] {
+            let simulated = element("settings.data.simulated.\(league)", in: app)
+            for _ in 0..<6 where !simulated.exists { app.swipeUp() }
+            XCTAssertTrue(simulated.label.contains("Simulated Dec 19, 2026, for level 50"), simulated.label)
+        }
+        XCTAssertFalse(element("settings.data.simulated.master", in: app).exists)
+        let refresh = element("settings.data.refresh", in: app)
+        for _ in 0..<6 where !refresh.exists || !refresh.isHittable { app.swipeDown() }
         element("settings.data.refresh", in: app).tap()
         wait(for: "settings.data.state", containing: "could not be reached", in: app)
 

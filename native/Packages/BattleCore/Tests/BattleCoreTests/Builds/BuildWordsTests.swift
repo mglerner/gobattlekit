@@ -374,7 +374,8 @@ import Testing
         for page in buildPages {
             for preset in page.builds.presets.values {
                 for region in preset.builds.map(\.region) + preset.families {
-                    #expect(!region.plainRule.contains(/Atk|Def |>=|<=|\*/), "\(region.rule)")
+                    #expect(!region.plainRule.contains(/Atk|Def |>=|<=|\*/), "\(region.rule ?? "none")")
+                    #expect(region.plainRule.hasPrefix("No simple stat rule: ") == (region.rule == nil))
                     // The short form has as many bounds, or there is none.
                     if let pills = region.pills { #expect(pills.count == region.plainRule.split(separator: " and ").count && !pills.contains { $0.contains(/[<>*]/) }) }
                 }
@@ -382,8 +383,19 @@ import Testing
         }
     }
 
+    @Test func whereItIsFrom() {
+        let builds = buildPage("altaria-great-league").builds, vintage = bundledBuilds.vintage
+        #expect(builds.basis(date: "Dec 19, 2026", levelCap: 50) == "Simulated Dec 19, 2026 by pogodives.com: 67 opponents, its own battle AI, level 50 at most.")
+        #expect(builds.basis(date: nil, levelCap: 50) == "Simulated by pogodives.com: 67 opponents, its own battle AI, level 50 at most.")
+        #expect(builds.countsNote(date: "Dec 19, 2026", levelCap: 50)
+            == "These counts are only of simulated battles that IVs decide, against top opponents. Simulated Dec 19, 2026 by pogodives.com, level 50 at most.")
+        #expect(builds.countsNote(date: nil, levelCap: 50).hasSuffix(" Simulated by pogodives.com, level 50 at most."))
+        #expect(vintage.simulated(from: "Dec 19, 2026", to: "Dec 19, 2026") == "Simulated Dec 19, 2026, for level 50")
+        #expect(vintage.simulated(from: "Dec 19, 2026", to: "Dec 20, 2026") == "Simulated Dec 19, 2026 to Dec 20, 2026, for level 50")
+    }
+
     /// What a card is titled and promises, over every bundled page: only a build proper is called one, and the numbers are those of
-    /// pogodives.com's own text.
+    /// pogodives.com.
     @Test func cardsInPlainWords() throws {
         var kinds: Set<String> = []
         for page in buildPages {
@@ -395,8 +407,8 @@ import Testing
                     kinds.insert(region.title.replacing(/\d+\/\d+\/\d+/, with: "x"))
                     let promise = build?.promise(in: preset, of: page.builds) ?? region.promise(of: page.builds)
                     #expect(!promise.contains(/material|--/))
-                    let numbers = promise.matches(of: /\d+ of (?:the )?\d+/).map { $0.output.replacing("the ", with: "") }
-                    if preset.preset != .oneShield { for number in numbers { #expect(region.guarantees.contains(number), "\(number) in \(region.guarantees)") } }
+                    #expect(promise.contains("\(region.guaranteed) of \(preset.preset == .allShields || build == nil ? "the " : "")\(page.builds.decisionMatchups)"), "\(promise)")
+                    if let build, preset.preset != .allShields { #expect(promise.contains("\(build.guaranteedInPreset) of the \(preset.decisionMatchups) ")) }
                     if let caveat = region.plainCaveat { #expect(caveat.hasPrefix("Close, not exact: the rule ") && !caveat.contains(/extra|%/)) }
                 }
             }

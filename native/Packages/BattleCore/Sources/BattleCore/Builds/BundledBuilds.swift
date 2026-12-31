@@ -33,7 +33,7 @@ public struct SpreadSet: Hashable, Sendable {
     public func contains(_ ivs: IVs) -> Bool { bits[ivs.index / 8] >> (ivs.index % 8) & 1 == 1 }
 }
 
-/// Spreads that all win the same matchups. The texts are pogodives.com's own.
+/// Spreads that all win the same matchups. The rules are pogodives.com's own.
 ///
 /// This is a REACHABLE region, not a strict target. Being in it says nothing about a `Target`; only
 /// `TargetChecker` can say that a spread meets one.
@@ -43,24 +43,24 @@ public struct BuildRegion: Hashable, Sendable {
         public let stamina, defense: Double
     }
 
+    /// How far a rule is off.
+    public struct RuleError: Hashable, Sendable {
+        /// Spreads that the rule lets in and the region does not have.
+        public let extra: Int
+        /// Spreads of the region that the rule shuts out.
+        public let missed: Int
+    }
+
     /// Such as "Build 1 (primary)" or "Family around 5/5/12".
     public let name: String
     /// The region itself. `rule` only describes it.
     public let spreads: SpreadSet
-    /// Such as "Def >= 130.20 and HP >= 186". It can say that no rule fits.
-    public let rule: String
-    /// How far the rule is off, such as "96% of the same spreads (0 extra, 17 missed)". Show it with the rule,
-    /// which is otherwise untrue for some spreads. Nil if the rule is exact or there is none.
-    public let ruleCaveat: String?
-    /// The steps of a rule that names a Def/HP staircase.
+    /// Such as "Def >= 130.20 and HP >= 186". Nil if no simple rule fits.
+    public let rule: String?
+    /// Show it with the rule, which is otherwise untrue for some spreads. Nil if the rule is exact or there is none.
+    public let ruleError: RuleError?
+    /// The steps of a rule with "Def >= d(HP)", where the defense needed depends on the HP.
     public let steps: [Step]
-    public let notes: [String]
-    /// Such as "18 of 37 in 0v0 / 1v1 / 2v2 shields; 33 of 69 overall, 0 of them material; ...".
-    public let guarantees: String
-    /// The guaranteed matchup that the fewest other spreads win.
-    public let rarestWin: String?
-    /// What another build of the preset guarantees and this one does not.
-    public let givesUp: String?
     /// How many decision matchups every member wins, over all shield scenarios.
     public let guaranteed: Int
 }
@@ -101,8 +101,6 @@ public struct PresetBuilds: Hashable, Sendable {
     public let preset: BuildPreset
     /// Such as "Even shields (0v0, 1v1, 2v2)".
     public let label: String
-    /// The page's answer in a few sentences.
-    public let summary: String
     /// Matchups, in the shield scenarios that the preset counts, that the IVs decide.
     public let decisionMatchups: Int
     /// In the page's order: Build 1 first, the wide one last.
@@ -122,6 +120,8 @@ public struct SpeciesBuilds: Hashable, Sendable {
     public let moveset: DiveMoveset
     /// The page's folder at pogodives.com, such as "azumarill-great-league".
     public let page: String
+    /// ISO date on which its battles were simulated. Nil if the site does not know.
+    public let simulatedDate: String?
     public let opponents: Int
     /// Matchups, over all shield scenarios, that the IVs decide.
     public let decisionMatchups: Int
@@ -132,12 +132,7 @@ public struct SpeciesBuilds: Hashable, Sendable {
 public struct BuildVintage: Hashable, Sendable {
     /// Equal to those of the .pgdx files that show the same battles.
     public let stamps: DiveStamps
-    /// The gopvpsim checkout the builds were read with, which can be newer than the one that made them.
-    public let gopvpsimCommit: String
-    /// ISO date of PvPoke's rankings.
-    public let rankingsDate: String
-    /// ISO date on which the last page was written.
-    public let renderedDate: String
+    /// The league's. pogodives.com publishes no builds for best buddies, at level 51.
     public let levelCap: Double
 }
 
@@ -162,12 +157,11 @@ public struct BundledBuilds: Sendable {
     /// that region, its spreads would be placed wrongly.
     public init?(_ json: Data) {
         guard let head = try? JSONDecoder().decode(Head.self, from: json), head.format == "gobattlekit-builds",
-              head.version == 1, let file = try? JSONDecoder().decode(File.self, from: json) else { return nil }
+              head.version == 2, let file = try? JSONDecoder().decode(File.self, from: json) else { return nil }
         let vintage = file.vintage
         self.vintage = BuildVintage(
             stamps: DiveStamps(engineHash: vintage.engine_hash, gamemasterHash: vintage.gamemaster_hash),
-            gopvpsimCommit: vintage.gopvpsim_commit, rankingsDate: vintage.rankings_date,
-            renderedDate: vintage.rendered_date, levelCap: vintage.level_cap)
+            levelCap: vintage.level_cap)
         var unreadable = 0
         var leagues: [League: [SpeciesID: [SpeciesBuilds]]] = [:]
         for (name, species) in file.leagues {
@@ -192,6 +186,15 @@ public struct BundledBuilds: Sendable {
 
     /// More than one if gopvpsim splits the species, as it does Minior (Core).
     public func all(for id: SpeciesID, in league: League) -> [SpeciesBuilds] { leagues[league]?[id] ?? [] }
+
+    /// The first and the last day, as ISO dates, on which the battles of a league's builds were simulated. Nil without builds, or if
+    /// the site does not know the day of each.
+    public func simulatedDates(in league: League) -> ClosedRange<String>? {
+        let dates = species(in: league).flatMap { all(for: $0, in: league) }.map(\.simulatedDate)
+        let known = dates.compactMap(\.self)
+        guard known.count == dates.count, let first = known.min(), let last = known.max() else { return nil }
+        return first...last
+    }
 
     /// Sorted by id.
     public func species(in league: League) -> [SpeciesID] {
@@ -239,34 +242,32 @@ private struct Lossy<Value: Decodable>: Decodable {
 
 private struct File: Decodable {
     struct Vintage: Decodable {
-        let gopvpsim_commit, engine_hash, gamemaster_hash, rankings_date, rendered_date: String
+        let engine_hash, gamemaster_hash: String
         let level_cap: Double
     }
 
     /// A build or a family.
     struct Region: Decodable {
-        let role, name, rule, guarantees: String
+        let role, name: String
         let size, mask, sure: Int
-        let approx, rarest, gives_up: String?
+        let rule: String?
+        /// Spreads that the rule lets in, and that it misses.
+        let rule_off: [Int]?
         let steps: [[Double]]?
-        let notes: [String]?
         // Only builds have these.
         let sure_counted, sure_material, sure_all_modes, modes: Int?
         let best: [Int]?
 
         func region(_ masks: [SpreadSet?]) -> BuildRegion? {
-            guard masks.indices.contains(mask), let spreads = masks[mask], spreads.count == size else { return nil }
+            guard masks.indices.contains(mask), let spreads = masks[mask], spreads.count == size, rule_off?.count ?? 2 == 2,
+                  rule != nil || rule_off == nil && steps == nil else { return nil }
             var steps: [BuildRegion.Step] = []
             for step in self.steps ?? [] {
                 guard step.count == 2 else { return nil }
                 steps.append(.init(stamina: step[0], defense: step[1]))
             }
-            // gopvpsim rounds the share, so a rule that is off by a few spreads comes as "100% of the same
-            // spreads (1 extra, 3 missed)". A caveat is only there when the rule is not exact: never say 100%.
-            let caveat = approx.map { $0.hasPrefix("100% ") ? "over 99% " + $0.dropFirst(5) : $0 }
-            return BuildRegion(name: name, spreads: spreads, rule: rule, ruleCaveat: caveat, steps: steps,
-                               notes: notes ?? [], guarantees: guarantees, rarestWin: rarest, givesUp: gives_up,
-                               guaranteed: sure)
+            return BuildRegion(name: name, spreads: spreads, rule: rule,
+                               ruleError: rule_off.map { .init(extra: $0[0], missed: $0[1]) }, steps: steps, guaranteed: sure)
         }
 
         func build(_ masks: [SpreadSet?]) -> Build? {
@@ -280,7 +281,7 @@ private struct File: Decodable {
     }
 
     struct Preset: Decodable {
-        let label, summary: String
+        let label: String
         let decisions_counted: Int
         let builds: [Region]
         let families: [Region]?
@@ -290,13 +291,14 @@ private struct File: Decodable {
             let families = (families ?? []).compactMap { $0.region(masks) }
             guard !builds.isEmpty, builds.count == self.builds.count, families.count == self.families?.count ?? 0,
                   Set(builds.map(\.role)).count == builds.count else { return nil }
-            return PresetBuilds(preset: preset, label: label, summary: summary, decisionMatchups: decisions_counted,
+            return PresetBuilds(preset: preset, label: label, decisionMatchups: decisions_counted,
                                 builds: builds, families: families)
         }
     }
 
     struct Page: Decodable {
         let dive_species, moveset, page: String
+        let simulated: String?
         let shadow: Bool
         let opponents, decisions: Int
         let presets: [String: Lossy<Preset>]
@@ -310,7 +312,7 @@ private struct File: Decodable {
                 readable[known] = preset.value?.decoded(known, masks)
             }
             let builds = SpeciesBuilds(diveSpecies: dive_species, isShadow: shadow,
-                                       moveset: DiveMoveset(label: moveset), page: page, opponents: opponents,
+                                       moveset: DiveMoveset(label: moveset), page: page, simulatedDate: simulated, opponents: opponents,
                                        decisionMatchups: decisions, presets: readable)
             return (builds, presets.count - readable.count)
         }

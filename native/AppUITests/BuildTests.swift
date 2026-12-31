@@ -55,6 +55,7 @@ final class BuildTests: XCTestCase {
         compare.tap()
         expect("compare.summary", contains: "simulated battles", in: app)
         XCTAssertTrue(expect("compare.assumptions", in: app).label.contains("no switching"))
+        expect("compare.assumptions", contains: "battle AI, simulated Dec 19, 2026.", in: app)
         let difference = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'compare.opponent.'")).firstMatch
         reveal(difference, in: app)
         XCTAssertTrue(difference.label.contains("instead of"), difference.label)

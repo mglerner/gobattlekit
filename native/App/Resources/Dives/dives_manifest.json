@@ -3,7 +3,6 @@
  "version": 2,
  "engine_hash": "3aacd3306fd3",
  "gamemaster_hash": "03e5a8ab48f4",
- "rankings_date": "2026-12-19",
  "files": [
   {
    "file": "Aegislash_Blade_great.m0.core.d347b864.pgdx",
@@ -24,7 +23,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3938509244,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:03:44"
   },
   {
    "file": "Aegislash_Shield_great.m0.core.937767f7.pgdx",
@@ -45,7 +45,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 200510959,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:03:22"
   },
   {
    "file": "Altaria_great.m0.core.09a0653b.pgdx",
@@ -66,7 +67,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1109200068,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:24:11"
   },
   {
    "file": "Altaria_great_shadow.m0.core.651fdd8c.pgdx",
@@ -87,7 +89,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3765647474,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:34:35"
   },
   {
    "file": "Ampharos_ultra.m0.core.d258a5e1.pgdx",
@@ -108,7 +111,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 465170481,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:41:47"
   },
   {
    "file": "Ampharos_ultra_shadow.m0.core.f8bed8fb.pgdx",
@@ -129,7 +133,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2590874917,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:01:25"
   },
   {
    "file": "Annihilape_great.m0.core.1549829e.pgdx",
@@ -150,7 +155,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1068465693,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:53:33"
   },
   {
    "file": "Annihilape_great_shadow.m0.core.24cf33e6.pgdx",
@@ -171,7 +177,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2557949442,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:39:30"
   },
   {
    "file": "Annihilape_ultra.m0.core.515b5795.pgdx",
@@ -192,7 +199,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 144313300,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:16:40"
   },
   {
    "file": "Araquanid_great.m0.core.fcc31143.pgdx",
@@ -213,7 +221,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3329899143,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:40:13"
   },
   {
    "file": "Araquanid_great_shadow.m0.core.fe1c7074.pgdx",
@@ -234,7 +243,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3571117908,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:49:37"
   },
   {
    "file": "Aromatisse_ultra.m0.core.1291cc47.pgdx",
@@ -255,7 +265,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3020527127,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T10:03:53"
   },
   {
    "file": "Azumarill_great.m0.core.8b5d459d.pgdx",
@@ -276,7 +287,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2026817599,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:45:20"
   },
   {
    "file": "Bellibolt_ultra.m0.core.ffc3b1cf.pgdx",
@@ -297,7 +309,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1711050538,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:10:41"
   },
   {
    "file": "Blastoise_great.m0.core.1b6f5da6.pgdx",
@@ -318,7 +331,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1746529259,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:59:24"
   },
   {
    "file": "Blastoise_ultra.m0.core.2a7ca25e.pgdx",
@@ -339,7 +353,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1426431056,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:04:49"
   },
   {
    "file": "Charjabug_great.m0.core.f48d83f2.pgdx",
@@ -360,7 +375,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 66273321,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:46:33"
   },
   {
    "file": "Charjabug_great_shadow.m0.core.168b0f06.pgdx",
@@ -381,7 +397,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3016850320,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:51:47"
   },
   {
    "file": "Clefable_great.m0.core.bf510926.pgdx",
@@ -402,7 +419,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1188823950,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:23:32"
   },
   {
    "file": "Clefable_ultra.m0.core.75f3f750.pgdx",
@@ -423,7 +441,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1856203364,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:40:54"
   },
   {
    "file": "Clodsire_great.m0.core.c7c75d47.pgdx",
@@ -444,7 +463,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1817535327,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:27:06"
   },
   {
    "file": "Corsola_Galarian_great.m0.core.39160826.pgdx",
@@ -465,7 +485,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1859292543,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:26:07"
   },
   {
    "file": "Corviknight_great.m0.core.a20ef4b6.pgdx",
@@ -486,7 +507,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3375841166,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:27:42"
   },
   {
    "file": "Corviknight_great_shadow.m0.core.ae00f421.pgdx",
@@ -507,7 +529,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2720563049,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:29:32"
   },
   {
    "file": "Corviknight_ultra.m0.core.29c46ea2.pgdx",
@@ -528,7 +551,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1566889331,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:15:49"
   },
   {
    "file": "Corviknight_ultra_shadow.m0.core.3f98b958.pgdx",
@@ -549,7 +573,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2336675607,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:28:49"
   },
   {
    "file": "Cradily_great.m0.core.1edbae04.pgdx",
@@ -570,7 +595,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4270331432,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:54:14"
   },
   {
    "file": "Cradily_ultra_shadow.m0.core.f6fd6fa3.pgdx",
@@ -591,7 +617,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3046124822,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:47:55"
   },
   {
    "file": "Cramorant_great.m0.core.dd5fdc62.pgdx",
@@ -612,7 +639,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1477061416,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:20:11"
   },
   {
    "file": "Cramorant_ultra.m0.core.3b2eb34e.pgdx",
@@ -633,7 +661,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2908318315,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:25:19"
   },
   {
    "file": "Cresselia_ultra.m0.core.499ca173.pgdx",
@@ -654,7 +683,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1915550350,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:35:41"
   },
   {
    "file": "Cresselia_ultra_shadow.m0.core.e54e3ea1.pgdx",
@@ -675,7 +705,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1540981283,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:24:43"
   },
   {
    "file": "Deoxys_Defense_great.m0.core.bd186b4e.pgdx",
@@ -696,7 +727,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2182052812,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:50:16"
   },
   {
    "file": "Deoxys_Defense_ultra.m0.core.c969be42.pgdx",
@@ -717,7 +749,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1120302940,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:05:35"
   },
   {
    "file": "Dondozo_great.m0.core.7fba09da.pgdx",
@@ -738,7 +771,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1381099680,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:52:23"
   },
   {
    "file": "Dondozo_ultra.m0.core.e5ab99ec.pgdx",
@@ -759,7 +793,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 819018961,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:54:39"
   },
   {
    "file": "Dunsparce_great.m0.core.bbd54bec.pgdx",
@@ -780,7 +815,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3586359314,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:41:56"
   },
   {
    "file": "Dusknoir_ultra.m0.core.98b5da73.pgdx",
@@ -801,7 +837,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 212683414,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:42:07"
   },
   {
    "file": "Dusknoir_ultra_shadow.m0.core.188e9f9a.pgdx",
@@ -822,7 +859,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 179172490,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:58:08"
   },
   {
    "file": "Electrode_Hisuian_great.m0.core.77abf306.pgdx",
@@ -843,7 +881,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1173555362,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:47:11"
   },
   {
    "file": "Empoleon_great.m0.core.441032bf.pgdx",
@@ -864,7 +903,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3931893381,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:41:02"
   },
   {
    "file": "Empoleon_great_shadow.m0.core.abe255ce.pgdx",
@@ -885,7 +925,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4207267543,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:42:42"
   },
   {
    "file": "Empoleon_ultra.m0.core.14dca1bf.pgdx",
@@ -906,7 +947,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4127438288,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:37:31"
   },
   {
    "file": "Empoleon_ultra_shadow.m0.core.63289042.pgdx",
@@ -927,7 +969,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3336038706,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:39:02"
   },
   {
    "file": "Fearow_great.m0.core.82777724.pgdx",
@@ -948,7 +991,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1266122425,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:37:32"
   },
   {
    "file": "Feraligatr_great.m0.core.86527253.pgdx",
@@ -969,7 +1013,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 513521636,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:47:43"
   },
   {
    "file": "Feraligatr_ultra.m0.core.c109dfab.pgdx",
@@ -990,7 +1035,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2693902743,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:03:01"
   },
   {
    "file": "Feraligatr_ultra_shadow.m0.core.6815f360.pgdx",
@@ -1011,7 +1057,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1292108689,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:01:38"
   },
   {
    "file": "Florges_great.m0.core.1b4f0b9f.pgdx",
@@ -1032,7 +1079,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1189625536,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:25:28"
   },
   {
    "file": "Florges_ultra.m0.core.2418698f.pgdx",
@@ -1053,7 +1101,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3442620951,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:58:08"
   },
   {
    "file": "Forretress_ultra.m0.core.f02015a9.pgdx",
@@ -1074,7 +1123,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3832038425,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:20:41"
   },
   {
    "file": "Forretress_ultra_shadow.m0.core.5b919023.pgdx",
@@ -1095,7 +1145,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3870503543,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:55:58"
   },
   {
    "file": "Furret_great.m0.core.2dc77e42.pgdx",
@@ -1116,7 +1167,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 962815271,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:54:56"
   },
   {
    "file": "Giratina_Altered_ultra.m0.core.05d79680.pgdx",
@@ -1137,7 +1189,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2678542092,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:10:46"
   },
   {
    "file": "Giratina_Altered_ultra_shadow.m0.core.c01a4dd3.pgdx",
@@ -1158,7 +1211,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3290412823,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:24:49"
   },
   {
    "file": "Golisopod_ultra_shadow.m0.core.9f249140.pgdx",
@@ -1179,7 +1233,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 34418296,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:22:21"
   },
   {
    "file": "Greninja_Mega_ultra.m0.core.08e0f5f1.pgdx",
@@ -1200,7 +1255,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 283698259,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:58:21"
   },
   {
    "file": "Greninja_ultra.m0.core.2842ea58.pgdx",
@@ -1221,7 +1277,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2967696896,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:39:07"
   },
   {
    "file": "Greninja_ultra_shadow.m0.core.e37c5dbd.pgdx",
@@ -1242,7 +1299,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2468938611,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:40:40"
   },
   {
    "file": "Guzzlord_great.m0.core.2e0d8319.pgdx",
@@ -1263,7 +1321,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3250910787,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:32:38"
   },
   {
    "file": "Guzzlord_ultra.m0.core.20e9ce7e.pgdx",
@@ -1284,7 +1343,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3531057766,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:29:18"
   },
   {
    "file": "Hippowdon_great.m0.core.a20b7589.pgdx",
@@ -1305,7 +1365,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4142027759,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:56:48"
   },
   {
    "file": "Hydreigon_great.m0.core.1c8c43a3.pgdx",
@@ -1326,7 +1387,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 253646255,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:58:23"
   },
   {
    "file": "Hydreigon_great_shadow.m0.core.a307c1f7.pgdx",
@@ -1347,7 +1409,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3427390734,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:28:56"
   },
   {
    "file": "Hydreigon_ultra_shadow.m0.core.b4fa88cc.pgdx",
@@ -1368,7 +1431,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 216563886,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:42:13"
   },
   {
    "file": "Jellicent_great.m0.core.f8375394.pgdx",
@@ -1389,7 +1453,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2736695152,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:33:15"
   },
   {
    "file": "Jellicent_ultra.m0.core.539c528c.pgdx",
@@ -1410,7 +1475,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4043404495,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:06:40"
   },
   {
    "file": "Kingdra_great.m0.core.f35d2465.pgdx",
@@ -1431,7 +1497,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2178246287,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:00:04"
   },
   {
    "file": "Kingdra_great_shadow.m0.core.5539d7ce.pgdx",
@@ -1452,7 +1519,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3458499454,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:02:08"
   },
   {
    "file": "Kingdra_ultra.m0.core.278c641f.pgdx",
@@ -1473,7 +1541,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 909925138,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:24:08"
   },
   {
    "file": "Lapras_great.m0.core.0f7e43e6.pgdx",
@@ -1494,7 +1563,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2769301846,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:55:35"
   },
   {
    "file": "Lapras_ultra.m0.core.f909770d.pgdx",
@@ -1515,7 +1585,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3177501455,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:36:13"
   },
   {
    "file": "Lapras_ultra_shadow.m0.core.6b15f037.pgdx",
@@ -1536,7 +1607,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 870118193,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:38:46"
   },
   {
    "file": "Lopunny_great.m0.core.d7583b9a.pgdx",
@@ -1557,7 +1629,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2375326513,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:24:54"
   },
   {
    "file": "Machamp_great_shadow.m0.core.4f77cae0.pgdx",
@@ -1578,7 +1651,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1718961228,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:43:24"
   },
   {
    "file": "Malamar_Mega_great.m0.core.b4648f45.pgdx",
@@ -1599,7 +1673,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2369679784,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:01:26"
   },
   {
    "file": "Malamar_great.m0.core.27098dc2.pgdx",
@@ -1620,7 +1695,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2434279935,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:50:58"
   },
   {
    "file": "Malamar_great_shadow.m0.core.724ed31c.pgdx",
@@ -1641,7 +1717,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1599462716,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:44:05"
   },
   {
    "file": "Malamar_ultra.m0.core.0a9369df.pgdx",
@@ -1662,7 +1739,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 384003787,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:33:22"
   },
   {
    "file": "Malamar_ultra_shadow.m0.core.799ce6a2.pgdx",
@@ -1683,7 +1761,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2212907766,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:58:34"
   },
   {
    "file": "Mantine_great.m0.core.9f0c41bd.pgdx",
@@ -1704,7 +1783,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1580045272,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:52:58"
   },
   {
    "file": "Marowak_great.m0.core.a8c6986d.pgdx",
@@ -1725,7 +1805,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1577439057,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:30:46"
   },
   {
    "file": "Marowak_great_shadow.m0.core.077a6f07.pgdx",
@@ -1746,7 +1827,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2529040466,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:31:25"
   },
   {
    "file": "Medicham_great.m0.core.a9879b77.pgdx",
@@ -1767,7 +1849,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 309169744,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:57:22"
   },
   {
    "file": "Melmetal_great.m0.core.1b147fc3.pgdx",
@@ -1788,7 +1871,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 514327095,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:18:56"
   },
   {
    "file": "Melmetal_ultra.m0.core.cb54e984.pgdx",
@@ -1809,7 +1893,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1297437621,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:31:17"
   },
   {
    "file": "Milotic_ultra_shadow.m0.core.aba20880.pgdx",
@@ -1830,7 +1915,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1428677653,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:37:46"
   },
   {
    "file": "Miltank_ultra.m0.core.2ea477ae.pgdx",
@@ -1851,7 +1937,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 986407872,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:20:14"
   },
   {
    "file": "Mimikyu_great.m0.core.f4d9a464.pgdx",
@@ -1872,7 +1959,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3240186438,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:19:29"
   },
   {
    "file": "Mimikyu_ultra.m0.core.3106825b.pgdx",
@@ -1893,7 +1981,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1499365749,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:48:16"
   },
   {
    "file": "Minior_Core_great.m0.core.dfe50c21.pgdx",
@@ -1914,7 +2003,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 620473506,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:05:25"
   },
   {
    "file": "Minior_Core_only_great.m0.core.75c821b2.pgdx",
@@ -1935,7 +2025,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1177562198,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:06:00"
   },
   {
    "file": "Minior_Core_only_ultra.m0.core.ba939500.pgdx",
@@ -1956,7 +2047,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1430763360,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T10:23:42"
   },
   {
    "file": "Minior_Core_ultra.m0.core.833e91a3.pgdx",
@@ -1977,7 +2069,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1229016754,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T10:20:15"
   },
   {
    "file": "Moltres_Galarian_ultra.m0.core.cf6f2ec3.pgdx",
@@ -1998,7 +2091,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3614633485,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:00:01"
   },
   {
    "file": "Muk_Alolan_great.m0.core.c738fee4.pgdx",
@@ -2019,7 +2113,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3001793988,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:02:44"
   },
   {
    "file": "Muk_Alolan_ultra.m0.core.5bf848b5.pgdx",
@@ -2040,7 +2135,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3522671715,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:37:36"
   },
   {
    "file": "Muk_Alolan_ultra_shadow.m0.core.34276c16.pgdx",
@@ -2061,7 +2157,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2378801376,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:44:10"
   },
   {
    "file": "Ninetales_Alolan_ultra.m0.core.98f380d4.pgdx",
@@ -2082,7 +2179,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2358934953,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:50:19"
   },
   {
    "file": "Ninetales_Alolan_ultra_shadow.m0.core.3560dade.pgdx",
@@ -2103,7 +2201,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1283976661,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:12:35"
   },
   {
    "file": "Ninetales_great.m0.core.364e056c.pgdx",
@@ -2124,7 +2223,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 374246293,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:38:17"
   },
   {
    "file": "Ninetales_great_shadow.m0.core.94c1c562.pgdx",
@@ -2145,7 +2245,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3402925035,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:22:55"
   },
   {
    "file": "Ninetales_ultra.m0.core.26810019.pgdx",
@@ -2166,7 +2267,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1047243053,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:33:38"
   },
   {
    "file": "Oranguru_ultra.m0.core.05f97622.pgdx",
@@ -2187,7 +2289,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2831066132,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:46:50"
   },
   {
    "file": "Primarina_ultra.m0.core.19a38206.pgdx",
@@ -2208,7 +2311,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3205129866,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:39:18"
   },
   {
    "file": "Pyukumuku_great.m0.core.42319a7f.pgdx",
@@ -2229,7 +2333,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 324074126,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:58:42"
   },
   {
    "file": "Quagsire_great.m0.core.ba3b4965.pgdx",
@@ -2250,7 +2355,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1051212487,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:22:02"
   },
   {
    "file": "Quagsire_great_shadow.m0.core.918c8719.pgdx",
@@ -2271,7 +2377,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1939742009,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:21:08"
   },
   {
    "file": "Regidrago_ultra.m0.core.7e6133ff.pgdx",
@@ -2292,7 +2399,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2851345903,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:27:27"
   },
   {
    "file": "Registeel_ultra.m0.core.4c5e3b17.pgdx",
@@ -2313,7 +2421,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 341458135,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:01:42"
   },
   {
    "file": "Rillaboom_great.m0.core.6982c9b6.pgdx",
@@ -2334,7 +2443,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 724006808,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:36:24"
   },
   {
    "file": "Rillaboom_ultra.m0.core.acf451a5.pgdx",
@@ -2355,7 +2465,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 836185502,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:33:45"
   },
   {
    "file": "Runerigus_ultra.m0.core.26c14a6b.pgdx",
@@ -2376,7 +2487,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3041127062,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:11:27"
   },
   {
    "file": "Sableye_Mega_great.m0.core.1e014008.pgdx",
@@ -2397,7 +2509,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2918399340,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:00:46"
   },
   {
    "file": "Sableye_great.m0.core.77cfeeda.pgdx",
@@ -2418,7 +2531,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1845270902,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:48:25"
   },
   {
    "file": "Sableye_great_shadow.m0.core.ee2d2af2.pgdx",
@@ -2439,7 +2553,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3609549576,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:35:21"
   },
   {
    "file": "Seaking_ultra.m0.core.aebfcce7.pgdx",
@@ -2460,7 +2575,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4281080456,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:22:32"
   },
   {
    "file": "Seismitoad_ultra.m0.core.2cf3fc37.pgdx",
@@ -2481,7 +2597,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3403497681,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:13:17"
   },
   {
    "file": "Skeledirge_ultra.m0.core.e05ebe67.pgdx",
@@ -2502,7 +2619,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3299514556,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T06:31:23"
   },
   {
    "file": "Snorlax_ultra.m0.core.b0cef40e.pgdx",
@@ -2523,7 +2641,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2693657678,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:56:18"
   },
   {
    "file": "Snorlax_ultra_shadow.m0.core.c3d3ddd9.pgdx",
@@ -2544,7 +2663,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4076330246,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:24:56"
   },
   {
    "file": "Steelix_ultra.m0.core.b562f416.pgdx",
@@ -2565,7 +2685,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 866505101,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:17:21"
   },
   {
    "file": "Steelix_ultra_shadow.m0.core.1fc4d7bb.pgdx",
@@ -2586,7 +2707,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 536769718,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:30:03"
   },
   {
    "file": "Stunfisk_Galarian_great.m0.core.0a75fb38.pgdx",
@@ -2607,7 +2729,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 8782215,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:38:55"
   },
   {
    "file": "Stunfisk_great.m0.core.453ab881.pgdx",
@@ -2628,7 +2751,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2488315282,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:36:58"
   },
   {
    "file": "Swampert_ultra.m0.core.4b7453ee.pgdx",
@@ -2649,7 +2773,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3846119264,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:32:09"
   },
   {
    "file": "Talonflame_ultra.m0.core.fdbdedb0.pgdx",
@@ -2670,7 +2795,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3777146930,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:48:46"
   },
   {
    "file": "Talonflame_ultra_shadow.m0.core.32d72147.pgdx",
@@ -2691,7 +2817,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3182839044,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:07:36"
   },
   {
    "file": "Thievul_great.m0.core.bf64db71.pgdx",
@@ -2712,7 +2839,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2358207052,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:56:11"
   },
   {
    "file": "Tinkaton_great.m0.core.b639adcf.pgdx",
@@ -2733,7 +2861,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1041982744,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:32:00"
   },
   {
    "file": "Tinkaton_ultra.m0.core.8b65b850.pgdx",
@@ -2754,7 +2883,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1871504816,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:11:50"
   },
   {
    "file": "Togekiss_ultra.m0.core.97feb96f.pgdx",
@@ -2775,7 +2905,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1536144481,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:37:40"
   },
   {
    "file": "Toucannon_ultra.m0.core.589bead1.pgdx",
@@ -2796,7 +2927,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1997596110,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:34:27"
   },
   {
    "file": "Toucannon_ultra_shadow.m0.core.1d5b4ffd.pgdx",
@@ -2817,7 +2949,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3208632314,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:36:19"
   },
   {
    "file": "Toxapex_great.m0.core.7a6b198e.pgdx",
@@ -2838,7 +2971,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 4274622980,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:33:53"
   },
   {
    "file": "Typhlosion_ultra.m0.core.15f8a943.pgdx",
@@ -2859,7 +2993,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 172520015,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:48:57"
   },
   {
    "file": "Typhlosion_ultra_shadow.m0.core.7de15108.pgdx",
@@ -2880,7 +3015,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3798763695,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:50:41"
   },
   {
    "file": "Umbreon_great.m0.core.9aa62658.pgdx",
@@ -2901,7 +3037,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1946547283,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:44:44"
   },
   {
    "file": "Vigoroth_great.m0.core.ad190a85.pgdx",
@@ -2922,7 +3059,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 752930646,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:28:22"
   },
   {
    "file": "Vigoroth_great_shadow.m0.core.2566b291.pgdx",
@@ -2943,7 +3081,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2043180804,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T04:30:09"
   },
   {
    "file": "Virizion_ultra.m0.core.157c8f4e.pgdx",
@@ -2964,7 +3103,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1476455027,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:32:59"
   },
   {
    "file": "Walrein_ultra.m0.core.f493c54f.pgdx",
@@ -2985,7 +3125,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2398630436,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T07:58:25"
   },
   {
    "file": "Walrein_ultra_shadow.m0.core.856a0a26.pgdx",
@@ -3006,7 +3147,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2720157515,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T08:00:35"
   },
   {
    "file": "Wartortle_great.m0.core.a58a2d79.pgdx",
@@ -3027,7 +3169,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3901645153,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:04:25"
   },
   {
    "file": "Weezing_Galarian_ultra.m0.core.54835d44.pgdx",
@@ -3048,7 +3191,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 1923474263,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T09:56:23"
   },
   {
    "file": "Weezing_Galarian_ultra_shadow.m0.core.89600ce1.pgdx",
@@ -3069,7 +3213,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 3411839536,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T10:10:43"
   },
   {
    "file": "Zygarde_Complete_Forme_ultra.m0.core.a3a052e1.pgdx",
@@ -3090,7 +3235,8 @@
     "source": "bake_stamp"
    },
    "header_crc32": 2031063111,
-   "core_file": null
+   "core_file": null,
+   "simulated_at": "2026-12-19T05:36:09"
   }
  ]
 }
