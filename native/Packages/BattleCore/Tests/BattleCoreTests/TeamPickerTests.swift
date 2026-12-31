@@ -151,19 +151,24 @@ import Testing
         func wall(_ mastery: Mastery, _ moves: Moves) -> WallState { WallState(rankings: rankings, mastery: mastery, moves: moves) }
         let moves = try moves()
         let empty = wall(Mastery(), moves)
-        #expect(empty.tiles.allSatisfy { $0.standing == .notMet } && empty.countText == "You can count none of the top 7 yet.")
+        #expect(empty.tiles.allSatisfy { $0.standing == .notMet } && empty.countText == "You have met 0 of the top 7." && empty.title == "Light up the wall")
 
         var mastery = Mastery()
         for charged in ["A", "B"] { mastery.record(.count(fast: "F", charged: charged), isRight: true, as: .firstAsk, moves: moves, on: today) }
         let first = wall(mastery, moves)
         #expect(first.tiles.map(\.standing) == [.met, .met, .met, .met, .met, .notMet, .notMet] && first.knownCount == 0)
-        let team = ["s0", "s2", "s5"].map(SpeciesID.init(rawValue:))
-        #expect(first.newCount(of: team, since: empty) == 2 && first.newCount(of: team, since: first) == 0)
+        #expect(first.newCount(since: empty) == 5 && first.newCount(since: first) == 0 && first.roundText(since: empty) == "5 new tiles." && empty.roundText(since: empty) == nil)
+        #expect(first.roundText(since: first) == "You have met 5 of the top 7.")
 
         for charged in ["A", "B"] { mastery.record(.count(fast: "F", charged: charged), isRight: true, as: .firstAsk, moves: moves, on: today.adding(1)) }
         let second = wall(mastery, moves)
         #expect(second.tiles.map(\.standing) == [.known, .known, .met, .known, .met, .notMet, .notMet])
-        #expect(second.countText == "You can count 3 of the top 7.")
+        #expect(second.countText == "You can count 3 of the top 7." && second.title == second.countText)
+        #expect(second.filledCount(since: first) == 3 && second.roundText(since: first) == "3 tiles filled. You can count 3 of the top 7.")
+        #expect(second.roundText(since: empty) == "3 tiles filled, 5 new. You can count 3 of the top 7." && second.roundText(since: second) == "You can count 3 of the top 7.")
+        // Right on two days in a row: the second day is over, and it is asked again in three.
+        func due(_ day: Int) -> [Bool] { WallState(rankings: rankings, mastery: mastery, moves: moves, on: today.adding(day)).tiles.map(\.isDue) }
+        #expect(second.dueCount == 0 && due(1).allSatisfy { !$0 } && due(9) == [true, true, true, true, true, false, false])
 
         // New game data, then a miss.
         #expect(try wall(mastery, self.moves(65)).tiles.map(\.standing) == [.met, .met, .met, .known, .met, .notMet, .notMet])
@@ -179,18 +184,21 @@ import Testing
     }
 
     @Test func words() throws {
-        for (known, text) in [(0, "You can count none of the top 100 yet."), (1, "You can count 1 of the top 100."),
+        for (known, text) in [(0, "You have met 0 of the top 100."), (1, "You can count 1 of the top 100."),
                               (14, "You can count 14 of the top 100."), (100, "You can count all of the top 100.")] {
             #expect(try wall(known: known, of: 100).countText == text)
         }
         let wall = try wall(known: 14, of: 100)
-        #expect(wall.roundText(new: 3) == "3 new. You can count 14 of the top 100.")
-        #expect(wall.roundText(new: 1) == "1 new. You can count 14 of the top 100.")
-        #expect(wall.roundText(new: 0) == "You can count 14 of the top 100.")
+        #expect(wall.sections.map(\.title) == ["Top 10", "11 to 25", "26 to 50", "51 to 100"] && wall.sections.map(wall.countText(in:)) == ["10 of 10", "4 of 15", "0 of 25", "0 of 50"])
+        #expect(try self.wall(known: 2, of: 30).sections.map(\.places) == [0..<10, 10..<25, 25..<30])
+        for (full, name, form) in [("Shadow Politoed", "Politoed", "Shadow"), ("Ninetales (Alolan)", "Ninetales", "Alolan"), ("Marowak (Alolan) (Shadow)", "Marowak", "Alolan Shadow"),
+                                   ("Zacian (Crowned Sword)", "Zacian", "Crowned Sword"), ("Tapu Fini", "Tapu Fini", nil)] as [(String, String, String?)] {
+            #expect(SplitName(full).name == name && SplitName(full).form == form)
+        }
         #expect(WallState.knownGloss == "Known: right on two different days, not missed since.")
         #expect(WallState.invitation == "Light up the wall")
-        #expect(WallState.invitationDetail == "Each Pokemon you meet fills its tile halfway. Know its counts, and it fills up.")
-        #expect(WallState.rematchNote == "A rematch does not count toward known today.")
+        #expect(WallState.invitationDetail == "Meet one for its corner, know its counts for the rest.")
+        #expect(WallState.rematchNote == "In a rematch, only misses count.")
         #expect(WallState.Standing.allCases.map(\.text) == ["Not met", "Met", "Known"])
         #expect(wall.allText == "All 100" && wall.tallyText == "14 known, 0 met, 86 not met" && !wall.isUnlit)
         #expect(try self.wall(known: 0, of: 7).isUnlit)

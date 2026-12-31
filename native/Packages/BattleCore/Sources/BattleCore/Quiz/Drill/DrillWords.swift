@@ -6,71 +6,112 @@ import Foundation
 public struct DrillVerdict: Hashable, Sendable {
     /// "Not ready after 4: 44 of 60."
     public let headline: String
-    /// At most two short lines.
+    /// At most two short lines. A right answer has none, or one: it is read in a second.
     public let details: [String]
 
+    init(_ headline: String, _ details: String...) { (self.headline, self.details) = (headline, details) }
+
     /// For reading aloud, with whether it was right.
-    public func spoken(isRight: Bool) -> String { ([isRight ? "Right." : "Missed.", headline] + details).joined(separator: " ") }
+    public func spoken(isRight: Bool) -> String { ([isRight ? "Right." : "Missed.", headline] + details).joined(separator: " ").plainSpaces }
+}
+
+extension String {
+    /// A name that no line break divides: "Shadow Sneak".
+    var unbroken: String { replacing(" ", with: "\u{A0}") }
+    /// For reading aloud, and for whoever compares it.
+    public var plainSpaces: String { replacing("\u{A0}", with: " ") }
+}
+
+/// A line of a question. One of its lines is the main one, in larger letters.
+public struct PromptLine: Hashable, Sendable {
+    public let text: String
+    public let isMain: Bool
+
+    fileprivate init(_ text: String, isMain: Bool = false) { (self.text, self.isMain) = (text, isMain) }
 }
 
 extension DrillQuestion {
-    /// Where things stand: "Azumarill uses Bubble."
-    public var setting: String {
+    /// Where things stand, over the question: "4 Thunder Shocks from 0 energy, none spent." Nil if the picture shows it.
+    public var setting: String? {
         switch self {
-        case .read(let question): question.setting
-        case .count(let question): "\(question.opponent.name) uses \(question.opponent.fast.name)."
-        case .nextThrow(let question):
-            "\(question.opponent.name) threw \(question.charged.name) as soon as it could. \(question.charge.start) energy left."
+        case .read, .count, .timing: nil
+        case .nextThrow(let question): "\(question.charged.name.unbroken)! \(question.charge.start) energy left over."
         case .canThrow(let question): question.setting
         case .call(let question): question.setting
-        case .timing(let question):
-            "You: \(question.yours.name), \(turnsText(question.yours.turns)). They: \(question.theirs.name), \(turnsText(question.theirs.turns))."
         }
     }
 
-    public var prompt: String {
+    /// The same with what the picture shows, for reading aloud and for text too large for a picture.
+    public var fullSetting: String {
         switch self {
-        case .read: "How hard does it hit, by type?"
-        case .count(let question): "How many to charge \(question.charged.name), from 0 energy?"
-        case .nextThrow(let question): "How many \(question.opponent.fast.name) until the next one?"
-        case .canThrow: "What does it have the energy for?"
-        case .timing: "Throw after which of your moves?"
-        case .call(let question): "Tap when \(question.isAgain ? "the next " : "")\(question.charged.name) is ready."
+        case .read(let question): "\(question.opponent.name) is \(question.typing)."
+        case .count(let question): "\(question.opponent.name) uses \(question.opponent.fast.name.unbroken), \(CountQuestion.startText)."
+        case .nextThrow, .canThrow: "\(opponent!.name): \(setting!)"
+        case .call(let question): setting ?? "\(question.opponent.name) uses \(question.opponent.fast.name.unbroken)."
+        case .timing(let question):
+            "You: \(question.yours.name.unbroken), \(turnsText(question.yours.turns)). They: \(question.theirs.name.unbroken), \(turnsText(question.theirs.turns))."
+        }
+    }
+
+    /// The question, on one line or two.
+    public var promptLines: [PromptLine] {
+        switch self {
+        case .read(let question): [.init("\(question.attack.name) into \(question.opponent.name.unbroken)", isMain: true), .init("How well does it hit?")]
+        case .count(let question): [.init("How many \(question.opponent.fast.pluralName.unbroken) to"), .init("\(question.charged.name.unbroken)?", isMain: true)]
+        case .nextThrow(let question): [.init("How many \(question.opponent.fast.pluralName.unbroken) to"), .init("the next \(question.charged.name.unbroken)?", isMain: true)]
+        case .canThrow: [.init("What can it throw?", isMain: true)]
+        case .timing: [.init("Throw as their move is about to end.", isMain: true), .init("After which of yours?")]
+        case .call(let question): [.init("Tap when it can throw"), .init(question.charged.name.unbroken, isMain: true)]
+        }
+    }
+
+    /// In one line: "How many Bubbles to Play Rough?"
+    public var prompt: String {
+        let lines = promptLines.map(\.text)
+        return switch self {
+        case .read: lines.joined(separator: ". ")
+        case .call: lines.joined(separator: " ") + "."
+        default: lines.joined(separator: " ")
         }
     }
 
     /// - Parameter answer: Nil if the player asked to be shown.
     public func verdict(on answer: DrillAnswer?) -> DrillVerdict {
         switch (self, answer) {
-        case (.read(let question), _): question.verdict(isRight: answer.map(isRight) ?? false)
-        case (.count(let question), .count(let count)): question.charge.verdict(on: count, question.charged)
-        case (.count(let question), _): question.charge.verdict(on: nil, question.charged)
-        case (.nextThrow(let question), .count(let count)): question.charge.verdict(on: count, question.charged)
-        case (.nextThrow(let question), _): question.charge.verdict(on: nil, question.charged)
-        case (.canThrow(let question), _): question.verdict
-        case (.timing(let question), .timing(let count)): question.verdict(on: count, isRight: question.isRight(after: count))
-        case (.timing(let question), _): question.verdict(on: nil, isRight: true)
+        case (.read(let question), .read(let answer)): question.verdict(on: answer)
+        case (.read(let question), _): question.verdict(on: nil)
+        case (.count(let question), .count(let count)): question.verdict(on: count)
+        case (.count(let question), _): question.verdict(on: nil)
+        case (.nextThrow(let question), .count(let count)): question.verdict(on: count)
+        case (.nextThrow(let question), _): question.verdict(on: nil)
+        case (.canThrow(let question), .canThrow(let choice)): question.verdict(on: choice)
+        case (.canThrow(let question), _): question.verdict(on: nil)
+        case (.timing(let question), .timing(let count)): question.isRight(after: count) ? question.verdict : question.verdict(onMiss: count)
+        case (.timing(let question), _): question.shown
         case (.call(let question), .call(let count)): question.verdict(on: count)
         case (.call(let question), _): question.verdict(on: nil)
         }
     }
 
-    /// The fact in one line, which stays while the next question is asked: "Bubble to Play Rough: 6". Nil for a live question.
-    public var receipt: String? {
+    /// The fact in one line: "Bubble to Play Rough: 6".
+    public var fact: String {
         switch self {
         case .read(let question): "\(question.attack.name) into \(question.typing): \(question.factorText)"
-        case .count(let question): "\(question.opponent.fast.name) to \(question.charged.name): \(question.charge.moves)"
-        case .nextThrow(let question): "\(question.opponent.fast.name) to the next \(question.charged.name): \(question.charge.moves)"
+        case .count(let question): "\(question.opponent.fast.name.unbroken) to \(question.charged.name.unbroken): \(question.charge.moves)"
+        case .nextThrow(let question): "\(question.opponent.fast.name.unbroken) to the next \(question.charged.name.unbroken): \(question.charge.moves)"
         case .canThrow(let question): "\(question.countText): \(question.text(question.answer).lowercasedFirst(if: question.answer == .nothing))"
-        case .timing(let question): question.receipt
-        case .call: nil
+        case .timing(let question): question.fact
+        case .call(let question): "\(question.opponent.fast.name.unbroken) to \(question.isAgain ? "the next " : "")\(question.charged.name.unbroken): \(question.charge.moves)"
         }
     }
 
-    /// The same for the list of what was missed.
-    public var fact: String {
-        guard case .call(let question) = self else { return receipt! }
-        return "\(question.opponent.fast.name) to \(question.isAgain ? "the next " : "")\(question.charged.name): \(question.charge.moves)"
+    /// What stays of this question while the next one is asked. Nil if it would answer half of that one, or read like an answer to it.
+    public func receipt(before next: DrillQuestion) -> String? {
+        switch (self, next) {
+        case (.count(let count), .nextThrow) where items == next.items: "From 0 energy it took \(count.charge.moves)"
+        case (_, .nextThrow), (_, .canThrow), (_, .call), (.call, _): nil
+        default: fact
+        }
     }
 }
 
@@ -99,17 +140,27 @@ extension ReadAnswer {
 extension ReadQuestion {
     /// "Water and Ground"
     var typing: String { opponent.types.map(\.name).joined(separator: " and ") }
-    var setting: String { "\(attack.name) attack into \(opponent.name) (\(typing))." }
 
     /// What all types together make of it: "0.39x".
     public var factorText: String { factorTextOf(steps) }
-    /// "Water 1.6x"
+    /// "1.6x"
     public func factorText(for type: PokemonType) -> String { factorTextOf(attack.effectiveness(against: type).step) }
 
-    fileprivate func verdict(isRight: Bool) -> DrillVerdict {
-        let sum = opponent.types.count == 1 ? "\(typing) takes \(factorText) from \(attack.name)."
-            : opponent.types.map { "\($0.name) \(factorText(for: $0))" }.joined(separator: ", ") + ": \(factorText)."
-        return DrillVerdict(headline: isRight ? "\(answer.text)." : "It is \(answer.text.lowercased()).", details: [sum])
+    /// "Resisted, 0.39x"; after a miss "No, resisted: 0.39x" and why.
+    fileprivate func verdict(on given: ReadAnswer?) -> DrillVerdict {
+        if given == answer { return DrillVerdict("\(answer.text), \(factorText)") }
+        return DrillVerdict(given == nil ? "\(answer.text), \(factorText)" : "No, \(answer.text.lowercased()): \(factorText)", reason)
+    }
+
+    /// "Water is weak to Electric, but Ground resists it twice over." Only the types that change something.
+    var reason: String {
+        let parts = opponent.types.map { (type: $0, step: attack.effectiveness(against: $0).step) }.filter { $0.step != 0 }
+        guard let first = parts.first else { return "\(typing) \(opponent.types.count == 1 ? "takes" : "take") 1x from \(attack.name)." }
+        func clause(_ part: (type: PokemonType, step: Int), _ attack: String) -> String {
+            part.step > 0 ? "\(part.type.name) is weak to \(attack)" : "\(part.type.name) resists \(attack)" + (part.step < -1 ? " twice over" : "")
+        }
+        guard parts.count > 1 else { return clause(first, attack.name) + "." }
+        return clause(first, attack.name) + (first.step.signum() == parts[1].step.signum() ? ", and " : ", but ") + clause(parts[1], "it") + "."
     }
 }
 
@@ -120,58 +171,90 @@ func factorTextOf(_ steps: Int) -> String {
 }
 
 extension DrillQuestion {
-    /// The energies of the fast move and of these charged moves, for reading aloud: "Bubble +11", "Play Rough 60".
+    /// The energies of the fast move and of these charged moves, for reading aloud: "Bubble: +11 energy", "Play Rough needs 60".
     public func facts(of charged: [ChargedMove]) -> [String] {
         guard let fast = opponent?.fast, !charged.isEmpty else { return [] }
-        return ["\(fast.name) +\(fast.energyGain)"] + charged.map { "\($0.name) \($0.energy)" }
+        return ["\(fast.name): +\(fast.energyGain) energy"] + charged.map { "\($0.name) needs \($0.energy)" }
+    }
+
+    /// The same without the names, in the order of the question: "+11 energy, needs 60".
+    public func factsLine(of charged: [ChargedMove]) -> String? {
+        guard let fast = opponent?.fast, !charged.isEmpty else { return nil }
+        return "+\(fast.energyGain) energy, needs \(charged.map { String($0.energy) }.joined(separator: " and "))"
     }
 }
 
 extension FastMove {
-    /// Under its name: "+11 energy"
-    public var gainText: String { "+\(energyGain) energy" }
     /// "1 turn", "3 turns"
     public var turnsText: String { BattleCore.turnsText(turns) }
 }
 
-extension ChargedMove {
-    /// Under its name: "60 energy"
-    public var costText: String { "\(energy) energy" }
+extension CountQuestion {
+    /// Under the left end of the rail.
+    public static let startText = "from 0 energy"
+
+    /// - Parameter count: The player's. Nil if the player asked to be shown.
+    fileprivate func verdict(on count: Int?) -> DrillVerdict {
+        let need = charge.moves, energy = charge.energy(after: need)
+        if count == need { return DrillVerdict("\(need), with \(charge.leftOverText).") }
+        let enough = "\(energy) energy. \(charged.name.unbroken) needs \(charge.cost), \(charge.leftOverText)."
+        guard let count else { return DrillVerdict("It takes \(need).", enough) }
+        if count > need { return DrillVerdict("Sooner: after \(need), not \(count).", "After \(need) it has \(enough)") }
+        return DrillVerdict("Not ready after \(count): \(charge.energy(after: count)) of \(charge.cost).", "It takes \(need): \(energy) energy, \(charge.leftOverText).")
+    }
+}
+
+extension NextThrowQuestion {
+    /// Under the rail while asking: "6 left over"
+    public var startText: String { "\(charge.start) left over" }
+
+    /// "6 again.", or "Only 5." with the reason: what was left over saved one.
+    fileprivate func verdict(on count: Int?) -> DrillVerdict {
+        let need = charge.moves, energy = charge.energy(after: need), saved = "The \(charge.start) left over saved one."
+        if count == need { return DrillVerdict(isSame ? "\(need) again. \(energy) of \(charge.cost)." : "Only \(need). \(saved)") }
+        let why = isSame ? "\(energy) energy. \(charged.name.unbroken) needs \(charge.cost), \(charge.leftOverText)." : saved
+        guard let count else { return DrillVerdict(isSame ? "\(need) again." : "Only \(need).", why) }
+        if count > need { return DrillVerdict("Sooner: after \(need), not \(count).", why) }
+        return DrillVerdict("Not ready after \(count): \(charge.energy(after: count)) of \(charge.cost).", "It takes \(need) again: \(energy) energy.")
+    }
 }
 
 extension EnergyCharge {
-    /// - Parameter count: The player's. Nil if the player asked to be shown.
-    fileprivate func verdict(on count: Int?, _ move: ChargedMove) -> DrillVerdict {
-        guard let count, count != moves else { return DrillVerdict(headline: "It takes \(moves).", details: [energyText(move)]) }
-        if count > moves { return DrillVerdict(headline: "Ready before \(count). It takes \(moves).", details: [energyText(move)]) }
-        return DrillVerdict(headline: "Not ready after \(count): \(energy(after: count)) of \(cost).",
-                            details: ["It takes \(moves): \(energy(after: moves)) energy."])
-    }
+    /// "4 left over", "nothing left over"
+    fileprivate var leftOverText: String { leftOver == 0 ? "nothing left over" : "\(leftOver) left over" }
 }
 
 extension CanThrowQuestion {
     /// "5 Mud Shots"
-    fileprivate var countText: String { "\(count) " + (count == 1 ? opponent.fast.name : opponent.fast.pluralName) }
-    fileprivate var setting: String { "\(opponent.name): \(countText) finished, from 0 energy, nothing thrown yet." }
+    fileprivate var countText: String { "\(count) \((count == 1 ? opponent.fast.name : opponent.fast.pluralName).unbroken)" }
+    fileprivate var setting: String { "\(countText) \(CountQuestion.startText), none spent." }
 
     /// On its tile.
     func text(_ choice: ThrowChoice) -> String {
         switch choice {
         case .nothing: "Nothing yet"
-        case .cheaper: cheaper.name
-        case .either: "\(cheaper.name) or \(dearer.name)"
+        case .cheaper: cheaper.name.unbroken
+        case .either: "\(cheaper.name.unbroken) or \(dearer.name.unbroken)"
         }
     }
 
-    fileprivate var verdict: DrillVerdict {
-        let headline = switch answer {
-        case .nothing: "Nothing yet: \(energy) energy."
-        case .cheaper: "Only \(cheaper.name): \(energy) energy."
-        case .either: "Either one: \(energy) energy."
+    /// After a miss it answers the player's choice: "Not Dynamic Punch: it has 36 of 45."
+    fileprivate func verdict(on choice: ThrowChoice?) -> DrillVerdict {
+        let right = switch answer {
+        case .nothing: "Nothing yet."
+        case .cheaper: "Only \(cheaper.name.unbroken)."
+        case .either: "Either one."
         }
-        let counts = [cheaper, dearer].map { opponent.charge($0).moves }
-        return DrillVerdict(headline: headline, details: ["\(cheaper.name): \(cheaper.energy) energy, after \(counts[0]).",
-                                                          "\(dearer.name): \(dearer.energy) energy, after \(counts[1])."])
+        if choice == answer { return DrillVerdict(right) }
+        let needs = "It has \(energy) energy. \(cheaper.name.unbroken) needs \(cheaper.energy), \(dearer.name.unbroken) \(dearer.energy)."
+        guard let choice else { return DrillVerdict(right, needs) }
+        // The first move that the player misjudged, and the other.
+        let move = misjudged(by: choice)[0], other = move == cheaper ? dearer : cheaper
+        return if choice.rawValue > answer.rawValue {
+            DrillVerdict("Not \(move.name.unbroken): it has \(energy) of \(move.energy).", "\(right) \(other.name.unbroken) needs \(other.energy).")
+        } else {
+            DrillVerdict("\(move.name.unbroken) is ready: \(energy) of \(move.energy).", "\(right) \(other.name.unbroken) needs \(other.energy).")
+        }
     }
 }
 
@@ -185,30 +268,47 @@ extension FastMove {
 }
 
 extension TimingDrillQuestion {
-    /// Over every question.
-    public static let premise = "You already have the energy. Both fast moves start together, with no pauses."
+    /// Once, over the first question.
+    public static let premise = "You have the energy. Both fast moves start together, with no pauses."
     static let sameText = "No difference"
 
     /// "1 or 3"
-    private var goodText: String { goodCounts.map(String.init).joined(separator: " or ") }
+    private func list(_ counts: [Int]) -> String { counts.map(String.init).joined(separator: " or ") }
 
-    /// "3 turns against 2: after 1 or 3"
-    fileprivate var receipt: String {
-        "\(turnsText(yours.turns)) against \(theirs.turns): " + (goodCounts.isEmpty ? "no difference" : "after \(goodText)")
+    /// "3 turns v 2: after 1 or 3"
+    fileprivate var fact: String {
+        "\(turnsText(yours.turns)) v \(theirs.turns): " + (goodCounts.isEmpty ? "no difference" : "after \(list(goodCounts))")
+    }
+
+    /// "only 2 turns are left"
+    private func leftText(after count: Int) -> String {
+        let left = turnsLeft(after: count)
+        return "only \(turnsText(left)) \(left == 1 ? "is" : "are") left in their move"
+    }
+
+    /// After a right answer.
+    fileprivate var verdict: DrillVerdict {
+        guard let good = goodCounts.first else { return DrillVerdict("\(Self.sameText).", "Yours always end when one of theirs does.") }
+        return DrillVerdict("After \(list(goodCounts)).", "Then \(leftText(after: good)).")
+    }
+
+    /// After "Show me".
+    fileprivate var shown: DrillVerdict {
+        guard case .pattern(let pattern) = timing else { return verdict }
+        return DrillVerdict(verdict.headline, verdict.details[0], "It repeats every \(pattern.step) of yours.")
     }
 
     /// - Parameter count: The player's; nil for "No difference".
-    fileprivate func verdict(on count: Int?, isRight: Bool) -> DrillVerdict {
-        guard case .pattern(let pattern) = timing else {
-            return DrillVerdict(headline: "It makes no difference.", details: ["Each of yours ends together with one of theirs."])
-        }
-        let fewest = turnsText(turnsLeft(after: pattern.start))
-        guard !isRight, let count else {
-            return DrillVerdict(headline: "Throw after \(goodText).", details: ["\(fewest) left in their move, the fewest.", "Every \(pattern.step) of yours it is the same again."])
+    fileprivate func verdict(onMiss count: Int?) -> DrillVerdict {
+        guard let good = goodCounts.first else { return verdict }
+        let why = "After \(list(goodCounts)), \(leftText(after: good))."
+        guard let count else {
+            // Against those that leave the most.
+            let most = Self.counts.map(turnsLeft).max()!, others = Self.counts.filter { turnsLeft(after: $0) == most }
+            return DrillVerdict("It does matter.", why, "After \(list(others)), \(most == theirs.turns ? "all " : "")\(most).")
         }
         let left = turnsLeft(after: count)
-        let headline = left == theirs.turns ? "After \(count), their next move begins." : "After \(count): \(turnsText(left)) left in their move."
-        return DrillVerdict(headline: headline, details: ["After \(goodText): only \(fewest) left in their move."])
+        return DrillVerdict(left == theirs.turns ? "After \(count), their next move begins." : "After \(count): \(turnsText(left)) left in their move.", why)
     }
 }
 
@@ -220,28 +320,49 @@ extension String {
 }
 
 extension CallQuestion {
-    fileprivate var setting: String {
-        guard isAgain else { return "\(opponent.name) is attacking." }
-        guard isAfterMiss else { return "Again." }
-        return "As if thrown on time: " + (charge.start == 0 ? "no energy left." : "\(charge.start) energy left.")
+    /// Before the second call: what the first throw left over.
+    fileprivate var setting: String? {
+        guard isAgain else { return nil }
+        let left = charge.start == 0 ? "No energy left." : "\(charge.start) energy left."
+        return isAfterMiss ? "Say you caught it. \(left)" : "\(left) Again!"
     }
 
-    /// Under the name of the move when it was called right: "after 4".
-    public var countText: String { "after \(charge.moves)\(isAgain ? " more" : "")" }
+    private var movesText: String { "\(charge.moves)\(isAgain ? " more" : "") \(charge.moves == 1 ? "move" : "moves")" }
+    private var afterText: String { "after \(charge.moves)\(isAgain ? " more" : "")" }
+
+    /// On the color that fills the screen: "Right on time: 4 moves"
+    public var floodText: String { "Right on time: \(movesText)" }
 
     fileprivate func verdict(on count: Int?) -> DrillVerdict {
-        let need = charge.moves, enough = charge.energyText(charged)
-        guard let count, count != need else { return DrillVerdict(headline: "Ready \(countText).", details: [enough]) }
-        guard count < need else { return DrillVerdict(headline: "One late. It was ready \(countText).", details: [enough]) }
-        return DrillVerdict(headline: "\(numberWord(need - count)) early: \(charge.energy(after: count)) of \(charge.cost).",
-                            details: ["Ready \(countText): \(charge.energy(after: need)) energy."])
+        let need = charge.moves, energy = charge.energy(after: need)
+        guard let count else { return DrillVerdict("Ready \(afterText).", "\(energy) energy, \(charge.leftOverText).") }
+        if count == need { return DrillVerdict("Right on time.", "\(movesText): \(energy) energy, \(charge.leftOverText).") }
+        guard count < need else { return DrillVerdict("One late.", "It was ready \(afterText): \(energy) energy.") }
+        return DrillVerdict("\(numberWord(need - count)) early: \(charge.energy(after: count)) of \(charge.cost).", "Ready \(afterText): \(energy) energy.")
     }
-}
 
-extension EnergyCharge {
-    /// "66 energy, and Play Rough costs 60." With what it began with, if that was something.
-    fileprivate func energyText(_ move: ChargedMove) -> String {
-        "\(energy(after: moves)) energy, and \(move.name) costs \(cost)." + (leftOver == 0 ? " Nothing left over." : " \(leftOver) left over.")
+    /// A moment around the one to tap at, for the picture after the answer.
+    public struct Moment: Hashable, Sendable {
+        /// Fast moves that have finished.
+        public let moves: Int
+        public let energy: Int
+        public let isReady: Bool
+        /// The player tapped here.
+        public let isGiven: Bool
+        /// The right one.
+        public let isOnTime: Bool
+
+        /// "after 3"
+        public var movesText: String { "after \(moves)" }
+        /// For reading aloud: "after 3: 27 energy, not ready, your tap"
+        public var spoken: String { "\(movesText): \(energy) energy, \(isReady ? "ready" : "not ready")" + (isGiven ? ", your tap" : "") }
+    }
+
+    /// The one before it was ready, the one that made it ready and the one after; or the player's, if that was earlier, in place of the last.
+    public func moments(given count: Int?) -> [Moment] {
+        let need = charge.moves, around = [need - 1, need, need + 1]
+        let shown = count.map { $0 < need - 1 ? [$0, need - 1, need] : around } ?? around
+        return shown.map { Moment(moves: $0, energy: charge.energy(after: $0), isReady: $0 >= need, isGiven: $0 == count, isOnTime: $0 == need) }
     }
 }
 
@@ -252,14 +373,35 @@ private func numberWord(_ number: Int) -> String {
 }
 
 extension Round.Slot {
-    /// What the player did, for the list of what was missed.
-    public var answerText: String {
+    /// For the list of what was missed: "Shadow Claw to Play Rough: 8, not 10"
+    public var missText: String {
+        if case .count(let count) = answer { "\(question.fact), not \(count)" } else { question.fact }
+    }
+
+    /// What the player did, if `missText` does not say it.
+    public var missDetail: String? {
         switch answer {
         case nil: "You asked to be shown."
+        case .count: nil
         case .call: question.verdict(on: answer).headline
         case .canThrow(.cheaper), .canThrow(.either): "You said \(question.text(answer!))."
         case .timing(let count?): "You said after \(count)."
         case .some(let answer): "You said \(question.text(answer).lowercased())."
+        }
+    }
+
+    /// Beside a check mark.
+    public static let recoveredText = "right the 2nd time"
+
+    /// In a chip at the end of a drill: the answer alone. "8", "0.39x", "2 v 4"
+    public var chipText: String {
+        switch question {
+        case .read(let read): read.factorText
+        case .timing(let timing): "\(timing.yours.turns) v \(timing.theirs.turns)"
+        case .count(let count): "\(count.charge.moves)"
+        case .nextThrow(let next): "\(next.charge.moves)"
+        case .call(let call): "\(call.charge.moves)"
+        case .canThrow(let can): "\(can.count)"
         }
     }
 }
@@ -268,10 +410,16 @@ extension Round {
     /// "8 of 10 right the first time". Only the questions that were answered count.
     public var scoreText: String { "\(right) of \(answered)" + (isComplete ? " right the first time" : "") }
     /// Nil if the round was played to its end.
-    public var stoppedText: String? { isComplete ? nil : "You stopped after \(answered)." }
+    public var stoppedText: String? { isComplete ? nil : "You stopped early." }
     public var isComplete: Bool { answered == slots.count }
     /// All right the first time, up to the end.
     public var isFlawless: Bool { right == slots.count }
+
+    /// How it went against one of the three. Nil if none of its questions was answered.
+    public func score(against opponent: Int) -> (right: Int, answered: Int)? {
+        let own = slots.filter { $0.opponent == opponent && $0.outcome != nil }
+        return own.isEmpty ? nil : (own.count { $0.outcome == .right }, own.count)
+    }
 }
 
 extension Round.Drill {
@@ -284,24 +432,22 @@ extension Round.Drill {
     }
 }
 
-extension Round {
-    /// Once, over the first question of a round: where the questions come from.
-    public func sourceText(_ league: League) -> String {
-        switch kind {
-        case .team: "Three from PvPoke's \(league.label) League top \(Rankings.topCount), with PvPoke's moves."
-        case .drill(.counts): "From PvPoke's \(league.label) League top \(Rankings.topCount), with PvPoke's moves."
-        case .drill(.types): "Pokemon from PvPoke's \(league.label) League top \(Rankings.topCount)."
-        case .drill(.timing): "Fast moves of the top \(Rankings.topCount) in PvPoke's three leagues."
+extension Round.Drill {
+    /// Under its name, before it is opened.
+    public var hint: String {
+        switch self {
+        case .counts: "How many moves"
+        case .timing: "When to throw"
+        case .types: "What hits hard"
         }
     }
 }
 
-extension NextThrowQuestion {
-    /// Under the rail while asking: "6 left over"
-    public var startText: String { "\(charge.start) left over" }
-}
-
-extension CallQuestion {
-    /// Under the rail once the move was thrown.
-    public var leftOverText: String { charge.leftOver == 0 ? "Nothing left over" : "\(charge.leftOver) left over" }
+extension Round {
+    /// On the card of the next team.
+    public static let teamText = "\(length) quick questions about these three"
+    /// Where the three come from.
+    public static func sourceText(_ league: League) -> String { "From PvPoke's \(league.label) League top \(Rankings.topCount), with PvPoke's moves" }
+    /// While the streak goes on from the round before: "3 in a row"
+    public var streakText: String { "\(streak) in a row" }
 }

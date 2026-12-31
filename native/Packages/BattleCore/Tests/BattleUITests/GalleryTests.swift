@@ -83,18 +83,17 @@ import Testing
         let charge = EnergyCharge(gain: 11, cost: 60)
         try gallery("rail") {
             VStack(spacing: Spacing.xl) {
-                Rail(.empty(charge), name: "Bubble")
+                Rail(.empty(charge, showsCost: false), name: "Bubble", note: "from 0 energy")
+                Rail(.empty(charge, showsCost: true), note: "from 0 energy")
                 Rail(.counted(charge, 6), name: "Bubble", costName: "Play Rough")
-                Rail(.counted(charge, 4), name: "Bubble", costName: "Play Rough")
-                Rail(.counted(charge, 8), name: "Bubble", costName: "Play Rough")
-                Rail(.live(EnergyCharge(start: 7, gain: 13, cost: 45), 2.6), name: "Hex")
-                Rail(.called(EnergyCharge(gain: 13, cost: 45), 3), name: "Hex", costName: "Surf")
-                Rail(.called(EnergyCharge(gain: 13, cost: 45), 5), name: "Hex", costName: "Surf")
-                Rail(.leftOver(EnergyCharge(gain: 13, cost: 45)), name: "Hex")
-                Rail(.leftOver(start: 6, gain: 11), name: "Bubble")
-                Rail(.called(EnergyCharge(start: 6, gain: 11, cost: 60), 5), name: "Bubble", costName: "Play Rough")
-                Rail(.finished(charge, 5), name: "Mud Shot")
-                Rail(.finished(charge, 5, costs: [35, 55]), name: "Mud Shot")
+                Rail(.counted(charge, 4))
+                Rail(.counted(charge, 8))
+                Rail(.counted(EnergyCharge(gain: 5, cost: 60), 14))
+                Rail(.live(EnergyCharge(start: 7, gain: 13, cost: 45), 2.6), name: "Hex", height: 64)
+                Rail(.live(EnergyCharge(start: 7, gain: 13, cost: 45), 2.6), name: "Hex", height: 64) { level in AnyView(GeometryReader { Rectangle().fill(.gold).frame(width: $0.size.width * level) }) }
+                Rail(.counted(EnergyCharge(gain: 13, cost: 45), 4), height: 64)
+                Rail(.counted(EnergyCharge(start: 6, gain: 11, cost: 60), 5))
+                Rail(.finished(charge, 5, costs: [ChargedMove(id: "A", name: "A", energy: 35, type: .steel), ChargedMove(id: "B", name: "B", energy: 55, type: .fighting)]))
             }
             .heroCard(.hero([.water, .fairy]))
         }
@@ -108,6 +107,7 @@ import Testing
         try gallery("lanes") {
             VStack(spacing: Spacing.xl) {
                 Lanes(question(3, 2), isRevealed: false)
+                Lanes(question(3, 2), isRevealed: true, height: 52)
                 ForEach([[3, 2], [5, 4], [1, 5], [4, 5], [4, 2]], id: \.self) { Lanes(question($0[0], $0[1]), isRevealed: true) }
             }
             .heroCard(.timing)
@@ -118,7 +118,7 @@ import Testing
         try gallery("wall") {
             ForEach([46.0, 29, 14], id: \.self) { size in
                 ForEach(WallState.Standing.allCases, id: \.self) { standing in
-                    HStack(spacing: 5) { ForEach(PokemonType.allCases.prefix(7), id: \.self) { WallTile([$0, .steel], standing, size: size) } }
+                    HStack(spacing: 5) { ForEach(PokemonType.allCases.prefix(7), id: \.self) { WallTile([$0, .steel], standing, isDue: $0 == .water, isShadow: $0 == .fire, size: size) } }
                 }
             }
         }
@@ -158,17 +158,39 @@ import Testing
             }
         }
         // Only large text stands on a flood.
-        for type in PokemonType.allCases { #expect(type.swatch.light.behindWhite(PokemonType.floodContrast).contrast(with: RGB(0xFFFFFF)) >= 3, "white on \(type.name) flood") }
+        for type in PokemonType.allCases {
+            for color in Palette.flood(type) { #expect(color.contrast(with: RGB(0xFFFFFF)) >= 3.3, "white on \(type.name) flood") }
+            #expect(type.tile.contrast(with: RGB(0xFFFFFF)) >= 3, "symbol on \(type.name) tile")
+            // The gold blocks and their rail on the middle of the stage.
+            #expect(Palette.gold.light.contrast(with: Palette.stage(type)[1]) >= 3, "gold on \(type.name) stage")
+        }
         check(Palette.onGain, on: Palette.gain, 4.5, "onGain")
         check(Palette.onBrand, on: Palette.brand, 4.5, "onBrand")
         check(Palette.onGold, on: Palette.gold, 4.5, "onGold")
+    }
+
+    /// A look at every stage, band and flood.
+    @Test func stages() throws {
+        try gallery("stages") {
+            ForEach(PokemonType.allCases, id: \.self) { type in
+                HStack(spacing: 6) {
+                    Text(type.name).typeRole(.chip).frame(width: 60, alignment: .leading)
+                    Rectangle().fill(LinearGradient.hero([type]))
+                    Rectangle().fill(LinearGradient.hero([type, .water]))
+                    Rectangle().fill(LinearGradient.band(type))
+                    Rectangle().fill(LinearGradient(colors: [type.flood, type.floodDepth], startPoint: .leading, endPoint: .trailing))
+                    TypeTile([type])
+                }
+                .frame(height: 44)
+            }
+        }
     }
 
     /// White on every gradient, also between its colors.
     @Test func whiteOnHeroes() {
         let white = RGB(0xFFFFFF)
         let heroes = PokemonType.allCases.flatMap { first in [Palette.hero([first])] + PokemonType.allCases.map { Palette.hero([first, $0]) } }
-        for colors in heroes + League.allCases.map({ Palette.hero($0) }) + [Palette.timing, Palette.typeQuiz] {
+        for colors in heroes + PokemonType.allCases.map(Palette.stage) + League.allCases.map({ Palette.hero($0) }) + [Palette.timing, Palette.typeQuiz] {
             for (start, end) in zip(colors, colors.dropFirst()) { for share in stride(from: 0, through: 1, by: 0.25) { #expect(start.mixed(with: end, share).contrast(with: white) >= 4.5) } }
         }
     }

@@ -16,7 +16,7 @@ public struct Lanes: View {
 
     /// - Parameters:
     ///   - height: Of one lane.
-    ///   - hasLabels: "You" and "They" before the lanes, if there is room for words.
+    ///   - hasLabels: Whose lane it is, in front of it; with its move and its turns if the lanes are high enough for that.
     public init(_ question: TimingDrillQuestion, isRevealed: Bool, height: CGFloat = 32, hasLabels: Bool = true, isAnimated: Bool = false) {
         (self.question, self.isRevealed, self.height, self.hasLabels, self.isAnimated) = (question, isRevealed, height, hasLabels, isAnimated)
         _isShown = State(initialValue: !isAnimated)
@@ -32,14 +32,36 @@ public struct Lanes: View {
         HStack(spacing: Spacing.s) {
             if hasLabels {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(["You", "They"], id: \.self) { Text($0).typeRole(.number).fixedSize().frame(height: height) }
+                    label("You", question.yours)
+                    label("They", question.theirs)
                 }
+                .frame(width: isTall ? 112 : nil, alignment: .leading)
             }
             GeometryReader { geometry in lanes(geometry.size.width) }.frame(height: 2 * height + 6)
         }
+        .padding(.top, isTall ? 20 : 0)  // for the tags over the lines
         .foregroundStyle(.white)
         .onAppear { isShown = true }
         .accessibilityHidden(true)  // the words say the same
+    }
+
+    private var isTall: Bool { height >= 48 }
+
+    private func label(_ who: String, _ move: FastMove) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(who).typeRole(isTall ? .chip : .number).opacity(isTall ? 0.85 : 1)
+            if isTall {
+                HStack(spacing: 4) {
+                    Image(systemName: (move.type ?? .normal).symbol).imageScale(.small)
+                    Text(move.name).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .typeRole(.number)
+                Text(move.turnsText).typeRole(.chip)
+            }
+        }
+        .fixedSize(horizontal: !isTall, vertical: true)
+        .dynamicTypeSize(...DynamicTypeSize.large)  // three lines in the height of a lane
+        .frame(height: height)
     }
 
     private func lanes(_ width: CGFloat) -> some View {
@@ -75,6 +97,10 @@ public struct Lanes: View {
                     Capsule().fill(.white).frame(width: 4, height: 2 * height + 16).shadow(color: .black.opacity(0.5), radius: 2)
                         .offset(x: unit * Double(count * yours) - 2, y: -5)
                         .opacity(isShown ? 1 : 0).animation(landing(mine), value: isShown)
+                    if isTall {
+                        Text("throw").typeRole(.chip).fixedSize().frame(width: 60).offset(x: unit * Double(count * yours) - 30, y: -23)
+                            .opacity(isShown ? 1 : 0).animation(landing(mine), value: isShown)
+                    }
                 }
             }
         }

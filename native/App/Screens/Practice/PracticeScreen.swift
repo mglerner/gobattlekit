@@ -10,8 +10,9 @@ struct PracticeScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.m) {
-                NextTeamCard(team: quizzes?.teams[model.league]?.nextTeam(model.data.mastery ?? Mastery(), on: model.environment.today()) ?? [])
-                if let wall = quizzes?.wall(model.league, model.data) { WallCard(wall: wall) }
+                let today = model.environment.today(), team = quizzes?.teams[model.league]?.nextTeam(model.data.mastery ?? Mastery(), on: today) ?? []
+                NextTeamCard(team: team)
+                if let wall = quizzes?.wall(model.league, model.data, on: today) { WallCard(wall: wall, next: Set(team.map(\.id))) }
                 Drills()
             }
             .padding(.horizontal, Spacing.l).padding(.top, Spacing.xs).padding(.bottom, Spacing.m)
@@ -24,6 +25,7 @@ struct PracticeScreen: View {
             quizzes = try? await model.quizzes()  // a round that is opened says why not
             model.quizzesRead = quizzes
         }
+        .task { await EffectShaders.prepare() }
         .accessibilityIdentifier("practice")
     }
 }
@@ -31,6 +33,8 @@ struct PracticeScreen: View {
 /// The first thirty tiles of the wall. Leads to all of it.
 private struct WallCard: View {
     let wall: WallState
+    /// The next team, which has a ring.
+    let next: Set<SpeciesID>
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -38,7 +42,7 @@ private struct WallCard: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
                 layout {
-                    Text(wall.isUnlit ? WallState.invitation : wall.countText).typeRole(.rowName).foregroundStyle(.ink)
+                    Text(wall.title).typeRole(.rowName).foregroundStyle(.ink)
                         .lineLimit(type.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75)
                     if !type.isAccessibilitySize { Spacer(minLength: Spacing.s) }
                     HStack(spacing: 4) {
@@ -51,7 +55,16 @@ private struct WallCard: View {
                 WallGrid(columns: 10, spacing: 6) {
                     ForEach(wall.tiles.prefix(30)) { tile in
                         Color.clear.aspectRatio(1, contentMode: .fit)
-                            .overlay { GeometryReader { WallTile(tile.species.types, tile.standing, size: $0.size.width) } }
+                            .overlay {
+                                GeometryReader { geometry in
+                                    WallTile(tile.species.types, tile.standing, isShadow: SplitName(tile.species.name).form?.contains("Shadow") == true, size: geometry.size.width)
+                                        .overlay {
+                                            if next.contains(tile.id) {
+                                                RoundedRectangle(cornerRadius: geometry.size.width * 0.3 + 2, style: .continuous).strokeBorder(.ink, lineWidth: 2).padding(-2.5)
+                                            }
+                                        }
+                                }
+                            }
                     }
                 }
                 Text(wall.isUnlit ? WallState.invitationDetail : WallState.knownGloss).typeRole(.note).foregroundStyle(.inkSoft)
@@ -61,7 +74,7 @@ private struct WallCard: View {
         }
         .buttonStyle(.row)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(wall.isUnlit ? "\(WallState.invitation). \(WallState.invitationDetail)" : "\(wall.countText) \(wall.tallyText). \(WallState.knownGloss)")
+        .accessibilityLabel(wall.isUnlit ? "\(wall.title). \(WallState.invitationDetail)" : "\(wall.countText) \(wall.tallyText). \(WallState.knownGloss)")
         .accessibilityHint("Shows \(wall.allText.lowercased())")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("practice.wall")
@@ -80,17 +93,23 @@ private struct Drills: View {
             ForEach(Round.Drill.allCases, id: \.self) { drill in
                 let kind = Round.Kind.drill(drill)
                 Button { model.router.quiz = QuizRequest(kind: kind, source: namespace.map { ZoomSource(id: drill.rawValue, namespace: $0) }) } label: {
-                    HStack(spacing: Spacing.s) {
-                        Image(systemName: drill.symbol).font(.system(size: 18, weight: .bold)).accessibilityHidden(true)
-                        Text(drill.title).typeRole(.rowName).lineLimit(1).minimumScaleFactor(0.7)
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 7) {
+                            Image(systemName: drill.symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                                .frame(width: 28, height: 28).background(drill.tint, in: .rect(cornerRadius: 9, style: .continuous)).accessibilityHidden(true)
+                            Text(drill.title).typeRole(.rowName).foregroundStyle(.ink)
+                        }
+                        Text(drill.hint).typeRole(.note).foregroundStyle(.inkSoft)
                     }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 66)
-                    .background(kind.gradient(model.league), in: .rect(cornerRadius: Radius.card, style: .continuous))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+                    .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(.card).stroke(.hairline, lineWidth: 1) }
                     .modifier(QuizSource(id: drill.rawValue, namespace: namespace))
                 }
                 .buttonStyle(.row)
-                .accessibilityHint("Starts a drill of \(Round.drillLength) questions")
+                .accessibilityLabel(drill.title)
+                .accessibilityHint("\(drill.hint). Starts a drill of \(Round.drillLength) questions")
                 .accessibilityIdentifier("practice.drill.\(drill.rawValue)")
             }
         }

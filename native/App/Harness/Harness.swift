@@ -12,9 +12,11 @@ import SwiftUI
 ///     -scroll POINTS       open a Pokemon page scrolled down; `-scroll end` the settings or the wall
 ///     -seed NUMBER         the same quiz questions every time
 ///     -play right,next,... plays a round: right, wrong, show, next or end; few and many (the first and last answer); for a live
-///                          question early, late, flood (a right call while its color fills the screen), and in the still form
-///                          move and ready. A step can be repeated: right*3. `on` is right,next
-///     -laneTurn 3.5        holds a live question at so many turns
+///                          question early and late, and in the still form move and ready. A step can be repeated: right*3. `on` is right,next
+///     -team A,B,C          a round against these three, by their PvPoke ids
+///     -laneTurn 3.5        holds a live question at so many turns; -2 at the 2 of the 3, 2, 1 before it
+///     -floodAt 0.4         holds the color after a right call at this share of its way out, with the shader; -drainAt 0.4 on its way back
+///     -rippleAt 0.3        holds the ring of a touch on every answer key; -finishAt 0.4 a flawless end
 ///     -stillCalls          live questions in their form without motion
 ///     -import NAME         share a file with the app before it is open; see `ImportFixture`
 ///     -share NAME          the same file, but once the first screen is up
@@ -136,6 +138,13 @@ enum Harness {
         return UInt64(text)
     }
 
+    static func team(_ roster: Roster?) -> [Opponent]? {
+        guard let ids = value("-team")?.split(separator: ",") else { return nil }
+        let team = ids.compactMap { id in roster?.opponents.first { $0.id.rawValue == id } }
+        guard team.count == 3 else { complaints.append("unknown team \(ids.joined(separator: ","))"); return nil }
+        return team
+    }
+
     /// Under `-play` a live question stands still at its start.
     static var laneTurn: Double? {
         guard let text = value("-laneTurn") else { return value("-play") == nil ? nil : 0 }
@@ -143,12 +152,23 @@ enum Harness {
         return Double(text)
     }
 
+    static func share(_ name: String) -> Double? {
+        guard let text = value(name) else { return nil }
+        guard let share = Double(text), 0...1 ~= share else { complaints.append("unknown share \(text)"); return nil }
+        return share
+    }
+
+    /// Where the color after a right call is held.
+    static var flood: (progress: Double, isDraining: Bool)? {
+        share("-floodAt").map { ($0, false) } ?? share("-drainAt").map { ($0, true) }
+    }
+
     static var quizSteps: [String] {
         let steps = (value("-play") ?? "").split(separator: ",").flatMap { step -> [String] in
             let parts = step.split(separator: "*")
             return Array(repeating: parts[0] == "on" ? ["right", "next"] : [String(parts[0])], count: parts.count > 1 ? Int(parts[1]) ?? 1 : 1).flatMap(\.self)
         }
-        for step in steps where !["right", "wrong", "next", "end", "show", "few", "many", "early", "late", "flood", "move", "ready"].contains(step) { complaints.append("unknown step \(step)") }
+        for step in steps where !["right", "wrong", "next", "end", "show", "few", "many", "early", "late", "move", "ready"].contains(step) { complaints.append("unknown step \(step)") }
         return steps
     }
 

@@ -111,7 +111,7 @@ public enum DrillQuestion: Hashable, Sendable {
     }
 }
 
-/// "Dragon attack into Clefable: how hard does it hit?"
+/// "Dragon into Clefable. How well does it hit?"
 public struct ReadQuestion: Hashable, Sendable {
     public let opponent: Opponent
     public let attack: PokemonType
@@ -129,7 +129,7 @@ public struct ReadQuestion: Hashable, Sendable {
     }
 }
 
-/// "How many Bubble to charge Play Rough, from 0 energy?"
+/// "How many Bubbles to Play Rough?" From 0 energy.
 public struct CountQuestion: Hashable, Sendable {
     /// Six numbers in a row.
     static let optionCount = 6
@@ -149,7 +149,7 @@ public struct CountQuestion: Hashable, Sendable {
     }
 }
 
-/// "Jellicent is attacking. Tap when Surf is ready."
+/// "Tap when it can throw Surf."
 ///
 /// A tap is judged by the fast moves that had finished, never by milliseconds: right after the one that makes the move ready
 /// until the next one finishes.

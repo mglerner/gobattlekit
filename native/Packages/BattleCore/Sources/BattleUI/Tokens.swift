@@ -69,6 +69,8 @@ enum Palette {
     static let card = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x0F2538))
     /// Inside a card: fields, tiles and keys.
     static let well = Swatch(light: RGB(0xE7EEF6), dark: RGB(0x1B374F))
+    /// The face of an answer key: it has to stand off black in the dark.
+    static let key = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x1B374F))
     /// A row of a system list, which has no outline: lighter than a card in dark mode, to stand off the background.
     static let row = Swatch(light: RGB(0xFFFFFF), dark: RGB(0x15304A))
     static let ink = Swatch(light: RGB(0x0D2137), dark: RGB(0xF5FAFF))
@@ -105,11 +107,45 @@ enum Palette {
     static let timing = [RGB(0x6A3FB5), RGB(0x24408E)]
     static let typeQuiz = [RGB(0xB3264F), RGB(0x6A1B7A)]
 
+    /// Hand-picked for the types whose own color turns gray, muddy or olive when it gets dark enough for white text: from the light, over the
+    /// middle, to the dark end. Nil for the others.
+    static func ramp(_ type: PokemonType) -> [RGB]? {
+        let colors: [UInt32]
+        switch type {
+        case .steel: colors = [0x2A6F92, 0x1B4A78, 0x14285C]
+        case .dark: colors = [0x5A4A78, 0x3A3060, 0x1A1838]
+        case .normal: colors = [0x8A5F4E, 0x6B4450, 0x3E2C4C]
+        case .electric: colors = [0xA85A00, 0x8C4200, 0x5A2348]
+        case .ice: colors = [0x007A94, 0x0A5C8C, 0x1A3A7A]
+        case .rock: colors = [0x8A6420, 0x6E4A1E, 0x42303A]
+        case .ground: colors = [0xA2561C, 0x7E3E1C, 0x4A2430]
+        case .flying: colors = [0x4F68C4, 0x3F50A8, 0x2C2F7C]
+        default: return nil
+        }
+        return colors.map(RGB.init)
+    }
+
+    private static let navy = RGB(0x0D2137)
+
+    /// Of one type, from light to dark.
+    static func stage(_ type: PokemonType) -> [RGB] {
+        let first = type.swatch.light.behindWhite(5.2)
+        return ramp(type) ?? [first, first.mixed(with: navy, 0.22), first.mixed(with: navy, 0.45)]
+    }
+
     static func hero(_ types: [PokemonType]) -> [RGB] {
-        let first = (types.first ?? .normal).swatch.light.behindWhite(5.2), navy = RGB(0x0D2137)
-        guard types.count > 1 else { return [first, first.mixed(with: navy, 0.45)] }
+        let first = types.first ?? .normal
+        guard types.count > 1 else { return stage(first) }
         // By a darker shade of the first, because blue and brown, say, meet in gray.
-        return [first, first.mixed(with: navy, 0.28), types[1].swatch.light.behindWhite(5.2)]
+        return (ramp(first) ?? Array(stage(first).prefix(2))) + [ramp(types[1])?[1] ?? types[1].swatch.light.behindWhite(5.2)]
+    }
+
+    /// Fills the screen for a moment, under large white words: near the point where it starts, and far from it.
+    static func flood(_ type: PokemonType) -> [RGB] {
+        guard let ramp = ramp(type) else { return [type.swatch.light.behindWhite(PokemonType.floodContrast), type.swatch.light.behindWhite(5.2)] }
+        var first = ramp[0]
+        while first.mixed(with: RGB(0xFFFFFF), 0.02).contrast(with: RGB(0xFFFFFF)) > PokemonType.floodContrast { first = first.mixed(with: RGB(0xFFFFFF), 0.02) }
+        return [first, ramp[1]]
     }
 }
 
@@ -123,7 +159,11 @@ extension ShapeStyle where Self == Color {
     public static var row: Color { Palette.row.color }
     /// Inside a card: fields, tiles and keys.
     public static var well: Color { Palette.well.color }
+    /// The face of an answer key.
+    public static var key: Color { Palette.key.color }
     public static var ink: Color { Palette.ink.color }
+    /// On a white key, also in the dark.
+    public static var inkOnWhite: Color { Palette.ink.light.color }
     /// Notes and units.
     public static var inkSoft: Color { Palette.inkSoft.color }
     /// What can be tapped, and this copy on the ruler.

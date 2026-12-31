@@ -9,28 +9,37 @@ struct NextTeamCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.zoomNamespace) private var namespace
     @Environment(\.dynamicTypeSize) private var type
+    /// Light passes over the three once when they appear.
+    @State private var isSwept = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Next team").typeRole(.hero).accessibilityAddTraits(.isHeader)
-                if !type.isAccessibilitySize { Text("Read types, count moves, call the throw.").typeRole(.detail).opacity(0.9) }
+                if !type.isAccessibilitySize { Text(Round.teamText).typeRole(.detail).opacity(0.92) }
             }
             if type.isAccessibilitySize {
                 TeamTiles(team: team)
             } else {
-                TeamBanner(team: team).frame(height: 122).padding(.horizontal, -heroPadding)
+                TeamBanner(team: team).sheen(strength: 0.35, isOn: isSwept).frame(height: 128).padding(.horizontal, -heroPadding)
             }
             Button { model.router.quiz = QuizRequest(kind: .team, source: namespace.map { ZoomSource(id: "team", namespace: $0) }) } label: {
-                Label("Play", systemImage: "play.fill")
+                Label("Play", systemImage: "play.fill").font(.system(size: type.isAccessibilitySize ? 34 : 20, weight: .heavy, design: .rounded))
             }
             .buttonStyle(SolidButtonStyle(isOnHero: true))
             .disabled(team.isEmpty)
             .accessibilityHint("Starts a round of \(Round.length) questions")
             .accessibilityIdentifier("practice.team.play")
+            Text(Round.sourceText(model.league)).typeRole(.note).opacity(0.9)
+                .lineLimit(type.isAccessibilitySize ? nil : 1).minimumScaleFactor(type.isAccessibilitySize ? 1 : 0.7)
         }
         .heroCard(.hero(model.league))
         .modifier(QuizSource(id: "team", namespace: namespace))
+        .task(id: team.isEmpty) {
+            guard !team.isEmpty, !isSwept else { return }
+            try? await Task.sleep(for: .seconds(0.4))
+            isSwept = true
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("practice.team")
     }
@@ -39,59 +48,40 @@ struct NextTeamCard: View {
 /// Three Pokemon in slanted bands of their types' colors.
 private struct TeamBanner: View {
     let team: [Opponent]
+    private static let slope = 0.24
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(team) { one in
-                VStack(spacing: Spacing.s) {
-                    Image(systemName: (one.types.first ?? .normal).symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 50, height: 42)
-                    // "Quagsire (Shadow)" on two lines.
-                    let form = one.name.firstIndex(of: "(")
-                    VStack(spacing: 0) {
-                        Text(form.map { one.name[..<$0].trimmingCharacters(in: .whitespaces) } ?? one.name).typeRole(.rowName)
-                        if let form { Text(one.name[form...]).typeRole(.note) }
+        ZStack {
+            TeamBands(team: team, slope: Self.slope)
+            LinearGradient(colors: [.white.opacity(0.12), .clear], startPoint: .top, endPoint: .center)
+            GeometryReader { geometry in
+                InBands(slope: Self.slope, y: 0.36) {
+                    ForEach(team) { one in
+                        let type = one.types.first ?? .normal
+                        Image(systemName: type.symbol).resizable().scaledToFit().fontWeight(.bold).frame(width: 50, height: 44).scaleEffect(type.symbolScale)
                     }
-                    .lineLimit(1).minimumScaleFactor(0.7).frame(height: 40, alignment: form == nil ? .center : .top)
                 }
-                .padding(.horizontal, 10).padding(.top, Spacing.m)
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(one.name)
+                TeamNames(team: team, slope: Self.slope, y: 0.76)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            ZStack {
-                ForEach(team.indices, id: \.self) { index in
-                    Band(index: index, count: team.count, slope: 0.3).fill(LinearGradient.hero(team[index].types))
-                    if index > 0 { Band.Edge(index: index, count: team.count, slope: 0.3).stroke(.white.opacity(0.85), lineWidth: 2) }
-                }
-                LinearGradient(colors: [.white.opacity(0.14), .clear], startPoint: .top, endPoint: .center)
-            }
-            .clipped()
-            .accessibilityHidden(true)
-        }
+        .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(team.map(\.name).joined(separator: ", "))
+        .accessibilityIdentifier("practice.team.names")
     }
 }
 
-/// Three Pokemon side by side: the symbol of the type, and the name.
-struct TeamTiles: View {
+/// Three Pokemon under each other, for accessibility text sizes: the symbol of the type, and the name.
+private struct TeamTiles: View {
     let team: [Opponent]
-    var size: Double = 56
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.s))
-        layout {
+        VStack(alignment: .leading, spacing: Spacing.s) {
             ForEach(team) { one in
-                let inner = type.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: Spacing.m)) : AnyLayout(VStackLayout(spacing: Spacing.s))
-                inner {
-                    TypeTile(one.types, size: size)
-                        .overlay { RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).stroke(.white.opacity(0.7), lineWidth: 1.5) }
-                        .anchorPreference(key: TileAnchors.self, value: .bounds) { ["team.\(one.id)": $0] }
-                    Text(one.name).typeRole(.number).multilineTextAlignment(type.isAccessibilitySize ? .leading : .center).lineLimit(2).minimumScaleFactor(0.8)
+                HStack(spacing: Spacing.m) {
+                    TypeTile(one.types, size: 56).overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(0.7), lineWidth: 1.5) }
+                    Text(one.name).typeRole(.number).lineLimit(2).minimumScaleFactor(0.8)
                 }
-                .frame(maxWidth: .infinity, alignment: type.isAccessibilitySize ? .leading : .center)
                 .accessibilityElement(children: .combine)
             }
         }

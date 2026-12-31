@@ -190,8 +190,12 @@ private struct NoticeHost: ViewModifier {
 struct NoticeStrip: View {
     @Environment(AppModel.self) private var model
     let layer: Layer
+    /// For what has not happened yet: what makes it happen now, instead of what it waits for.
+    var next: String?
 
-    var body: some View { if model.router.top == layer, let notice = model.intake.notice { NoticeBar(notice: notice) } }
+    var body: some View {
+        if model.router.top == layer, let notice = model.intake.notice { NoticeBar(notice: notice, instead: notice.isPending ? next : nil) }
+    }
 }
 
 private struct NoticeBar: View {
@@ -199,6 +203,8 @@ private struct NoticeBar: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
     @Environment(\.dynamicTypeSize) private var type
     let notice: Notice
+    /// Instead of its own text.
+    var instead: String?
 
     var body: some View {
         let layout = type.isAccessibilitySize && !notice.isPending ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
@@ -208,9 +214,9 @@ private struct NoticeBar: View {
                 Image(systemName: notice.isPending ? "clock.fill" : notice.undo == nil ? "checkmark.circle.fill" : "trash.fill")
                     .foregroundStyle(.brand).accessibilityHidden(true)
             }
-            Text(notice.short ?? notice.text).typeRole(.detail).foregroundStyle(.ink)
+            Text(instead ?? notice.short ?? notice.text).typeRole(.detail).foregroundStyle(.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityLabel(notice.text)
+                .accessibilityLabel(instead ?? notice.text)
                 .accessibilityIdentifier("notice.text")
             Button {
                 model.intake.notice = nil
@@ -233,7 +239,7 @@ private struct NoticeBar: View {
                 .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
         }
         .task(id: notice.id) {
-            AccessibilityNotification.Announcement(notice.text).post()
+            AccessibilityNotification.Announcement(instead ?? notice.text).post()
             // Not taken away from someone who has to find it first.
             guard !notice.isPending, !hasVoiceOver else { return }
             try? await Task.sleep(for: .seconds(8))

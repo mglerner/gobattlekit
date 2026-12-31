@@ -50,6 +50,9 @@ private func countByHand(gain: Int, cost: Int, start: Int = 0) -> (count: Int, e
     return (count, energy)
 }
 
+/// As it is printed: no line break goes through a name.
+private func unbroken(_ name: String) -> String { name.replacing(" ", with: "\u{A0}") }
+
 /// Every number in a text, such as 1, 6 and 60.
 private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.compactMap { Int($0) } }
 
@@ -69,9 +72,19 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                 // What is printed is that product, to three decimals if they are exact, else to two.
                 let shown = try #require(Double(question.factorText.dropLast()))
                 #expect(abs(shown - product) < 0.005)
-                let verdict = DrillQuestion.read(question).verdict(on: nil)
-                #expect(verdict.details[0].contains(question.factorText) && verdict.headline == "It is \(right.text.lowercased()).")
-                for type in one.types { #expect(verdict.details[0].contains(type.name)) }
+                let drill = DrillQuestion.read(question), wrong = drill.verdict(on: .read(ReadAnswer.allCases.first { $0 != right }!))
+                #expect(drill.verdict(on: .read(right)) == DrillVerdict("\(right.text), \(question.factorText)"))
+                #expect(wrong.headline == "No, \(right.text.lowercased()): \(question.factorText)" && wrong.details == drill.verdict(on: nil).details)
+                // Why: each type that changes something, by its own factor, and no other.
+                for (type, factor) in zip(one.types, factors) {
+                    let why = wrong.details[0]
+                    if factors.allSatisfy({ $0 == 1 }) {
+                        #expect(why.contains(type.name) && why.hasSuffix(" 1x from \(attack.name)."))
+                    } else {
+                        #expect(why.contains("\(type.name) is weak to") == (factor > 1) && why.contains("\(type.name) resists") == (factor < 1))
+                        #expect(factors.contains { $0 < 0.5 } == why.contains("twice over"))
+                    }
+                }
             }
         }
         #expect(typings > 60)
@@ -89,20 +102,22 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                 asked += 1
                 #expect(question.options.count == 6 && question.options[0] >= 1 && question.options == Array(question.options[0]...question.options[0] + 5))
                 #expect(question.options.filter { drill.isRight(.count($0)) } == [need])
-                #expect(drill.facts(of: drill.charged) == ["\(one.fast.name) +\(gain)", "\(move.name) \(cost)"] && one.fast.gainText == "+\(gain) energy" && move.costText == "\(cost) energy")
-                #expect(drill.receipt == "\(one.fast.name) to \(move.name): \(need)")
-                let enough = "\(energy) energy, and \(move.name) costs \(cost). " + (energy == cost ? "Nothing" : "\(energy - cost)") + " left over."
+                #expect(drill.facts(of: drill.charged) == ["\(one.fast.name): +\(gain) energy", "\(move.name) needs \(cost)"] && drill.factsLine(of: drill.charged) == "+\(gain) energy, needs \(cost)")
+                #expect(drill.fact.plainSpaces == "\(one.fast.name) to \(move.name): \(need)")
+                let left = (energy == cost ? "nothing" : "\(energy - cost)") + " left over"
+                let enough = "\(energy) energy. \(unbroken(move.name)) needs \(cost), \(left)."
                 for count in question.options {
                     let verdict = drill.verdict(on: .count(count))
                     if count < need {
-                        #expect(verdict == DrillVerdict(headline: "Not ready after \(count): \(min(count * gain, 100)) of \(cost).",
-                                                        details: ["It takes \(need): \(energy) energy."]))
+                        #expect(verdict == DrillVerdict("Not ready after \(count): \(min(count * gain, 100)) of \(cost).", "It takes \(need): \(energy) energy, \(left)."))
+                    } else if count > need {
+                        #expect(verdict == DrillVerdict("Sooner: after \(need), not \(count).", "After \(need) it has \(enough)"))
                     } else {
-                        #expect(verdict == DrillVerdict(headline: count == need ? "It takes \(need)." : "Ready before \(count). It takes \(need).", details: [enough]))
+                        #expect(verdict == DrillVerdict("\(need), with \(left)."))
                     }
                     for text in [verdict.headline] + verdict.details { #expect(numbers(text).allSatisfy { $0 <= 100 }) }
                 }
-                #expect(drill.verdict(on: nil) == DrillVerdict(headline: "It takes \(need).", details: [enough]))
+                #expect(drill.verdict(on: nil) == DrillVerdict("It takes \(need).", enough))
             }
         }
         #expect(asked > 100)
@@ -130,14 +145,22 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                     #expect(!isRight(at: late) && !isRight(at: late + 60))
                     #expect(question.secondsUntilLate == late)
                     #expect(question.answer(at: late + 60) == .call(after: need + 1))
-                    #expect(question.countText == "after \(need)\(more)")
-                    #expect(drill.verdict(on: .call(after: need)).headline == "Ready after \(need)\(more).")
-                    #expect(drill.verdict(on: .call(after: need + 1)).headline == "One late. It was ready after \(need)\(more).")
+                    let moves = "\(need)\(more) move\(need == 1 ? "" : "s")", left = energy == cost ? "nothing left over" : "\(energy - cost) left over"
+                    #expect(question.floodText == "Right on time: \(moves)")
+                    #expect(drill.verdict(on: .call(after: need)) == DrillVerdict("Right on time.", "\(moves): \(energy) energy, \(left)."))
+                    #expect(drill.verdict(on: .call(after: need + 1)) == DrillVerdict("One late.", "It was ready after \(need)\(more): \(energy) energy."))
+                    #expect(drill.verdict(on: nil) == DrillVerdict("Ready after \(need)\(more).", "\(energy) energy, \(left)."))
                     let before = start + (need - 1) * gain
                     #expect(before < cost)
-                    #expect(drill.verdict(on: .call(after: need - 1)) == DrillVerdict(headline: "One early: \(before) of \(cost).",
-                                                                                      details: ["Ready after \(need)\(more): \(energy) energy."]))
-                    #expect(!drill.prompt.contains { $0.isNumber } && !drill.setting.contains { $0.isNumber } || one.name.contains { $0.isNumber } || move.name.contains { $0.isNumber })
+                    #expect(drill.verdict(on: .call(after: need - 1)) == DrillVerdict("One early: \(before) of \(cost).", "Ready after \(need)\(more): \(energy) energy."))
+                    // Nothing before the answer but what was left over.
+                    #expect(!drill.prompt.contains { $0.isNumber } && numbers(drill.setting ?? "") == (isAgain && start > 0 ? [start] : []))
+                    for given in [nil] + Array(0...need + 1) {
+                        let moments = question.moments(given: given)
+                        #expect(moments.count == 3 && moments.map(\.moves) == moments.map(\.moves).sorted() && moments.filter(\.isGiven).map(\.moves) == [given].compactMap(\.self))
+                        #expect(moments.filter(\.isOnTime).map(\.moves) == [need])
+                        for moment in moments { #expect(moment.energy == min(start + moment.moves * gain, 100) && moment.isReady == (moment.energy >= cost)) }
+                    }
                 }
             }
         }
@@ -157,40 +180,49 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         #expect(playRough.type == .fairy && azumarill.fast.type == .water)
         var random = seeded(3)
         let count = DrillQuestion.count(.draw(azumarill, playRough, using: &random))
-        #expect(count.setting == "Azumarill uses Bubble.")
-        #expect(count.prompt == "How many to charge Play Rough, from 0 energy?")
+        #expect(count.setting == nil && count.fullSetting == "Azumarill uses Bubble, from 0 energy.")
+        #expect(count.promptLines.map(\.text) == ["How many Bubbles to", "Play\u{A0}Rough?"] && count.promptLines.map(\.isMain) == [false, true])
+        #expect(count.prompt.plainSpaces == "How many Bubbles to Play Rough?")
         #expect(count.verdict(on: .count(4)).headline == "Not ready after 4: 44 of 60.")
-        #expect(count.verdict(on: .count(8)).headline == "Ready before 8. It takes 6.")
-        #expect(count.verdict(on: .count(4)).spoken(isRight: false) == "Missed. Not ready after 4: 44 of 60. It takes 6: 66 energy.")
+        #expect(count.verdict(on: .count(6)).headline == "6, with 6 left over.")
+        #expect(count.verdict(on: .count(8)).spoken(isRight: false) == "Missed. Sooner: after 6, not 8. After 6 it has 66 energy. Play Rough needs 60, 6 left over.")
+        #expect(count.verdict(on: .count(4)).spoken(isRight: false) == "Missed. Not ready after 4: 44 of 60. It takes 6: 66 energy, 6 left over.")
 
         func read(_ attack: PokemonType, _ id: String) throws -> DrillQuestion {
             .read(ReadQuestion(opponent: try #require(great.opponents.first { $0.id.rawValue == id }), attack: attack))
         }
         let quagsire = try read(.electric, "quagsire_shadow")
-        #expect(quagsire.setting == "Electric attack into Quagsire (Water and Ground).")
-        #expect(quagsire.prompt == "How hard does it hit, by type?")
-        #expect(quagsire.verdict(on: .read(.resisted)) == DrillVerdict(headline: "Resisted.", details: ["Water 1.6x, Ground 0.39x: 0.625x."]))
-        #expect(quagsire.verdict(on: .read(.superEffective)).headline == "It is resisted.")
-        #expect(quagsire.receipt == "Electric into Water and Ground: 0.625x")
-        #expect(try read(.dragon, "clefable").verdict(on: nil).details == ["Fairy takes 0.39x from Dragon."])
+        #expect(quagsire.fullSetting == "Quagsire is Water and Ground." && quagsire.prompt == "Electric into Quagsire. How well does it hit?")
+        #expect(quagsire.verdict(on: .read(.resisted)) == DrillVerdict("Resisted, 0.625x"))
+        #expect(quagsire.verdict(on: .read(.superEffective)) == DrillVerdict("No, resisted: 0.625x", "Water is weak to Electric, but Ground resists it twice over."))
+        #expect(quagsire.verdict(on: nil).headline == "Resisted, 0.625x" && quagsire.fact == "Electric into Water and Ground: 0.625x")
+        #expect(try read(.dragon, "clefable").verdict(on: nil).details == ["Fairy resists Dragon twice over."])
+        #expect(try read(.normal, "clefable").verdict(on: nil).details == ["Fairy takes 1x from Normal."])
+        #expect(try read(.normal, "quagsire_shadow").verdict(on: nil).details == ["Water and Ground take 1x from Normal."])
+        #expect(try read(.grass, "quagsire_shadow").verdict(on: nil).details == ["Water is weak to Grass, and Ground is weak to it."])
 
         // Hex gives 13 and Surf costs 45: ready after 4 with 7 over, then after 3 more.
         let hex = FastMove(id: "HEX", name: "Hex", energyGain: 13, turns: 3, type: .ghost), surf = ChargedMove(id: "SURF", name: "Surf", energy: 45)
         let jellicent = Opponent(id: SpeciesID(rawValue: "jellicent"), name: "Jellicent", types: [.water, .ghost], fast: hex, charged: [surf])
         let first = DrillQuestion.call(CallQuestion(opponent: jellicent, charged: surf, charge: jellicent.charge(surf), isAgain: false))
-        #expect("\(first.setting) \(first.prompt)" == "Jellicent is attacking. Tap when Surf is ready.")
+        #expect(first.prompt == "Tap when it can throw Surf." && first.setting == nil && first.fullSetting == "Jellicent uses Hex.")
         #expect(first.verdict(on: .call(after: 3)).headline == "One early: 39 of 45.")
         #expect(first.verdict(on: .call(after: 0)).headline == "Four early: 0 of 45.")
-        #expect(first.verdict(on: .call(after: 5)).headline == "One late. It was ready after 4.")
+        #expect(first.verdict(on: .call(after: 5)) == DrillVerdict("One late.", "It was ready after 4: 52 energy."))
         var again = CallQuestion(opponent: jellicent, charged: surf, charge: jellicent.charge(surf, from: 7), isAgain: true)
-        #expect("\(DrillQuestion.call(again).setting) \(DrillQuestion.call(again).prompt)" == "Again. Tap when the next Surf is ready.")
-        #expect(again.charge.moves == 3 && again.countText == "after 3 more")
+        #expect(DrillQuestion.call(again).setting == "7 energy left. Again!")
+        #expect(again.charge.moves == 3 && again.floodText == "Right on time: 3 more moves")
         again.isAfterMiss = true
-        #expect(DrillQuestion.call(again).setting == "As if thrown on time: 7 energy left.")
-        #expect(again.leftOverText == "1 left over")
-        let team = try #require(Round(great.nextTeam(Mastery(), on: Shipped.today), using: &random))
-        #expect(team.sourceText(.great) == "Three from PvPoke's Great League top 100, with PvPoke's moves.")
-        #expect(TimingDrillQuestion.premise == "You already have the energy. Both fast moves start together, with no pauses.")
+        #expect(DrillQuestion.call(again).setting == "Say you caught it. 7 energy left.")
+        #expect(again.moments(given: 2).map(\.spoken) == ["after 2: 33 energy, not ready, your tap", "after 3: 46 energy, ready", "after 4: 59 energy, ready"])
+
+        // What stays on screen from one question to the next.
+        let play = ChargedMove(id: "PLAY_ROUGH", name: "Play Rough", energy: 60), next = try #require(NextThrowQuestion.all(azumarill).first { $0.charged.id == play.id })
+        #expect(count.receipt(before: .nextThrow(next)) == "From 0 energy it took 6")
+        let other = try #require(azumarill.charged.first { $0.id != "PLAY_ROUGH" })
+        #expect(DrillQuestion.count(.draw(azumarill, other, using: &random)).receipt(before: .nextThrow(next)) == nil)
+        #expect(count.receipt(before: quagsire)?.plainSpaces == "Bubble to Play Rough: 6" && count.receipt(before: first) == nil && first.receipt(before: count) == nil)
+        #expect(Round.sourceText(.great) == "From PvPoke's Great League top 100, with PvPoke's moves" && Round.teamText == "10 quick questions about these three")
     }
 
     @Test func typeOfAMoveIsOptional() throws {
@@ -223,16 +255,18 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                 #expect(1..<gain ~= left && question.options == [first.count - 1, first.count] && first.count > 1)
                 #expect(question.options.filter { drill.isRight(.count($0)) } == [need])
                 if need == first.count { same += 1 } else { fewer += 1 }
-                #expect(drill.setting == "\(one.name) threw \(question.charged.name) as soon as it could. \(left) energy left.")
-                #expect(drill.receipt == "\(one.fast.name) to the next \(question.charged.name): \(need)")
-                let enough = "\(energy) energy, and \(question.charged.name) costs \(cost). " + (energy == cost ? "Nothing" : "\(energy - cost)") + " left over."
-                #expect(drill.verdict(on: .count(need)) == DrillVerdict(headline: "It takes \(need).", details: [enough]))
+                #expect(drill.setting == "\(unbroken(question.charged.name))! \(left) energy left over.")
+                #expect(drill.prompt.plainSpaces == "How many \(one.fast.pluralName) to the next \(question.charged.name)?")
+                #expect(drill.fact.plainSpaces == "\(one.fast.name) to the next \(question.charged.name): \(need)")
+                let isSame = need == first.count, saved = "The \(left) left over saved one."
+                #expect(drill.verdict(on: .count(need)) == DrillVerdict(isSame ? "\(need) again. \(energy) of \(cost)." : "Only \(need). \(saved)"))
+                #expect(drill.verdict(on: nil).headline == (isSame ? "\(need) again." : "Only \(need)."))
                 let other = question.options.first { $0 != need }!, wrong = drill.verdict(on: .count(other))
                 if other < need {
                     let before = left + other * gain
-                    #expect(before < cost && wrong == DrillVerdict(headline: "Not ready after \(other): \(before) of \(cost).", details: ["It takes \(need): \(energy) energy."]))
+                    #expect(before < cost && wrong == DrillVerdict("Not ready after \(other): \(before) of \(cost).", "It takes \(need) again: \(energy) energy."))
                 } else {
-                    #expect(wrong == DrillVerdict(headline: "Ready before \(other). It takes \(need).", details: [enough]))
+                    #expect(!isSame && wrong == DrillVerdict("Sooner: after \(need), not \(other).", saved))
                 }
                 #expect(drill.misjudged(by: .count(other)) == [.count(fast: one.fast.id, charged: question.charged.id)])
             }
@@ -257,17 +291,26 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                 let ready = zip(one.charged, costs).filter { $0.1 <= energy }.sorted { $0.1 < $1.1 }.map(\.0.name)
                 let right = ready.isEmpty ? "Nothing yet" : ready.joined(separator: " or ")
                 #expect(drill.options.count == 3 && Set(drill.options.map(drill.text)).count == 3)
-                #expect(drill.options.filter(drill.isRight).map(drill.text) == [right])
+                #expect(drill.options.filter(drill.isRight).map { drill.text($0).plainSpaces } == [right])
                 let shots = question.count == 1 ? one.fast.name : one.fast.pluralName
-                #expect(drill.setting == "\(one.name): \(question.count) \(shots) finished, from 0 energy, nothing thrown yet.")
-                #expect(drill.receipt == "\(question.count) \(shots): \(ready.isEmpty ? "nothing yet" : right)")
-                let verdict = drill.verdict(on: nil)
-                #expect(verdict.headline == (ready.count == 0 ? "Nothing yet" : ready.count == 1 ? "Only \(ready[0])" : "Either one") + ": \(energy) energy.")
-                for (move, (cost, count)) in zip(one.charged, zip(costs, counts)) { #expect(verdict.details.contains("\(move.name): \(cost) energy, after \(count).")) }
-                for text in [verdict.headline] + verdict.details { #expect(numbers(text).allSatisfy { $0 <= 100 }) }
+                #expect(drill.setting?.plainSpaces == "\(question.count) \(shots) from 0 energy, none spent.")
+                #expect(drill.fact.plainSpaces == "\(question.count) \(shots): \(ready.isEmpty ? "nothing yet" : right)")
+                let sorted = zip(one.charged, costs).sorted { $0.1 < $1.1 }
+                let headline = (ready.count == 0 ? "Nothing yet" : ready.count == 1 ? "Only \(unbroken(ready[0]))" : "Either one") + "."
+                #expect(drill.verdict(on: nil) == DrillVerdict(headline, "It has \(energy) energy. \(unbroken(sorted[0].0.name)) needs \(sorted[0].1), \(unbroken(sorted[1].0.name)) \(sorted[1].1)."))
+                for option in drill.options {
+                    let verdict = drill.verdict(on: option)
+                    for text in [verdict.headline] + verdict.details { #expect(numbers(text).allSatisfy { $0 <= 100 }) }
+                    if drill.isRight(option) { #expect(verdict == DrillVerdict(headline)); continue }
+                    // It names a move about which the answer was wrong, with its own cost.
+                    let said = drill.text(option).plainSpaces
+                    let (move, cost) = try #require(sorted.first { said.contains($0.0.name) != ready.contains($0.0.name) })
+                    #expect(verdict.headline == (ready.contains(move.name) ? "\(unbroken(move.name)) is ready: \(energy) of \(cost)." : "Not \(unbroken(move.name)): it has \(energy) of \(cost)."))
+                    #expect(verdict.details[0].hasPrefix(headline))
+                }
                 // A miss is a miss of the moves about which the answer was wrong.
                 for option in drill.options {
-                    let said = drill.text(option)
+                    let said = drill.text(option).plainSpaces
                     let wrong = one.charged.filter { move in said.contains(move.name) != ready.contains(move.name) }
                     #expect(Set(drill.misjudged(by: option)) == Set(wrong.map { .count(fast: one.fast.id, charged: $0.id) }), "\(one.name) \(said)")
                 }
@@ -292,7 +335,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         for yours in 1...5 {
             for theirs in 1...5 {
                 let question = TimingDrillQuestion(yours: move("Dragon Tail", yours), theirs: move("Thunder Fang", theirs)), drill = DrillQuestion.timing(question)
-                #expect(drill.setting == "You: Dragon Tail, \(yours) turn\(yours == 1 ? "" : "s"). They: Thunder Fang, \(theirs) turn\(theirs == 1 ? "" : "s").")
+                #expect(drill.setting == nil && drill.fullSetting.plainSpaces == "You: Dragon Tail, \(yours) turn\(yours == 1 ? "" : "s"). They: Thunder Fang, \(theirs) turn\(theirs == 1 ? "" : "s").")
                 #expect(drill.options.map(drill.text) == ["1", "2", "3", "4", "No difference"])
                 #expect(drill.items == [.timing(yours: yours, theirs: theirs)])
                 // Turn by turn: what is left of the move that they are in.
@@ -308,25 +351,34 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
                 #expect(question.goodCounts == good)
                 #expect(drill.options.filter(drill.isRight) == (isSame ? [.timing(after: nil)] : good.map { .timing(after: $0) }))
                 let list = good.map(String.init).joined(separator: " or ")
-                #expect(drill.receipt == "\(yours) turn\(yours == 1 ? "" : "s") against \(theirs): " + (isSame ? "no difference" : "after \(list)"))
+                #expect(drill.fact == "\(yours) turn\(yours == 1 ? "" : "s") v \(theirs): " + (isSame ? "no difference" : "after \(list)"))
                 for option in drill.options {
                     let verdict = drill.verdict(on: option)
                     for word in ["free", "best", "mistake"] { #expect(!(verdict.headline + verdict.details.joined()).contains(word)) }
                     if isSame {
                         #expect(all[0] == theirs)  // every one of yours ends together with one of theirs
-                        #expect(verdict == DrillVerdict(headline: "It makes no difference.", details: ["Each of yours ends together with one of theirs."]))
+                        #expect(verdict == DrillVerdict("No difference.", "Yours always end when one of theirs does."))
                         continue
                     }
-                    let left = "\(fewest) turn\(fewest == 1 ? "" : "s")"
+                    let left = "only \(fewest) turn\(fewest == 1 ? " is" : "s are") left in their move."
                     if case .timing(let count?) = option, !good.contains(count) {
                         let turns = all[count - 1]
-                        #expect(verdict.details == ["After \(list): only \(left) left in their move."])
-                        #expect(verdict.headline == (turns == theirs ? "After \(count), their next move begins." : "After \(count): \(turns) turn\(turns == 1 ? "" : "s") left in their move."))
+                        #expect(verdict == DrillVerdict(turns == theirs ? "After \(count), their next move begins." : "After \(count): \(turns) turn\(turns == 1 ? "" : "s") left in their move.",
+                                                        "After \(list), \(left)"))
+                    } else if option == .timing(after: nil) {
+                        let most = all[..<4].max()!, others = (1...4).filter { all[$0 - 1] == most }.map(String.init).joined(separator: " or ")
+                        #expect(most > fewest)
+                        #expect(verdict == DrillVerdict("It does matter.", "After \(list), \(left)", "After \(others), \(most == theirs ? "all " : "")\(most)."))
                     } else {
-                        #expect(verdict.headline == "Throw after \(list)." && verdict.details[0] == "\(left) left in their move, the fewest.")
-                        let step = numbers(verdict.details[1])[0]
-                        for index in good[0]...40 { #expect((all[index - 1] == fewest) == ((index - good[0]) % step == 0)) }
+                        #expect(verdict == DrillVerdict("After \(list).", "Then \(left)"))
                     }
+                }
+                let shown = drill.verdict(on: nil)
+                #expect(shown.details.count == (isSame ? 1 : 2))
+                if !isSame {
+                    let step = numbers(shown.details[1])[0]
+                    #expect(shown.details[1] == "It repeats every \(step) of yours.")
+                    for index in good[0]...40 { #expect((all[index - 1] == fewest) == ((index - good[0]) % step == 0)) }
                 }
             }
         }
@@ -454,6 +506,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             #expect(round.isRight == true && round.streak == 6 + number)
             round.advance()
         }
+        #expect((0...2).map { round.score(against: $0)?.right } == [2, 3, 5])
         #expect(round.isOver && round.isFlawless && round.scoreText == "10 of 10 right the first time" && round.stoppedText == nil)
         #expect(round.missed.isEmpty && round.streak == 16 && round.longestStreak == 16 && round.given.count == 10)
     }
@@ -492,8 +545,8 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             for slot in round.missed where pattern % 2 == 1 {
                 switch slot.question {
                 case .read, .count, .nextThrow, .canThrow, .timing:
-                    #expect(slot.answerText.lowercased() == "you said \(slot.question.text(slot.answer!).lowercased()).")
-                case .call(let call): #expect(slot.answerText.contains("early: \(call.charge.start) of \(call.charge.cost)."))
+                    #expect(slot.missDetail.map { $0.lowercased() == "you said \(slot.question.text(slot.answer!).lowercased())." } ?? slot.missText.hasSuffix(", not \(slot.question.text(slot.answer!))"))
+                case .call(let call): #expect(slot.missDetail!.contains("early: \(call.charge.start) of \(call.charge.cost)."))
                 }
             }
         }
@@ -521,8 +574,10 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             round.advance()
         }
         round.end()
-        #expect(round.missed.map(\.answerText) == ["You asked to be shown."])
-        #expect(round.isOver && round.scoreText == "5 of 6" && round.stoppedText == "You stopped after 6." && !round.isFlawless)
+        let last = round.score(against: 2)
+        #expect(last?.right == 0 && last?.answered == 1)
+        #expect(round.missed.map(\.missDetail) == ["You asked to be shown."])
+        #expect(round.isOver && round.scoreText == "5 of 6" && round.stoppedText == "You stopped early." && !round.isFlawless)
     }
 
     @Test func aRematchAsksOtherThings() throws {
@@ -605,18 +660,15 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
     /// The words of a drill's end and beginning.
     @Test func drillWords() throws {
         let slow = FastMove(id: "S", name: "Incinerate", energyGain: 20, turns: 5), quick = FastMove(id: "Q", name: "Mud Shot", energyGain: 9, turns: 1)
-        #expect([slow, quick].map(\.turnsText) == ["5 turns", "1 turn"] && [slow, quick].map(\.gainText) == ["+20 energy", "+9 energy"])
-        #expect(TimingDrillQuestion.premise == "You already have the energy. Both fast moves start together, with no pauses.")
+        #expect([slow, quick].map(\.turnsText) == ["5 turns", "1 turn"])
+        #expect(TimingDrillQuestion.premise == "You have the energy. Both fast moves start together, with no pauses.")
         let play = ChargedMove(id: "P", name: "Play Rough", energy: 60), bubble = FastMove(id: "B", name: "Bubble", energyGain: 11, turns: 3)
         let azumarill = Opponent(id: SpeciesID(rawValue: "azumarill"), name: "Azumarill", types: [.water, .fairy], fast: bubble, charged: [play])
         #expect(NextThrowQuestion.all(azumarill).map(\.startText) == ["6 left over"])
         var random = seeded(11)
-        let roster = try Shipped.roster(.ultra), moves = try Shipped.timingMoves()
+        let moves = try Shipped.timingMoves()
         var round = Round.timing(moves, using: &random)
-        #expect(round.sourceText(.great) == "Fast moves of the top 100 in PvPoke's three leagues.")
-        #expect(Round.counts(roster, using: &random)!.sourceText(.ultra) == "From PvPoke's Ultra League top 100, with PvPoke's moves.")
-        #expect(Round.types(roster, using: &random)!.sourceText(.ultra) == "Pokemon from PvPoke's Ultra League top 100.")
-        #expect(Round.Drill.allCases.map(\.title) == ["Counts", "Timing", "Types"])
+        #expect(Round.Drill.allCases.map(\.title) == ["Counts", "Timing", "Types"] && Round.Drill.allCases.map(\.hint) == ["How many moves", "When to throw", "What hits hard"])
         while !round.isOver {
             round.answer(right(round.question))
             round.advance()
@@ -627,7 +679,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
     @Test func theSameSeedGivesTheSameRound() throws {
         func texts(_ seed: UInt64) throws -> [String] {
             var random = seeded(seed)
-            return try #require(Round(Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today), using: &random)).slots.map { "\($0.question.setting) \($0.question.prompt) \($0.question.options)" }
+            return try #require(Round(Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today), using: &random)).slots.map { "\($0.question.fullSetting) \($0.question.prompt) \($0.question.options)" }
         }
         #expect(try texts(5) == texts(5) && texts(5) != texts(6))
     }

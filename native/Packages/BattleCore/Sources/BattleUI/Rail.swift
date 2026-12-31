@@ -1,7 +1,7 @@
 import BattleCore
 import SwiftUI
 
-/// What a `Rail` shows. Lengths are energy.
+/// What a `Rail` shows. Lengths are energy, on one scale everywhere: from 0 to the most there can be. So a move of 35 looks shorter than one of 60.
 public struct RailContent: Equatable, Sendable {
     /// Left over from a throw before.
     var start = 0
@@ -12,51 +12,43 @@ public struct RailContent: Equatable, Sendable {
     var underWay = 0.0
     /// Moves that were not needed: dashed blocks.
     var extra = 0
-    /// Draws the line where the charged move is ready, and hatches what is missing up to there or left over after it.
+    /// Draws the line where the charged move is ready.
     var cost: Int?
-    /// Two lines instead, for two moves, with their costs under them and nothing hatched.
-    var costs: [Int] = []
+    /// Before the answer: the line stands there, and nothing is made of it.
+    var isAsking = false
+    /// Two lines instead, for two moves.
+    var costs: [ChargedMove] = []
     var isNumbered = true
-    /// The energy at the right end.
-    let length: Int
 
     /// Before the answer.
-    public static func empty(_ charge: EnergyCharge) -> Self { Self(gain: charge.gain, length: charge.energy(after: charge.moves)) }
+    /// - Parameter showsCost: Its energy is given.
+    public static func empty(_ charge: EnergyCharge, showsCost: Bool) -> Self { Self(start: charge.start, gain: charge.gain, cost: showsCost ? charge.cost : nil, isAsking: true) }
 
     /// The player's number of moves against what it takes.
     public static func counted(_ charge: EnergyCharge, _ count: Int) -> Self {
-        Self(start: charge.start, gain: charge.gain, done: min(count, charge.moves), extra: max(count - charge.moves, 0), cost: charge.cost,
-             length: charge.start + max(count, charge.moves) * charge.gain)
+        Self(start: charge.start, gain: charge.gain, done: min(count, charge.moves), extra: max(count - charge.moves, 0), cost: charge.cost)
     }
-
-    /// A later throw, before the answer: only what the one before left over.
-    public static func leftOver(start: Int, gain: Int) -> Self { Self(start: start, gain: gain, length: EnergyCharge.cap) }
 
     /// So many moves that have finished.
     /// - Parameter costs: Of two charged moves, once the answer is given.
-    public static func finished(_ charge: EnergyCharge, _ count: Int, costs: [Int] = []) -> Self {
+    public static func finished(_ charge: EnergyCharge, _ count: Int, costs: [ChargedMove] = []) -> Self {
         // The last block may reach over the energy that there can be.
-        Self(gain: charge.gain, done: count, costs: costs, length: EnergyCharge.cap)
+        Self(gain: charge.gain, done: count, costs: costs)
     }
 
-    /// During a live question the rail is always as long as the most energy there can be, so its length says nothing.
+    /// During a live question.
     public static func live(_ charge: EnergyCharge, _ moves: Double, isNumbered: Bool = false) -> Self {
-        Self(start: charge.start, gain: charge.gain, done: Int(moves), underWay: moves - moves.rounded(.down), isNumbered: isNumbered, length: EnergyCharge.cap)
+        Self(start: charge.start, gain: charge.gain, done: Int(moves), underWay: moves - moves.rounded(.down), isNumbered: isNumbered)
     }
 
-    /// A live question after the tap.
-    public static func called(_ charge: EnergyCharge, _ count: Int) -> Self {
-        Self(start: charge.start, gain: charge.gain, done: min(count, charge.moves), extra: max(count - charge.moves, 0), cost: charge.cost, length: EnergyCharge.cap)
-    }
-
-    /// After the throw.
-    public static func leftOver(_ charge: EnergyCharge) -> Self { Self(start: charge.leftOver, gain: charge.gain, length: EnergyCharge.cap) }
-
-    /// How far along the rail the line stands, 0 to 1.
-    public static func place(ofCost cost: Int) -> Double { Double(cost) / Double(EnergyCharge.cap) }
+    /// How far along the rail an energy is, 0 to 1.
+    public static func place(_ energy: Int) -> Double { min(Double(energy) / Double(EnergyCharge.cap), 1) }
 }
 
 /// Energy as a rail that fast moves fill block by block, up to the line where the charged move is ready. White and gold, for a stage.
+///
+/// Solid gold is there: paler what was left over, with a white rim what is more than needed. A dashed outline is not there: what is missing, or a
+/// move that was not needed, which has its number.
 public struct Rail: View {
     let content: RailContent
     let name: String?
@@ -64,37 +56,57 @@ public struct Rail: View {
     let isAnimated: Bool
     let dropsLine: Bool
     let note: String?
+    let hasWords: Bool
+    let height: CGFloat
+    let liquid: ((Double) -> AnyView)?
     @State private var isShown: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public static let height: CGFloat = 46
-
     /// - Parameters:
-    ///   - name: Of the fast move, above. Nil leaves out the words, as at accessibility text sizes.
-    ///   - costName: Of the charged move, under its line.
+    ///   - name: Of the fast move, above, unless something else on screen says it.
+    ///   - costName: Of the charged move, under its line, beside its energy.
     ///   - isAnimated: The blocks land one after the other when the rail appears.
     ///   - dropsLine: Only the line comes in, on blocks that were there before.
-    ///   - note: Under the left end, for what is left over.
-    public init(_ content: RailContent, name: String?, costName: String? = nil, isAnimated: Bool = false, dropsLine: Bool = false, note: String? = nil) {
+    ///   - note: Under the left end.
+    ///   - hasWords: Not at accessibility text sizes, where they would need more room than there is.
+    ///   - liquid: Fills the blocks up to a share of the length, instead of plain gold. It is cut to the blocks, so it can never seem to reach further than they do.
+    public init(_ content: RailContent, name: String? = nil, costName: String? = nil, isAnimated: Bool = false, dropsLine: Bool = false, note: String? = nil,
+                hasWords: Bool = true, height: CGFloat = 46, liquid: ((Double) -> AnyView)? = nil) {
         (self.content, self.name, self.costName, self.isAnimated, self.dropsLine, self.note) = (content, name, costName, isAnimated, dropsLine, note)
+        (self.hasWords, self.height, self.liquid) = (hasWords, height, liquid)
         _isShown = State(initialValue: !isAnimated && !dropsLine)
     }
 
+    /// The line is not part of what comes in.
+    private var lineIsShown: Bool { isShown || content.isAsking }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            if let name { Text(name).typeRole(.number).lineLimit(1) }
-            GeometryReader { geometry in bar(geometry.size.width) }.frame(height: Self.height)
-            if name != nil {
-                // Laid out also without a line, so that nothing moves when it comes.
-                if !content.costs.isEmpty {
-                    ZStack(alignment: .leading) {
-                        ForEach(content.costs, id: \.self) { cost in AtPlace(x: place(Double(cost))) { Text("\(cost)").typeRole(.number) } }
+            if hasWords, let name { Text(name).typeRole(.number).lineLimit(1) }
+            if hasWords, !content.costs.isEmpty {
+                // Whose line it is, by the symbol of its type.
+                ZStack(alignment: .leading) {
+                    ForEach(content.costs, id: \.id) { move in
+                        AtPlace(x: place(Double(move.energy))) {
+                            Image(systemName: (move.type ?? .normal).symbol).resizable().scaledToFit().fontWeight(.heavy).padding(4).frame(width: 20, height: 20)
+                                .background { Circle().fill((move.type ?? .normal).stageFill).stroke(.white, lineWidth: 1) }
+                        }
                     }
-                    .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
-                } else {
-                    let cost = content.cost.map { costName.map { name in "\(name) \(content.cost ?? 0)" } ?? "\($0)" }
-                    AtPlace(x: place(Double(content.cost ?? 0))) { Text(cost ?? note ?? " ").typeRole(.number).lineLimit(1) }
+                }
+                .padding(.bottom, 2)
+                .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+            }
+            GeometryReader { geometry in bar(geometry.size.width) }.frame(height: height)
+            if hasWords {
+                // Laid out also without a line, so that nothing moves when it comes.
+                ZStack(alignment: .leading) {
+                    Text(note ?? " ").typeRole(.number).opacity(note == nil ? 0 : 0.9)
+                    ForEach(content.costs, id: \.id) { move in AtPlace(x: place(Double(move.energy))) { Text("\(move.energy)").typeRole(.number) } }
                         .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+                    if let cost = content.cost {
+                        AtPlace(x: place(Double(cost))) { Text(costName.map { "\($0) \(cost)" } ?? "\(cost)").typeRole(.number).lineLimit(1) }
+                            .opacity(lineIsShown ? 1 : 0).animation(landing(content.done), value: isShown)
+                    }
                 }
             }
         }
@@ -104,7 +116,7 @@ public struct Rail: View {
     }
 
     /// 0 to 1.
-    private func place(_ energy: Double) -> Double { min(energy / Double(max(content.length, 1)), 1) }
+    private func place(_ energy: Double) -> Double { min(energy / Double(EnergyCharge.cap), 1) }
 
     private var stepDelay: Double { min(0.045, 0.2 / Double(max(content.done, 1))) }
     private func landing(_ index: Int) -> Animation? {
@@ -112,86 +124,94 @@ public struct Rail: View {
         return isAnimated ? reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.2, bounce: 0.4).delay(stepDelay * Double(index)) : nil
     }
 
+    /// Where each block begins, without those that are past the end.
+    private func froms(_ range: Range<Int>) -> [(index: Int, from: Double)] {
+        range.map { (index: $0, from: Double(content.start + $0 * content.gain)) }.filter { $0.from < Double(EnergyCharge.cap) }
+    }
+
     private func bar(_ width: CGFloat) -> some View {
-        let start = Double(content.start), gain = Double(content.gain)
+        let start = Double(content.start), gain = Double(content.gain), inner = height - 10
         return ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.black.opacity(0.26))
-            RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.black.opacity(0.28))
+            RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.24), lineWidth: 1)
             ZStack(alignment: .leading) {
+                // A scale: a mark every 10 energy.
+                ForEach(1..<10) { ten in
+                    Capsule().fill(.white.opacity(ten == 5 ? 0.42 : 0.24)).frame(width: 1.5, height: ten == 5 ? inner * 0.42 : inner * 0.26).frame(height: inner, alignment: .bottom)
+                        .offset(x: (width - 10) * Double(ten) / 10 - 0.75)
+                }
                 if content.start > 0 {
-                    part(0, start, width) { shape in
-                        shape.fill(.white.opacity(0.14))
-                        Hatch().stroke(.white, lineWidth: 1.5).clipShape(shape)
-                        shape.strokeBorder(.white, lineWidth: 1.5)
+                    part(0, start, width) { shape, _ in shape.fill(.gold.opacity(0.55)) }
+                }
+                if let liquid, content.done > 0 {
+                    liquid(place(start + Double(content.done) * gain)).frame(width: width - 10, height: inner).mask(alignment: .leading) {
+                        ZStack(alignment: .leading) { ForEach(froms(0..<content.done), id: \.index) { one in part(one.from, one.from + gain, width) { shape, _ in shape } } }
                     }
                 }
-                ForEach(0..<content.done, id: \.self) { index in
-                    let from = start + Double(index) * gain
-                    part(from, from + gain, width) { shape in
-                        shape.fill(.gold)
-                        shape.fill(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center))
-                        if !isSplit(index), !isCut(index) { number(index + 1, gain, width).foregroundStyle(.onGold) }
+                ForEach(froms(0..<content.done), id: \.index) { index, from in
+                    part(from, from + gain, width) { shape, size in
+                        if liquid == nil {
+                            shape.fill(.gold)
+                            shape.fill(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                        }
+                        if !isSplit(index), !isCut(index) { number(index + 1, size).foregroundStyle(.onGold) }
                     }
                     .scaleEffect(isShown || dropsLine || reduceMotion ? 1 : 0.4).opacity(isShown || dropsLine ? 1 : 0).animation(landing(index), value: isShown)
                 }
                 if content.underWay > 0 {
                     let from = start + Double(content.done) * gain
-                    part(from, from + gain * content.underWay, width) { shape in
+                    part(from, from + gain * content.underWay, width) { shape, _ in
                         shape.fill(.gold.opacity(0.5))
                         shape.strokeBorder(.gold, lineWidth: 1.5)
                     }
                 }
-                ForEach(0..<content.extra, id: \.self) { index in
-                    let from = start + Double(content.done + index) * gain
-                    part(from, from + gain, width) { shape in
+                ForEach(froms(content.done..<content.done + content.extra), id: \.index) { index, from in
+                    part(from, from + gain, width) { shape, size in
                         shape.strokeBorder(.white.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                        number(content.done + index + 1, gain, width)
+                        number(index + 1, size)
                     }
-                    .opacity(isShown ? 1 : 0).animation(landing(content.done + index), value: isShown)
+                    .opacity(isShown ? 1 : 0).animation(landing(index), value: isShown)
                 }
-                ForEach(content.costs, id: \.self) { mark(Double($0), width) }
+                ForEach(content.costs, id: \.id) { mark(Double($0.energy), width) }
                 if let cost = content.cost.map(Double.init) { line(cost, reached: start + Double(content.done) * gain, width) }
             }
-            .frame(height: Self.height - 10)
+            .frame(height: inner)
             .padding(5)
         }
     }
 
-    /// What is missing up to the line or left over after it, and the line.
+    /// What is missing up to the line or more than it takes, and the line.
     @ViewBuilder private func line(_ cost: Double, reached: Double, _ width: CGFloat) -> some View {
-        Group {
-            if reached < cost {
-                part(reached, cost, width) { shape in
-                    Hatch().stroke(.white.opacity(0.75), lineWidth: 1.5).clipShape(shape)
-                    shape.strokeBorder(.white.opacity(0.75), lineWidth: 1)
+        if !content.isAsking {
+            Group {
+                if reached < cost {
+                    part(reached, cost, width) { shape, _ in shape.strokeBorder(.white.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
+                } else if reached > cost {
+                    part(cost, reached, width) { shape, _ in shape.strokeBorder(.white, lineWidth: 2) }
                 }
-            } else if reached > cost {
-                part(cost, reached, width) { shape in Hatch().stroke(.onGold.opacity(0.75), lineWidth: 1.5).clipShape(shape) }
-            }
-        }
-        .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
-        if content.done > 0, isSplit(content.done - 1) {
-            // In the wider half of the block that the line cuts.
-            let from = reached - Double(content.gain), isLeft = cost - from >= reached - cost
-            part(isLeft ? from : cost, isLeft ? cost : reached, width) { _ in
-                number(content.done, Double(content.gain) / 2, width).foregroundStyle(.onGold).padding(.horizontal, 3).background(.gold, in: .capsule)
             }
             .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+            if content.done > 0, isSplit(content.done - 1) {
+                // In the wider half of the block that the line cuts.
+                let from = reached - Double(content.gain), isLeft = cost - from >= min(reached, Double(EnergyCharge.cap)) - cost
+                part(isLeft ? from : cost, isLeft ? cost : reached, width) { _, size in number(content.done, size + 6).foregroundStyle(.onGold) }
+                    .opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+            }
         }
         mark(cost, width)
     }
 
     private func mark(_ cost: Double, _ width: CGFloat) -> some View {
-        Capsule().fill(.white).frame(width: 4, height: Self.height + 8).shadow(color: .black.opacity(0.5), radius: 2)
-            .frame(height: Self.height - 10)  // it may stand out above and below
+        Capsule().fill(.white).frame(width: 4, height: height + 8).shadow(color: .black.opacity(0.5), radius: 2)
+            .frame(height: height - 10)  // it may stand out above and below
             .offset(x: (width - 10) * place(cost) - 2)
-            .offset(y: isShown || reduceMotion ? 0 : -26).opacity(isShown ? 1 : 0).animation(landing(content.done), value: isShown)
+            .offset(y: lineIsShown || reduceMotion ? 0 : -26).opacity(lineIsShown ? 1 : 0).animation(landing(content.done), value: isShown)
     }
 
     /// One of two lines goes through the number of this block, which is then left out: its neighbours have theirs.
     private func isCut(_ index: Int) -> Bool {
         let middle = (Double(content.start) + (Double(index) + 0.5) * Double(content.gain))
-        return content.costs.contains { abs(Double($0) - middle) < 3.5 }
+        return content.costs.contains { abs(Double($0.energy) - middle) < 2.6 }
     }
 
     /// The line goes through this block.
@@ -201,17 +221,15 @@ public struct Rail: View {
     }
 
     /// From one energy to another, with a gap to the next.
-    private func part(_ from: Double, _ to: Double, _ width: CGFloat, @ViewBuilder _ content: (RoundedRectangle) -> some View) -> some View {
-        let width = width - 10, x = width * place(from), end = width * place(to)
-        return ZStack { content(RoundedRectangle(cornerRadius: min(7, max(end - x, 0) / 2), style: .continuous)) }
-            .frame(width: max(end - x - 2, 0)).offset(x: x + 1)
+    private func part(_ from: Double, _ to: Double, _ width: CGFloat, @ViewBuilder _ content: (RoundedRectangle, CGFloat) -> some View) -> some View {
+        let width = width - 10, x = width * place(from), size = max(width * place(to) - x - 2, 0)
+        return ZStack { content(RoundedRectangle(cornerRadius: min(7, size / 2), style: .continuous), size) }.frame(width: size).offset(x: x + 1)
     }
 
     /// Only where it fits.
-    @ViewBuilder private func number(_ number: Int, _ gain: Double, _ width: CGFloat) -> some View {
-        if content.isNumbered, (width - 10) * gain / Double(max(content.length, 1)) >= (number > 9 ? 20 : 14) {
-            Text("\(number)").font(.system(size: 14, weight: .heavy, design: .rounded)).monospacedDigit()
-        }
+    @ViewBuilder private func number(_ number: Int, _ room: CGFloat) -> some View {
+        let size: CGFloat = height > 50 && room >= 30 ? 22 : 14
+        if content.isNumbered, room >= (number > 9 ? 18 : 12) { Text("\(number)").font(.system(size: size, weight: .heavy, design: .rounded)).monospacedDigit().fixedSize() }
     }
 }
 

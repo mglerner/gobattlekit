@@ -101,6 +101,8 @@ public struct WallState: Equatable, Sendable {
     public struct Tile: Equatable, Sendable, Identifiable {
         public let species: RankedSpecies
         public let standing: Standing
+        /// One of its counts was asked before and comes up again today.
+        public let isDue: Bool
         public var id: SpeciesID { species.id }
     }
 
@@ -108,18 +110,33 @@ public struct WallState: Equatable, Sendable {
     public let tiles: [Tile]
     public var knownCount: Int { tiles.count { $0.standing == .known } }
 
-    public init(rankings: Rankings, mastery: Mastery, moves: Moves) {
+    /// - Parameter today: Nil leaves out what is due.
+    public init(rankings: Rankings, mastery: Mastery, moves: Moves, on today: PracticeDay? = nil) {
         tiles = rankings.top.map { species in
-            guard let countable = CountableMoves(species, moves) else { return Tile(species: species, standing: .notMet) }
+            guard let countable = CountableMoves(species, moves) else { return Tile(species: species, standing: .notMet, isDue: false) }
             let isKnown = countable.isComplete && countable.items.allSatisfy { mastery.isKnown($0, moves: moves) }
-            let isMet = countable.items.contains { mastery[$0] != nil }
-            return Tile(species: species, standing: isKnown ? .known : isMet ? .met : .notMet)
+            let met = countable.items.filter { mastery[$0] != nil }
+            return Tile(species: species, standing: isKnown ? .known : met.isEmpty ? .notMet : .met,
+                        isDue: today.map { today in met.contains { mastery.isDue($0, moves: moves, on: today) } } ?? false)
         }
     }
 
-    /// How many of a team were not met before the round and are now.
-    public func newCount(of team: [SpeciesID], since before: WallState) -> Int {
-        func met(_ wall: WallState) -> Set<SpeciesID> { Set(wall.tiles.filter { $0.standing != .notMet }.map(\.id)) }
-        return met(self).subtracting(met(before)).intersection(team).count
+    /// Tiles that were not met before and are now. Pokemon with the same moves light up together.
+    public func newCount(since before: WallState) -> Int { zip(tiles, before.tiles).count { $0.standing != .notMet && $1.standing == .notMet } }
+    /// Tiles that are known now and were not.
+    public func filledCount(since before: WallState) -> Int { zip(tiles, before.tiles).count { $0.standing == .known && $1.standing != .known } }
+
+    /// A part of the wall, as a goal that is near.
+    public struct Section: Hashable, Sendable {
+        /// From 0.
+        public let places: Range<Int>
     }
+
+    /// The top 10, up to 25, 50 and 100.
+    public var sections: [Section] {
+        let ends = [0, 10, 25, 50, 100].filter { $0 < tiles.count } + [tiles.count]
+        return zip(ends, ends.dropFirst()).map { Section(places: $0..<$1) }
+    }
+
+    public func knownCount(in section: Section) -> Int { tiles[section.places].count { $0.standing == .known } }
 }

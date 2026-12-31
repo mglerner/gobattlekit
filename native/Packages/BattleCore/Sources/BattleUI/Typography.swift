@@ -10,6 +10,8 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
     case stage
     /// The digits of an answer tile.
     case answer
+    /// What a question is about.
+    case question
     /// A section of a page.
     case section
     /// Species in a row, target in a list.
@@ -31,6 +33,7 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
         case .display: (44, .largeTitle)
         case .hero, .stage: (32, .largeTitle)
         case .answer: (40, .largeTitle)
+        case .question: (28, .title2)
         case .section: (22, .title2)
         case .rowName, .body: (17, .body)
         case .detail, .number: (15, .subheadline)
@@ -45,6 +48,7 @@ public enum TypeRole: Hashable, Sendable, CaseIterable {
         case .display: .system(size: size, weight: .heavy, design: .rounded).monospacedDigit()
         case .stage: .system(size: size, weight: .heavy, design: .rounded)
         case .answer: .system(size: size, weight: .heavy, design: .rounded).monospacedDigit()
+        case .question: .system(size: size, weight: .heavy, design: .rounded)
         case .hero, .section: .system(size: size, weight: .bold, design: .rounded)
         case .rowName: .system(size: size, weight: .semibold, design: .rounded)
         // Digits that line up also inside sentences.

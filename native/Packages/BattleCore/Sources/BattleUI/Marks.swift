@@ -185,7 +185,7 @@ public struct TypeTile: View {
         let size = min(size, 60)
         RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(LinearGradient.tile(types))
             .overlay {
-                Image(systemName: (types.first ?? .normal).symbol).font(.system(size: size * 0.44, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: (types.first ?? .normal).symbol).font(.system(size: size * 0.44 * (types.first ?? .normal).symbolScale, weight: .semibold)).foregroundStyle(.white)
             }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
@@ -247,8 +247,7 @@ extension LinearGradient {
 
     /// Brighter than a card, because a symbol needs less contrast than text. Two types share it along the diagonal.
     static func tile(_ types: [PokemonType]) -> LinearGradient {
-        let first = (types.first ?? .normal).swatch.light.behindWhite(3.2)
-        let last = types.count > 1 ? types[1].swatch.light.behindWhite(3.2) : first
+        let first = (types.first ?? .normal).tile, last = types.count > 1 ? types[1].tile : first
         return LinearGradient(stops: [.init(color: first.color, location: 0), .init(color: first.color, location: 0.7),
                                       .init(color: last.color, location: 0.7), .init(color: last.color, location: 1)],
                               startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -258,20 +257,49 @@ extension LinearGradient {
     public static let timing = LinearGradient(Palette.timing)
     public static let typeQuiz = LinearGradient(Palette.typeQuiz)
 
+    /// From top to bottom in one type's colors, for one of several bands side by side.
+    public static func band(_ type: PokemonType) -> LinearGradient { LinearGradient(colors: Palette.stage(type).map(\.color), startPoint: .top, endPoint: .bottom) }
+
     private init(_ colors: [RGB]) {
         // A second type is an accent in the corner.
-        let stops = zip(colors, colors.count == 3 ? [0, 0.6, 1] : [0, 1]).map { Gradient.Stop(color: $0.color, location: $1) }
+        let places: [Double] = switch colors.count { case 4: [0, 0.4, 0.7, 1]; case 3: [0, 0.6, 1]; default: [0, 1] }
+        let stops = zip(colors, places).map { Gradient.Stop(color: $0.color, location: $1) }
         self.init(stops: stops, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }
 
 extension PokemonType {
-    /// Fills the screen for a moment under large white text. Brighter than `fill`, to stand off a stage in the same type's color.
-    public var flood: Color { swatch.light.behindWhite(Self.floodContrast).color }
+    /// Fills the screen for a moment under large white text. Brighter than a stage, to stand off one in the same type's color.
+    public var flood: Color { Palette.flood(self)[0].color }
+    /// The same far from where it starts.
+    public var floodDepth: Color { Palette.flood(self)[1].color }
     static let floodContrast = 3.4
 
     /// White text can stand on it.
     public var fill: Color { swatch.light.behindWhite(5.2).color }
+    /// The same on a stage or in a band, in the colors that those have.
+    public var stageFill: Color { Palette.stage(self)[0].color }
+    /// The dark end of a stage: the side of a key that stands under it.
+    public var stageEnd: Color { Palette.stage(self)[2].color }
+
+    /// Under a white symbol in a small tile. Two types whose own color is gray have one that is not.
+    var tile: RGB {
+        switch self {
+        case .normal: RGB(0xA56E58)
+        case .dark: RGB(0x4B4080)
+        default: swatch.light.behindWhite(3.2)
+        }
+    }
+
+    /// Apple's symbols fill their box very differently. This makes them look the same size.
+    public var symbolScale: Double {
+        switch self {
+        case .ghost, .ground: 0.86
+        case .flying, .steel, .water, .electric: 1.12
+        case .normal: 0.85
+        default: 1
+        }
+    }
 
     /// Apple's symbols, not the game's.
     public var symbol: String {

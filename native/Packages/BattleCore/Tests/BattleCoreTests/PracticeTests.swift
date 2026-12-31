@@ -106,20 +106,20 @@ import Testing
         var first = try round()
         play(&first)
         let (one, afterOne) = report(first, UserData(), on: today)
-        #expect(one.wallText == "3 new. You can count none of the top 100 yet.")
+        #expect(one.wallText == "3 new tiles." && one.wallDetail == "Get their counts right on two days to fill them.")
         #expect(one.records == ["Longest run yet: 10", "First 10 of 10 in Great League"])
         #expect(one.before.tiles.allSatisfy { $0.standing == .notMet } && one.after.tiles.count { $0.standing == .met } >= 3)
 
         // The same again is neither new nor a record, and a shorter run is none either.
         let (two, afterTwo) = report(first, afterOne, on: today.adding(1))
-        #expect(two.wallText?.contains("new") == false && two.records.isEmpty)
+        #expect(two.wallText?.contains("new") == false && two.wallText?.hasPrefix("You have met ") == true && two.records.isEmpty)
         #expect(afterTwo.flawlessLeagues == [.great])
 
         var early = try round()
         play(&early, until: 2)
         early.end()
         let (three, _) = report(early, UserData(), on: today)
-        #expect(three.wallText == "1 new. You can count none of the top 100 yet." && three.records.isEmpty)
+        #expect(three.wallText == "1 new tile." && three.records.isEmpty)
 
         var random = seeded(3)
         var timing = Round.timing(try Shipped.timingMoves(), using: &random)
@@ -129,7 +129,7 @@ import Testing
         var counts = try #require(Round.counts(Shipped.roster(.great), using: &random))
         play(&counts) { _ in false }
         let (five, afterFive) = report(counts, UserData(), on: today)
-        #expect(five.wallText == "10 new. You can count none of the top 100 yet." && five.records.isEmpty && afterFive.flawlessLeagues.isEmpty)
+        #expect(five.wallText == "\(five.after.newCount(since: five.before)) new tiles." && five.after.newCount(since: five.before) >= 10 && five.records.isEmpty && afterFive.flawlessLeagues.isEmpty)
     }
 
     @Test func leagues() {

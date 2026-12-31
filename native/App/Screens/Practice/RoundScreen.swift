@@ -70,7 +70,11 @@ struct RoundCover: View {
         frozenTurns = Harness.laneTurn
         #endif
         var random = QuizRandom(SeededGenerator(state: seed))
-        guard let round = quizzes.round(kind, in: league, rematch: rematch, known, on: model.environment.today(), using: &random) else {
+        var next = quizzes.round(kind, in: league, rematch: rematch, known, on: model.environment.today(), using: &random)
+        #if DEBUG
+        if kind == .team, let team = Harness.team(quizzes.teams[league]) { next = Round(team, using: &random) }
+        #endif
+        guard let round = next else {
             return failure = "The rankings of this league have too little to ask about."
         }
         report = nil
@@ -136,7 +140,7 @@ struct RoundCover: View {
             case ("show", _): run.answer(nil)
             case ("move", _): run.addMove()
             case ("ready", _): run.callStill()
-            case ("right", .call(let call)), ("flood", .call(let call)): run.answer(.call(after: call.charge.moves))
+            case ("right", .call(let call)): run.answer(.call(after: call.charge.moves))
             case ("early", .call(let call)), ("wrong", .call(let call)): run.answer(.call(after: call.charge.moves - 1))
             case ("late", .call(let call)): run.answer(.call(after: call.charge.moves + 1))
             case ("right", let question): run.answer(question.options.first(where: question.isRight))
@@ -146,7 +150,7 @@ struct RoundCover: View {
             default: Harness.complain("step \(step) does not fit the question")
             }
         }
-        if Harness.quizSteps.last.map({ ["right", "flood"].contains($0) }) == true { try? await Task.sleep(for: .seconds(2)) }  // the flood
+        if Harness.quizSteps.last == "right" { try? await Task.sleep(for: .seconds(2)) }  // the flood
         Harness.quizDidPlay()
     }
     #endif
@@ -171,6 +175,7 @@ private struct RoundScreen: View {
     /// Nil in the timing drill.
     private var opponent: Opponent? { run.question.opponent }
     private var title: String { opponent?.name ?? Round.Drill.timing.title }
+    private var look: StageLook { StageLook(run.question) }
     private var live: CallQuestion? { if case .call(let call) = run.question { call } else { nil } }
     private var isStill: Bool {
         #if DEBUG
@@ -185,37 +190,40 @@ private struct RoundScreen: View {
         return voiceOver || switchControl || isLarge || model.data.preferences.waitsAfterAnswer
     }
     private var hasNotice: Bool { model.router.top == .quiz && model.intake.notice != nil }
+    /// The answer is on screen in place of the question.
+    private var isAnswered: Bool { run.showsResult }
 
     var body: some View {
         GeometryReader { geometry in
-            let unit = geometry.size.height / 874
-            ZStack(alignment: .top) {
-                if isLarge { largeText } else { places(unit) }
-                if let live {
-                    FloodLayer(question: live, flood: run.flood,
-                               origin: CGPoint(x: Spacing.l + (geometry.size.width - 2 * Spacing.l) * RailContent.place(ofCost: live.charge.cost), y: 370 * unit),
-                               isStill: isStill)
-                }
+            if isLarge {
+                largeText.frame(width: geometry.size.width, height: geometry.size.height)
+                    .background(alignment: .top) { Stage(look: look, height: geometry.size.height + 2 * Radius.stage) }
+            } else {
+                let unit = geometry.size.height / 874
+                places(unit)
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
+                    .background(alignment: .top) {
+                        // A live question has the whole screen, with the round corners below its edge.
+                        Stage(look: look, height: live != nil ? geometry.size.height + 2 * Radius.stage : 536 * unit)
+                    }
+                    .background(.arena)
+                    .modifier(CallFlood(run: run, call: live, origin: live.map { floodOrigin($0, geometry.size, unit) } ?? .zero))
             }
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
-            .background(alignment: .top) {
-                // A live question has the whole screen, with the round corners below its edge.
-                Stage(look: StageLook(opponent), height: live != nil || isLarge ? geometry.size.height + 2 * Radius.stage : 536 * unit)
-            }
-            .background(.arena)
         }
         .ignoresSafeArea()
         .onAppear(perform: follow)
         .onChange(of: isStill, follow)
         .onChange(of: waitsForTap, follow)
-        .onChange(of: run.isAsking) { focus = run.isAsking ? .prompt : .verdict }
+        .onChange(of: isLarge, follow)
+        .onChange(of: run.isAsking) { if run.isAsking { focus = .prompt } }
+        .onChange(of: run.showsResult) { if run.showsResult { focus = .verdict } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("quiz")
     }
 
     private func follow() {
         let wasStill = run.isStill
-        (run.isStill, run.waitsForTap) = (isStill, waitsForTap)
+        (run.isStill, run.waitsForTap, run.floods) = (isStill, waitsForTap, !isLarge)
         if wasStill != isStill {
             run.pause()
             run.resume()
@@ -224,39 +232,35 @@ private struct RoundScreen: View {
 
     // MARK: Places
 
+    /// Of the live rail's words, bar and words.
+    private static let liveRail: (top: CGFloat, bar: CGFloat) = (276, 64)
+
+    /// At the line that was reached. What is left over begins there too, so that the color seems to run back into it.
+    private func floodOrigin(_ call: CallQuestion, _ size: CGSize, _ unit: CGFloat) -> CGPoint {
+        CGPoint(x: Spacing.l + 5 + (size.width - 2 * Spacing.l - 10) * RailContent.place(call.charge.cost), y: Self.liveRail.top * unit + 23 + Self.liveRail.bar / 2)
+    }
+
     private func places(_ unit: CGFloat) -> some View {
         let place = Place(unit: unit)
         return ZStack(alignment: .top) {
             place(62, 44) { topBar }.accessibilitySortPriority(1)
-            if hasNotice { place(110, 48) { NoticeStrip(layer: .quiz) }.foregroundStyle(.ink).zIndex(2) }
             Group {
                 if let live { liveQuestion(live, place) } else { stillQuestion(place) }
             }
             .foregroundStyle(.white)
             .accessibilitySortPriority(5)
-            if live == nil, run.isAsking, !isRead {
-                // Before the verdict, so that they cross in one place.
-                place(isTiming ? 246 : 406, isTiming ? 78 : 106) { MoveRow(question: run.question, withEnergy: run.movesWithEnergy) }.id(run.number).transition(.opacity)
+            if live == nil {
+                place(isRead ? 422 : 434, 92) { verdictTile }.accessibilitySortPriority(4)
+                if !hasNotice { place(543, 34, .center) { receipt } }
+                place(584, 192) { answers }.accessibilitySortPriority(3)
             }
-            if live == nil, !run.isAsking, isTiming { place(246, 78) { MoveRow(question: run.question, withEnergy: []) } }
-            picturePlace(place).foregroundStyle(.white)
-            place(live == nil ? isTiming ? 424 : 408 : 436, live == nil ? isTiming ? 92 : 104 : 322) { verdictTile }.accessibilitySortPriority(4)
-            if live == nil { place(543, 34, .center) { receipt } }
-            place(live == nil ? 584 : isStill ? 500 : 432, live == nil ? 190 : isStill ? 260 : 330) { answers }.accessibilitySortPriority(3)
-            place(782, 54, .center) { bottom }.accessibilitySortPriority(2)
+            if hasNotice { place(live == nil ? 538 : 108, 46) { NoticeStrip(layer: .quiz) }.foregroundStyle(.ink).zIndex(2) }
+            place(784, 52, .center) { bottom }.accessibilitySortPriority(2)
         }
     }
 
     private var isRead: Bool { if case .read = run.question { true } else { false } }
-    private var isCanThrow: Bool { if case .canThrow = run.question { true } else { false } }
     private var isTiming: Bool { if case .timing = run.question { true } else { false } }
-
-    /// While asking, the types and the lanes have the place of the verdict too.
-    private func picturePlace(_ place: Place) -> some View {
-        let (top, height): (CGFloat, CGFloat) = isRead ? (300, run.isAsking ? 212 : 100) : isTiming ? (330, run.isAsking ? 182 : 82) : (live == nil ? 302 : 326, 98)
-        return place(top, height, isTiming ? .center : .top) { picture }
-            .animation(hasMotion && !reduceMotion ? .spring(duration: 0.28, bounce: 0.2) : nil, value: run.isAsking)
-    }
 
     private var topBar: some View {
         HStack(spacing: Spacing.m) {
@@ -270,146 +274,213 @@ private struct RoundScreen: View {
             Spacer(minLength: 0)
             Ticks(round: run.round)
             Spacer(minLength: 0)
-            HStack(spacing: 4) {
-                Image(systemName: run.round.streak > 0 ? "flame.fill" : "flame")
-                    .symbolEffect(.bounce, options: .speed(1.4), value: reduceMotion || !hasMotion ? 0 : run.round.streak)
-                Text("\(run.round.streak)").contentTransition(.numericText(value: Double(run.round.streak)))
-            }
-            .typeRole(.number).foregroundStyle(.white).opacity(run.round.streak > 0 ? 1 : 0)  // a 0 would only scold
-            .frame(minWidth: 44, alignment: .trailing)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(run.round.streak) in a row")
-            .accessibilityIdentifier("quiz.streak")
+            streak
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)  // the three stay on one line
         .animation(hasMotion && !reduceMotion ? .snappy(duration: 0.25) : nil, value: run.isAsking)
     }
 
+    /// Gold from three on.
+    private var streak: some View {
+        let count = run.round.streak, isGold = count > 2
+        return HStack(spacing: 4) {
+            Image(systemName: "flame.fill").symbolEffect(.bounce, options: .speed(1.4), value: reduceMotion || !hasMotion ? 0 : count)
+            Text("\(count)").fixedSize().contentTransition(.numericText(value: Double(count)))
+        }
+        .typeRole(.number).foregroundStyle(isGold ? .onGold : .white)
+        .padding(.horizontal, isGold ? 9 : 0).padding(.vertical, 4)
+        .background { if isGold { Capsule().fill(.gold) } }
+        .opacity(count > 0 ? 1 : 0)  // a 0 would only scold
+        .frame(minWidth: 50, alignment: .trailing)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(run.round.streakText)
+        .accessibilityIdentifier("quiz.streak")
+    }
+
+    /// The opponent, with what is special about this question at the end of the line.
+    private func name(_ place: Place) -> some View {
+        place(116, 40) {
+            HStack(spacing: Spacing.m) {
+                Text(title).typeRole(.stage).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                if run.round.isReturn {
+                    AgainChip()
+                } else if run.round.current == 0, run.isAsking, run.round.streak > 2 {
+                    // Where the number up there comes from.
+                    Text("\(run.round.streakText)").typeRole(.chip).foregroundStyle(.onGold).padding(.horizontal, 10).padding(.vertical, 5).background(.gold, in: .capsule).fixedSize()
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
     private func stillQuestion(_ place: Place) -> some View {
         ZStack(alignment: .top) {
-            place(hasNotice ? 160 : 116, 40) {
-                HStack {
-                    Text(title).typeRole(.stage).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
-                    if isTiming, run.round.isReturn { Spacer(); AgainChip() }
-                }
-            }
-            if !hasNotice, isTiming {
-                place(160, 40) { Text(TimingDrillQuestion.premise).typeRole(.detail).opacity(0.9).lineLimit(2).minimumScaleFactor(0.8) }
-            } else if !hasNotice {
-                place(160, 28) {
-                    HStack(spacing: Spacing.s) {
-                        ForEach(opponent?.types ?? [], id: \.self) { TypeChip($0, isOnHero: true) }
-                        Spacer(minLength: 0)
-                        if run.round.isReturn { AgainChip() } else { Text("\(league.label) League").typeRole(.number).opacity(0.85) }
+            name(place)
+            switch run.question {
+            case .read(let read):
+                place(162, 64, .topLeading) { words }
+                place(236, 172) { ReadPicture(question: read, isRevealed: isAnswered) }
+            case .timing(let timing):
+                place(162, 106, .topLeading) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        words
+                        if run.round.current == 0 { Text(TimingDrillQuestion.premise).typeRole(.detail).opacity(0.9).lineLimit(2).minimumScaleFactor(0.8) }
                     }
                 }
+                place(284, 134) { lanes(timing, height: 54) }
+            default:
+                place(160, 28) {
+                    HStack(spacing: Spacing.s) { ForEach(opponent?.types ?? [], id: \.self) { TypeChip($0, isOnHero: true) } }
+                }
+                place(190, 74, .leading) { words }
+                if let cells { place(265, 59) { cells } }
+                place(330, 92, .bottom) { rail }
             }
-            place(hasNotice ? 204 : 200, isTiming ? 40 : 94, isTiming ? .leading : .topLeading) { words }
         }
         .id(run.number)
-        .transition(.opacity)
+        .transition(questionChange)
+        .animation(hasMotion && !reduceMotion ? .spring(duration: 0.28, bounce: 0.2) : nil, value: isAnswered)
+    }
+
+    /// The next question comes in from the right while the last one goes out to the left.
+    private var questionChange: AnyTransition {
+        reduceMotion ? .opacity : .asymmetric(insertion: .offset(x: 40).combined(with: .opacity), removal: .offset(x: -40).combined(with: .opacity))
     }
 
     private var words: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            // In the timing drill the cards of the two moves say it.
-            if !isTiming { Text(run.question.setting).typeRole(.detail).opacity(0.9) }
-            Text(run.question.prompt).typeRole(.section)
+        VStack(alignment: .leading, spacing: 1) {
+            if let setting = run.question.setting { Text(setting).typeRole(.detail).opacity(0.92) }
+            ForEach(run.question.promptLines, id: \.self) { line in
+                Text(line.text).typeRole(line.isMain ? isTiming ? .section : .question : .rowName).opacity(line.isMain ? 1 : 0.92)
+            }
         }
-        .lineLimit(2).minimumScaleFactor(0.7)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenQuestion)
-        .accessibilityFocused($focus, equals: .prompt)
-        .accessibilityIdentifier("quiz.prompt")
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .modifier(Prompt(spoken: spokenQuestion, focus: $focus))
+    }
+
+    /// Read out as one, whatever is on screen.
+    private struct Prompt: ViewModifier {
+        let spoken: String
+        let focus: AccessibilityFocusState<Part?>.Binding
+
+        func body(content: Content) -> some View {
+            content.accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+                .accessibilityFocused(focus, equals: .prompt)
+                .accessibilityIdentifier("quiz.prompt")
+        }
     }
 
     private var spokenQuestion: String {
-        var parts = [run.question.setting, run.question.prompt]
-        if isTiming { parts.insert(TimingDrillQuestion.premise, at: 0) }
+        var parts = [run.question.fullSetting] + facts.map { $0 + "." } + [run.question.prompt]
+        if isTiming, run.round.current == 0 { parts.insert(TimingDrillQuestion.premise, at: 0) }
         if run.round.isReturn { parts.insert("Again.", at: 0) }
-        parts += facts.map { $0 + "." }
-        return parts.joined(separator: " ")
+        return parts.joined(separator: " ").plainSpaces
     }
 
     /// The energies of moves that are new. Not in a live question, where they would give the answer away.
     private var facts: [String] { live == nil ? run.question.facts(of: run.movesWithEnergy) : [] }
 
     private func liveQuestion(_ live: CallQuestion, _ place: Place) -> some View {
-        place(hasNotice ? 160 : 128, hasNotice ? 140 : 172) {
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                Text(run.question.setting).typeRole(.figure).opacity(0.9)
-                Text(run.question.prompt).typeRole(.stage)
+        ZStack(alignment: .top) {
+            if !hasNotice { name(place) }
+            place(162, 100, .topLeading) {
+                if let verdict = run.verdict { liveVerdict(verdict) } else { words }
             }
-            .lineLimit(3).minimumScaleFactor(0.7)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenQuestion)
-            .accessibilityFocused($focus, equals: .prompt)
-            .accessibilityIdentifier("quiz.prompt")
+            place(Self.liveRail.top, 122, .top) { rail }
+            if let result = run.verdict {
+                place(440, 270) { CallMoments(question: live, given: given) }
+                    .transition(.opacity).accessibilityElement(children: .contain).accessibilityLabel(result.headline)
+            } else if isStill {
+                place(500, 262) { stillPad }.accessibilitySortPriority(3)
+            } else {
+                place(418, 352) { LivePad(run: run, move: live.charged.type ?? live.opponent.types[0]) { run.call(at: $0) } }.accessibilitySortPriority(3)
+            }
         }
         .id(run.number)
-        .transition(.opacity)
+        .transition(questionChange)
+    }
+
+    /// In the place of the question.
+    private func liveVerdict(_ verdict: DrillVerdict) -> some View {
+        let isRight = run.round.isRight == true
+        return HStack(alignment: .top, spacing: Spacing.m) {
+            VerdictMark(isRight ? .met : .missed, size: 44, draws: hasMotion, isOnHero: true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verdict.headline).typeRole(.stage)
+                ForEach(verdict.details, id: \.self) { Text($0).typeRole(.rowName).opacity(0.92) }
+            }
+            .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(.top, Spacing.s)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(verdict.spoken(isRight: isRight))
+        .accessibilityFocused($focus, equals: .verdict)
+        .accessibilityIdentifier("quiz.reveal")
     }
 
     // MARK: What stands there
 
-    @ViewBuilder private var picture: some View {
-        let isAnimated = hasMotion
+    /// The moves with their energies, if those are given. They stay after the answer.
+    private var cells: MoveCells? {
+        guard let fast = opponent?.fast, !run.movesWithEnergy.isEmpty else { return nil }
+        if case .canThrow(let can) = run.question, isAnswered { return MoveCells(fast: fast, charged: run.movesWithEnergy, total: can.energy) }
+        return MoveCells(fast: fast, charged: run.movesWithEnergy)
+    }
+
+    private func lanes(_ timing: TimingDrillQuestion, height: CGFloat) -> some View {
+        // Another one after the answer, whose moves come in.
+        Lanes(timing, isRevealed: isAnswered, height: height, hasLabels: !isLarge, isAnimated: isAnswered && hasMotion).id("\(run.number) \(isAnswered)")
+    }
+
+    /// The player's number of moves. Without an answer, what it takes.
+    private var given: Int? {
+        switch run.answer {
+        case .count(let count), .call(let count): count
+        default: nil
+        }
+    }
+
+    @ViewBuilder private var rail: some View {
+        let isAnimated = hasMotion && isAnswered, hasCells = cells != nil && !isLarge
         switch run.question {
-        case .read(let read):
-            ReadPicture(question: read, isRevealed: !run.isAsking).id(run.number)
-        case .timing(let timing):
-            let height: CGFloat = run.isAsking && !isLarge ? 58 : 34
-            // Another one after the answer, whose moves come in.
-            Lanes(timing, isRevealed: !run.isAsking, height: height, hasLabels: !isLarge, isAnimated: !run.isAsking && isAnimated).id("\(run.number) \(run.isAsking)")
-        case .nextThrow(let next):
-            let name = isLarge ? nil : next.opponent.fast.name
-            if run.isAsking {
-                Rail(.leftOver(start: next.charge.start, gain: next.charge.gain), name: name, note: isLarge ? nil : next.startText)
-            } else {
-                let said = if case .count(let count) = run.answer { count } else { next.charge.moves }
-                Rail(.called(next.charge, said), name: name, costName: next.charged.name, isAnimated: isAnimated)
-            }
-        case .canThrow(let can):
-            let name = isLarge ? nil : can.opponent.fast.name
-            Rail(.finished(can.charge, can.count, costs: run.isAsking ? [] : [can.cheaper.energy, can.dearer.energy]), name: name, dropsLine: !run.isAsking && isAnimated)
-                .id(run.isAsking)
+        case .read, .timing: EmptyView()
         case .count(let count):
-            let name = isLarge ? nil : count.opponent.fast.name
-            if run.isAsking {
-                Rail(.empty(count.charge), name: name)
-            } else {
-                Rail(.counted(count.charge, counted(count)), name: name, costName: count.charged.name, isAnimated: isAnimated)
-            }
+            Rail(isAnswered ? .counted(count.charge, given ?? count.charge.moves) : .empty(count.charge, showsCost: hasCells), name: hasCells ? nil : count.opponent.fast.name,
+                 costName: hasCells ? nil : count.charged.name, isAnimated: isAnimated, note: isAnswered ? nil : CountQuestion.startText, hasWords: !isLarge).id(isAnswered)
+        case .nextThrow(let next):
+            Rail(isAnswered ? .counted(next.charge, given ?? next.charge.moves) : .empty(next.charge, showsCost: hasCells), name: hasCells ? nil : next.opponent.fast.name,
+                 costName: hasCells ? nil : next.charged.name, isAnimated: isAnimated, note: isAnswered ? nil : next.startText, hasWords: !isLarge).id(isAnswered)
+        case .canThrow(let can):
+            Rail(.finished(can.charge, can.count, costs: isAnswered ? [can.cheaper, can.dearer] : []), name: hasCells || isAnswered ? nil : can.opponent.fast.name,
+                 dropsLine: isAnimated, hasWords: !isLarge).id(isAnswered)
         case .call(let call):
-            let name = isLarge ? nil : call.opponent.fast.name
+            let name = call.opponent.fast.name
             if run.isAsking {
                 TimelineView(.animation(paused: isStill || run.frozenTurns != nil)) { time in
-                    Rail(.live(call.charge, run.moves(at: time.date), isNumbered: isStill), name: name)
+                    Rail(.live(call.charge, run.moves(at: time.date), isNumbered: isStill), name: name, hasWords: !isLarge, height: Self.liveRail.bar, liquid: isStill ? nil : Self.liquid)
                 }
-            } else if run.flood == .full || run.flood == .drained {
-                Rail(.leftOver(call.charge), name: name, note: call.leftOverText)
             } else {
-                Rail(.called(call.charge, called(call)), name: name, costName: call.charged.name, dropsLine: isAnimated)
+                // The line comes down on what was there.
+                Rail(.counted(call.charge, given ?? call.charge.moves), name: name, costName: call.charged.name, dropsLine: hasMotion, hasWords: !isLarge, height: Self.liveRail.bar)
             }
         }
     }
 
-    /// Without an answer, what it takes.
-    private func counted(_ question: CountQuestion) -> Int { if case .count(let count) = run.answer { count } else { question.charge.moves } }
-    private func called(_ call: CallQuestion) -> Int { if case .call(let count) = run.answer { count } else { call.charge.moves } }
+    private static let liquid: (Double) -> AnyView = { level in AnyView(LiquidFill(level: level)) }
 
     @ViewBuilder private var verdictTile: some View {
-        if let verdict = run.verdict, !(live != nil && run.round.isRight == true && run.flood != .drained) {
-            VerdictTile(verdict: verdict, isRight: run.round.isRight == true, isTall: live != nil && !isLarge)
+        if let verdict = run.verdict {
+            VerdictTile(verdict: verdict, isRight: run.round.isRight == true)
                 .accessibilityFocused($focus, equals: .verdict)
                 .transition(reduceMotion || !hasMotion ? .opacity : .scale(scale: 0.94).combined(with: .opacity))
         }
     }
 
-    /// The fact of the question before, or on the first screen where the questions come from.
+    /// The fact of the question before. It goes with the tap, or it would stand between this verdict and its answers.
     @ViewBuilder private var receipt: some View {
-        // The count before would answer half of "What can it throw".
-        if let receipt = run.receipt, !isCanThrow {
+        if let receipt = run.receipt, run.isAsking {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.turn.down.right").imageScale(.small)
                 Text(receipt).lineLimit(1).minimumScaleFactor(0.7)
@@ -417,9 +488,6 @@ private struct RoundScreen: View {
             .typeRole(.number).foregroundStyle(.inkSoft)
             .id(receipt).transition(.opacity)
             .accessibilityHidden(true)  // it was read out with the answer
-        } else if run.round.current == 0 {
-            Text(run.round.sourceText(league)).typeRole(.note).foregroundStyle(.inkSoft).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
-                .accessibilityIdentifier("quiz.source")
         }
     }
 
@@ -431,19 +499,18 @@ private struct RoundScreen: View {
                 GridRow { tiles(0..<3) { number($0) } }
                 GridRow { tiles(3..<6) { number($0) } }
             }
-        case .nextThrow: HStack(spacing: Spacing.s) { tiles { Text(run.question.text($0)).typeRole(isLarge ? .answer : .display) } }
+        case .nextThrow: HStack(spacing: Spacing.s) { tiles { Text(run.question.text($0)).font(.system(size: isLarge ? 50 : 60, weight: .heavy, design: .rounded)) } }
         case .canThrow:
             VStack(spacing: Spacing.s) {
-                tiles { answer in Text(run.question.text(answer)).typeRole(isLarge ? .rowName : .section).lineLimit(isLarge ? 2 : 1).minimumScaleFactor(isLarge ? 0.4 : 0.6)
-                    .multilineTextAlignment(.center).padding(.horizontal, isLarge ? Spacing.m : 36) }
+                tiles { answer in Text(run.question.text(answer)).typeRole(isLarge ? .rowName : .figure).lineLimit(isLarge ? 2 : 1).minimumScaleFactor(isLarge ? 0.4 : 0.7)
+                    .multilineTextAlignment(.center).padding(.horizontal, isLarge ? Spacing.m : 30) }
             }
         case .timing:
-            Grid(horizontalSpacing: Spacing.s, verticalSpacing: Spacing.s) {
-                GridRow { tiles(0..<4) { number($0) } }
-                GridRow { tiles(4..<5) { Text(run.question.text($0)).typeRole(isLarge ? .rowName : .section).minimumScaleFactor(0.6).lineLimit(1) }.gridCellColumns(4) }
+            VStack(spacing: Spacing.s) {
+                HStack(spacing: Spacing.s) { tiles(0..<4) { number($0) } }
+                HStack(spacing: Spacing.s) { tiles(4..<5) { Text(run.question.text($0)).typeRole(isLarge ? .rowName : .figure).minimumScaleFactor(0.6).lineLimit(1) } }.frame(height: isLarge ? 62 : 60)
             }
-        case .call:
-            if isStill { stillPad } else { LivePad(isOpen: run.isAsking) { run.call(at: $0) } .foregroundStyle(.white).padding(.top, 4) }
+        case .call: if isStill { stillPad }
         }
     }
 
@@ -452,26 +519,30 @@ private struct RoundScreen: View {
     }
 
     private func readLabel(_ answer: DrillAnswer) -> some View {
-        let symbol = switch answer {
-        case .read(.resisted): "chevron.down.2"
-        case .read(.superEffective): "chevron.up.2"
-        default: "equal"
+        let (symbol, factor) = switch answer {
+        case .read(.resisted): ("chevron.down.2", "under 1x")
+        case .read(.superEffective): ("chevron.up.2", "over 1x")
+        default: ("equal", "1x")
         }
-        return VStack(spacing: Spacing.m) {
-            Image(systemName: symbol).font(.system(size: 40, weight: .heavy)).frame(height: 50)
-            Text(run.question.text(answer)).typeRole(.rowName).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).frame(height: 46, alignment: .top)
+        return VStack(spacing: Spacing.s) {
+            Image(systemName: symbol).font(.system(size: 36, weight: .heavy)).frame(height: 44)
+            Text(run.question.text(answer)).typeRole(.rowName).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).frame(height: 44)
+            Text(factor).typeRole(.number).opacity(0.75)
         }
-        .padding(.horizontal, 6).padding(.top, Spacing.s)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .padding(.horizontal, 6)
     }
 
     private func tiles(_ places: Range<Int>? = nil, @ViewBuilder label: @escaping (DrillAnswer) -> some View) -> some View {
         let options = run.question.options
         return ForEach(places ?? options.indices, id: \.self) { index in
-            DrillTile(kind: kind(options[index]), isLow: isCanThrow || options[index] == .timing(after: nil)) { run.answer(options[index]) } label: { label(options[index]) }
-                .accessibilityLabel(run.question.text(options[index]))
+            DrillTile(kind: kind(options[index]), side: look.keySide, isLow: isCanThrow || options[index] == .timing(after: nil)) { run.answer(options[index]) } label: { label(options[index]) }
+                .accessibilityLabel(run.question.text(options[index]).plainSpaces)
                 .accessibilityIdentifier("quiz.answer.\(index)")
         }
     }
+
+    private var isCanThrow: Bool { if case .canThrow = run.question { true } else { false } }
 
     private func kind(_ option: DrillAnswer) -> TileKind {
         if run.isAsking { return .open }
@@ -481,73 +552,96 @@ private struct RoundScreen: View {
     /// Without motion: the player adds the fast moves.
     private var stillPad: some View {
         VStack(spacing: Spacing.s) {
-            DrillTile(kind: .open, isOnStage: true) {
+            DrillTile(kind: .open, look: .onStage) {
                 withAnimation(hasMotion && !reduceMotion ? .spring(duration: 0.2, bounce: 0.3) : nil) { run.addMove() }
                 if run.isAsking { AccessibilityNotification.Announcement("\(run.stillMoves)").post() }
             } label: {
                 Label("Next move", systemImage: "plus").typeRole(.section)
             }
             .accessibilityIdentifier("quiz.move")
-            DrillTile(kind: .open, isOnStage: true) { run.callStill() } label: {
+            DrillTile(kind: .open, look: .onStageSolid) { run.callStill() } label: {
                 Label("It's ready", systemImage: "bolt.fill").typeRole(.section)
             }
             .accessibilityIdentifier("quiz.ready")
         }
-        .opacity(run.isAsking ? 1 : 0)
         .disabled(!run.isAsking)
         .accessibilityHidden(!run.isAsking)
     }
 
-    /// "Show me" while asking, the one solid button after a miss, and nothing while the next question comes by itself.
+    /// "Show me" while asking, the one solid button after a miss, and nothing while the next question comes by itself. Nothing either
+    /// under a pad that has to be hit in time.
     @ViewBuilder private var bottom: some View {
+        let isOnStage = live != nil || isLarge
         if run.isAsking {
-            Button("Show me") { run.answer(nil) }.typeRole(.rowName).foregroundStyle(live != nil || isLarge ? .white : .brand)
-                .frame(minWidth: 120, minHeight: minimumTouchSize).contentShape(.rect)
-                .buttonStyle(.row)
-                .accessibilityIdentifier("quiz.show")
-        } else if !run.isMovingOn {
-            Button(run.round.isRight == true ? "Next" : "Got it") { run.next() }
-                .buttonStyle(SolidButtonStyle(isOnHero: live != nil || isLarge))
-                .accessibilityIdentifier("quiz.next")
+            if live == nil || isStill {
+                Button("Show me") { run.answer(nil) }.typeRole(.rowName).foregroundStyle(isOnStage ? .white : .brand)
+                    .frame(minWidth: 120, minHeight: minimumTouchSize).contentShape(.rect)
+                    .buttonStyle(.row)
+                    .accessibilityIdentifier("quiz.show")
+            }
+        } else if run.round.isRight != true {
+            Button("Got it") { run.next() }.buttonStyle(SolidButtonStyle(isOnHero: isOnStage)).accessibilityIdentifier("quiz.next")
+        } else if !run.isMovingOn, isAnswered {
+            // The answer is what counts here, so this is quiet.
+            Button { run.next() } label: { Text("Next").frame(maxWidth: .infinity, minHeight: 34) }
+                .buttonStyle(OutlinedButtonStyle(isOnHero: isOnStage)).accessibilityIdentifier("quiz.next")
         }
     }
 
     // MARK: Accessibility text sizes
 
-    /// The answers stay at the bottom; the question scrolls above them.
+    /// The question, its numbers and the answers stay at the bottom; what is around them scrolls above. After the answer, that has all the room.
     private var largeText: some View {
         VStack(spacing: Spacing.s) {
             topBar
             if hasNotice { NoticeStrip(layer: .quiz).foregroundStyle(.ink) }
-            ScrollViewReader { scroll in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Spacing.m) {
-                        VStack(alignment: .leading, spacing: Spacing.s) {
-                            Text(title).typeRole(.stage)
-                            Text(([run.round.isReturn ? "Again." : nil, run.question.setting, run.question.prompt] as [String?]).compactMap(\.self).joined(separator: " ")).typeRole(.rowName)
-                            if isTiming { Text(TimingDrillQuestion.premise).typeRole(.detail) }
-                            ForEach(facts, id: \.self) { Text($0).typeRole(.number) }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(title). \(spokenQuestion)")
-                        .accessibilityFocused($focus, equals: .prompt)
-                        .accessibilityIdentifier("quiz.prompt")
-                        .id(Part.prompt)
-                        if !isRead { picture }
-                        verdictTile.id(Part.verdict)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    if isAnswered {
+                        verdictTile
+                        largePicture
+                    } else {
+                        Text(title).typeRole(.stage).accessibilityAddTraits(.isHeader)
+                        Text([run.round.isReturn ? "Again." : nil, run.question.fullSetting, isTiming && run.round.current == 0 ? TimingDrillQuestion.premise : nil].compactMap(\.self).joined(separator: " "))
+                            .typeRole(.rowName).dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                            .accessibilityHidden(true)  // the question says it
+                        if isTiming { largePicture }  // of the others there is only an empty rail
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicatorsFlash(trigger: run.number)
-                .onChange(of: run.isAsking) { scroll.scrollTo(run.isAsking ? Part.prompt : .verdict, anchor: .top) }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Spacing.l).padding(.bottom, Spacing.l)
             }
+            .id("\(run.number) \(isAnswered)")  // from its top again
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicatorsFlash(trigger: run.number)
+            .padding(.horizontal, -Spacing.l)
             .foregroundStyle(.white)
-            if run.isAsking { largeAnswers }
+            if run.isAsking {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(run.question.promptLines.map(\.text).joined(separator: isRead ? ". " : " ")).typeRole(.rowName)
+                    if live == nil, let facts = run.question.factsLine(of: run.movesWithEnergy) { Text(facts).typeRole(.number) }
+                }
+                .minimumScaleFactor(0.7)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(.white)
+                .modifier(Prompt(spoken: "\(title). \(spokenQuestion)", focus: $focus))
+                if live != nil { rail.padding(.vertical, Spacing.xs) }
+                largeAnswers
+            }
             bottom
         }
         .padding(.horizontal, Spacing.l).padding(.top, 62).padding(.bottom, 34)
+    }
+
+    @ViewBuilder private var largePicture: some View {
+        switch run.question {
+        case .read: EmptyView()
+        case .timing(let timing): lanes(timing, height: 40)
+        default: rail
+        }
     }
 
     @ViewBuilder private var largeAnswers: some View {
@@ -555,10 +649,34 @@ private struct RoundScreen: View {
         case .read: VStack(spacing: Spacing.s) { tiles { Text(run.question.text($0)).typeRole(.rowName).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, Spacing.s) }.frame(height: 72) }
         case .count: answers.frame(height: 136)
         case .nextThrow: answers.frame(height: 84)
-        case .canThrow: answers.frame(height: 252)
+        case .canThrow: answers.frame(height: 240)
         case .timing: answers.frame(height: 140)
         case .call: answers.frame(height: 176)
         }
+    }
+}
+
+/// The color after a right call, over everything. It is there for every question, or the change to a live one would replace the whole screen.
+private struct CallFlood: ViewModifier {
+    let run: RoundRun
+    let call: CallQuestion?
+    let origin: CGPoint
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let type = call.map { $0.charged.type ?? $0.opponent.types[0] } ?? .normal
+        var progress = call != nil && run.flood == .full ? 1.0 : 0, isDraining = run.flood == .drained
+        var form = EffectForm.automatic
+        #if DEBUG
+        if let held = Harness.flood, run.flood == .full { (progress, isDraining, form) = (held.progress, held.isDraining, .moving) }
+        #endif
+        return content
+            .flood(type.flood, depth: type.floodDepth, from: origin, progress: progress, isDraining: isDraining, wave: run.floodWaves ? 1 : 0) {
+                if let call { FloodWords(question: call) }
+            }
+            .animation(hasMotion && call != nil && run.flood != .none ? reduceMotion ? .easeInOut(duration: 0.25) : run.flood == .full ? .easeOut(duration: 0.5) : .easeInOut(duration: 0.45) : nil, value: run.flood)
+            .animation(hasMotion && run.floodWaves ? .easeInOut(duration: 0.6) : nil, value: run.floodWaves)
+            .environment(\.effectForm, form)
     }
 }
 
@@ -566,8 +684,8 @@ private struct RoundScreen: View {
 private struct AgainChip: View {
     var body: some View {
         Label("Again", systemImage: "arrow.counterclockwise").typeRole(.chip).foregroundStyle(.black.opacity(0.8))
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(.white, in: .capsule)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(.white, in: .capsule).fixedSize()
     }
 }
 

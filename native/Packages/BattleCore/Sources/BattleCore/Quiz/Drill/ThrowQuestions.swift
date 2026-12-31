@@ -1,6 +1,6 @@
 // The questions about what comes after the first count: the next throw, and which move a Pokemon can throw.
 
-/// "Azumarill threw Play Rough as soon as it could. 6 energy left. How many Bubble until the next one?"
+/// "Play Rough! 6 energy left over. How many Bubbles to the next Play Rough?" It was thrown as soon as it was ready.
 public struct NextThrowQuestion: Hashable, Sendable {
     public let opponent: Opponent
     public let charged: ChargedMove
@@ -41,7 +41,7 @@ public enum ThrowChoice: Int, Hashable, CaseIterable, Sendable {
     case either
 }
 
-/// "Quagsire: 5 Mud Shots finished, from 0 energy, nothing thrown yet. What does it have the energy for?"
+/// "5 Mud Shots from 0 energy, none spent. What can it throw?"
 public struct CanThrowQuestion: Hashable, Sendable {
     public let opponent: Opponent
     /// By cost.

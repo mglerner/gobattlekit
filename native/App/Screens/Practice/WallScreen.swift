@@ -11,21 +11,22 @@ struct WallScreen: View {
 
     var body: some View {
         ScrollView {
-            if let wall = quizzes?.wall(model.league, model.data) {
+            if let wall = quizzes?.wall(model.league, model.data, on: model.environment.today()) {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     legend(wall)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s, alignment: .top), count: type.isAccessibilitySize ? 2 : 5), spacing: Spacing.l) {
-                        ForEach(wall.tiles.indices, id: \.self) { index in
-                            let tile = wall.tiles[index]
-                            VStack(spacing: 5) {
-                                WallTile(tile.species.types, tile.standing, size: 50)
-                                Text(tile.species.name).typeRole(.note).foregroundStyle(tile.standing == .notMet ? .inkSoft : .ink)
-                                    .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.75)
+                    ForEach(wall.sections, id: \.self) { section in
+                        VStack(alignment: .leading, spacing: Spacing.m) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(section.title).typeRole(.section).foregroundStyle(.ink)
+                                Spacer(minLength: Spacing.s)
+                                Text(wall.countText(in: section)).typeRole(.number).foregroundStyle(.inkSoft)
                             }
-                            .frame(maxWidth: .infinity)
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(wall.spoken(index))
-                            .accessibilityIdentifier("wall.tile.\(index)")
+                            .accessibilityLabel("\(section.title). \(wall.countText(in: section)) known.")
+                            .accessibilityAddTraits(.isHeader)
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s, alignment: .top), count: type.isAccessibilitySize ? 2 : 5), spacing: Spacing.l) {
+                                ForEach(section.places, id: \.self) { tile($0, wall) }
+                            }
                         }
                     }
                     let day = model.updates.status.rankingsDay
@@ -49,22 +50,48 @@ struct WallScreen: View {
         .accessibilityIdentifier("wall")
     }
 
+    private func tile(_ index: Int, _ wall: WallState) -> some View {
+        let tile = wall.tiles[index], name = SplitName(tile.species.name)
+        return VStack(spacing: 5) {
+            WallTile(tile.species.types, tile.standing, isDue: tile.isDue, isShadow: name.form?.contains("Shadow") == true, size: 54)
+            VStack(spacing: 0) {
+                Text(name.name).typeRole(.note).foregroundStyle(tile.standing == .notMet ? .inkSoft : .ink)
+                if let form = name.form { Text(form).typeRole(.note).foregroundStyle(.inkSoft) }
+            }
+            .multilineTextAlignment(.center).lineLimit(type.isAccessibilitySize ? 2 : 1).minimumScaleFactor(type.isAccessibilitySize ? 0.5 : 0.7)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(wall.spoken(index))
+        .accessibilityIdentifier("wall.tile.\(index)")
+    }
+
     /// What the three shapes mean, with how many there are of each.
     private func legend(_ wall: WallState) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            Text(wall.isUnlit ? WallState.invitation : wall.countText).typeRole(.section).foregroundStyle(.ink)
+            Text(wall.title).typeRole(.section).foregroundStyle(.ink)
                 .accessibilityAddTraits(.isHeader).accessibilityIdentifier("wall.count")
-            let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.l))
+            let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 ForEach(WallState.Standing.allCases, id: \.self) { standing in
-                    HStack(spacing: 7) {
+                    HStack(spacing: 5) {
                         WallTile([.water], standing, size: 22)
-                        Text("\(standing.text) \(wall.count(standing))").typeRole(.number).foregroundStyle(.ink)
+                        Text("\(standing.text) \(wall.count(standing))").typeRole(type.isAccessibilitySize ? .number : .chip).foregroundStyle(.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if wall.dueCount > 0 {
+                    HStack(spacing: 5) {
+                        Circle().fill(.gold).stroke(.ink.opacity(0.35), lineWidth: 1).frame(width: 10, height: 10).frame(width: type.isAccessibilitySize ? 22 : 10)
+                        Text("\(WallState.dueText) \(wall.dueCount)").typeRole(type.isAccessibilitySize ? .number : .chip).foregroundStyle(.ink)
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
-            Text(WallState.knownGloss).typeRole(.note).foregroundStyle(.inkSoft)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            Text(wall.isUnlit ? WallState.invitationDetail : WallState.knownGloss).typeRole(.note).foregroundStyle(.inkSoft)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()

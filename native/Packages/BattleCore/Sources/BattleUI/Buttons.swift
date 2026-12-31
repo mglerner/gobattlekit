@@ -24,15 +24,21 @@ public struct SolidButtonStyle: ButtonStyle {
 }
 
 public struct OutlinedButtonStyle: ButtonStyle {
+    let isOnHero: Bool
     @Environment(\.isEnabled) private var isEnabled
+
+    /// - Parameter isOnHero: White, on a stage.
+    public init(isOnHero: Bool = false) { self.isOnHero = isOnHero }
+
+    private var color: Color { isOnHero ? .white : .brand }
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label.typeRole(.rowName).multilineTextAlignment(.center)
-            .foregroundStyle(isEnabled ? .brand : .inkSoft)
+            .foregroundStyle(isEnabled ? color : .inkSoft)
             .padding(.horizontal, Spacing.l).padding(.vertical, Spacing.s)
             .frame(minHeight: minimumTouchSize)
-            .background { RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(.brand.opacity(isEnabled ? 0.1 : 0)) }
-            .overlay { RoundedRectangle(cornerRadius: Radius.control, style: .continuous).strokeBorder(isEnabled ? Color.brand.opacity(0.7) : .hairline, lineWidth: 1.5) }
+            .background { RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(color.opacity(isEnabled ? 0.1 : 0)) }
+            .overlay { RoundedRectangle(cornerRadius: Radius.control, style: .continuous).strokeBorder(isEnabled ? color.opacity(0.7) : .hairline, lineWidth: 1.5) }
             .contentShape(.rect)
             .modifier(Press(isPressed: configuration.isPressed))
     }
