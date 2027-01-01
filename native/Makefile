@@ -90,8 +90,6 @@ shot: $(BUILT)
 shots: $(BUILT)
 	APP='$(APP)' tools/shots.sh build/shots
 
-# TESTS=AppUITests/SmokeTests makes only some of it.
+# In parts, each with the simulator lock for itself. TESTS=AppUITests/SmokeTests runs only some of it, in one part.
 uitest:
-	@mkdir -p build && rm -rf build/uitest.xcresult
-	$(LOCK) $(XCODEBUILD) -resultBundlePath build/uitest.xcresult $(addprefix -only-testing:,$(TESTS)) test > build/uitest.log 2>&1; \
-		status=$$?; grep -E "error:|Test Case.*(passed|failed)|TEST" build/uitest.log; exit $$status
+	@TESTS='$(TESTS)' tools/uitest.sh $(LOCK) $(XCODEBUILD)

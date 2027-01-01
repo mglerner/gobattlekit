@@ -22,7 +22,7 @@ The SwiftUI rewrite of the app. iOS 27, iPhone only. The Python app in `../src` 
 Run as `make -C native <target>`.
 
 - `test`: the package's tests. No simulator.
-- `build`, `uitest`: the app, and `AppTests` with its UI tests. `TESTS=AppUITests/SmokeTests` makes only some of them.
+- `build`, `uitest`: the app, and `AppTests` with its UI tests. `uitest` runs in three parts, because the lock stops a command after 40 minutes; its last line is the total, and the logs are `build/uitest-*.log`. `TESTS=AppUITests/SmokeTests` runs only some of them, in one part.
 - `build-release`: the app as it would ship, without the harness, for the simulator. It is not installed.
 - `shot ROUTE=pokemon:medicham FIXTURE=box DARK=1 AX=1 OUT=build/shot.png EXTRA='-league ultra'`: one picture.
 - `shots`: the standard set, into `build/shots/`. Look at the pictures after any UI change. `ONLY='target*'` makes some of it. A new state gets a line in `tools/shots.sh`.
