@@ -74,7 +74,7 @@ public struct BuildAnswer: Hashable, Sendable {
         eyebrow = usable == 1 ? shields.map { _ in order.preset.label }
             : ["Of your \(usable) copies" + (usable < all ? " that fit" : ""), shields].compactMap(\.self).joined(separator: ", ")
 
-        let doubt = words.isDoubtful(first) ? ", if it still fits." : "."
+        let doubt = words.isDoubtful(first) ? ", if it still fits \(words.league.maxCP) CP." : "."
         headline = if usable == 1 {
             (all == 1 ? "Your one copy: " : "The one copy that fits: ") + ivs + doubt
         } else if order.isTie {
@@ -199,7 +199,7 @@ extension BuildWords {
     fileprivate func targets() -> [BuildAnswer.Row] {
         let best = recommendation.tops.compactMap { ivs in recommendation.best.first { $0.copy.ivs == ivs } }, shown = best.count == 2 ? best : Array(best.prefix(1))
         func count(_ check: CopyVerdict) -> String {
-            check.metCount == 0 && check.possibleCount > 0 ? "\(check.possibleCount) of \(check.targets.count) met, if it still fits" : "\(check.metCount) of \(check.targets.count) met"
+            check.metCount == 0 && check.possibleCount > 0 ? "\(check.possibleCount) of \(check.targets.count) met, if it still fits \(league.maxCP) CP" : "\(check.metCount) of \(check.targets.count) met"
         }
         let checked = shown.compactMap { checks[$0.id] }.filter { !$0.targets.isEmpty }
         guard !checked.isEmpty, checked.count == shown.count, let spoken = targetsOfFirst() else { return [] }

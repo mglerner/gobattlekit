@@ -5,12 +5,10 @@
 public struct AskAnswer: Hashable, Sendable {
     public enum Picker: Hashable, Sendable {
         case model, keywords
-
-        public var text: String { self == .model ? "Picked by the on-device model" : "Picked by keyword match" }
     }
 
     public static let maxFacts = 5
-    static let cannotAnswer = "The app has worked out nothing that answers this."
+    static let cannotAnswer = "No answer to that here. Try one of these."
 
     public let question: String
     public let picker: Picker
@@ -22,10 +20,8 @@ public struct AskAnswer: Hashable, Sendable {
     /// The pick went against the app's own order, which is shown instead.
     public let isOverruled: Bool
 
-    /// Who chose what is shown.
-    public var pickerText: String {
-        isOverruled ? "The on-device model picked another copy. This is the app's own order." : picker.text
-    }
+    /// Said only if a model chose what is shown.
+    public var pickerText: String? { picker == .model && !isOverruled ? "Chosen by Apple Intelligence from the app's numbers." : nil }
 
     /// Nil if nothing in the selection can be used.
     public init?(_ selection: AskSelection, from known: AskFacts, by picker: Picker) {

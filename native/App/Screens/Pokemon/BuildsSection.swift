@@ -17,7 +17,7 @@ struct BuildsSection: View {
             if copies.isEmpty { Text(Gloss.builds).typeRole(.body).foregroundStyle(.ink) }  // else the answer above has said it
             if let shown = builds.presets[preset] {
                 ForEach(shown.proper, id: \.role) { build in
-                    RegionCard(region: build.region, promise: build.promise(in: shown, of: builds), best: build.best, copies: copies)
+                    RegionCard(region: build.region, promise: build.promise(in: shown), details: build.promiseDetails(in: shown, of: builds), best: build.best, copies: copies)
                         .accessibilityIdentifier("pokemon.build.\(build.role.rawValue)")
                 }
                 Text(builds.countsNote(date: builds.simulatedDate.map(dateText), levelCap: vintage.levelCap))
@@ -33,6 +33,7 @@ private struct RegionCard: View {
     let region: BuildRegion
     /// What every spread in it wins.
     let promise: String
+    let details: String?
     let best: Build.Best
     let copies: [BuildRecommendation.Verdict]
 
@@ -44,6 +45,7 @@ private struct RegionCard: View {
                 Text(members.isEmpty ? "None of your copies is in it."
                      : "Yours in it: \(names(members.map(\.copy.ivs)))")
                     .typeRole(.body).foregroundStyle(members.isEmpty ? .inkSoft : .ink)
+                Text(promise).typeRole(.detail).foregroundStyle(.ink)
                 if let pills = region.pills { StatPills(pills, spoken: region.plainRule) } else { Text(region.plainRule).typeRole(.detail).foregroundStyle(.ink) }
                 if let caveat = region.plainCaveat { Text(caveat).typeRole(.detail).foregroundStyle(.ink) }
                 Text(verbatim: "\(region.reachability.qualifying) of \(region.reachability.total) IV spreads").typeRole(.number).foregroundStyle(.inkSoft)
@@ -51,7 +53,7 @@ private struct RegionCard: View {
             .accessibilityElement(children: .combine)
             Disclosure("Details") {
                 if !region.steps.isEmpty { StairSteps(steps: region.steps) }
-                Text(promise)
+                if let details { Text(details) }
                 Text("Most wins in it: \(best.ivs.text), \(best.wins) of \(best.total)")
             }
             .padding(.bottom, -Spacing.m)  // the button has room of its own

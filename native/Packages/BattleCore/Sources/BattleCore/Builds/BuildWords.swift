@@ -68,24 +68,28 @@ public enum Gloss {
 }
 
 extension Build {
-    /// What every spread of it wins: "Every IV spread here wins 12 of the 23 even-shield battles that IVs decide. Over all shields
-    /// it is 23 of 50. 17 of those 23 also hold with other opponent IVs and baiting."
-    public func promise(in preset: PresetBuilds, of species: SpeciesBuilds) -> String {
-        let sure = region.guaranteed, total = species.decisionMatchups
+    /// "Any IVs here win 12 of the 23 even-shield battles that depend on IVs."
+    public func promise(in preset: PresetBuilds) -> String {
         let shields = switch preset.preset { case .allShields: ""; case .evenShields: "even-shield "; case .oneShield: "1v1 " }
-        let start = preset.preset == .allShields ? "Every IV spread here wins \(sure) of the \(total) battles that IVs decide, over all shields."
-            : "Every IV spread here wins \(guaranteedInPreset) of the \(preset.decisionMatchups) \(shields)battles that IVs decide. Over all shields it is \(sure) of \(total)."
-        return start + (sure == 0 ? "" : " \(guaranteedInEverySetting) of those \(sure) also hold with other opponent IVs and baiting.")
+        return "Any IVs here win \(guaranteedInPreset) of the \(preset.decisionMatchups) \(shields)battles that depend on IVs."
+    }
+
+    /// The rest of it: "Over all shields it is 23 of 50. 17 of those 23 also hold with other opponent IVs and baiting."
+    public func promiseDetails(in preset: PresetBuilds, of species: SpeciesBuilds) -> String? {
+        let sure = region.guaranteed
+        let parts = [preset.preset == .allShields ? nil : "Over all shields it is \(sure) of \(species.decisionMatchups).",
+                     sure == 0 ? nil : "\(guaranteedInEverySetting) of those \(sure) also hold with other opponent IVs and baiting."].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 }
 
 extension BuildRegion {
-    /// "Close, not exact: the rule lets in 1 IV spread that is not in this group and misses 3 that are." Nil if the rule is exact.
+    /// "24 other IV spreads also fit these numbers. 3 in this group do not." Nil if the rule is exact.
     public var plainCaveat: String? {
         guard let (extra, missed) = ruleError.map({ ($0.extra, $0.missed) }) else { return nil }
-        let lets = "lets in \(extra) IV \(extra == 1 ? "spread that is" : "spreads that are") not in this group"
-        let misses = "misses \(missed)\(extra == 0 ? " IV \(missed == 1 ? "spread" : "spreads")" : "") that \(missed == 1 ? "is" : "are")\(extra == 0 ? " in this group" : "")"
-        return "Close, not exact: the rule " + [extra == 0 ? nil : lets, missed == 0 ? nil : misses].compactMap(\.self).joined(separator: " and ") + "."
+        let lets = extra == 1 ? "1 other IV spread also fits these numbers." : "\(extra) other IV spreads also fit these numbers."
+        let misses = "\(missed) in this group \(missed == 1 ? "does" : "do") not" + (extra == 0 ? " fit these numbers." : ".")
+        return [extra == 0 ? nil : lets, missed == 0 ? nil : misses].compactMap(\.self).joined(separator: " ")
     }
 }
 
@@ -253,7 +257,7 @@ public struct BuildWords: Sendable {
     public func placeOnPage(_ verdict: BuildRecommendation.Verdict, isSaved: Bool = false) -> String? {
         guard let place = verdict.place else { return nil }
         let count = recommendation.verdicts.count, isShared = verdict.reasons.contains(.tied)
-        let doubt = isDoubtful(verdict) ? ", if it still fits" : ""
+        let doubt = isDoubtful(verdict) ? ", if it still fits \(league.maxCP) CP" : ""
         if count == 1 { return "\(isSaved ? "Your" : "Would be your") only \(species)\(doubt)." }
         let start = isSaved ? (isShared ? "Tied for " : "") : (isShared ? "Would tie for " : "Would be ")
         return "\(start)\(Self.ordinal(place)) of your \(count) \(species)\(doubt)."
@@ -274,7 +278,7 @@ public struct BuildWords: Sendable {
         guard let place = verdict.place else { return nil }
         let count = recommendation.verdicts.count, hasCP = checks[verdict.id]?.copy.pokemon.cp ?? 0 > 0
         let doubt = isDoubtful(verdict)
-            ? "Only if it still fits: " + (hasCP ? "its level is unknown." : "enter its CP to check.") : nil
+            ? "Only if it still fits \(league.maxCP) CP: " + (hasCP ? "its level is unknown." : "enter its CP to check.") : nil
         if count == 1 { return PlaceFigure(figure: "Only copy", caption: "Your only \(species), if you save it", doubt: doubt) }
         return PlaceFigure(figure: "\(Self.ordinal(place)) of \(count)", caption: "\(verdict.reasons.contains(.tied) ? "tied " : "")among your \(species), if you save it", doubt: doubt)
     }
@@ -294,7 +298,7 @@ public struct BuildWords: Sendable {
         func sentence(_ isMine: Bool?, _ first: BuildRecommendation.Verdict, verb: String, _ mine: String, _ its: String, equal: String) -> String {
             let name = "your \(checks[first.id]?.copy.pokemon.ivsNow ?? first.copy.ivs.text)"
             guard let isMine else { return "\(equal) \(name)." }
-            let doubt = isDoubtful(isMine ? verdict : first) ? ", if it still fits" : ""
+            let doubt = isDoubtful(isMine ? verdict : first) ? ", if it still fits \(league.maxCP) CP" : ""
             return isMine ? "It \(verb) than \(name): \(mine) against \(its)\(doubt)." : "\(name.prefix(1).uppercased())\(name.dropFirst()) \(verb): \(its) against \(mine)\(doubt)."
         }
         if verdict.place != nil {

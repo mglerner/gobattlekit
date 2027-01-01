@@ -36,7 +36,7 @@ struct WhichToBuildSection: View {
             missingWins
             ForEach(facts.evolvesInto, id: \.id) { later in
                 RouteLink(route: .pokemon(later.id)) {
-                    LinkRow(title: later.name, detail: "It can become this, which has builds in this league", symbol: "arrow.up.forward.circle.fill")
+                    LinkRow(title: later.name, detail: "What it evolves into", symbol: "arrow.up.forward.circle.fill")
                 }
                 .buttonStyle(.row)
                 .accessibilityIdentifier("pokemon.evolves.\(later.id.rawValue)")
@@ -203,7 +203,7 @@ struct WhichToBuildSection: View {
             RouteLink(route: .compare(CompareRequest(species: species.id, copies: pair.map(\.id)))) {
                 Text(pair.count == 1 ? "Compare \(usable.count == 1 ? "it" : usable[0].copy.ivs.text) with IV rank 1" : "Compare \(pair[0].copy.ivs.text) with \(pair[1].copy.ivs.text)")
             }
-            .buttonStyle(.solid)
+            .buttonStyle(.outlined)
             .accessibilityIdentifier("pokemon.compare")
             if usable.count > 2 {
                 Button("Choose which copies to compare") { picked = [] }
@@ -529,7 +529,7 @@ private struct CopyRow: View {
         if let check, model.isTypedIn(check.copy) { parts.append("Typed in.") }
         if verdict.reasons.contains(.tied), !isSame { parts.append("Tied.") }
         parts += [words.text(.tooHighForLeague, about: verdict) ?? words.cost(verdict)].compactMap(\.self)
-        if let note = check?.bestBuddyNote, check?.targets.isEmpty == false { parts.append("Targets: " + note.lowercasedFirst) }
+        if let check, check.isBestBuddy, !check.targets.isEmpty { parts.append("Its targets count up to level \(levelText(check.maxLevel)).") }
         return parts.joined(separator: " ")
     }
 }

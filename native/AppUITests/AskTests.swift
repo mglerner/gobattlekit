@@ -36,11 +36,11 @@ final class AskTests: XCTestCase {
         let open = expect("ask.open", in: app)
         reveal(open, in: app)
         open.tap()
-        expect("ask.who", contains: "not available on this iPhone, so answers are picked by keyword match", in: app)
+        XCTAssertFalse(element("ask.who", in: app).exists)
         expect("ask.privacy", contains: "Nothing you ask leaves this phone", in: app)
         expect("ask.suggestion.0", in: app).tap()
         expect("ask.title", contains: "Your best by score: 0/14/6", in: app)
-        expect("ask.picker", contains: "Picked by keyword match", in: app)
+        XCTAssertFalse(element("ask.picker", in: app).exists)
         let standing = expect("ask.fact.0/14/6.standing", in: app).label
         for fact in page {
             let said = fact.replacing("number ", with: "#").replacing("Wins ", with: "wins ")
@@ -52,18 +52,18 @@ final class AskTests: XCTestCase {
         field.tap()
         field.typeText("what is the weather like")
         element("ask.send", in: app).tap()
-        expect("ask.title", contains: "The app has worked out nothing that answers this.", in: app)
+        expect("ask.title", contains: "No answer to that here. Try one of these.", in: app)
         element("close", in: app).tap()
         expect("pokemon.answer", in: app)
     }
 
     /// Whatever the model does, the app's order stands and the answer says who picked.
     func testTheModelDoesNotOverruleTheApp() {
-        for (name, title, picker) in [("good", "Your best by score: 0/14/6", "Picked by the on-device model"), ("contradicts", "Your best by score: 0/14/6", "The on-device model picked another copy. This is the app's own order."),
-                                      ("garbage", "Your best by score: 0/14/6", "Picked by keyword match"), ("slow", "Your best by score: 0/14/6", "Picked by keyword match")] {
+        for (name, title, picker): (String, String, String?) in [("good", "Your best by score: 0/14/6", "Chosen by Apple Intelligence"), ("contradicts", "Your best by score: 0/14/6", nil),
+                                      ("garbage", "Your best by score: 0/14/6", nil), ("slow", "Your best by score: 0/14/6", nil)] {
             let app = launch("-fixture", "builds", "-route", "ask:quagsire", "-askQuestion", "Which one should I power up first?", "-askModel", name)
             expect("ask.title", contains: title, in: app)
-            expect("ask.picker", contains: picker, in: app)
+            if let picker { expect("ask.picker", contains: picker, in: app) } else { XCTAssertFalse(element("ask.picker", in: app).exists, name) }
             if name == "contradicts" { expect("ask.fact.order", contains: "The app's own order is 0/14/6", in: app) }
         }
     }
@@ -83,8 +83,8 @@ final class AskTests: XCTestCase {
         let open = expect("ask.open", in: app)
         reveal(open, in: app)
         open.tap()
-        expect("ask.who", contains: "off in the settings", in: app)
         expect("ask.suggestion.0", in: app).tap()
-        expect("ask.picker", contains: "Picked by keyword match", in: app)
+        expect("ask.title", in: app)
+        XCTAssertFalse(element("ask.picker", in: app).exists)
     }
 }

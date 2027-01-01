@@ -174,16 +174,16 @@ struct SiteLink: View {
             opponents: opponents, copies: copies, play: play)
         VStack(alignment: .leading, spacing: Spacing.s) {
             Button { openURL(link.url) } label: {
-                Label("Open on pogodives.com", systemImage: "arrow.up.right")
+                Label("Compare on pogodives.com", systemImage: "arrow.up.right")
             }
             .buttonStyle(.outlined)
             .accessibilityIdentifier("pokemon.site")
-            Text("Its Meta Explorer opens in your browser with \(link.copyCount == 0 ? "this Pokemon" : link.copyCount == 1 ? "this copy" : "\(link.copyCount) of your copies") and \(link.opponentCount) opponents.")
+            Text("Opens with \(link.copyCount == 0 ? "" : link.copyCount == 1 ? "this copy and " : "\(link.copyCount) of your copies and ")\(link.opponentCount) opponents, which are sent to the site.")
                 .typeRole(.note).foregroundStyle(.inkSoft)
             if let builds, let owned, let table = model.game?.species {
                 let page = DivePageLink(page: builds.page, species: species.id, copies: owned, table: table)
                 Button { openURL(page.url) } label: {
-                    Label("Open its dive page", systemImage: "arrow.up.right")
+                    Label("\(species.name) on pogodives.com", systemImage: "arrow.up.right")
                 }
                 .buttonStyle(.outlined)
                 .accessibilityIdentifier("pokemon.divepage")

@@ -52,7 +52,7 @@ import Testing
         let copies = [copy("Sableye", 1, 14, 14), copy("Sableye (Shadow)", 2, 2, 2), copy("Medicham", 3, 3, 3)]
         let link = link("mega-sableye-great-league", "sableye_mega", copies)
         #expect(link.url.fragment() == "mons=sableye:1/14/14:20")
-        #expect(link.note == "Its page opens in your browser with your copy in its list. The copy stays in the address; the site is not sent it.")
+        #expect(link.note == "Opens with your copy. It is not sent to the site.")
     }
 
     /// The page of a middle form reads nothing earlier (a gap that the contract names), that of a final form does.
@@ -66,10 +66,10 @@ import Testing
     @Test func noCopiesAndTooMany() {
         let none = link("azumarill-great-league", "azumarill", [copy("Medicham", 1, 1, 1)])
         #expect(none.url.absoluteString == "https://pogodives.com/azumarill-great-league/")
-        #expect(none.note == "Its page opens in your browser.")
+        #expect(none.note == "Opens in your browser.")
         let many = link("p", "azumarill", Array(repeating: copy("Marill", 1, 1, 1), count: 250))
         #expect(many.copyCount == 200)
         #expect(many.url.fragment()?.split(separator: ",").count == 200)
-        #expect(many.note == "Its page opens in your browser with 200 of your Pokemon in its list. They stay in the address; the site is not sent them.")
+        #expect(many.note == "Opens with 200 of your copies. They are not sent to the site.")
     }
 }

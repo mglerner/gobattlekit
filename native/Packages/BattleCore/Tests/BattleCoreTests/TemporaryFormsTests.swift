@@ -180,8 +180,8 @@ import Testing
         #expect(try form(mega) == gloss && form(mega, [high], .notKnown) == gloss + " Builds and wins here are for one of 1500 CP or less.")
         #expect(try form(mega, [high]) == gloss + " In the Mega leagues the game lowers a CP over the limit for the battle; this app assumes to the highest level that fits.")
         #expect(try form(kyogre)?.hasPrefix("A Primal Reversion keeps") == true && form(medicham) == nil)
-        #expect(mega.temporary?.linkText(from: id("sableye")) == "Its Mega Evolution, which has builds in this league")
-        #expect(charizard.temporary?.linkText(from: id("charmander")) == "The Mega Evolution of Charizard, which has builds in this league")
+        #expect(mega.temporary?.linkText(from: id("sableye")) == "Its Mega Evolution")
+        #expect(charizard.temporary?.linkText(from: id("charmander")) == "The Mega Evolution of Charizard")
     }
 
     /// The answer of the page and its rows, with the builds.

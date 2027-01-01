@@ -14,9 +14,9 @@ public struct DivePageLink: Hashable, Sendable {
     /// Under the button.
     public var note: String {
         switch copyCount {
-        case 0: "Its page opens in your browser."
-        case 1: "Its page opens in your browser with your copy in its list. The copy stays in the address; the site is not sent it."
-        default: "Its page opens in your browser with \(copyCount) of your Pokemon in its list. They stay in the address; the site is not sent them."
+        case 0: "Opens in your browser."
+        case 1: "Opens with your copy. It is not sent to the site."
+        default: "Opens with \(copyCount == Self.maxCopies ? "\(copyCount) of your" : "your \(copyCount)") copies. They are not sent to the site."
         }
     }
 

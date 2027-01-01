@@ -184,7 +184,7 @@ private struct EmptyBox: View {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     Text("Which of your Pokemon should you power up?").typeRole(.hero).accessibilityAddTraits(.isHeader)
                     // At the largest sizes the button should be on the first screen.
-                    if !type.isAccessibilitySize { Text("Three taps for the IVs, and you have the answer.").typeRole(.body) }
+                    if !type.isAccessibilitySize { Text("Enter the IVs from the appraisal to see how it ranks.").typeRole(.body) }
                 }
                 .heroCard(.hero(model.league), symbol: "chevron.up.2")
                 Button("Check a Pokemon") { model.router.sheet = .check(CheckRequest()) }

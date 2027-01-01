@@ -30,7 +30,7 @@ extension DiveDifference {
     /// Whether the result rests on one assumption about the opponent.
     public var robustness: String {
         if bySetting.count < 2 { return "tested one way only" }
-        return holdsInEverySetting ? "same in every setup tested" : "changes with their IVs or baiting"
+        return holdsInEverySetting ? "same in every setup tested" : "depends on their IVs or baiting"
     }
 }
 

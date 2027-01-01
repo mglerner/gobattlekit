@@ -19,7 +19,7 @@ public struct TemporaryForm: Hashable, Sendable {
 
     /// For a link to it from the page of its base, or of what evolves into that. Only where there are builds.
     public func linkText(from id: SpeciesID) -> String {
-        (id == base ? "Its \(noun)" : "The \(noun) of \(baseName)") + ", which has builds in this league"
+        (id == base ? "Its \(noun)" : "The \(noun) of \(baseName)")
     }
 }
 

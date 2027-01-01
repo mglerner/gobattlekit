@@ -215,9 +215,9 @@ public struct CopyVerdict: Sendable, Identifiable {
     /// It is above the league's level cap already, so it was checked and ranked up to 51 instead. `sentence` says so.
     public let isBestBuddy: Bool
 
-    /// "At level 50.5 it must be a best buddy, so it counts up to level 51." Nil for all others.
+    /// "Best buddy: counted up to level 51." Nil for all others.
     public var bestBuddyNote: String? {
-        isBestBuddy ? "At level \(levelText(copy.pokemon.level)) it must be a best buddy, so it counts up to level \(levelText(maxLevel))." : nil
+        isBestBuddy ? "Best buddy: counted up to level \(levelText(maxLevel))." : nil
     }
 
     /// "It is level 45 and plays at level 28.5." Nil for all others.

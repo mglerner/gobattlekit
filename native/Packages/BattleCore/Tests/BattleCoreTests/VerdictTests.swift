@@ -109,7 +109,7 @@ import Testing
         // This spread is over 1500 CP there, whoever's buddy it is.
         #expect(try sentence([5, 15, 15], level: 50.5).hasSuffix(" CP, limit 1500."))
         #expect(try sentence([0, 14, 14], level: 50.5).hasPrefix("Misses both targets. "))
-        #expect(try sentence([0, 14, 14], level: 50.5).hasSuffix(" At level 50.5 it must be a best buddy, so it counts up to level 51."))
+        #expect(try sentence([0, 14, 14], level: 50.5).hasSuffix(" Best buddy: counted up to level 51."))
         #expect(try sentence([5, 15, 15], level: .nan) == "Its level could not be read, so it was not checked.")
 
         let azumarill = try self.engine(bundled: true)
@@ -271,7 +271,7 @@ import Testing
             for level in [50.5, 51] {
                 let a = try verdict(off, level), b = try verdict(on, level)
                 #expect(a.stats == b.stats && a.rank == b.rank && a.targets == b.targets && a.stats?.level == 51)
-                #expect(a.sentence == b.sentence + " At level \(levelText(level)) it must be a best buddy, so it counts up to level 51.")
+                #expect(a.sentence == b.sentence + " Best buddy: counted up to level 51.")
                 #expect(a.shortSentence.hasSuffix("up to level 51.") && b.bestBuddyNote == nil)
             }
             let normal = try verdict(off, 50)

@@ -231,7 +231,7 @@ private struct ComparePage: View {
                  : "\(count) of \(total) simulated battles \(count == 1 ? "ends" : "end") differently.")
                 .typeRole(.rowName).foregroundStyle(.ink)
                 .accessibilityIdentifier("compare.summary")
-            Text("With set moves and IVs: see the end of the page.\(count == 0 ? "" : " \(ChangeGroup.key)")").typeRole(.detail).foregroundStyle(.inkSoft)
+            if count > 0 { Text(ChangeGroup.key).typeRole(.detail).foregroundStyle(.inkSoft) }
         }
         table
         if !gains.isEmpty { ChangeCard(changes: isCut ? Array(gains.prefix(Self.firstCount / 2)) : gains, isGain: true, of: gains.count) }

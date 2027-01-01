@@ -155,7 +155,7 @@ import Testing
                 == "It is level 51, which only a best buddy reaches. The order here is for level 50.")
         #expect(a.words.text(.levelUnknown, about: a["8/15/15"])!.hasPrefix("Its level is unknown. It fits only if it is not above level "))
         // Whether it fits at all is not known, so the headline does not promise it.
-        #expect(try make("azumarill", copies: ["0/15/15@nan", "15/0/0@20"]).answer!.headline == "Your best by IV rank: 0/15/15, if it still fits.")
+        #expect(try make("azumarill", copies: ["0/15/15@nan", "15/0/0@20"]).answer!.headline == "Your best by IV rank: 0/15/15, if it still fits 1500 CP.")
         #expect(try make("azumarill", copies: ["0/15/15@20", "15/0/0@nan"]).answer!.headline == "Your best by IV rank: 0/15/15.")
         #expect(try make("azumarill", copies: ["0/15/15@45.5", "15/0/0@nan"]).answer!.headline == "Your best by IV rank: 0/15/15.")
         // A Marill at level 50 is nowhere near 1500 CP itself.
@@ -304,7 +304,7 @@ import Testing
     @Test func targetsBesideTheHeadline() throws {
         #expect(try make("medicham", copies: ["8/8/8"]).answer![.targets]?.spoken == "It misses all 4 targets.")
         #expect(try make("medicham", copies: ["8/8/8"]).answer![.targets]!.value == "0 of 4 met" && make("azumarill", copies: ["15/0/0"]).answer![.targets]!.value == "1 of 4 met")
-        #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer![.targets]!.value == "1 of 4 met, if it still fits")
+        #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer![.targets]!.value == "1 of 4 met, if it still fits 1500 CP")
         #expect(try make("azumarill", copies: ["15/0/0"]).answer![.targets]?.spoken == "It meets 1 of 4 targets, Attack 101.32.")
         #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer![.targets]?.spoken == "It may meet 1 of 4 targets, if it still fits 1500 CP.")
         #expect(try make("gyarados", copies: ["0/15/15"]).answer![.targets] == nil)
@@ -330,8 +330,8 @@ import Testing
         #expect(tied.words.placeFigure(tied[equal])!.caption == "tied among your Azumarill, if you save it")
         #expect(tied.words.placeOnPage(tied[equal]) == "Would tie for 1st of your 2 Azumarill.")
         let unknown = try make("azumarill", copies: ["0/15/15@nan"])
-        #expect(unknown.words.placeOnPage(unknown["0/15/15"]) == "Would be your only Azumarill, if it still fits.")
-        #expect(unknown.words.placeFigure(unknown["0/15/15"])!.doubt == "Only if it still fits: enter its CP to check.")
+        #expect(unknown.words.placeOnPage(unknown["0/15/15"]) == "Would be your only Azumarill, if it still fits 1500 CP.")
+        #expect(unknown.words.placeFigure(unknown["0/15/15"])!.doubt == "Only if it still fits 1500 CP: enter its CP to check.")
     }
 
     /// Check says by what a copy is ahead of the page's first one, or behind it, which is what the page is ordered by.
@@ -347,7 +347,7 @@ import Testing
         #expect(try text("0/15/15@20", ["7/7/7@20"]) == "It has a better IV rank than your 7/7/7 (\(cp2) CP now): #\(rank("0/15/15")) against #\(rank("7/7/7")).")
         #expect(try text("7/7/7@20", ["7/7/7@20", "0/15/15@20"]) == "You already have one with these IVs, at \(cp2) CP.")
         // Only the one that is ahead needs to fit.
-        #expect(try text("7/7/7@nan", ["0/15/15@20"])?.hasSuffix(", if it still fits.") == false)
+        #expect(try text("7/7/7@nan", ["0/15/15@20"])?.hasSuffix(", if it still fits 1500 CP.") == false)
         #expect(try text("15/15/15@50", ["0/15/15@20"]) == nil)  // not checked
         #expect(try text("0/15/15@20", ["15/15/15@50"]) == "Your other copies have no place in this order.")
         // With wins.
@@ -448,12 +448,13 @@ import Testing
         for page in buildPages {
             for preset in page.builds.presets.values {
                 for build in preset.proper {
-                    let region = build.region, promise = build.promise(in: preset, of: page.builds)
+                    let region = build.region, promise = build.promise(in: preset), details = build.promiseDetails(in: preset, of: page.builds)
                     kinds.insert(region.title)
                     #expect(!promise.contains(/material|--/))
-                    #expect(promise.contains("\(region.guaranteed) of \(preset.preset == .allShields ? "the " : "")\(page.builds.decisionMatchups)"), "\(promise)")
-                    if preset.preset != .allShields { #expect(promise.contains("\(build.guaranteedInPreset) of the \(preset.decisionMatchups) ")) }
-                    if let caveat = region.plainCaveat { #expect(caveat.hasPrefix("Close, not exact: the rule ") && !caveat.contains(/extra|%/)) }
+                    #expect(promise.hasPrefix("Any IVs here win \(build.guaranteedInPreset) of the \(preset.decisionMatchups) "), "\(promise)")
+                    if preset.preset == .allShields { #expect(build.guaranteedInPreset == region.guaranteed && preset.decisionMatchups == page.builds.decisionMatchups) }
+                    else { #expect(details!.hasPrefix("Over all shields it is \(region.guaranteed) of \(page.builds.decisionMatchups).")) }
+                    if let caveat = region.plainCaveat { #expect(caveat.contains(/^[0-9]+ (other IV spreads? also fits? these numbers\.( [0-9]+ in this group do(es)? not\.)?|in this group do(es)? not fit these numbers\.)$/), "\(caveat)") }
                 }
             }
         }

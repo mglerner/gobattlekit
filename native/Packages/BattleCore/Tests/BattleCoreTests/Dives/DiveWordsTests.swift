@@ -39,7 +39,7 @@ import Testing
 
     @Test func robustness() {
         #expect(change(.win, .loss, others: [(.win, .tie)]).robustness == "same in every setup tested")
-        #expect(change(.win, .loss, others: [(.win, .win)]).robustness == "changes with their IVs or baiting")
+        #expect(change(.win, .loss, others: [(.win, .win)]).robustness == "depends on their IVs or baiting")
         #expect(change(.win, .loss).robustness == "tested one way only")
     }
 

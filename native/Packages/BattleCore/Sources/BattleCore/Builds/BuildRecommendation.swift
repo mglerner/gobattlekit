@@ -217,7 +217,7 @@ extension BuildRecommendation {
         let usable = verdicts.filter { $0.place != nil }
         let sections = regions.proper.map { build in
             CopySection(title: build.region.title, isBuild: true, copies: usable.filter { $0.placement?.builds.contains(build.region) == true },
-                        promise: "Every IV spread here wins the same \(build.guaranteedInPreset) of the \(regions.decisionMatchups) battles that IVs decide.")
+                        promise: build.promise(in: regions))
         }
         let others = usable.filter { $0.placement?.tier.isBuild == false }
         return sections + (others.isEmpty ? [] : [CopySection(title: "Not in a build", isBuild: false, copies: others, promise: nil)])

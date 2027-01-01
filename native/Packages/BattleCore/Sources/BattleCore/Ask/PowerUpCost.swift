@@ -73,10 +73,10 @@ public struct PowerUpCost: Hashable, Sendable {
 /// What a cost leaves out.
 public enum CostNotes {
     static func unknowns(_ species: Species) -> String {
-        species.isShadow ? "One that is your best buddy now costs more than this. The app does not know whether it is."
-            : "A purified one costs about a tenth less than this, and one that is your best buddy now costs more. The app knows neither."
+        species.isShadow ? "Costs more if it is your best buddy now."
+            : "Costs less if purified, more if it is your best buddy now."
     }
-    static let lucky = "A lucky one costs half the stardust. The app does not know whether one that was typed in is lucky."
+    static let lucky = "One that you typed in costs half the stardust if it is lucky."
     static func lastLevel(_ level: Double) -> String { "The last level, to \(levelText(level)), cannot be paid for: only your best buddy gets it." }
     static func evolving(_ from: String? = nil) -> String { "Evolving\(from.map { " from \($0)" } ?? "") costs candy too, which is not counted." }
     static func form(_ form: TemporaryForm) -> String { "The \(form.noun) itself costs \(form.isPrimal ? "Primal" : "Mega") Energy, which is not counted." }

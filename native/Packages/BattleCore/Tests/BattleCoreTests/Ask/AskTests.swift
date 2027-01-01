@@ -237,10 +237,10 @@ import Testing
                 #expect(answer.isOverruled == !isBest)
                 // How the copy does on targets is never left out.
                 if let best = facts.best.first, let targets = facts["\(isBest ? copy : best).targets"] { #expect(answer.facts.contains(targets)) }
-                if isBest { #expect(answer.pickerText == "Picked by the on-device model") }
+                if isBest { #expect(answer.pickerText == "Chosen by Apple Intelligence from the app's numbers.") }
                 if isBest { #expect(answer.title == page.answer.headline) }
                 else if let order = facts["order"] {
-                    #expect(answer.pickerText == "The on-device model picked another copy. This is the app's own order.")
+                    #expect(answer.pickerText == nil)
                     #expect(answer.title == page.answer.headline && answer.facts.first == order && order.sentence.hasPrefix("The app's own order is "))
                 } else { #expect(answer.title == page.answer.headline) }
             }
@@ -376,7 +376,7 @@ import Testing
         #expect(answer.facts.contains { $0.id == "\(first).targets" } && answer.caveats.contains { $0.id == "caveat.cost" })
         #expect(first != "0/15/15" || answer.facts.contains { $0.id == "ready" })
         let unsure = try Self.page("azumarill", copies: ["0/15/15@nan", "12/10/9@38", "5/5/5@10"]).ask(question)
-        #expect(unsure.title!.contains("0/15/15, if it still fits. Its level is unknown."), "\(unsure.title!)")
+        #expect(unsure.title!.contains("0/15/15, if it still fits 1500 CP. Its level is unknown."), "\(unsure.title!)")
     }
 
     /// Every question that the app proposes has an answer.

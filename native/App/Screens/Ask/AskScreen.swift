@@ -202,7 +202,7 @@ private struct AskAnswerView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.well, in: .rect(cornerRadius: Radius.control, style: .continuous))
             }
-            Text(answer.pickerText).typeRole(.note).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs).accessibilityIdentifier("ask.picker")
+            if let text = answer.pickerText { Text(text).typeRole(.note).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs).accessibilityIdentifier("ask.picker") }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -215,16 +215,14 @@ private struct AskNotes: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            Text(who).accessibilityIdentifier("ask.who")
+            if let who { Text(who).accessibilityIdentifier("ask.who") }
             Text("Nothing you ask leaves this phone, and the app does not keep it.").accessibilityIdentifier("ask.privacy")
         }
         .typeRole(.note).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs)
     }
 
-    private var who: String {
-        if !AskModels.current.isAvailable { return "The on-device model is not available on this iPhone, so answers are picked by keyword match." }
-        if !model.data.preferences.asksModel { return "The on-device model is off in the settings, so answers are picked by keyword match." }
-        return "The on-device model only picks which of the app's own sentences to show. It can pick the wrong ones."
+    private var who: String? {
+        AskModels.current.isAvailable && model.data.preferences.asksModel ? "Apple Intelligence only picks which of the app's own sentences to show. It can pick the wrong ones." : nil
     }
 }
 

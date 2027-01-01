@@ -303,7 +303,7 @@ private final class Maker {
 
     /// If its targets were checked at another level than the order is for.
     private func targetNote(_ check: CopyVerdict?) -> String? {
-        if let note = check?.bestBuddyNote { return caveat("\(check!.ivText).caveat.buddy", "\(check!.ivText): \(note)") }
+        if let check, check.isBestBuddy { return caveat("\(check.ivText).caveat.buddy", "\(check.ivText) is a best buddy, so its targets count up to level \(levelText(check.maxLevel)).") }
         guard input.verdict.maxLevel > league.maxLevel else { return nil }
         return caveat("caveat.level", "Best buddy levels is on: targets count to level \(levelText(input.verdict.maxLevel)), the order of the copies to level \(levelText(league.maxLevel)).")
     }
