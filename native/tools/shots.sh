@@ -46,10 +46,10 @@ shot box-withheld-AX  -fixture box -route box -network newer -textSize AX5
 shot box-big          -fixture big -route box
 both pokemon          -fixture box -route pokemon:medicham
 shot pokemon-AX       -fixture box -route pokemon:medicham -textSize AX5
-both pokemon-targets  -fixture box -route pokemon:medicham -scroll 2050
-shot pokemon-targets-AX -fixture box -route pokemon:medicham -scroll 12500 -textSize AX5
+both pokemon-targets  -fixture box -route pokemon:medicham -scroll 3400
+shot pokemon-targets-AX -fixture box -route pokemon:medicham -scroll 18700 -textSize AX5
 # Over the CP cap, not evolved yet, nothing met, no targets, no copies, one with a caveat, a long name.
-shot pokemon-overcap  -fixture box -route pokemon:gyarados -scroll 400
+shot pokemon-overcap  -fixture box -route pokemon:gyarados -scroll 800
 shot pokemon-misses   -fixture box -route pokemon:altaria
 shot pokemon-misses-AX -fixture box -route pokemon:altaria -textSize AX5
 shot pokemon-untargeted -fixture box -route pokemon:gyarados
@@ -61,12 +61,12 @@ shot pokemon-listed   -fixture box -route pokemon:florges -league master
 both pokemon-builds     -fixture builds -route pokemon:quagsire
 shot pokemon-builds-AX  -fixture builds -route pokemon:quagsire -textSize AX5
 shot pokemon-builds-even -fixture builds -route pokemon:quagsire -preset even
-both pokemon-reachable  -fixture builds -route pokemon:quagsire -scroll 1150
-shot pokemon-reachable-AX -fixture builds -route pokemon:quagsire -scroll 6500 -textSize AX5
-both pokemon-floors     -fixture builds -route pokemon:quagsire -scroll 2050
-shot pokemon-floors-AX  -fixture builds -route pokemon:quagsire -scroll 9500 -textSize AX5
-both pokemon-copy       -fixture builds -route pokemon:quagsire -openCopy 0/13/0 -scroll 1150
-shot pokemon-copy-AX    -fixture builds -route pokemon:quagsire -openCopy 0/13/0 -scroll 6500 -textSize AX5
+both pokemon-reachable  -fixture builds -route pokemon:quagsire -scroll 2700
+shot pokemon-reachable-AX -fixture builds -route pokemon:quagsire -scroll 13200 -textSize AX5
+both pokemon-floors     -fixture builds -route pokemon:quagsire -scroll 3350
+shot pokemon-floors-AX  -fixture builds -route pokemon:quagsire -scroll 18500 -textSize AX5
+both pokemon-copy       -fixture builds -route pokemon:quagsire -openCopy 0/13/0 -scroll 2050
+shot pokemon-copy-AX    -fixture builds -route pokemon:quagsire -openCopy 0/13/0 -scroll 11500 -textSize AX5
 shot pokemon-end        -fixture builds -route pokemon:quagsire -scroll 9000
 shot pokemon-tie        -fixture builds -route pokemon:azumarill
 shot pokemon-one        -fixture builds -route pokemon:lapras
@@ -80,8 +80,8 @@ shot pokemon-floorsonly -fixture builds -route pokemon:baxcalibur -league ultra
 both pokemon-ultra      -fixture builds -route pokemon:talonflame -league ultra
 shot pokemon-ultra-AX   -fixture builds -route pokemon:talonflame -league ultra -textSize AX5
 shot pokemon-ultra-high -fixture builds -route pokemon:florges -league ultra
-shot pokemon-ultra-copies -fixture builds -route pokemon:talonflame -league ultra -scroll 750
-shot pokemon-ultra-builds -fixture builds -route pokemon:talonflame -league ultra -scroll 2000
+shot pokemon-ultra-copies -fixture builds -route pokemon:talonflame -league ultra -scroll 1500
+shot pokemon-ultra-builds -fixture builds -route pokemon:talonflame -league ultra -scroll 2600
 shot pokemon-master     -fixture builds -route pokemon:florges -league master
 shot pokemon-evolves    -fixture builds -route pokemon:wooper
 # One copy, two, 27 and 620, and the list by build.
@@ -107,7 +107,7 @@ shot pokemon-tie-wins   -fixture builds -route pokemon:azumarill -dive noAverage
 # A Mega form: its copies are the plain Sableye, some of them over 1500 CP as the Mega, which the game lowers.
 both pokemon-mega       -fixture builds -route pokemon:sableye_mega
 shot pokemon-mega-AX    -fixture builds -route pokemon:sableye_mega -textSize AX5
-shot pokemon-mega-copies -fixture builds -route pokemon:sableye_mega -scroll 700
+shot pokemon-mega-copies -fixture builds -route pokemon:sableye_mega -scroll 1500
 shot pokemon-mega-links -fixture builds -route pokemon:sableye_mega -scroll 5000
 shot pokemon-mega-none  -fixture empty -route pokemon:sableye_mega
 shot pokemon-mega-none-AX -fixture empty -route pokemon:sableye_mega -textSize AX5
@@ -117,7 +117,7 @@ both pokemon-downloading -fixture builds -route pokemon:quagsire -dive downloadi
 both pokemon-offline    -fixture builds -route pokemon:quagsire -dive offline
 shot pokemon-unreadable -fixture builds -route pokemon:quagsire -dive unreadable
 both pokemon-withheld   -fixture builds -route pokemon:quagsire -gameDataChanged
-shot pokemon-older      -fixture builds -route pokemon:quagsire -network newerElsewhere -scroll 700
+shot pokemon-older      -fixture builds -route pokemon:quagsire -network newerElsewhere -scroll 2150
 shot compare-withheld   -fixture box -route compare:medicham:7/15/13,9/15/10 -network newer
 shot pokemon-big        -fixture big -route pokemon:medicham
 both compare            -fixture box -route compare:medicham:7/15/13,9/15/10
@@ -297,10 +297,10 @@ shot target-AX        -fixture targets -route 'target:great/stunfisk_galarian/Ge
 shot target-end       -fixture targets -route 'target:great/medicham/Gen bulk 140.33' -scroll 700
 # The older app's targets that were set aside, and game data newer than the targets.
 shot targets-setaside -fixture legacy-damaged -route targets:mine -league master
-shot pokemon-newdata  -fixture box -route pokemon:medicham -network newer -scroll 1550
+shot pokemon-newdata  -fixture box -route pokemon:medicham -network newer -scroll 2350
 shot target-newdata   -fixture box -route 'target:great/medicham/Gen attack 114.28' -network newer
 shot target-nocp      -fixture builds -route 'target:great/jellicent/Gen bulk 127.57'
-shot pokemon-off      -fixture legacy -route pokemon:medicham -scroll 1500
+shot pokemon-off      -fixture legacy -route pokemon:medicham -scroll 2350
 shot pokemon-prevo-high -fixture box -route pokemon:baxcalibur
 shot search-nocp      -fixture builds -route search:jellicent
 shot check-fewer      -fixture builds -route check:sableye,13/3/8
