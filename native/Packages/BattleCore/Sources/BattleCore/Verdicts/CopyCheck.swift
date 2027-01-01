@@ -42,9 +42,11 @@ extension VerdictEngine {
     /// - Parameter others: Best first.
     static func comparison(of copy: CopyVerdict, with others: [CopyVerdict]) -> String? {
         guard let rank = copy.rank, !others.isEmpty else { return nil }
+        /// To find it in the game.
+        func atCP(_ other: CopyVerdict) -> String { other.nowShort == nil ? "" : " at \(other.copy.pokemon.cpText)" }
         if let same = others.first(where: { $0.ivs == copy.ivs && $0.evolvesFrom == copy.evolvesFrom }) {
             let isFirst = same.id == others[0].id && !same.reached.isEmpty
-            return "You already have one with these IVs" + (isFirst ? ", and none of your copies meets more targets." : ".")
+            return "You already have one with these IVs" + (atCP(same).isEmpty ? "" : "," + atCP(same)) + (isFirst ? ", and none of your copies meets more targets." : ".")
         }
         guard let best = others.first, let bestRank = best.rank else {
             return "Your other copies could not be checked, so there is nothing to compare with."
@@ -52,7 +54,7 @@ extension VerdictEngine {
         let mine = copy.reached.map(\.target), its = best.reached.map(\.target)
         let onlyMine = mine.filter { !its.contains($0) }, onlyIts = its.filter { !mine.contains($0) }
         // By targets, then IV rank. The Pokemon page orders by build, so this is not "your best copy".
-        let name = "your \(best.ivText)"
+        let name = "your \(best.ivText)" + atCP(best)
         func names(_ targets: [CheckedTarget]) -> String { CopyVerdict.list(targets.map(\.name)) }
         /// What the claim takes for granted: that the copy it favors is under the cap.
         func ifFits(mine: Bool, its: Bool) -> String {

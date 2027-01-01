@@ -127,14 +127,14 @@ extension ShadowCorrection {
     public static func offer(for pokemon: OwnedPokemon) -> String { pokemon.isMarkedShadow ? "This one is not a shadow" : "This one is a shadow" }
 
     /// "15/6/10, 804 CP, counts as Sableye (Shadow) now."
-    public static func notice(_ pokemon: OwnedPokemon) -> String {
-        "\(pokemon.ivs.text), \(pokemon.cpText), counts as \(pokemon.species) now."
+    public static func notice(_ pokemon: OwnedPokemon, as species: Species) -> String {
+        "\(pokemon.ivs.text), \(pokemon.cpText), counts as \(species.name) now."
     }
 
     /// "Sableye 15/6/10, 804 CP, level 20"
     public var title: String {
         let pokemon = copy.pokemon
-        return "\(pokemon.marked(shadow: false).species) \(pokemon.ivs.text), \(pokemon.cpText)" + (pokemon.level.isFinite ? ", level \(levelText(pokemon.level))" : "")
+        return "\(pokemon.marked(shadow: false).species) \(pokemon.ivs.text), \(pokemon.cpAndLevel)"
     }
 
     public func detail(_ state: State) -> String {

@@ -175,7 +175,7 @@ import Testing
         #expect(medicham.noCopies == ("You have no Medicham yet", "Nor anything that evolves into it."))
         #expect(TargetTally("x", [], of: mega).sentence == "You have no Sableye in your box that can Mega Evolve.")
         #expect(TargetTally("x", [], of: charizard).sentence == "You have no Charizard in your box that can Mega Evolve, nor anything that evolves into one.")
-        let high = try copy("Sableye", ivs(4, 15, 15), level: 45), gloss = "A Mega Evolution keeps IVs and level and raises CP. CP here is as Sableye (Mega)."
+        let high = try copy("Sableye", ivs(4, 15, 15), level: 45), gloss = "A Mega Evolution keeps IVs and level and raises CP. The CP that a copy has now is what the game shows; every other CP here is as Sableye (Mega)."
         func form(_ species: Species, _ copies: [OwnedCopy] = [], _ rule: FormOverLimit = .rule) throws -> String? { Gloss.form(try #require(engine(rule: rule).verdict(for: species.id, copies: copies))) }
         #expect(try form(mega) == gloss && form(mega, [high], .notKnown) == gloss + " Builds and wins here are for one of 1500 CP or less.")
         #expect(try form(mega, [high]) == gloss + " In the Mega leagues the game lowers a CP over the limit for the battle; this app assumes to the highest level that fits.")

@@ -64,7 +64,7 @@ public enum Gloss {
     /// On the page of a Mega or Primal form. Nil for all others.
     public static func form(_ page: SpeciesVerdict) -> String? {
         page.species.temporary.map {
-            "A \($0.noun) keeps IVs and level and raises CP. CP here is as \(page.species.name)."
+            "A \($0.noun) keeps IVs and level and raises CP. The CP that a copy has now is what the game shows; every other CP here is as \(page.species.name)."
                 + (page.hasScaledForm ? " In the Mega leagues the game lowers a CP over the limit for the battle; this app assumes to the highest level that fits." : "")
                 + (page.hasFormOverLimit ? " Builds and wins here are for one of \(page.league.maxCP) CP or less." : "")
         }

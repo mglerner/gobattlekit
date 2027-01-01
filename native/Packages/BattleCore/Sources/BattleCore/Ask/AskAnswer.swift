@@ -81,6 +81,6 @@ public struct AskAnswer: Hashable, Sendable {
 
     /// Everything it says, as one text.
     public var text: String {
-        ([title] + facts.map { ($0.subject.map { "\($0): " } ?? "") + $0.sentence } + caveats.map(\.sentence)).compactMap(\.self).joined(separator: "\n")
+        ([title] + facts.map { ($0.title.map { "\($0): " } ?? "") + $0.sentence } + caveats.map(\.sentence)).compactMap(\.self).joined(separator: "\n")
     }
 }

@@ -129,7 +129,8 @@ import Testing
 
     @Test func words() throws {
         #expect(ShadowCorrection.offer(for: mon()) == "This one is a shadow" && ShadowCorrection.offer(for: mon(shadow: true)) == "This one is not a shadow")
-        #expect(ShadowCorrection.notice(mon(shadow: true)) == "15/6/10, 804 CP, counts as Sableye (Shadow) now.")
+        let shadow = try #require(gopvpsimSpecies()[SpeciesID(rawValue: "sableye_shadow")])
+        #expect(ShadowCorrection.notice(mon(), as: shadow) == "15/6/10, 804 CP, counts as Sableye (Shadow) now.")
         var data = data(mon("Corsola", form: "Galar"))
         try data.correctShadow(data.imported[0].uid)
         let correction = data.shadowCorrections[0]

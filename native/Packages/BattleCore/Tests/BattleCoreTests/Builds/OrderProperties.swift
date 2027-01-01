@@ -66,6 +66,9 @@ struct OrderedPage {
         let won = outcomes.mapValues { $0?.count { $0 == .win } }, ranks = Dictionary(usable.map { ($0.copy.ivs, checks[$0.id]!.rank!) }, uniquingKeysWith: { a, _ in a })
         func wins(_ ivs: IVs) -> Int? { won[ivs]! }
 
+        /// As the card names it, with its CP now. Without a CP, only the IVs.
+        func shown(_ ivs: IVs) -> String { checks[usable.first { $0.copy.ivs == ivs }!.id]!.copy.pokemon.ivsNow }
+
         // The mode, and every number.
         check(usable.isEmpty || order.mode == (core == nil ? .ivRank : averages == nil ? .wins : .score), "mode \(order.mode)")
         for copy in usable {
@@ -103,6 +106,7 @@ struct OrderedPage {
             check(!text.replacing("best buddy", with: "").contains(word), "the card says \(word): \(text)")
         }
         guard let first = usable.first else { return found }
+        check(answer[.now]?.value.contains(checks[first.id]!.now) == true, "what the first is now")
         let ivs = first.copy.ivs, mine = wins(ivs)
         check(first.place == 1 && order.first?.id == first.id, "the first is not in place 1")
         check(!usable.contains { isAhead($0.copy.ivs, ivs) }, "something is ahead of the first")
@@ -128,7 +132,7 @@ struct OrderedPage {
             let ready = usable.first(where: \.isReady)
             if let ready, !first.isReady {
                 let row = answer[.ready]!.spoken, its = wins(ready.copy.ivs)!
-                check(row.hasPrefix("No power-up: \(ready.copy.ivs.text), "), row)
+                check(row.hasPrefix("No power-up: \(shown(ready.copy.ivs)), "), row)
                 if ready.place != 1 { check(row.contains(its == mine ? "as many wins" : "\(abs(its - mine)) \(its < mine ? "fewer" : "more") win"), row) }
             } else { check(answer[.ready] == nil || order.isTie, "a row of no power-up") }
 
@@ -139,7 +143,7 @@ struct OrderedPage {
                 for other in order.otherTops {
                     let its = ranking.orders[other.preset]!
                     check(its.best.contains { $0.copy.ivs == other.ivs } && !its.best.contains { $0.copy.ivs == ivs }, "\(other)")
-                    check(answer[.shields]!.value.contains("\(other.preset.short): \(other.ivs.text)."), answer[.shields]!.value)
+                    check(answer[.shields]!.value.contains("\(other.preset.short): \(shown(other.ivs))."), answer[.shields]!.value)
                 }
             }
         }
@@ -160,7 +164,7 @@ struct OrderedPage {
         // The list: each copy is in one section, and what the card names is not folded away.
         if let builds { check(order.sections(builds).flatMap(\.copies).count == usable.count, "sections") }
         let short = Set(order.shortList.map(\.copy.ivs))
-        for other in Set(usable.map(\.copy.ivs)) where answer[.moreWins]?.spoken.contains(" \(other.text) wins ") == true || answer[.moreWins]?.spoken.hasPrefix("\(other.text) wins ") == true {
+        for other in Set(usable.map(\.copy.ivs)) where answer[.moreWins]?.spoken.contains("\(shown(other)) wins ") == true {
             check(short.contains(other), "\(other.text) is named and folded away")
         }
         return found

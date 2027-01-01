@@ -15,6 +15,10 @@ public struct AskFact: Hashable, Sendable, Identifiable {
     /// the sentence says so itself.
     public let subject: String?
     public let sentence: String
+    /// "804 CP, level 20": what the game shows for the copy that it is about, beside `subject`. Nil if it is about none or several.
+    var now: String?
+    /// "0/14/6, now 804 CP, level 20"
+    public var title: String? { subject.map { $0 + (now.map { ", now \($0)" } ?? "") } }
     /// The ids of the caveats that must be shown with it.
     public let caveats: [String]
 }
@@ -169,9 +173,9 @@ private final class Maker {
                              isWithheld: input.missing == .gameDataChanged)
     }
 
-    private func add(_ id: String, _ category: AskFact.Category, about subject: String? = nil, _ sentence: String?, _ caveats: [String?] = []) {
+    private func add(_ id: String, _ category: AskFact.Category, about subject: String? = nil, now: String? = nil, _ sentence: String?, _ caveats: [String?] = []) {
         guard let sentence else { return }
-        facts.append(AskFact(id: id, category: category, subject: subject, sentence: sentence,
+        facts.append(AskFact(id: id, category: category, subject: subject, sentence: sentence, now: now,
                              caveats: (caveats + [speciesNote]).compactMap(\.self)))
     }
 
@@ -254,11 +258,13 @@ private final class Maker {
 
     // MARK: Facts about one copy
 
+    private func now(_ verdict: BuildRecommendation.Verdict) -> String? { input.checks[verdict.id].flatMap { $0.nowShort == nil ? nil : $0.now } }
+
     /// - Parameter isClose: One of the two that a comparison is about, or the only one: with every target and preset.
     func add(_ verdict: BuildRecommendation.Verdict, isClose: Bool) {
         let name = names[verdict.id]!, check = input.checks[verdict.id], doubt = levelNote(verdict)
         func add(_ id: String, _ category: AskFact.Category, _ sentence: String?, _ caveats: [String?] = []) {
-            self.add("\(name).\(id)", category, about: name, sentence, caveats)
+            self.add("\(name).\(id)", category, about: name, now: now(verdict), sentence, caveats)
         }
 
         if verdict.place != nil {
@@ -368,7 +374,7 @@ private final class Maker {
             let ranks = first.rank.flatMap { mine in second.rank.map { ": \(mine) against \($0)" } } ?? ""
             sentence = "Comes before \(b) by IV rank\(ranks)."
         }
-        add("pair.\(a)>\(b)", .pair, about: a, sentence, [first.record == nil ? nil : basisNote, first.record == nil ? missingNote : nil, levelNote(first), levelNote(second)])
+        add("pair.\(a)>\(b)", .pair, about: a, now: now(first), sentence, [first.record == nil ? nil : basisNote, first.record == nil ? missingNote : nil, levelNote(first), levelNote(second)])
     }
 
     /// What changes with the first copy instead of the second, as Compare counts it.

@@ -293,6 +293,9 @@ import Testing
                 }
             }
         }
+        // A copy is named with what the game shows for it, unless nobody knows.
+        let asked = try Self.page("azumarill", copies: ["0/15/15@nan", "15/0/0@20"]).facts("Which one first?")
+        #expect(asked["15/0/0.targets"]!.title!.wholeMatch(of: /15\/0\/0, now \d+ CP, level 20/) != nil && asked["0/15/15.targets"]!.title == "0/15/15")
         let offline = try Self.page("azumarill", missing: .offline, copies: ["0/15/15@nan", "15/0/0@20"]).ask("Which one first?")
         #expect(offline.caveats.contains { $0.sentence == MissingWins.offline.sentence(species: "Azumarill", league: .great) })
         #expect(offline.caveats.contains { $0.sentence.hasPrefix("0/15/15: Its level is unknown.") })
@@ -312,7 +315,7 @@ import Testing
                 for selection in selections {
                     guard let answer = AskAnswer(selection, from: facts, by: .model) else { continue }
                     let shown = answer.facts + answer.caveats + facts.all.filter { $0.id.hasPrefix("headline") && $0.sentence == answer.title }
-                    let known = shown.reduce(into: Set<String>()) { $0.formUnion(Self.numbers(in: ($1.subject ?? "") + " " + $1.sentence)) }
+                    let known = shown.reduce(into: Set<String>()) { $0.formUnion(Self.numbers(in: ($1.title ?? "") + " " + $1.sentence)) }
                     #expect(Self.numbers(in: answer.text).isSubset(of: known), "\(answer.text)")
                     #expect(shown.allSatisfy { facts[$0.id] == $0 })
                 }
