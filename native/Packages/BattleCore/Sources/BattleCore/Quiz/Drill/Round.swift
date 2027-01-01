@@ -1,7 +1,7 @@
 /// Ten questions, one answer each: against a team of three, or a drill of one kind of question.
 ///
-/// Every question is drawn at the start, so a round needs no randomness later. A missed one may come back once; that changes
-/// neither the score nor the streak.
+/// Every question is drawn at the start, so a round needs no randomness later. Each missed one comes back once, after the last;
+/// that changes neither the score nor the streak.
 public struct Round: Sendable {
     public enum Kind: Hashable, Sendable {
         case team
@@ -17,12 +17,6 @@ public struct Round: Sendable {
     public static var length: Int { plan.joined().count }
     /// The same in a drill.
     public static let drillLength = 10
-    /// Missed questions that come back in one round.
-    static let mostReturns = 2
-    /// Nothing comes back once so many questions were asked, so only those missed two or more before it do.
-    static let lastBeforeNoReturns = 7
-    /// How many of the questions, from the first, come back if they are missed.
-    public static var returning: Int { lastBeforeNoReturns - 2 }
 
     public enum Outcome: Hashable, Sendable {
         case right, missed
@@ -34,19 +28,16 @@ public struct Round: Sendable {
         /// Which of the three. 0 in a drill.
         public let opponent: Int
         public fileprivate(set) var question: DrillQuestion
-        /// The same question with its answers in other places. Nil for one that cannot come back.
-        fileprivate let comeback: DrillQuestion?
+        /// The same question for when it comes back. A count has its answers in other places then.
+        fileprivate var comeback: DrillQuestion
         /// Nil until it is answered.
         public fileprivate(set) var outcome: Outcome?
         public var isMissed: Bool { outcome == .missed || outcome == .recovered }
         /// Nil also if the player asked to be shown.
         public fileprivate(set) var answer: DrillAnswer?
-        /// How many questions had been asked when it was missed.
-        fileprivate var missedAt: Int?
-        fileprivate var hasReturned = false
 
-        fileprivate init(_ opponent: Int, _ question: DrillQuestion, comeback: DrillQuestion?) {
-            (self.opponent, self.question, self.comeback) = (opponent, question, comeback)
+        fileprivate init(_ opponent: Int, _ question: DrillQuestion, comeback: DrillQuestion? = nil) {
+            (self.opponent, self.question, self.comeback) = (opponent, question, comeback ?? question)
         }
     }
 
@@ -82,10 +73,6 @@ public struct Round: Sendable {
     public private(set) var longestStreak: Int
     /// Every answer, in order.
     public private(set) var given: [Given] = []
-    /// Questions asked, with those that came back.
-    private var asked = 1
-    /// The first slot that was not asked yet.
-    private var next = 1
 
     private init(_ kind: Kind, team: [Opponent] = [], isRematch: Bool = false, slots: [Slot], streak: Int) {
         (self.kind, self.team, self.isRematch, self.slots, self.streak, longestStreak) = (kind, team, isRematch, slots, streak, streak)
@@ -123,13 +110,10 @@ public struct Round: Sendable {
                 case .read:
                     question = .read(.draw(one, except: avoided, byDue: byDue, using: &random))
                     avoided.formUnion(question.items)
-                    comeback = question
                 case .count:
                     question = .count(.draw(one, counted[place], using: &random))
                     comeback = .count(.draw(one, counted[place], using: &random))
-                case .nextThrow:
-                    question = .nextThrow(nextThrow)
-                    comeback = question
+                case .nextThrow: question = .nextThrow(nextThrow)
                 case .canThrow: question = .canThrow(.draw(one, using: &random))
                 case .call: question = .call(CallQuestion(opponent: one, charged: called, charge: one.charge(called), isAgain: false))
                 case .callAgain:
@@ -192,21 +176,20 @@ public struct Round: Sendable {
                 return (byTyping[typing]!, attack)
             }).first else { return nil }
             left.removeAll { if case .read(_, let typing) = $0 { typing == SortedTyping(one.types) } else { false } }
-            let question = DrillQuestion.read(ReadQuestion(opponent: one, attack: attack))
-            slots.append(Slot(0, question, comeback: question))
+            slots.append(Slot(0, .read(ReadQuestion(opponent: one, attack: attack))))
         }
         return Round(.drill(.types), slots: slots, streak: streak)
     }
 
     /// Ten different pairs of turns.
     public static func timing(_ moves: TimingMoves, streak: Int = 0, byDue: DueOrder = { $0 }, using random: inout some QuizRandomness) -> Round {
-        let slots = moves.questions(byDue: byDue, using: &random).map { Slot(0, .timing($0), comeback: .timing($0)) }
+        let slots = moves.questions(byDue: byDue, using: &random).map { Slot(0, .timing($0)) }
         return Round(.drill(.timing), slots: slots, streak: streak)
     }
 
     // MARK: Playing
 
-    public var question: DrillQuestion { isReturn ? slots[current].comeback ?? slots[current].question : slots[current].question }
+    public var question: DrillQuestion { isReturn ? slots[current].comeback : slots[current].question }
     public var isOver: Bool { phase == .over }
     /// First answers, without those of questions that came back.
     public var answered: Int { slots.count { $0.outcome != nil } }
@@ -227,7 +210,6 @@ public struct Round: Sendable {
         slots[current].answer = answer
         streak = isRight ? streak + 1 : 0
         longestStreak = max(longestStreak, streak)
-        if !isRight { slots[current].missedAt = asked }
     }
 
     /// Whether the answer on screen was right. Nil while asking.
@@ -236,37 +218,25 @@ public struct Round: Sendable {
         return answer.map(question.isRight) ?? false
     }
 
-    /// The next question, or the end. Does nothing until this one is answered.
+    /// The next question, then each missed one once more, then the end. Does nothing until this one is answered.
     public mutating func advance() {
-        guard case .answered = phase else { return }
-        if let back = returning {
-            (current, isReturn, phase) = (back, true, .asking)
-            slots[back].hasReturned = true
-        } else if next < slots.count {
-            if case .call(var call) = slots[next].question, call.isAgain {
-                call.isAfterMiss = slots[next - 1].outcome != .right
-                slots[next].question = .call(call)
-            }
-            (current, isReturn, phase) = (next, false, .asking)
-            next += 1
+        guard let isRight else { return }
+        let last = current
+        if !isReturn, last + 1 < slots.count {
+            current += 1
+        } else if let missed = slots.indices.first(where: { slots[$0].isMissed && (!isReturn || $0 > last) }) {
+            (current, isReturn) = (missed, true)
         } else {
-            phase = .over
-            return
+            return phase = .over
         }
-        asked += 1
+        phase = .asking
+        // It goes on from the first call, if that was right just now.
+        if case .call(var call) = question, call.isAgain {
+            call.isAfterMiss = !(last == current - 1 && isRight)
+            if isReturn { slots[current].comeback = .call(call) } else { slots[current].question = .call(call) }
+        }
     }
 
     /// The user stops here. A question without an answer does not count.
     public mutating func end() { phase = .over }
-
-    /// The missed question to ask now: 3 questions after the miss, or 2 if the 7th comes next. None come once that was asked, so what
-    /// is missed in the 6th or later never comes back.
-    private var returning: Int? {
-        guard next < Self.lastBeforeNoReturns, slots.count(where: \.hasReturned) < Self.mostReturns else { return nil }
-        return slots.indices.prefix(Self.returning).first { index in
-            guard let missedAt = slots[index].missedAt, !slots[index].hasReturned, slots[index].comeback != nil else { return false }
-            let later = asked + 1 - missedAt
-            return later >= 3 || later == 2 && next == Self.lastBeforeNoReturns - 1
-        }
-    }
 }

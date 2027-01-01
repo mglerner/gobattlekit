@@ -160,7 +160,7 @@ public struct CallQuestion: Hashable, Sendable {
     public let charge: EnergyCharge
     /// The second call of the two.
     public let isAgain: Bool
-    /// The call before was missed, so this one goes on as if that move had been thrown on time.
+    /// The call before was missed, or not asked just now, so this one goes on as if that move had been thrown on time.
     public internal(set) var isAfterMiss = false
 
     /// Half-second turns.

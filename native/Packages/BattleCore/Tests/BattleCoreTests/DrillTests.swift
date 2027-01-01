@@ -523,7 +523,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         #expect(round.missed.isEmpty && round.streak == 16 && round.longestStreak == 16 && round.given.count == 10)
     }
 
-    /// Plays every pattern of right and wrong first answers and checks the rules for what comes back.
+    /// Plays every pattern of right and wrong first answers and checks that each missed one comes back once, after the tenth.
     @Test func comebacks() throws {
         var random = seeded(2)
         let start = try #require(Round(Shipped.roster(.great).nextTeam(Mastery(), on: Shipped.today), streak: 3, using: &random))
@@ -543,14 +543,7 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             #expect(asked.filter { !$0.isReturn }.map(\.slot) == Array(0..<10))
             let returns = asked.indices.filter { asked[$0].isReturn }
             let missed = (0..<10).filter { pattern >> $0 & 1 == 1 }
-            // The first two that are missed come back, but none after the 7th question, so nothing that is missed later than in the 5th.
-            #expect(returns.map { asked[$0].slot } == Array(missed.filter { $0 < 5 }.prefix(2)), "\(missed) \(asked)")
-            #expect(Set(returns.map { asked[$0].slot }).count == returns.count)
-            for index in returns {
-                let first = try #require(asked.firstIndex { $0.slot == asked[index].slot })
-                #expect(first < index && 2...3 ~= index - first && missed.contains(asked[index].slot))
-                #expect(!asked[..<index].contains { $0.slot >= 6 })
-            }
+            #expect(returns == Array(10..<10 + missed.count) && returns.map { asked[$0].slot } == missed, "\(missed) \(asked)")
             #expect(round.right == 10 - missed.count && round.missed.count == missed.count && round.answered == 10)
             #expect(round.slots.count { $0.outcome == .recovered } == (pattern % 3 > 0 ? returns.count : 0))
             #expect(round.isFlawless == (pattern == 0))
@@ -576,6 +569,17 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             }
             guard case .call(let second) = round.question else { Issue.record("not live"); return }
             #expect(second.isAfterMiss == isMiss)
+        }
+        // At the end it goes on from the first call only if that came back too and was right.
+        for (misses, isFirstRight, expected) in [([9], true, true), ([8, 9], true, false), ([8, 9], false, true)] {
+            var round = start
+            while !(round.isReturn && round.current == 9) {
+                let isMiss = round.isReturn ? !isFirstRight : misses.contains(round.current)
+                round.answer(isMiss ? .call(after: 0) : right(round.question))
+                round.advance()
+            }
+            guard case .call(let second) = round.question else { Issue.record("not live"); return }
+            #expect(second.isAgain && second.isAfterMiss == expected)
         }
     }
 

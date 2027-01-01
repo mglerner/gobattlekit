@@ -244,7 +244,8 @@ shot team-count-AX    $team -play on -textSize AX5
 shot team-count-missed-AX $team -play on,few -textSize AX5
 shot team-count-met   -fixture practice-many -route quiz:team -seed 12 -play on
 shot team-can-met     -fixture practice-many -route quiz:team -seed 12 -team mimikyu,cramorant,melmetal -play on*7
-shot team-again       $team -play on,few,next,on*2
+both team-again       $team -play on,few,next,on*8
+shot team-again-AX    $team -play on,few,next,on*8 -textSize AX5
 both team-next        $team -play on*4
 both team-next-right  $team -play on*4,right
 shot team-next-missed $team -play on*4,wrong
@@ -272,6 +273,7 @@ both team-call-early  $team -play on*8,early
 both team-call-late   $team -play on*8,late
 shot team-call-again  $team -play on*9 -laneTurn 3
 shot team-call-again-missed $team -play on*8,early,next -laneTurn 1
+shot team-call-returned $team -play on*9,early,next -laneTurn 1
 shot team-call-still  $team -play on*8,move,move,move -stillCalls
 shot team-call-AX     $team -play on*8,move,move -textSize AX5
 shot team-call-missed-AX $team -play on*8,early -textSize AX5
@@ -279,15 +281,15 @@ shot team-notice      $team -play on -share box
 shot team-count-XXXL  $team -play on,few -textSize XXXL
 shot team-can-XXXL    $team -play on*7,wrong -textSize XXXL
 shot team-read-XXXL   $team -play wrong -textSize XXXL
-both team-end         $team -play on,wrong,next,on*7,early,next,on
+both team-end         $team -play on,wrong,next,on*6,early,next,on*2,wrong,next
 both team-end-perfect $team -play on*10
 shot team-end-finish  $team -play on*10 -finishAt 0.5
-shot team-end-low     $team -play on,show$(printf ",next,show%.0s" 1 2 3 4 5 6 7 8 9 10),next
+shot team-end-low     $team -play on,show$(printf ",next,show%.0s" {1..17}),next
 shot team-end-many    -fixture practice-many -route quiz:team -seed 12 -play on*10
 shot team-end-notice  $team -play on*2,wrong,end -share box
 shot team-end-early   $team -play on*2,wrong,end
 shot team-end-early-right $team -play on*3,end
-shot team-end-AX      $team -play on,wrong,next,on*7,early,next,on -textSize AX5
+shot team-end-AX      $team -play on,wrong,next,on*6,early,next,on*2,wrong,next -textSize AX5
 # A stage in the colors of each type that has its own. Flying and Steel are in the team above.
 # Some of them come second, because the third question needs energy left over.
 for one in dark:umbreon:3 normal:lopunny:1 electric:electrode_hisuian:1 rock:cradily:3 ground:marowak:3; do
@@ -299,9 +301,9 @@ shot stage-ice         -fixture empty -route quiz:team -league ultra -seed 12 -t
 both drill-counts     -fixture practice-many -route quiz:counts -seed 5
 shot drill-counts-missed -fixture practice-many -route quiz:counts -seed 5 -play on,few
 shot drill-counts-end -fixture practice-many -route quiz:counts -seed 5 -play on*10
-shot drill-counts-end-missed -fixture practice-many -route quiz:counts -league master -seed 3 -play on*9,many,next
+shot drill-counts-end-missed -fixture practice-many -route quiz:counts -league master -seed 3 -play on*9,wrong,next,wrong,next
 shot drill-types      -fixture practice-many -route quiz:types -seed 5 -play on
-shot drill-types-end  -fixture practice-many -route quiz:types -seed 5 -play on*9,wrong,next
+shot drill-types-end  -fixture practice-many -route quiz:types -seed 5 -play on*9,wrong,next,on
 both drill-timing     -fixture empty -route quiz:timing -seed 5
 both drill-timing-right -fixture empty -route quiz:timing -seed 5 -play right
 shot drill-timing-missed -fixture empty -route quiz:timing -seed 5 -play wrong

@@ -81,7 +81,7 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
             Part("How many to the next one", "The opponent has thrown its charged move as soon as it could. Energy that is left over counts toward the next. So the second throw takes as many fast moves as the first, or one fewer."),
             Part("What can it throw", "You see how many fast moves the opponent has finished, and say which of its charged moves it can throw by then."),
             Part("Call it", "After a count of 3, 2, 1 the opponent's fast moves land at the speed of a battle. Tap the large key when the charged move is ready: after the fast move that makes it ready, and before the next one ends. The key never shows that the move is ready, so it is up to you to count. The second time it starts with the energy that was left over. With Reduce Motion, VoiceOver, Switch Control or very large text you add the fast moves yourself, without a clock."),
-            Part("Missed questions", "If you miss one of the first \(Round.returning) questions, it comes back once, two at most in a round. The score counts only what was right the first time. Show me counts as a miss."),
+            Part("Missed questions", "Each question that you miss comes back once at the end of the round. The score counts only what was right the first time. Show me counts as a miss."),
             Part("Rematch", "The same three once more. Some questions may repeat. What you get right in it fills no tiles. A miss still counts, and so does your run of right answers."),
         ]
         case .wall: [

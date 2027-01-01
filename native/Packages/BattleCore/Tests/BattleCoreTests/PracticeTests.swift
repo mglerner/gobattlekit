@@ -51,7 +51,7 @@ import Testing
             for shows in [false, true] {
                 var data = UserData(), round = try round()
                 while !round.isOver {
-                    let isMiss = round.current == slot
+                    let isMiss = round.current == slot && !round.isReturn
                     round.answer(isMiss ? shows ? nil : wrong(round.question) : right(round.question))
                     round.advance()
                 }
@@ -70,12 +70,14 @@ import Testing
     /// Right when it came back is no reason to call it known.
     @Test func aComebackDoesNotRaise() throws {
         let moves = try Shipped.moves.get()
-        var data = UserData(), round = try round()
-        play(&round) { $0.isReturn || $0.current != 1 }
-        #expect(round.slots[1].outcome == .recovered && round.given.count == 11 && round.given.contains { $0.isReturn })
-        data.record(round, in: .great, moves: moves, on: today)
-        let item = round.slots[1].question.items[0]
-        #expect(data.mastery?[item]?.isMissed == true && data.mastery?[item]?.step == 0)
+        for slot in [1, 6, 8] {  // also late in the round, and a call
+            var data = UserData(), round = try round()
+            play(&round) { $0.isReturn || $0.current != slot }
+            #expect(round.slots[slot].outcome == .recovered && round.given.count == 11 && round.given[10].isReturn)
+            data.record(round, in: .great, moves: moves, on: today)
+            let item = round.slots[slot].question.items[0]
+            #expect(data.mastery?[item]?.isMissed == true && data.mastery?[item]?.step == 0)
+        }
     }
 
     /// Saved when the app goes to the background and again at the end: the same as saved once.

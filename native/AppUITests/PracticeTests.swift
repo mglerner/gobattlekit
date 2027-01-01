@@ -50,7 +50,7 @@ final class PracticeTests: XCTestCase {
         // A swipe down does not end the round.
         expect("quiz.prompt", "What can it throw?", in: app)
         app.swipeDown(velocity: .fast)
-        // "Show me" is a miss, and waits. So near the end it does not come back.
+        // "Show me" is a miss, and waits.
         element("quiz.show", in: app).tap()
         expect("quiz.reveal", "Only Double Iron Bash", in: app)
         element("quiz.next", in: app).tap()
@@ -63,6 +63,14 @@ final class PracticeTests: XCTestCase {
         element("quiz.ready", in: app).tap()
         expect("quiz.reveal", "One early: 28 of 35.", in: app)
         element("quiz.next", in: app).tap()
+
+        // Both misses come back, and change no score.
+        expect("quiz.prompt", "Again.", in: app)
+        expect("quiz.prompt", "What can it throw?", in: app)
+        answer("Only Double Iron Bash", in: app).tap()
+        expect("quiz.prompt", "Again. Suppose it threw on time: 1 energy left.", in: app)
+        for _ in 0..<4 { element("quiz.move", in: app).tap() }
+        element("quiz.ready", in: app).tap()
 
         expect("quiz.summary.score", "8 of 10 right the first time", in: app)
         expect("quiz.summary.wall", "3 new on your wall.", in: app)
@@ -92,8 +100,9 @@ final class PracticeTests: XCTestCase {
         XCTAssertTrue(element("practice.drill.timing", in: app).waitForExistence(timeout: 20))
         element("practice.drill.timing", in: app).tap()
         expect("quiz.prompt", "You have the energy. Both start together and never pause. You: Metal Claw, 2 turns. They: Volt Switch, 4 turns.", in: app)
-        // "Show me" and "Got it", ten times and at most twice more for those that come back.
-        for _ in 0..<12 where !element("quiz.summary.score", in: app).exists {
+        // "Show me" and "Got it", ten times and ten more when they come back.
+        for number in 0..<20 {
+            if number == 10 { expect("quiz.prompt", "Again.", in: app) }
             element("quiz.show", in: app).tap()
             XCTAssertTrue(element("quiz.next", in: app).waitForExistence(timeout: 10))
             element("quiz.next", in: app).tap()

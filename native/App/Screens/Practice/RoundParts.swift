@@ -149,7 +149,7 @@ private struct Sweep: Transition {
 }
 
 /// The round so far, a mark for each question and a gap between opponents. Filled is right, hollow with an x is missed, hollow with
-/// a dot is missed and right when it came back.
+/// a dot is missed and right when it came back. While a missed one is asked again, its mark is that of the question on screen.
 struct Ticks: View {
     let round: Round
     private let size: CGFloat = 13
@@ -159,13 +159,14 @@ struct Ticks: View {
             ForEach(0...(round.slots.last?.opponent ?? 0), id: \.self) { place in
                 HStack(spacing: size * 0.3) {
                     ForEach(round.slots.indices.filter { round.slots[$0].opponent == place }, id: \.self) { index in
-                        OutcomeMark(outcome: round.slots[index].outcome, isCurrent: index == round.current, size: size)
+                        let isCurrent = index == round.current
+                        OutcomeMark(outcome: isCurrent && round.phase == .asking ? nil : round.slots[index].outcome, isCurrent: isCurrent, size: size)
                     }
                 }
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Question \(round.current + 1) of \(round.slots.count)")
+        .accessibilityLabel("Question \(round.current + 1) of \(round.slots.count)\(round.isReturn ? ", again" : "")")
     }
 }
 
