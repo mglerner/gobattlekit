@@ -190,6 +190,31 @@ import Testing
         #expect(BoxVerdict.outdatedText == "Some targets may be out of date")
     }
 
+    /// Most species with builds in Ultra League have no targets there. A copy of what evolves into one is listed with it all the same.
+    @Test(arguments: [League.great, .ultra]) func speciesWithBuildsAreInTheBox(league: League) throws {
+        let dex = try #require(DexNumbers(gamemaster: goldenData("gopvpsim_gamemaster"), species: species))
+        let withBuilds = Set(bundledBuilds.species(in: league))
+        func engine(_ builds: Set<SpeciesID>) -> VerdictEngine {
+            VerdictEngine(species: species, dex: dex, league: league, bestBuddy: false, sources: [TargetSource(bundled)], speciesWithBuilds: builds)
+        }
+        let with = engine(withBuilds), without = engine([])
+        var added = 0
+        for one in species.all where !one.id.isTemporaryForm {
+            let copy = copy(one.name, [1, 14, 14], level: 10), now = with.builds(of: copy.pokemon), before = without.builds(of: copy.pokemon)
+            // What the targets give stays, and every page with builds that lists the copy has a row.
+            let pages = withBuilds.filter { !with.copies(of: $0, in: [copy]).isEmpty }
+            #expect(Set(now) == Set(before.filter { $0 != one.id || pages.isEmpty || !with.targets(for: $0).isEmpty }).union(pages), "\(one.name): \(now)")
+            #expect(Set(now).count == now.count && now.allSatisfy { species[$0]?.isShadow == one.isShadow })
+            added += Set(now).subtracting(before).count
+        }
+        #expect(league == .great || added > 50)
+        if league == .ultra {
+            let box = with.box([copy("Tadbulb", [1, 14, 14], level: 10)])
+            #expect(box.all.map(\.id.rawValue) == ["bellibolt"] && box.countText() == "1 Pokemon in your Box. Not checked: 1 without targets")
+            #expect(without.box([copy("Tadbulb", [1, 14, 14], level: 10)]).all.map(\.id.rawValue) == ["tadbulb"])
+        }
+    }
+
     /// The row of the Box says so when what its copies meet may not hold anymore, and only then.
     @Test func outdatedInTheBox() throws {
         let medicham = SpeciesID(rawValue: "medicham"), dex = try #require(DexNumbers(gamemaster: goldenData("gopvpsim_gamemaster"), species: species))

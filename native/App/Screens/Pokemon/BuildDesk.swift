@@ -61,6 +61,11 @@ struct CompareFacts: Sendable {
     let isOlder: Bool
 }
 
+extension BundledBuilds {
+    /// Read once, by whoever needs it first.
+    static let inApp = BundledBuilds()
+}
+
 /// Works out what the Pokemon and Compare screens show, off the main actor, and remembers recent answers.
 ///
 /// A decoded dive takes some 5 MB, so it is dropped once the results of the player's copies are taken from it.
@@ -101,7 +106,7 @@ actor BuildDesk {
     }
 
     private var heldForOpponents: [Held: Bool] = [:]
-    private lazy var bundled = BundledBuilds()
+    private let bundled = BundledBuilds.inApp
     private var moves: Moves?
     /// The latest last.
     private var answers: [(key: Key, answer: Answer)] = []

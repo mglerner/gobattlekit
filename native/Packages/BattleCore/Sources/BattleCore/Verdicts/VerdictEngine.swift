@@ -52,7 +52,8 @@ public struct TargetSource: Sendable {
 /// buddy. It is checked and ranked at a cap of 51, and its verdict says so.
 ///
 /// Which species a copy is checked as, and what meets a target, is `TargetChecker`'s rule, applied to each
-/// source of targets apart; a copy is then a hit if it is one in any source. Mega and Primal forms are not in that rule, which is
+/// source of targets apart; a copy is then a hit if it is one in any source. A copy also has a place among those of what it can become
+/// and that has builds, with or without targets: see `builds(of:)`. Mega and Primal forms are not in that rule, which is
 /// Python's: a copy is checked as those too, beside what it is checked as anyway, because it stays what it is.
 public struct VerdictEngine: Sendable {
     public let checker: TargetChecker
@@ -61,15 +62,19 @@ public struct VerdictEngine: Sendable {
     private let earlier: [SpeciesID: Set<SpeciesID>]
     /// The Mega and Primal forms that a Pokemon can take, now or once it has evolved.
     private let temporary: [SpeciesID: [SpeciesID]]
+    /// What it is or can become that has builds, for each species.
+    private let buildable: [SpeciesID: [SpeciesID]]
+    private let speciesWithBuilds: Set<SpeciesID>
     private let sources: [(source: TargetSource, evolutions: [SpeciesID: [SpeciesID]])]
     private let dex: DexNumbers
     private let formOverLimit: FormOverLimit
 
     /// - Parameters:
     ///   - bestBuddy: Power up to level 51 also where the league's normal cap is 50.
+    ///   - speciesWithBuilds: In this league.
     ///   - formOverLimit: Another rule than the app's, for tests.
     public init(species: SpeciesTable, dex: DexNumbers, league: League, bestBuddy: Bool, sources: [TargetSource],
-                formOverLimit: FormOverLimit = .rule) {
+                speciesWithBuilds: Set<SpeciesID> = [], formOverLimit: FormOverLimit = .rule) {
         self.formOverLimit = formOverLimit
         checker = TargetChecker(species: species, league: league,
                                 maxLevel: bestBuddy ? League.bestBuddyMaxLevel : league.maxLevel)
@@ -85,7 +90,12 @@ public struct VerdictEngine: Sendable {
             earlier[form.id] = earlier[base, default: []].union([base])
             for id in earlier[form.id]! { temporary[id, default: []].append(form.id) }
         }
-        (self.earlier, self.temporary) = (earlier, temporary)
+        (self.earlier, self.temporary, self.speciesWithBuilds) = (earlier, temporary, speciesWithBuilds)
+        var buildable: [SpeciesID: [SpeciesID]] = [:]
+        for id in speciesWithBuilds.sorted(by: { $0.rawValue < $1.rawValue }) where !id.isTemporaryForm {
+            for now in earlier[id, default: []].union([id]) where species[now]?.isShadow == species[id]?.isShadow { buildable[now, default: []].append(id) }
+        }
+        self.buildable = buildable
         self.dex = dex
         let checker = checker
         self.sources = sources.map { ($0, checker.evolutions(with: $0.set)) }
@@ -158,7 +168,7 @@ public struct VerdictEngine: Sendable {
             withoutTargetsCount: left.count - past.count - withoutLevel)
     }
 
-    /// The species a copy is shown under: what it is checked as, or itself if there is nothing to check.
+    /// The species a copy is shown under: what it is checked as, and what it is or can become that has builds. Itself if there is neither.
     /// Empty if the gamemaster does not know it.
     public func builds(of pokemon: OwnedPokemon) -> [SpeciesID] {
         guard let current = checker.species.id(named: pokemon.species) else { return [] }
@@ -167,9 +177,10 @@ public struct VerdictEngine: Sendable {
             for id in checker.candidates(for: pokemon, current, targets: source.set, evolutions: evolutions)
             where !builds.contains(id) && (id == current || !id.isTemporaryForm) && hasTargets(source, id) { builds.append(id) }
         }
+        builds += (buildable[current] ?? []).filter { !builds.contains($0) && checker.allowsGender(of: pokemon, as: $0) }
         if builds.isEmpty { builds = [current] }
         return builds + temporaryForms(of: current).map(\.id).filter { id in
-            sources.contains { hasTargets($0.source, id) } && checker.allowsGender(of: pokemon, as: id)
+            (speciesWithBuilds.contains(id) || sources.contains { hasTargets($0.source, id) }) && checker.allowsGender(of: pokemon, as: id)
         }
     }
 

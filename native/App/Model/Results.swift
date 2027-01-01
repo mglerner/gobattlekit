@@ -21,7 +21,8 @@ struct Results: Sendable {
         var sources = [TargetSource(user: data.targets, species: game.species), TargetSource(game.bundled, changed: game.changedSpecies)]
         if !data.preferences.showGeneratedTargets { sources = sources.map { $0.droppingGenerated() } }
         let engines = Dictionary(uniqueKeysWithValues: League.allCases.map {
-            ($0, VerdictEngine(species: game.species, dex: game.dex, league: $0, bestBuddy: data.preferences.bestBuddy, sources: sources))
+            ($0, VerdictEngine(species: game.species, dex: game.dex, league: $0, bestBuddy: data.preferences.bestBuddy, sources: sources,
+                               speciesWithBuilds: Set(BundledBuilds.inApp?.species(in: $0) ?? [])))
         })
         self.game = game
         self.engines = engines
