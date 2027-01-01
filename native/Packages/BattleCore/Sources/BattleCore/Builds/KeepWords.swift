@@ -130,7 +130,7 @@ extension KeepList {
     /// "How this list is made", a paragraph each.
     public static let rules = [
         "For what it is: evolved, lucky or above level 35.",
-        "By the numbers in Great and Ultra: the top \(count(in: .great)) by average score, the top \(count(in: .great)) by IV rank, and the top score with even shields and with 1v1. In Master: the top IV rank.",
+        "By the numbers in Great and Ultra: the top \(count(in: .great)) by average score, the top \(count(in: .great)) by IV rank, and the top score with even shields and with 1v1. In Master: the top \(count(in: .master)) by IV rank.",
         "The first copy that meets each target.",
         "Hedges, which are no prediction: the highest attack and the most bulk (defense times HP) in Great and Ultra.",
         "Copies with the same IVs count once: one that is kept anyway, or else the one that takes the least stardust.",

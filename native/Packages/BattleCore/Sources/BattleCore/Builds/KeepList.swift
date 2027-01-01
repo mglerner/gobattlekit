@@ -43,8 +43,9 @@ public struct SpeciesLine: Sendable {
 /// facts of its IV spread alone, so the lists stay the same when copies that are on none of them are gone.
 public struct KeepList: Sendable {
     /// How many of the first by score and by IV rank are kept in a league. A matter of taste: nothing says that 5 is right. In Master
-    /// League without a CP limit all copies end up in the same order, so only the first is of use.
-    static func count(in league: League) -> Int { league == .master ? 1 : 5 }
+    /// League without a CP limit all copies end up in the same order, so fewer are of use: 3, so that the IVs next to the first are
+    /// not among the others.
+    static func count(in league: League) -> Int { league == .master ? 3 : 5 }
     /// How many copies a line must have for the question to come up at all.
     public static let minimumCount = 10
     /// A Pokemon is not caught in the wild above this level, so somebody powered it up, or got it in a trade or as a best buddy.

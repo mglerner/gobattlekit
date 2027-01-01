@@ -109,7 +109,7 @@ struct KeepDesk {
         case .evolved, .lucky, .level: return false
         case .score(_, let preset, let place):
             return place <= (preset == .allShields ? 5 : 1) && facts.score == mine.scores[.allShields] && all.count { $0.scores[preset]!.rank < mine.scores[preset]!.rank } < place
-        case .ivRank(_, let place): return place <= (page.league == .master ? 1 : 5) && all.count { $0.ivRank! < mine.ivRank! } == place - 1
+        case .ivRank(_, let place): return place <= (page.league == .master ? 3 : 5) && all.count { $0.ivRank! < mine.ivRank! } == place - 1
         case .target(_, let target): return page.checks[copy.uid.uuidString]!.outcome(of: target.id) == .met
         case .highestAttack: return page.league != .master && all.allSatisfy { $0.built!.stats.attack <= mine.built!.stats.attack }
         case .mostBulk: return page.league != .master && all.allSatisfy { $0.built!.stats.defense * Double($0.built!.stats.stamina) <= mine.built!.stats.defense * Double(mine.built!.stats.stamina) }
@@ -189,8 +189,10 @@ struct KeepDesk {
         let desk = try KeepDesk()
         let low = try desk.copy("Dialga", IVs(0, 15, 15)!, level: 15), top = try desk.copy("Dialga", IVs(15, 15, 15)!, level: 30)
         let high = try desk.copy("Dialga", IVs(10, 10, 10)!, level: 30), unknown = try desk.copy("Dialga", IVs(1, 2, 3)!, level: .nan)
-        let list = try desk.list("Dialga", [low, top, high, unknown]).list
-        #expect(Set(list.kept.map(\.id)) == [low.id, top.id] && Set(list.unchecked.map(\.id)) == [high.id, unknown.id] && list.others.isEmpty)
+        // Master League keeps its first 3 by IV rank, so two more stand between the top and the one that is too high.
+        let next = try [IVs(15, 15, 14)!, IVs(15, 14, 15)!].map { try desk.copy("Dialga", $0, level: 30) }
+        let list = try desk.list("Dialga", [low, top, high, unknown] + next).list
+        #expect(Set(list.kept.map(\.id)) == Set([low.id, top.id] + next.map(\.id)) && Set(list.unchecked.map(\.id)) == [high.id, unknown.id] && list.others.isEmpty)
         #expect(Set(list.unchecked.map(\.uncheckedText)) == ["Too high for Great and Ultra League.", "Its level is not known."])
         #expect(list.notes == ["2 were not checked. Look at them yourself."])
     }
