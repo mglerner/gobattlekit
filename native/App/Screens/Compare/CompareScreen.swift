@@ -83,7 +83,7 @@ struct CompareScreen: View {
                     facts = nil
                     let date = old.vintage == nil ? nil : old.builds?.simulatedDate.map(dateText)
                     problem = (MissingWins.changedText(namesText(old.changed), since: date), false)
-                } else if facts == nil { problem = ("These copies cannot be compared: one is gone, or the matchups could not be read.", false) }
+                } else if facts == nil { problem = ("These copies cannot be compared: one is gone, or the battle results could not be read.", false) }
             }
             let copies = problem == nil ? [] : await model.verdict(for: request.species)?.copies ?? []
             guard !Task.isCancelled else { return }

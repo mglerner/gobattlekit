@@ -128,6 +128,20 @@ final class BuildTests: XCTestCase {
         XCTAssertTrue(copy.label.contains("Place \(number)"), "Check: \(place). The page: \(copy.label)")
     }
 
+    /// The shields that count are those of the last time, and the Box says so.
+    func testKeepsTheShields() {
+        var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-keepPreset")
+        let picker = expect("pokemon.preset", in: app)
+        reveal(picker, in: app)
+        app.buttons["1v1"].firstMatch.tap()
+        expect("pokemon.preset.explanation", contains: "1 shield on each side", in: app)
+        app = launch("-fixture", "builds", "-route", "box", "-keepPreset")
+        let coverage = element("box.coverage", in: app)
+        expect("box.summary", in: app)
+        reveal(coverage, in: app)
+        XCTAssertTrue(coverage.label.contains("here are for 1v1"), coverage.label)
+    }
+
     /// A Sableye counts for its Mega form too, with the CP that it has as that. A shadow does not.
     func testMegaListsThePlainCopies() {
         var app = launch("-fixture", "builds", "-route", "pokemon:sableye_mega")
@@ -269,7 +283,7 @@ final class BuildTests: XCTestCase {
         XCTAssertFalse(element("pokemon.answer.score", in: app).exists)
 
         app = launch("-fixture", "builds", "-route", "pokemon:florges", "-league", "master")
-        expect("pokemon.wins.missing", contains: "No simulated matchups are published for Master League.", in: app)
+        expect("pokemon.wins.missing", contains: "No battle results are published for Master League.", in: app)
     }
 
     /// Hundreds of copies: a few at first, all on request, and by build. Each row has both ranks.

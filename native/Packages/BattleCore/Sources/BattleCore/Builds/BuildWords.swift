@@ -183,33 +183,33 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
     public func sentence(species: String, league: League, changed names: String = "", since date: String? = nil) -> String {
         switch self {
         case .downloading:
-            "The simulated matchups are being downloaded from pogodives.com. Until they are here, copies are ordered by IV rank."
+            "The battle results are being downloaded from pogodives.com. Until they are here, copies are ordered by IV rank."
         case .offline: "Wins are not available offline. Copies are ordered by IV rank."
         case .notPublished: Self.notPublishedText(species, league) + " Copies are ordered by IV rank."
         case .notOnPhone:
-            "The simulated matchups for \(species) in \(league.label) League are not on this phone. Copies are ordered by IV rank."
-        case .unreadable: "The simulated matchups could not be read. Copies are ordered by IV rank."
+            "The battle results for \(species) in \(league.label) League are not on this phone. Copies are ordered by IV rank."
+        case .unreadable: "The battle results could not be read. Copies are ordered by IV rank."
         case .gameDataChanged: Self.changedText(names, since: date) + " Copies are ordered by IV rank."
         case .notWithBuilds:
-            "The matchups on this phone are from other simulations than the builds, so wins are not shown. Copies are ordered by IV rank."
+            "The battle results on this phone are from other simulations than the builds, so wins are not shown. Copies are ordered by IV rank."
         }
     }
 
     private static func notPublishedText(_ species: String, _ league: League) -> String {
-        league == .master ? "No simulated matchups are published for Master League."
-            : "No simulated matchups are published for \(species) in \(league.label) League."
+        league == .master ? "No battle results are published for Master League."
+            : "No battle results are published for \(species) in \(league.label) League."
     }
 
     /// Where copies would be compared.
     public func comparison(species: String, league: League) -> String {
         switch self {
-        case .downloading: "The simulated matchups are being downloaded from pogodives.com."
-        case .offline: "The simulated matchups of \(species) are not on this phone, and it is offline. So what changes between these copies cannot be shown."
+        case .downloading: "The battle results are being downloaded from pogodives.com."
+        case .offline: "The battle results of \(species) are not on this phone, and it is offline. So what changes between these copies cannot be shown."
         case .notPublished: Self.notPublishedText(species, league) + " So what changes between these copies cannot be shown."
-        case .notOnPhone: "The simulated matchups of \(species) in \(league.label) League could not be downloaded. So what changes between these copies cannot be shown."
-        case .unreadable: "The simulated matchups of \(species) could not be read. So what changes between these copies cannot be shown."
+        case .notOnPhone: "The battle results of \(species) in \(league.label) League could not be downloaded. So what changes between these copies cannot be shown."
+        case .unreadable: "The battle results of \(species) could not be read. So what changes between these copies cannot be shown."
         case .gameDataChanged: Self.changedText("", since: nil)
-        case .notWithBuilds: "The matchups on this phone are from other simulations than the builds, so they are not shown."
+        case .notWithBuilds: "The battle results on this phone are from other simulations than the builds, so they are not shown."
         }
     }
 
@@ -221,7 +221,7 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
         switch self {
         case .downloading: "Wins: downloading"
         case .offline: "Wins not available offline"
-        case .notPublished: "No simulated matchups"
+        case .notPublished: "No battle results"
         case .notOnPhone: "Wins not on this phone"
         case .unreadable: "Wins could not be read"
         case .gameDataChanged: "Wins not shown: PvPoke's data changed"

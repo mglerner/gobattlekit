@@ -194,7 +194,7 @@ import Testing
                 #expect(!text.contains("Great") && !text.contains("Master"))
             }
         }
-        #expect(MissingWins.notPublished.sentence(species: "Medicham", league: .ultra) == "No simulated matchups are published for Medicham in Ultra League. Copies are ordered by IV rank.")
+        #expect(MissingWins.notPublished.sentence(species: "Medicham", league: .ultra) == "No battle results are published for Medicham in Ultra League. Copies are ordered by IV rank.")
     }
 
     /// By wins, with what it takes and the first copy that takes nothing.
@@ -516,9 +516,9 @@ import Testing
             #expect(!reason.short.isEmpty && !reason.short.contains("0"))
         }
         #expect(MissingWins.notPublished.sentence(species: "Medicham", league: .master)
-                == "No simulated matchups are published for Master League. Copies are ordered by IV rank.")
+                == "No battle results are published for Master League. Copies are ordered by IV rank.")
         #expect(MissingWins.notPublished.comparison(species: "Medicham", league: .ultra)
-                == "No simulated matchups are published for Medicham in Ultra League. So what changes between these copies cannot be shown.")
+                == "No battle results are published for Medicham in Ultra League. So what changes between these copies cannot be shown.")
         #expect(Set(MissingWins.allCases.map(\.short)).count == MissingWins.allCases.count)
     }
 }
