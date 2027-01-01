@@ -166,7 +166,8 @@ final class BuildTests: XCTestCase {
         expect("pokemon.pick.hint", contains: "Pick 2 to 6 copies", in: app)
         for copy in ["0/14/6", "0/13/0"] {
             let row = expect("pokemon.copy.\(copy)", in: app)
-            for _ in 0..<10 where !row.isHittable { app.swipeDown(velocity: .slow) }
+            for _ in 0..<10 where !row.isHittable || row.frame.minY < 120 { app.swipeDown(velocity: .slow) }
+            reveal(row, in: app)  // above the bar with the buttons
             row.tap()
             XCTAssertEqual(row.value as? String, "Picked")
         }

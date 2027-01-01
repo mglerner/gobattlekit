@@ -118,19 +118,26 @@ struct WhichToBuildSection: View {
     }
 
     /// - Parameter shown: In order. One that has the IVs of the one before it says only that.
-    private func rows(_ shown: [BuildRecommendation.Verdict]) -> some View {
-        LazyVStack(alignment: .leading, spacing: Spacing.s) {
-            ForEach(Array(shown.enumerated()), id: \.element.id) { index, verdict in
-                let isSame = index > 0 && verdict.place != nil && shown[index - 1].copy.ivs == verdict.copy.ivs && picked == nil
-                CopyRow(verdict: verdict, check: facts.checks[verdict.id], words: words, missing: facts.missing, page: facts.verdict,
-                        spread: facts.ranking.spreads[verdict.copy.ivs], isSame: isSame,
-                        isOpen: toggled.contains(verdict.id) != (verdict.id == recommendation.verdicts.first?.id), pick: pick(verdict)) {
-                    if picked != nil { toggle(verdict) } else { toggled.formSymmetricDifference([verdict.id]) }
-                }
-                .contextMenu {
-                    if canCompare, verdict.place != nil, recommendation.verdicts.count > 1 {
-                        Button("Compare this copy", systemImage: "square.split.2x1") { picked = [verdict.id] }
-                    }
+    @ViewBuilder private func rows(_ shown: [BuildRecommendation.Verdict]) -> some View {
+        // Hundreds are made only when they come on screen. Fewer are all there at once, so that VoiceOver finds them.
+        if shown.count > 30 {
+            LazyVStack(alignment: .leading, spacing: Spacing.s) { each(shown) }
+        } else {
+            each(shown)
+        }
+    }
+
+    private func each(_ shown: [BuildRecommendation.Verdict]) -> some View {
+        ForEach(Array(shown.enumerated()), id: \.element.id) { index, verdict in
+            let isSame = index > 0 && verdict.place != nil && shown[index - 1].copy.ivs == verdict.copy.ivs && picked == nil
+            CopyRow(verdict: verdict, check: facts.checks[verdict.id], words: words, missing: facts.missing, page: facts.verdict,
+                    spread: facts.ranking.spreads[verdict.copy.ivs], isSame: isSame,
+                    isOpen: toggled.contains(verdict.id) != (verdict.id == recommendation.verdicts.first?.id), pick: pick(verdict)) {
+                if picked != nil { toggle(verdict) } else { toggled.formSymmetricDifference([verdict.id]) }
+            }
+            .contextMenu {
+                if canCompare, verdict.place != nil, recommendation.verdicts.count > 1 {
+                    Button("Compare this copy", systemImage: "square.split.2x1") { picked = [verdict.id] }
                 }
             }
         }
