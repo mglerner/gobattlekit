@@ -15,6 +15,7 @@ import Testing
         data.unreadableTargets = [LegacyTarget(species: "X", league: nil, name: nil, value: .number("NaN"))]
         data.prunedTargets = [LegacyTarget(species: "Marill", league: "Great", name: "x", value: spec)]
         data.replaceImported(with: [mon("Azumarill"), mon("Odd", level: .nan), mon("Odd", level: -.infinity)], skippedRows: 3)
+        try! data.correctShadow(data.imported[1].uid, at: Date(timeIntervalSince1970: 1.5))
         data.addManual(mon("Ninetales (Alolan) (Shadow)"))
         data.preferences.showGeneratedTargets = false
         data.preferences.setSkipsIntro("iv_checker", true)
@@ -40,8 +41,8 @@ import Testing
     }
 
     private static let newFields = ["skippedRows", "practiceHistory", "isOfflineOnly", "playName"]
-    /// What version 3 added, and `met` of version 4.
-    private static let newestFields = ["mastery", "flawless", "isWaitingAfterAnswers", "met"]
+    /// What version 3 added, `met` of version 4 and `corrections` of version 5.
+    private static let newestFields = ["mastery", "flawless", "isWaitingAfterAnswers", "met", "corrections"]
 
     /// Version 1 had none of `newFields`. During development there were also files of it with the last two, and of
     /// version 2 with one of the first two.
@@ -55,8 +56,9 @@ import Testing
         guard var document = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
               var fields = document["data"] as? [String: Any],
               var preferences = fields["preferences"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
-        #expect(document["schemaVersion"] as? Int == 4)
+        #expect(document["schemaVersion"] as? Int == 5)
         for field in missing + Self.newestFields { #expect((fields.removeValue(forKey: field) ?? preferences.removeValue(forKey: field)) != nil, "\(field)") }
+        fields["imported"] = withoutCorrections(fields["imported"])
         fields["preferences"] = preferences
         document["schemaVersion"] = version
         document["data"] = fields
@@ -67,7 +69,7 @@ import Testing
         #expect(try await store.opening() == .normal)
         #expect(old.skippedRows == (missing.contains("skippedRows") ? nil : 3))
         #expect(old.practiceHistory == (missing.contains("practiceHistory") ? nil : data.practiceHistory))
-        #expect(old.targets == data.targets && old.imported == data.imported && old.manual == data.manual)
+        #expect(old.targets == data.targets && old.imported.map(\.pokemon.canonical) == data.imported.map(\.pokemon.canonical) && old.shadowCorrections.isEmpty && old.manual == data.manual)
         #expect(old.importedAt == data.importedAt && old.migration == data.migration)
         #expect(data.mastery != nil && data.flawlessLeagues == [.ultra] && data.preferences.waitsAfterAnswer)
         #expect(old.mastery == nil && old.flawlessLeagues.isEmpty && old.metSpecies.isEmpty && data.metSpecies.count == 3 && old.hasOldHistory == !missing.contains("practiceHistory"))
@@ -83,6 +85,30 @@ import Testing
         let saved = try await container.store().load()
         #expect(saved.mastery?.bestStreak == 10 && saved.flawlessLeagues == [.great] && saved.manual.count == 2)
         #expect(saved.practiceHistory == old.practiceHistory)
+    }
+
+    /// The mark on a row that version 5 added, without which it is a shadow like any other.
+    private func withoutCorrections(_ rows: Any?) -> Any? {
+        (rows as? [[String: Any]])?.map { $0.filter { $0.key != "corrected" } }
+    }
+
+    /// Version 4 had no corrections of shadows.
+    @Test func version4IsRead() async throws {
+        let container = try Container()
+        try await container.store().update { fill(&$0) }
+        let data = try await container.store().load()
+        guard var document = try JSONSerialization.jsonObject(with: Data(contentsOf: container.storeFile)) as? [String: Any], var fields = document["data"] as? [String: Any] else { throw CocoaError(.coderInvalidValue) }
+        #expect((fields.removeValue(forKey: "corrections") as? [Any])?.count == 1)
+        fields["imported"] = withoutCorrections(fields["imported"])
+        (document["schemaVersion"], document["data"]) = (4, fields)
+        try JSONSerialization.data(withJSONObject: document).write(to: container.storeFile)
+        let store = container.store(), old = try await store.load()
+        #expect(try await store.opening() == .normal)
+        #expect(old.shadowCorrections.isEmpty && old.imported.count == 3 && old.imported.allSatisfy { !$0.isCorrected })
+        #expect(old.metSpecies == data.metSpecies && old.mastery == data.mastery && old.manual == data.manual && old.targets == data.targets && old.preferences == data.preferences)
+        // And corrected from then on.
+        try await store.update { try $0.correctShadow($0.imported[0].uid) }
+        #expect(try await container.store().load().imported[0].pokemon.isShadow)
     }
 
     /// Version 3 did not have the Pokemon that were asked about.
@@ -109,6 +135,7 @@ import Testing
         let data = try await store.load()
         #expect(data.skippedRows == 3)
         #expect(data.mastery?.items.count == 6 && data.mastery?.streak == 10 && data.flawlessLeagues == [.ultra])
+        #expect(data.imported[1].isCorrected && data.imported[1].pokemon.isShadow && data.shadowCorrections.count == 1)
         #expect(data.imported[1].pokemon.level.isNaN && data.imported[2].pokemon.level == -.infinity)
         #expect(data.targets[0].spec.text == #"{"attack":0.0,"defense":143,"ivs":[[0,15,15]]}"#)
         #expect(data.manual[0].pokemon.name == "Ninetales (Alolan)" && data.manual[0].pokemon.isShadow)
@@ -198,14 +225,14 @@ import Testing
     }
 
     @Test func newerSchemaIsNeverOverwritten() async throws {
-        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":5,"data":{"what":"ever"}}"#.utf8)
+        let newer = Data(#"{"format":"gobattlekit-user-data","schemaVersion":6,"data":{"what":"ever"}}"#.utf8)
         for (other, isCurrent) in [(nil, true), (Data("bad".utf8), false)] as [(Data?, Bool)] {
             let container = try Container()
             try container.write(newer, to: isCurrent ? container.storeFile : container.previousFile)
             if let other { try container.write(other, to: container.storeFile) }
             let store = container.store()
-            await #expect(throws: UserDataStore.StoreError.newerSchema(5)) { try await store.load() }
-            await #expect(throws: UserDataStore.StoreError.newerSchema(5)) { try await store.update { fill(&$0) } }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(6)) { try await store.load() }
+            await #expect(throws: UserDataStore.StoreError.newerSchema(6)) { try await store.update { fill(&$0) } }
             #expect(try Data(contentsOf: isCurrent ? container.storeFile : container.previousFile) == newer)
             #expect(try DiskFiles().names(in: container.storeFolder)?.count == (isCurrent ? 1 : 2))
         }
@@ -216,12 +243,12 @@ import Testing
         try await store.update { fill(&$0) }
         let data = try await store.load()
         try newer.write(to: container.storeFile)
-        await #expect(throws: UserDataStore.StoreError.newerSchema(5)) { try await store.update { $0.clearImported() } }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(6)) { try await store.update { $0.clearImported() } }
         #expect(try Data(contentsOf: container.storeFile) == newer)
         #expect(try await store.load() == data)
         try Data("other".utf8).write(to: container.storeFile)
         await #expect(throws: UserDataStore.StoreError.changedOnDisk) { try await store.update { $0.clearImported() } }
-        await #expect(throws: UserDataStore.StoreError.newerSchema(5)) { try await store.importBackup(newer) }
+        await #expect(throws: UserDataStore.StoreError.newerSchema(6)) { try await store.importBackup(newer) }
     }
 
     @Test func fileThatCannotBeReadIsNotTakenForDamaged() async throws {

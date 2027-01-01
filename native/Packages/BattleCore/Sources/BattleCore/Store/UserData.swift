@@ -34,6 +34,8 @@ public struct UserData: Codable, Equatable, Sendable {
     private var flawless: [League]?
     /// The ids of the Pokemon that a question was about, sorted. Not before schema version 4.
     private var met: [String]?
+    /// Nil if there are none. Not before schema version 5.
+    private var corrections: [ShadowCorrection]?
 
     public init() {}
 
@@ -94,7 +96,7 @@ public struct UserData: Codable, Equatable, Sendable {
     // MARK: Pokemon
 
     public mutating func replaceImported(with pokemon: [OwnedPokemon], skippedRows: Int? = nil, at date: Date = Date()) {
-        imported = pokemon.map { OwnedCopy(updatedAt: date, pokemon: $0) }
+        imported = OwnedCopy.corrected(pokemon.map { OwnedCopy(updatedAt: date, pokemon: $0) }, by: shadowCorrections)
         importedAt = date
         self.skippedRows = skippedRows
     }
@@ -116,7 +118,17 @@ public struct UserData: Codable, Equatable, Sendable {
         manual.insert(copy, at: min(index, manual.count))
     }
 
+    /// The corrections stay, for the next import.
     public mutating func clearImported() { (imported, skippedRows) = ([], nil) }
+
+    /// In the order in which they were made.
+    public var shadowCorrections: [ShadowCorrection] { corrections ?? [] }
+
+    /// Also to undo a change of them.
+    public mutating func restoreCorrections(_ all: [ShadowCorrection]) {
+        corrections = all.isEmpty ? nil : all
+        imported = OwnedCopy.corrected(imported, by: all)
+    }
 }
 
 public enum UserDataError: Error, Equatable {
@@ -155,11 +167,15 @@ extension League: Codable {}
 public struct OwnedCopy: Sendable, Identifiable {
     public let uid: UUID
     public let updatedAt: Date
+    /// With what the user corrected.
     public let pokemon: OwnedPokemon
+    /// Whether the file has its shadow mark the other way round.
+    public let isCorrected: Bool
 
     public var id: UUID { uid }
 
-    init(uid: UUID = UUID(), updatedAt: Date, pokemon: OwnedPokemon) {
+    init(uid: UUID = UUID(), updatedAt: Date, pokemon: OwnedPokemon, isCorrected: Bool = false) {
+        self.isCorrected = isCorrected
         self.uid = uid
         self.updatedAt = updatedAt
         self.pokemon = pokemon
@@ -169,13 +185,15 @@ public struct OwnedCopy: Sendable, Identifiable {
 extension OwnedCopy: Equatable {
     /// By `canonical`, so that a level of NaN does not make a copy differ from itself.
     public static func == (a: OwnedCopy, b: OwnedCopy) -> Bool {
-        a.uid == b.uid && a.updatedAt == b.updatedAt && a.pokemon.canonical == b.pokemon.canonical
+        a.uid == b.uid && a.updatedAt == b.updatedAt && a.pokemon.canonical == b.pokemon.canonical && a.isCorrected == b.isCorrected
     }
 }
 
 extension OwnedCopy: Codable {
     private enum CodingKeys: String, CodingKey {
         case uid, updatedAt, name, form, cp, ivs, level, shadow, lucky, gender
+        /// Only if it is true. Not before schema version 5.
+        case corrected
     }
 
     public init(from decoder: any Decoder) throws {
@@ -192,6 +210,7 @@ extension OwnedCopy: Codable {
         }
         uid = try values.decode(UUID.self, forKey: .uid)
         updatedAt = try values.decode(Date.self, forKey: .updatedAt)
+        isCorrected = try values.decodeIfPresent(Bool.self, forKey: .corrected) ?? false
         pokemon = OwnedPokemon(name: try values.decode(String.self, forKey: .name),
                                form: try values.decode(String.self, forKey: .form),
                                cp: try values.decode(Int.self, forKey: .cp),
@@ -214,6 +233,7 @@ extension OwnedCopy: Codable {
         try values.encode(pokemon.isShadow, forKey: .shadow)
         try values.encode(pokemon.isLucky, forKey: .lucky)
         try values.encodeIfPresent(pokemon.gender?.rawValue, forKey: .gender)
+        if isCorrected { try values.encode(true, forKey: .corrected) }
     }
 }
 

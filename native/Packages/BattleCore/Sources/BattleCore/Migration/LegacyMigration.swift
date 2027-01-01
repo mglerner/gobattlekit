@@ -385,8 +385,8 @@ public struct LegacyMigration: Sendable {
         if let rows = receipt.imported, rows.brought > 0 {
             let bytes = rows.file == LegacyFiles.export
                 ? source.contents[rows.file] : try files.contents(of: inboxFolder.appending(path: rows.file))
-            let want = bytes.flatMap(PokeGenieCSV.init)?.pokemon.map(\.canonical)
-            try Self.require(new.imported.map(\.pokemon.canonical) == want, rows.file)
+            let want = bytes.flatMap(PokeGenieCSV.init)?.pokemon.map(\.markedByFlag.canonical)
+            try Self.require(new.imported.map(\.canonicalInFile) == want, rows.file)
         } else {
             try Self.require(new.imported == old.imported, "imported Pokemon of this app")
         }

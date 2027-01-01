@@ -379,7 +379,7 @@ private func day(_ text: String) -> PracticeDay { PracticeDay(text)! }
         let new = try await container.store().load()
         #expect(new.mastery?.items.map(\.key) == ["count/BUBBLE/PLAY_ROUGH", "read/dragon/fairy", "timing/2/3", "timing/3/2"])
         #expect(new.mastery?.bestStreak == 17 && !new.hasOldHistory && new.practiceHistory == old.practiceHistory)
-        #expect(try String(decoding: Data(contentsOf: container.storeFile), as: UTF8.self).contains(#""schemaVersion":4"#))
+        #expect(try String(decoding: Data(contentsOf: container.storeFile), as: UTF8.self).contains(#""schemaVersion":5"#))
         #expect(try Data(contentsOf: container.previousFile) == Data(Self.version2.utf8))
         var rest = new
         rest.practiceHistory = old.practiceHistory
