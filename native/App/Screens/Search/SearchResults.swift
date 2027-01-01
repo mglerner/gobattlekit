@@ -11,12 +11,12 @@ struct SearchResults: Sendable {
     }
     struct CopyHit: Identifiable, Sendable {
         let copy: OwnedCopy
-        /// Its place on that page, the best first.
-        let position: Int
+        /// Its IV rank there. The highest number if it was not ranked.
+        let rank: Int
         /// The page to open. Nil if the game data does not know the Pokemon.
         let page: SpeciesID?
         let detail: String
-        /// Nil if there are no targets, or it is not in the game data.
+        /// Nil if it meets no target.
         let verdict: CopyVerdict?
         let types: [PokemonType]?
         var id: String { "\(copy.uid)/\(page?.rawValue ?? "")" }
@@ -75,17 +75,17 @@ struct SearchResults: Sendable {
         }
         .flatMap { copy -> [CopyHit] in
             let pages = engine.builds(of: copy.pokemon)
-            guard !pages.isEmpty else { return [CopyHit(copy: copy, position: 0, page: nil, detail: "Not in the game data, so not checked.", verdict: nil, types: nil)] }
+            guard !pages.isEmpty else { return [CopyHit(copy: copy, rank: .max, page: nil, detail: "Not in the game data, so not checked.", verdict: nil, types: nil)] }
             return pages.map { page in
-                let found = verdict(page), facts = copy.pokemon.cpText + ". "
-                let position = found?.copies.firstIndex { $0.id == copy.id } ?? 0
-                let checked = found.map { $0.noTargets ?? $0.copies[position].notedHeadline }
+                let found = verdict(page), now = copy.pokemon.cpAndLevel + ". "
+                let check = found?.copies.first { $0.id == copy.id }, meets = check.map { $0.metCount + $0.possibleCount > 0 } ?? false
+                // Its targets only if it meets one, and why it has no rank.
+                let facts = [check?.rank.map { "IV rank #\($0) of 4096." }, check != nil && (meets || check?.rank == nil) ? check?.notedHeadline : nil].compactMap(\.self).joined(separator: " ")
                 let becomes = found.map { $0.species.name == copy.pokemon.species ? "" : "As \($0.species.name): " } ?? ""
-                return CopyHit(copy: copy, position: position, page: page, detail: facts + becomes + (checked ?? "No targets in \(league) League."),
-                               verdict: found.flatMap { $0.noTargets == nil ? $0.copies[position] : nil }, types: engine.checker.species[page]?.types)
+                return CopyHit(copy: copy, rank: check?.rank ?? .max, page: page, detail: now + becomes + facts, verdict: meets ? check : nil, types: engine.checker.species[page]?.types)
             }
         }
-        .sorted { ($0.page?.rawValue ?? "", $0.position, $0.copy.pokemon.species) < ($1.page?.rawValue ?? "", $1.position, $1.copy.pokemon.species) }
+        .sorted { ($0.page?.rawValue ?? "", $0.rank, $0.copy.pokemon.species) < ($1.page?.rawValue ?? "", $1.rank, $1.copy.pokemon.species) }
     }
 
     private static func count(_ count: Int, _ one: String, _ many: String) -> String {

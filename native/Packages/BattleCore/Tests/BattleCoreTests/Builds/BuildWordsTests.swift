@@ -332,6 +332,30 @@ import Testing
         #expect(unknown.words.placeFigure(unknown["0/15/15"])!.doubt == "Only if it still fits: enter its CP to check.")
     }
 
+    /// Check says by what a copy is ahead of the page's first one, or behind it, which is what the page is ordered by.
+    @Test func besideTheFirst() throws {
+        func text(_ new: String, _ others: [String], dive: DiveCore? = nil) throws -> String? {
+            let made = try make("azumarill", dive: dive, copies: [new] + others)
+            return made.words.comparison(made[String(new.prefix { $0 != "@" })])
+        }
+        func rank(_ ivs: String) throws -> Int { try #require(make("azumarill", copies: [ivs])[String(ivs.prefix { $0 != "@" })].rank) }
+        let cp = cp("Azumarill", "0/15/15", 20), cp2 = self.cp("Azumarill", "7/7/7", 20)
+        #expect(try text("7/7/7@20", []) == nil)
+        #expect(try text("7/7/7@20", ["0/15/15@20"]) == "Your 0/15/15 (\(cp) CP now) has a better IV rank: #\(rank("0/15/15")) against #\(rank("7/7/7")).")
+        #expect(try text("0/15/15@20", ["7/7/7@20"]) == "It has a better IV rank than your 7/7/7 (\(cp2) CP now): #\(rank("0/15/15")) against #\(rank("7/7/7")).")
+        #expect(try text("7/7/7@20", ["7/7/7@20", "0/15/15@20"]) == "You already have one with these IVs, at \(cp2) CP.")
+        // Only the one that is ahead needs to fit.
+        #expect(try text("7/7/7@nan", ["0/15/15@20"])?.hasSuffix(", if it still fits.") == false)
+        #expect(try text("15/15/15@50", ["0/15/15@20"]) == nil)  // not checked
+        #expect(try text("0/15/15@20", ["15/15/15@50"]) == "Your other copies have no place in this order.")
+        // With wins.
+        let core = try dive(Fixture.azumarill)
+        func wins(_ ivs: String) -> Int { BuildRecommendation.record(of: IVs(ivs.split(separator: "/").map { Int($0)! }), in: core, .allShields)!.wins }
+        let (high, low) = wins("0/15/15") > wins("15/0/0") ? ("0/15/15", "15/0/0") : ("15/0/0", "0/15/15")
+        #expect(try text(high + "@20", [low + "@20"], dive: core) == "It wins more than your \(low) (\(self.cp("Azumarill", low, 20)) CP now): \(wins(high)) against \(wins(low)).")
+        #expect(try text(low + "@20", [high + "@20"], dive: core) == "Your \(high) (\(self.cp("Azumarill", high, 20)) CP now) wins more: \(wins(high)) against \(wins(low)).")
+    }
+
     /// The Box does not download matchups, so it must not name a first copy that they could change.
     @Test func boxRowWithoutMatchups() throws {
         let a = try spread(.primary, of: "azumarill"), outside = try spread(.outside, of: "azumarill")

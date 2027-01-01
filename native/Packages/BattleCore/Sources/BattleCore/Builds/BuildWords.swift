@@ -273,6 +273,42 @@ public struct BuildWords: Sendable {
         return PlaceFigure(figure: "\(Self.ordinal(place)) of \(count)", caption: "\(verdict.reasons.contains(.tied) ? "tied " : "")among your \(species), if you save it", doubt: doubt)
     }
 
+    /// Of a copy that was just typed in, against the page's first copy beside it: "Your 0/14/8 (845 CP now) scores higher: #25 against #397."
+    /// By what the page is ordered by, and by IV rank if this one has no place there, as at level 51. Nil without others, or if it was
+    /// not checked.
+    public func comparison(_ verdict: BuildRecommendation.Verdict) -> String? {
+        guard let check = checks[verdict.id], let rank = check.rank else { return nil }
+        let others = recommendation.verdicts.filter { $0.id != verdict.id }
+        if others.isEmpty { return nil }
+        if let same = others.first(where: { $0.copy.ivs == verdict.copy.ivs && checks[$0.id]?.evolvesFrom == check.evolvesFrom }) {
+            let other = checks[same.id]
+            return "You already have one with these IVs\(other?.nowShort == nil ? "" : ", at \(other!.copy.pokemon.cpText)")."
+        }
+        /// - Parameter isMine: Whether the one that was typed in is ahead. Nil if they are equal.
+        func sentence(_ isMine: Bool?, _ first: BuildRecommendation.Verdict, verb: String, _ mine: String, _ its: String, equal: String) -> String {
+            let name = "your \(checks[first.id]?.copy.pokemon.ivsNow ?? first.copy.ivs.text)"
+            guard let isMine else { return "\(equal) \(name)." }
+            let doubt = isDoubtful(isMine ? verdict : first) ? ", if it still fits" : ""
+            return isMine ? "It \(verb) than \(name): \(mine) against \(its)\(doubt)." : "\(name.prefix(1).uppercased())\(name.dropFirst()) \(verb): \(its) against \(mine)\(doubt)."
+        }
+        if verdict.place != nil {
+            guard let first = others.first(where: { $0.place != nil }) else { return "Your other copies have no place in this order." }
+            func ahead<Value: Comparable>(_ mine: Value, _ its: Value) -> Bool? { mine == its ? nil : mine > its }
+            if let mine = verdict.score, let its = first.score {
+                return sentence(ahead(its.rank, mine.rank), first, verb: "scores higher", "#\(mine.rank)", "#\(its.rank)", equal: "It scores the same as")
+            }
+            if let mine = verdict.record?.wins, let its = first.record?.wins {
+                return sentence(ahead(mine, its), first, verb: "wins more", "\(mine)", "\(its)", equal: "It wins as many as")
+            }
+            guard let mine = verdict.rank, let its = first.rank else { return nil }
+            return sentence(mine < its, first, verb: "has a better IV rank", "#\(mine)", "#\(its)", equal: "")
+        }
+        // Ranks up to different levels are places in two different lists.
+        let ranked = others.compactMap { other in checks[other.id]?.maxLevel == check.maxLevel ? checks[other.id]?.rank.map { (other, $0) } : nil }
+        guard let (best, its) = ranked.min(by: { $0.1 < $1.1 }) else { return "Not compared with your other copies: none counts up to level \(levelText(check.maxLevel))." }
+        return sentence(rank < its, best, verb: "has a better IV rank", "#\(rank)", "#\(its)", equal: "")
+    }
+
     /// "1st", "12th": a place among the player's own copies. "#" is only for the ranks among all 4096 spreads.
     static func ordinal(_ place: Int) -> String {
         let isTeen = (11...13).contains(place % 100)

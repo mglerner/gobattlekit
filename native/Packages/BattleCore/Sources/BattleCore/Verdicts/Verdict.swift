@@ -436,7 +436,7 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     public let targets: [CheckedTarget]
     /// Simulated targets that are not in `targets` because they are switched off.
     public let switchedOffCount: Int
-    /// Most targets met first, then by rank. Those that could not be checked come last.
+    /// Most targets met first, then by rank. Those that could not be checked come last. Not the order of any screen: that is `CopyRanking`'s.
     public let copies: [CopyVerdict]
     /// Attack, defense, HP.
     public let lines: [StatLine]

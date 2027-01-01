@@ -48,43 +48,18 @@ import Testing
         #expect(!master.mayBePastCap && master.sentence == "Meets Any.")
     }
 
-    @Test func comparisonWithTheBestCopy() throws {
+    /// The one line on targets beside the comparison by score, and only where it is true.
+    @Test func theOnlyOneThatMeets() throws {
         let engine = try engine()
-        func compare(_ new: OwnedPokemon, _ others: [OwnedPokemon]) throws -> String? {
-            let check = try #require(engine.check(new, among: others.map(copy)).first)
-            return check.comparison
-        }
+        func only(_ new: OwnedPokemon, _ others: [OwnedPokemon]) throws -> String? { try #require(engine.check(new, among: others.map(copy)).first).onlyOne }
         let attacker = low("Azumarill", ivs(15, 0, 0)), rankOne = low("Azumarill", ivs(0, 15, 15))
-        #expect(try compare(attacker, []) == nil)
-        #expect(try compare(attacker, [rankOne]) == "Meets more targets than your 0/15/15 at 500 CP: this one meets Attack 101.32.")
-        #expect(try compare(rankOne, [attacker]) == "Meets fewer targets than your 15/0/0 at 500 CP, which meets Attack 101.32.")
-        #expect(try compare(attacker, [rankOne, attacker]) == "You already have one with these IVs, at 500 CP, and none of your copies meets more targets.")
-        #expect(try compare(rankOne, [rankOne]) == "You already have one with these IVs, at 500 CP.")
-        #expect(try compare(rankOne, [OwnedPokemon(species: "Azumarill", ivs: ivs(0, 15, 15))]) == "You already have one with these IVs.")
-        let worse = try compare(low("Marill", ivs(2, 14, 14)), [rankOne])
-        let byRank = try #require(worse)
-        #expect(byRank.hasPrefix("Worse IV rank than your 0/15/15 at 500 CP (") && byRank.hasSuffix("). Neither meets a target."), "\(byRank)")
-        #expect(try compare(OwnedPokemon(species: "Azumarill", ivs: ivs(15, 0, 0)), [rankOne])
-            == "Meets more targets than your 0/15/15 at 500 CP: this one meets Attack 101.32, if this one still fits 1500 CP.")
-        // The one that loses is worse whether it is past the cap or not.
-        #expect(try compare(OwnedPokemon(species: "Azumarill", ivs: ivs(0, 15, 15)), [attacker])
-            == "Meets fewer targets than your 15/0/0 at 500 CP, which meets Attack 101.32.")
-        let built = OwnedPokemon(species: "Azumarill", cp: 1700, ivs: ivs(15, 15, 15), level: 50)
-        #expect(try compare(built, [rankOne]) == nil)
-        #expect(try compare(rankOne, [built])?.contains("could not be checked") == true)
-        // Ranks at two level caps are not compared.
-        let buddy = OwnedPokemon(species: "Medicham", cp: 1431, ivs: ivs(0, 14, 14), level: 51)
-        let own = UserTarget(updatedAt: .distantPast, species: "Medicham", league: .great, name: "Any", spec: .object([]))
-        let any = try self.engine(user: [own], bundled: false)
-        #expect(any.check(low("Medicham", ivs(0, 15, 14)), among: [copy(buddy)]).first?.comparison
-            == "IV rank not compared with your 0/14/14 at 1431 CP: that one counts as a best buddy, up to level 51. Both meet the same targets.")
-        // The Pokemon page orders by build, so no copy is called the best or worse here.
-        for new in [attacker, rankOne, low("Azumarill", ivs(7, 7, 7))] {
-            let text = try #require(try compare(new, [low("Azumarill", ivs(1, 14, 11)), attacker]))
-            for word in ["best copy", "Better than", "Worse than"] { #expect(!text.contains(word)) }
-        }
-        // Medicham has nothing to do with it.
-        #expect(try compare(attacker, [low("Medicham", ivs(0, 15, 15))]) == nil)
+        #expect(try only(attacker, []) == nil && only(attacker, [attacker]) == nil && only(rankOne, [attacker]) == nil)
+        #expect(try only(attacker, [rankOne]) == "Of your copies, only this one meets Attack 101.32.")
+        #expect(try only(OwnedPokemon(species: "Azumarill", ivs: ivs(15, 0, 0)), [rankOne]) == "Of your copies, only this one meets Attack 101.32, if it still fits 1500 CP.")
+        // Another that may meet it takes the claim away, and one that was not checked is not counted as one that misses.
+        #expect(try only(attacker, [OwnedPokemon(species: "Azumarill", ivs: ivs(15, 0, 0))]) == nil)
+        #expect(try only(attacker, [OwnedPokemon(species: "Azumarill", cp: 1200, ivs: ivs(15, 0, 0), level: .nan)]) == "Of your checked copies, only this one meets Attack 101.32.")
+        #expect(try only(attacker, [low("Medicham", ivs(0, 15, 15))]) == nil)
     }
 
     /// The CP limit against the matcher itself: at every level, the copy fits exactly if its CP is within it.

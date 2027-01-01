@@ -316,7 +316,8 @@ public struct VerdictEngine: Sendable {
         }
     }
 
-    /// The first differs in how much it can do, then in rank; unchecked copies go last, in their given order.
+    /// Most targets met first, then IV rank; unchecked copies go last, in their given order. Only the order in which a page's copies are
+    /// given to `CopyRanking`, which decides for the player and keeps this one in a tie.
     static func precedes(_ a: CopyVerdict, _ b: CopyVerdict) -> Bool {
         if a.metCount != b.metCount { return a.metCount > b.metCount }
         if a.possibleCount != b.possibleCount { return a.possibleCount > b.possibleCount }

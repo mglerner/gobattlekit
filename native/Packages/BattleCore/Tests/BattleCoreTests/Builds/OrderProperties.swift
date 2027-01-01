@@ -146,6 +146,12 @@ struct OrderedPage {
         // "Your best" can be poor: its rank is beside it.
         check(order.mode != .score || row.contains("\nScore rank #\(order.first!.score!.rank) of 4096."), "Box: \(row)")
         for copy in usable { check(words.placeOnPage(copy)!.contains(usable.count == 1 && order.verdicts.count == 1 ? "only" : "\(BuildWords.ordinal(copy.place!)) of"), "Check of \(copy.copy.ivs.text)") }
+        // Check compares with the page's first other copy, by the average score where there is one.
+        if order.mode == .score, usable.count > 1, let first = order.first, usable[1].copy.ivs != first.copy.ivs, checks[first.id]?.rank != nil {
+            let text = words.comparison(first) ?? "nothing"
+            check(text.contains(" your \(usable[1].copy.ivs.text)") && (usable[1].score!.rank == first.score!.rank || text.contains(": #\(first.score!.rank) against #\(usable[1].score!.rank)"))
+                || text.hasPrefix("You already have"), "beside the first: \(text)")
+        }
         if let input = AskInput(verdict, ranking.orders, preset: preset, advice: advice, missing: core == nil ? .offline : nil, basis: nil) {
             let facts = AskFacts(input, question: "")
             check(facts["headline"]?.sentence == answer.headline, "Ask: headline")

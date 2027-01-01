@@ -4,8 +4,8 @@ public struct CopyCheck: Sendable, Identifiable {
     public let verdict: SpeciesVerdict
     /// This one.
     public let copy: CopyVerdict
-    /// Nil if there is no other copy, or if this one was not checked.
-    public let comparison: String?
+    /// "Of your copies, only this one meets Attack 101.32." Nil if there is no such target, or no other copy.
+    public let onlyOne: String?
     /// What it is now, and the highest CP at which it still fits the league once it has evolved. Nil if it does
     /// not have to evolve, or if no CP is too much.
     public let limit: EvolutionLimit?
@@ -34,49 +34,17 @@ extension VerdictEngine {
             guard let verdict = verdict(for: id, copies: copies + [new]),
                   let copy = verdict.copies.first(where: { $0.id == new.id }) else { return nil }
             return CopyCheck(verdict: verdict, copy: copy,
-                             comparison: Self.comparison(of: copy, with: verdict.copies.filter { $0.id != new.id }),
+                             onlyOne: Self.onlyOne(copy, among: verdict.copies.filter { $0.id != new.id }),
                              limit: limit(of: pokemon, as: verdict.species))
         }
     }
 
-    /// - Parameter others: Best first.
-    static func comparison(of copy: CopyVerdict, with others: [CopyVerdict]) -> String? {
-        guard let rank = copy.rank, !others.isEmpty else { return nil }
-        /// To find it in the game.
-        func atCP(_ other: CopyVerdict) -> String { other.nowShort == nil ? "" : " at \(other.copy.pokemon.cpText)" }
-        if let same = others.first(where: { $0.ivs == copy.ivs && $0.evolvesFrom == copy.evolvesFrom }) {
-            let isFirst = same.id == others[0].id && !same.reached.isEmpty
-            return "You already have one with these IVs" + (atCP(same).isEmpty ? "" : "," + atCP(same)) + (isFirst ? ", and none of your copies meets more targets." : ".")
-        }
-        guard let best = others.first, let bestRank = best.rank else {
-            return "Your other copies could not be checked, so there is nothing to compare with."
-        }
-        let mine = copy.reached.map(\.target), its = best.reached.map(\.target)
-        let onlyMine = mine.filter { !its.contains($0) }, onlyIts = its.filter { !mine.contains($0) }
-        // By targets, then IV rank. The Pokemon page orders by build, so this is not "your best copy".
-        let name = "your \(best.ivText)" + atCP(best)
-        func names(_ targets: [CheckedTarget]) -> String { CopyVerdict.list(targets.map(\.name)) }
-        /// What the claim takes for granted: that the copy it favors is under the cap.
-        func ifFits(mine: Bool, its: Bool) -> String {
-            let doubt = [mine && copy.mayBePastCap ? "this one" : nil, its && best.mayBePastCap ? "that one" : nil].compactMap(\.self)
-            return doubt.isEmpty ? "" : ", if \(doubt.joined(separator: " and ")) still \(doubt.count == 1 ? "fits" : "fit") \(copy.league.maxCP) CP"
-        }
-        switch (onlyMine.isEmpty, onlyIts.isEmpty) {
-        case (false, true):
-            return "Meets more targets than \(name): this one \(its.isEmpty ? "" : "also ")meets \(names(onlyMine))\(ifFits(mine: true, its: false))."
-        case (true, false):
-            return "Meets fewer targets than \(name), which \(mine.isEmpty ? "" : "also ")meets \(names(onlyIts))\(ifFits(mine: false, its: true))."
-        case (false, false):
-            return "Meets other targets than \(name): only this one meets \(names(onlyMine)), only that one \(names(onlyIts))\(ifFits(mine: true, its: true))."
-        case (true, true) where copy.maxLevel != best.maxLevel:
-            // Their ranks are places in two different lists.
-            return "IV rank not compared with \(name): \(copy.isBestBuddy ? "this" : "that") one counts as a best buddy, up to level 51."
-                + (copy.targets.isEmpty ? "" : mine.isEmpty ? " Neither meets a target." : " Both meet the same targets.")
-        case (true, true):
-            let isBetter = rank < bestRank
-            return "\(isBetter ? "Better" : "Worse") IV rank than \(name) (\(rank) against \(bestRank))\(ifFits(mine: isBetter, its: !isBetter))."
-                + (copy.targets.isEmpty ? "" : mine.isEmpty ? " Neither meets a target." : " Both meet the same targets.")
-        }
+    private static func onlyOne(_ copy: CopyVerdict, among others: [CopyVerdict]) -> String? {
+        let taken = Set(others.flatMap(\.reached).map(\.target.id)), only = copy.reached.map(\.target).filter { !taken.contains($0.id) }
+        guard !others.isEmpty, !only.isEmpty else { return nil }
+        // One without a usable level was not checked. One that is too high for the league meets nothing there.
+        let whom = others.contains { $0.build == .unknownLevel } ? "checked copies" : "copies"
+        return "Of your \(whom), only this one meets \(CopyVerdict.list(only.map(\.name)))\(copy.mayBePastCap ? ", if it still fits \(copy.league.maxCP) CP" : "")."
     }
 
     func limit(of pokemon: OwnedPokemon, as final: Species) -> CopyCheck.EvolutionLimit? {

@@ -37,12 +37,16 @@ struct PokemonFacts: Sendable {
 /// Where one copy stands on the page of a species it can be built as.
 struct PagePlace: Sendable {
     let placement: BuildPlacement?
-    /// "Would be #2 of your 13 Quagsire." Nil if matchups that are not on this phone could change it.
+    /// "Would be 2nd of your 13 Quagsire." Nil if matchups that are not on this phone could change it.
     let sentence: String?
     /// The same as a figure.
     let figure: BuildWords.PlaceFigure?
     /// The same once it is saved.
     let savedSentence: String?
+    /// The two ranks of the page. Nil if it is in neither order.
+    let scoreRank, ivRank: Int?
+    /// Beside the page's first copy.
+    let comparison: String?
 }
 
 /// Two to six copies side by side, or one against the rank 1 spread.
@@ -207,14 +211,14 @@ actor BuildDesk {
         return KeepFacts(species, copies, KeepList(copies, pages: pages, in: question.species))
     }
 
-    /// For Check, with the copy already in the question's box. Nil where the page would give it no place.
+    /// For Check, with the copy already in the question's box.
     func place(of copy: OwnedCopy.ID, _ question: Question, _ state: DiveState, preset: BuildPreset) async -> PagePlace? {
         guard let facts = await facts(question, state), let recommendation = facts.recommendations[preset], let words = facts.words[preset],
               let verdict = recommendation.verdicts.first(where: { $0.id == copy.uuidString }) else { return nil }
-        guard verdict.place != nil else { return nil }
-        let isSure = recommendation.isFirstSure(facts.missing)
-        return PagePlace(placement: verdict.placement, sentence: isSure ? words.placeOnPage(verdict) : nil, figure: isSure ? words.placeFigure(verdict) : nil,
-                         savedSentence: isSure ? words.placeOnPage(verdict, isSaved: true) : nil)
+        let hasPlace = verdict.place != nil, isSure = recommendation.isFirstSure(facts.missing)
+        return PagePlace(placement: hasPlace ? verdict.placement : nil, sentence: isSure ? words.placeOnPage(verdict) : nil, figure: isSure ? words.placeFigure(verdict) : nil,
+                         savedSentence: isSure ? words.placeOnPage(verdict, isSaved: true) : nil,
+                         scoreRank: hasPlace ? verdict.score?.rank : nil, ivRank: hasPlace ? verdict.rank : nil, comparison: words.comparison(verdict))
     }
 
     /// Nil if a copy is gone or the dive cannot be used.

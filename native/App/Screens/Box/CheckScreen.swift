@@ -272,7 +272,7 @@ struct CheckScreen: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text("What are its IVs?").typeRole(.hero).accessibilityAddTraits(.isHeader)
-                Text("Enter the three as the game shows them, and see whether it is in a build.").typeRole(.body)
+                Text("Enter the three numbers from the appraisal to see how it ranks.").typeRole(.body)
             }
             .heroCard(.hero(pinned?.types ?? [.normal]), symbol: pinned?.types.first?.symbol)
             if !whatIsChecked.isEmpty {
@@ -288,7 +288,7 @@ struct CheckScreen: View {
         let league = "\(engine.league.label) League"
         let places = engine.builds(of: OwnedPokemon(species: pinned.name, ivs: IVs(0, 0, 0)!)).map { id -> String in
             let targets = engine.targets(for: id), name = model.game?.species[id]?.name ?? pinned.name
-            if targets.isEmpty { return NoTargets.sentence(name, engine.league, switchedOff: engine.switchedOffCount(for: id)) + " You still see where it would stand among your copies, and its IV rank." }
+            if targets.isEmpty { return NoTargets.sentence(name, engine.league, switchedOff: engine.switchedOffCount(for: id)) }
             return "Checked against \(targets.count == 1 ? "1 target" : "\(targets.count) targets") for \(name) in \(league): "
                 + targets.map(\.name).joined(separator: ", ") + "."
         }
@@ -341,7 +341,7 @@ struct CheckScreen: View {
     }
 }
 
-/// The answer for one species it could be built as: where it would stand among the builds, then the targets.
+/// The answer for one species it could be built as: where it would stand on its page, then the targets.
 private struct CheckView: View {
     let check: CopyCheck
     let place: PagePlace?
@@ -353,8 +353,12 @@ private struct CheckView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 if showsName { Text("As \(species.name)").typeRole(.rowName).accessibilityAddTraits(.isHeader) }
-                if let place { standing(place) }
+                if let place, place.figure != nil || place.placement != nil { standing(place) }
                 VStack(alignment: .leading, spacing: Spacing.xs) {
+                    if let rank = place?.ivRank ?? copy.rank, let stats = copy.stats {
+                        Text(verbatim: "\(place?.scoreRank.map { "Score rank #\($0), " } ?? "")IV rank #\(rank) of 4096.\n\(stats.cp) CP at level \(levelText(stats.level)).").typeRole(.number)
+                            .accessibilityIdentifier("check.ranks.\(check.id.rawValue)")
+                    }
                     HStack(spacing: Spacing.s) {
                         if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.figure == nil ? 34 : 26, draws: hasMotion, isOnHero: true) }
                         Text(copy.headline).typeRole(place?.figure == nil ? .section : .rowName)
@@ -362,9 +366,6 @@ private struct CheckView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(copy.sentence)
                     .accessibilityIdentifier("check.sentence.\(check.id.rawValue)")
-                    if let rank = copy.rank, let stats = copy.stats {
-                        Text(verbatim: "IV rank \(rank) of 4096. \(stats.cp) CP at level \(levelText(stats.level)).").typeRole(.number)
-                    }
                 }
                 if !notes.isEmpty || check.limit != nil {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -376,8 +377,9 @@ private struct CheckView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .heroCard(.hero(species.types), symbol: species.types.first?.symbol)
-            if let comparison = check.comparison {
-                Text(comparison).typeRole(.body).foregroundStyle(.ink).card()
+            let beside = [place?.comparison, check.onlyOne].compactMap(\.self)
+            if !beside.isEmpty {
+                Text(beside.joined(separator: "\n")).typeRole(.body).foregroundStyle(.ink).card()
                     .accessibilityIdentifier("check.comparison.\(check.id.rawValue)")
             }
             if !copy.targets.isEmpty { VStack(alignment: .leading, spacing: Spacing.m) { TargetResults(copy: copy, verdict: check.verdict) }.card() }

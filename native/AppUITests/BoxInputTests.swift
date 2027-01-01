@@ -56,7 +56,7 @@ final class BoxInputTests: XCTestCase {
         // The species stays. Without a CP, meeting a target depends on it.
         enter(15, 0, 0, in: app)
         XCTAssertTrue(element("check.sentence.azumarill", in: app).label.hasPrefix("May meet Attack 101.32, if it still fits 1500 CP."))
-        XCTAssertTrue(element("check.comparison.azumarill", in: app).label.hasPrefix("Meets more targets than your 0/15/15"))
+        XCTAssertTrue(element("check.comparison.azumarill", in: app).label.contains("Of your copies, only this one meets Attack 101.32"))
         element("check.save", in: app).tap()
         wait(for: element("check.saved", in: app), label: "Saved 15/0/0.")
         element("close", in: app).tap()
