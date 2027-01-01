@@ -97,6 +97,22 @@ shot pokemon-hundreds-list -fixture many -route pokemon:tinkaton -scroll 1900
 shot pokemon-hundreds-all -fixture many -route pokemon:tinkaton -openCopy 11/8/8 -scroll 20000
 shot pokemon-hundreds-builds -fixture many -route pokemon:tinkaton -order build -scroll 1800
 shot pokemon-hundreds-ultra -fixture many -route pokemon:tinkaton -league ultra
+# Which to keep: of 620, 27 with a Mega form, without scores, and a line that is not worth it. Folded and open.
+both keep-hundreds      -fixture many -route keep:tinkaton
+shot keep-hundreds-AX   -fixture many -route keep:tinkaton -textSize AX5
+both keep-hundreds-list -fixture many -route keep:tinkaton -scroll 700
+both keep-hundreds-end  -fixture many -route keep:tinkaton -scroll 20000
+both keep-hundreds-others -fixture many -route keep:tinkaton -keepOpen others -scroll 5200
+shot keep-hundreds-row-AX -fixture many -route keep:tinkaton -scroll 2600 -textSize AX5
+both keep-how           -fixture many -route keep:tinkaton -keepOpen how -scroll 420
+shot keep-how-AX        -fixture many -route keep:tinkaton -keepOpen how -scroll 1900 -textSize AX5
+both keep-forms         -fixture many -route keep:sableye
+shot keep-forms-list    -fixture many -route keep:sableye -scroll 900
+shot keep-forms-open    -fixture many -route keep:sableye -keepOpen others,unchecked -scroll 20000
+both keep-withheld      -fixture many -route keep:tinkaton -gameDataChanged
+both pokemon-keep       -fixture many -route pokemon:tinkaton -scroll 380
+shot keep-two           -fixture many -route keep:azumarill
+shot keep-one           -fixture many -route keep:lapras
 # The open row: the average score for every number of shields.
 both pokemon-shields    -fixture builds -route pokemon:sableye_mega -scroll 850
 shot pokemon-shields-even -fixture builds -route pokemon:sableye_mega -preset even -scroll 850

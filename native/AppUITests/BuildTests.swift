@@ -64,6 +64,35 @@ final class BuildTests: XCTestCase {
         keep("a named difference", of: app)
     }
 
+    /// From the page of a line with hundreds of copies to the list, its rule, and the copies on none of the lists.
+    func testWhichToKeep() {
+        var app = launch("-fixture", "many", "-route", "pokemon:tinkaton")
+        let button = expect("pokemon.keep", in: app)
+        reveal(button, in: app)
+        button.tap()
+        expect("keep.answer", contains: "Your 620 Tinkatink and Tinkaton. Keep ", in: app)
+        expect("keep.givenup", contains: "the top score in Great is #", in: app)
+        XCTAssertFalse(element("keep.rules", in: app).exists)
+        let how = element("keep.how", in: app)
+        reveal(how, in: app)
+        how.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Check those yourself'")).firstMatch.waitForExistence(timeout: 10))
+        keep("which to keep", of: app)
+
+        app = launch("-fixture", "many", "-route", "keep:sableye", "-scroll", "20000")
+        let others = expect("keep.others", contains: "Others (", in: app)
+        reveal(others, in: app)
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'keep.copy.' AND label CONTAINS 'score rank #' AND NOT label CONTAINS 'Top' AND NOT label CONTAINS 'Hedge'")).firstMatch
+        XCTAssertFalse(row.exists)
+        others.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+
+        // Two copies raise no such question.
+        app = launch("-fixture", "many", "-route", "pokemon:azumarill")
+        expect("pokemon.answer", in: app)
+        XCTAssertFalse(element("pokemon.keep", in: app).exists)
+    }
+
     /// The Box row, the page and Check answer from the same recommendation.
     func testBoxPageAndCheckAgree() {
         for (fixture, species) in [("builds", ["azumarill", "clodsire", "corviknight", "lapras", "quagsire", "stunfisk_galarian"]), ("box", ["medicham", "altaria"])] {
