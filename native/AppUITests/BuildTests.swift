@@ -82,7 +82,8 @@ final class BuildTests: XCTestCase {
         app = launch("-fixture", "many", "-route", "keep:sableye", "-scroll", "20000")
         let others = expect("keep.others", contains: "Others (", in: app)
         reveal(others, in: app)
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'keep.copy.' AND label CONTAINS 'score rank #' AND NOT label CONTAINS 'Top' AND NOT label CONTAINS 'Hedge'")).firstMatch
+        // A kept copy always ends with a reason, any other with its IV rank.
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'keep.copy.' AND label MATCHES '.*IV rank #[0-9]+[.]'")).firstMatch
         XCTAssertFalse(row.exists)
         others.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 10))
