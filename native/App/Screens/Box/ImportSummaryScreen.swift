@@ -74,6 +74,9 @@ struct ImportSummaryScreen: View {
                             }
                         }
                     }
+                    if let (title, detail) = ShadowCorrection.summary(model.data.correctionStates.values) {
+                        FactRow(fact: ImportFact(id: "corrections", title: title, detail: detail)).card(padding: Spacing.m)
+                    }
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         GroupHeader("What was left out")
                         ForEach(facts.filter { $0.id != "hits" }) { FactRow(fact: $0).card(padding: Spacing.m) }
@@ -122,7 +125,7 @@ struct ImportSummaryScreen: View {
             let state = BundledDives.state(in: now.league, await BuildDesk.shared.builds(for: now.id, in: now.league))
             guard let old = await BuildDesk.shared.facts(then, state), let new = await BuildDesk.shared.facts(now, state) else { continue }
             if Task.isCancelled { return }
-            if let sentence = old.recommendations[preset].flatMap({ new.recommendations[preset]?.newFirstSentence(since: $0, missing: new.missing) }) {
+            if let sentence = old.recommendations[preset].flatMap({ new.recommendations[preset]?.newFirstSentence(new.answers[preset], since: $0, missing: new.missing) }) {
                 found.append(NewFirst(species: verdict.species, sentence: sentence))
             }
         }

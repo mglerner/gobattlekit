@@ -108,7 +108,7 @@ private struct BoxList: View {
         ForEach(box.unrecognized) { copy in
             VStack(alignment: .leading, spacing: 2) {
                 Text(copy.pokemon.species).typeRole(.rowName).foregroundStyle(.ink)
-                Text(copy.pokemon.stateText).typeRole(.detail).foregroundStyle(.inkSoft)
+                Text(copy.pokemon.cpAndLevel).typeRole(.detail).foregroundStyle(.inkSoft)
             }
             .card()
             .accessibilityElement(children: .combine)

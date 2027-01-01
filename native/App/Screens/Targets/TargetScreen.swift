@@ -168,10 +168,10 @@ private struct TargetPage: View {
         return StatLine(stat: line.stat, range: line.range, ticks: line.ticks.filter { $0.id == id })
     }
 
-    /// "7/15/13, IV rank 12 of 4096, now a Meditite"
+    /// "7/15/13, IV rank 12 of 4096, now Meditite, 388 CP, level 23"
     private func copyText(_ copy: CopyVerdict) -> String {
-        [copy.ivText, copy.rank.map { "IV rank \($0) of 4096" }, copy.stillToEvolve.map { "still \($0)" },
-         copy.outcome(of: target.checked.id) == .metIfUnderCap ? "CP not entered" : nil,
+        [copy.ivText, copy.rank.map { "IV rank \($0) of 4096" }, copy.nowShort == nil ? copy.now : "now \(copy.now)",
+         copy.isCorrected ? CorrectedMark.text.lowercased() : nil,
          copy.isBestBuddy ? "a best buddy, counted up to level \(levelText(copy.maxLevel))" : nil].compactMap(\.self).joined(separator: ", ")
     }
 }

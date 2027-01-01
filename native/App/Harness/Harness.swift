@@ -25,6 +25,7 @@ import SwiftUI
 ///     -backupFile NAME     export to and import from this file in tmp, without the system's file screens
 ///     -preset even         flat or one_one: the shields that count on a Pokemon page; see `BuildPreset`
 ///     -openCopy 7/15/13    which copy's row is open on a Pokemon page
+///     -correct ID:IVS      says of an imported copy that the file has its shadow mark wrong, as the button on its row does: sableye:14/3/8
 ///     -matchupPlay pvpoke  or pogodives, as in the settings
 ///     -dive STATE          downloading, arriving, offline, notPublished, notOnPhone, unreadable, noAverages; see `StubbedDives`
 ///     -order build         the copies of a Pokemon page by build; rank for the usual order
@@ -110,6 +111,14 @@ enum Harness {
                 await model.change { $0.preferences.play = DivePlay(rawValue: name) }
             } else {
                 complaints.append("unknown play \(name)")
+            }
+        }
+        if let text = value("-correct") {
+            let parts = text.split(separator: ":").map(String.init), id = parts.first.map(SpeciesID.init)
+            if let copy = model.data.imported.first(where: { $0.pokemon.ivs.text == parts.last && model.game?.species.id(named: $0.pokemon.species) == id }) {
+                await model.change { try $0.correctShadow(copy.id) }
+            } else {
+                complaints.append("no copy \(text)")
             }
         }
         if let text = value("-route"), !EffectsGallery.open(text) {  // effects: see Effects/EffectsGallery.swift

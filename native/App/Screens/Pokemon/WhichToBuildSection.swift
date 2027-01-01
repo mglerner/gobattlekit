@@ -400,6 +400,8 @@ private struct CopyRow: View {
                             VStack(alignment: .leading, spacing: Spacing.xs) { heading }
                         }
                         .padding(.trailing, Spacing.xl)
+                        if let check { Text(check.nowLine).typeRole(.number).foregroundStyle(.ink).fixedSize(horizontal: false, vertical: true) }
+                        if check?.isCorrected == true { CorrectedMark() }
                         if !isSame {
                             ranks
                             wins
@@ -411,7 +413,7 @@ private struct CopyRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // In the corner, so that the text below has the whole width.
                 .overlay(alignment: .topTrailing) {
-                    if pick == .off, check?.stats != nil {
+                    if pick == .off, canOpen {
                         Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(.quietMark)
                             .rotationEffect(.degrees(isOpen ? 180 : 0))
                             .padding(.top, Spacing.s)
@@ -422,13 +424,20 @@ private struct CopyRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .allowsHitTesting(pick == .off ? check?.stats != nil : pick != .unavailable)  // `disabled` would dim the text
+            .allowsHitTesting(pick == .off ? canOpen : pick != .unavailable)  // `disabled` would dim the text
             .accessibilityElement(children: .combine)
             .accessibilityValue(spokenState)
             .accessibilityAddTraits(pick == .picked ? .isSelected : [])
             .accessibilityIdentifier("pokemon.copy.\(verdict.copy.ivs.text)")
 
-            if pick == .off, isOpen, let check, let stats = check.stats { CopyDetails(check: check, stats: stats.stats, page: page, spread: spread, preset: words.preset, note: note) }
+            if pick == .off, isOpen, let check {
+                if let stats = check.stats {
+                    CopyDetails(check: check, stats: stats.stats, page: page, spread: spread, preset: words.preset, note: note)
+                } else if canOpen {
+                    Divider()
+                    CorrectionButton(copy: check.copy)
+                }
+            }
         }
         .card(padding: Spacing.m)
         .overlay {
@@ -436,9 +445,12 @@ private struct CopyRow: View {
         }
     }
 
+    /// One that is too high has nothing more to say, but can be corrected.
+    private var canOpen: Bool { check?.stats != nil || check.flatMap { model.opposite(of: $0.copy) } != nil }
+
     private var spokenState: String {
         switch pick {
-        case .off: check?.stats == nil ? "" : isOpen ? "Open" : "Closed"
+        case .off: !canOpen ? "" : isOpen ? "Open" : "Closed"
         case .open: "Not picked"
         case .picked: "Picked"
         case .unavailable: "Cannot be picked"
@@ -515,12 +527,11 @@ private struct CopyRow: View {
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    /// "Now Frillish. Level 11 to 25, for 1499 CP: 64,000 stardust and 64 candy."
+    /// "Level 11 to 25, for 1499 CP: 64,000 stardust and 64 candy."
     private var facts: String {
         var parts: [String] = []
         if let check, model.isTypedIn(check.copy) { parts.append("Typed in.") }
         if verdict.reasons.contains(.tied), !isSame { parts.append("Tied.") }
-        if let from = check?.stillToEvolve { parts.append("Now \(from).") }
         parts += [words.text(.tooHighForLeague, about: verdict) ?? words.cost(verdict)].compactMap(\.self)
         if let note = check?.bestBuddyNote, check?.targets.isEmpty == false { parts.append("Targets: " + note.lowercasedFirst) }
         return parts.joined(separator: " ")
@@ -602,6 +613,7 @@ private struct CopyDetails: View {
                 }
                 .buttonStyle(.outlined)
             }
+            CorrectionButton(copy: check.copy)
             Text(legend(hasOthers: !others.isEmpty)).typeRole(.note).foregroundStyle(.inkSoft)
         }
     }

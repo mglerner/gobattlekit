@@ -167,9 +167,9 @@ private struct AskAnswerView: View {
     let types: [PokemonType]
 
     /// Facts in a row about the same copy.
-    private var groups: [(subject: String?, facts: [AskFact])] {
+    private var groups: [(subject: String?, title: String?, facts: [AskFact])] {
         answer.facts.reduce(into: []) { groups, fact in
-            if let last = groups.last, last.subject == fact.subject { groups[groups.count - 1].facts.append(fact) } else { groups.append((fact.subject, [fact])) }
+            if let last = groups.last, last.subject == fact.subject { groups[groups.count - 1].facts.append(fact) } else { groups.append((fact.subject, fact.title, [fact])) }
         }
     }
 
@@ -184,7 +184,7 @@ private struct AskAnswerView: View {
             .heroCard(.hero(types.isEmpty ? [.normal] : types), symbol: "text.bubble.fill")
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                    if let subject = group.subject { Text(subject).typeRole(.figure).foregroundStyle(.ink) }
+                    if let title = group.title { Text(title).typeRole(.figure).foregroundStyle(.ink) }
                     ForEach(group.facts) { fact in
                         Text(fact.sentence).typeRole(.body).foregroundStyle(.ink).accessibilityIdentifier("ask.fact.\(fact.id)")
                     }

@@ -120,6 +120,7 @@ struct BackupPage: View {
     /// "63 Pokemon and 1 target"
     private func contents(_ data: UserData) -> String {
         "\(data.imported.count + data.manual.count) Pokemon and \(data.targets.count) \(data.targets.count == 1 ? "target" : "targets") of your own"
+            + (data.shadowCorrections.isEmpty ? "" : ", with \(data.shadowCorrections.count) \(data.shadowCorrections.count == 1 ? "correction" : "corrections") of what is a shadow")
     }
 }
 

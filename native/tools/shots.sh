@@ -120,6 +120,17 @@ shot pokemon-shields-AX -fixture builds -route pokemon:sableye_mega -scroll 5600
 # Wins without average scores, and a tie by them.
 both pokemon-winsonly   -fixture builds -route pokemon:sableye_mega -dive noAverages
 shot pokemon-tie-wins   -fixture builds -route pokemon:azumarill -dive noAverages -preset one_one
+# A shadow that the file has as none: the button on the open row, then the copy on the page of the shadow, gone from the Mega's, and the lists.
+fix="-fixture builds -correct sableye:14/3/8"
+both correct-button     -fixture builds -route pokemon:sableye_mega -scroll 1250
+shot correct-button-AX  -fixture builds -route pokemon:sableye_mega -scroll 9700 -textSize AX5
+shot correct-toohigh    -fixture builds -route pokemon:corviknight -scroll 300
+both correct-shadow     $fix -route pokemon:sableye_shadow -scroll 300
+shot correct-shadow-AX  $fix -route pokemon:sableye_shadow -scroll 3400 -textSize AX5
+both correct-mega       $fix -route pokemon:sableye_mega
+both correct-entries    $fix -route entries
+both correct-import     $fix -share box
+shot correct-keep       $fix -route keep:sableye_shadow
 # A Mega form: its copies are the plain Sableye, some of them over 1500 CP as the Mega, which the game lowers.
 both pokemon-mega       -fixture builds -route pokemon:sableye_mega
 shot pokemon-mega-AX    -fixture builds -route pokemon:sableye_mega -textSize AX5

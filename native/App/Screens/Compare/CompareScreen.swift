@@ -165,7 +165,7 @@ private struct ComparePage: View {
 
     private func name(_ side: Side) -> String {
         switch side {
-        case .copy(let index): facts.copies[index].ivText
+        case .copy(let index): facts.copies[index].copy.pokemon.ivsNow
         case .rankOne: "IV rank 1, \(facts.comparison.rankOne?.copy.ivs.text ?? "")"
         }
     }
@@ -190,7 +190,7 @@ private struct ComparePage: View {
     }
 
     @ViewBuilder private func menus(_ usable: [Int]) -> some View {
-        menu("With", facts.copies[mine].ivText, id: "compare.mine", usable.count < 2 ? [] : usable.map(Side.copy)) { side in
+        menu("With", name(.copy(mine)), id: "compare.mine", usable.count < 2 ? [] : usable.map(Side.copy)) { side in
             guard case .copy(let index) = side else { return }
             if other == side { other = .copy(mine) }
             mine = index
@@ -301,6 +301,7 @@ private struct CopyRow: View {
                     StatCells(texts: Stat.allCases.map { $0.text($0.value(in: spread.stats)) }).typeRole(.number).foregroundStyle(.ink)
                 }
             }
+            Text(copy.nowLine).typeRole(.detail).foregroundStyle(.inkSoft)
             Text(wins ?? tooHigh).typeRole(.rowName).foregroundStyle(.ink)
             if let spread, record != nil {
                 ViewThatFits(in: .horizontal) {
@@ -311,7 +312,7 @@ private struct CopyRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([copy.ivText, placement?.chip, wins ?? tooHigh, record == nil ? nil : spread.map { "IV rank \($0.rank). \(statsText($0.stats))" }]
+        .accessibilityLabel([copy.ivText, copy.nowLine, placement?.chip, wins ?? tooHigh, record == nil ? nil : spread.map { "IV rank \($0.rank). \(statsText($0.stats))" }]
             .compactMap(\.self).joined(separator: ". "))
         .accessibilityIdentifier("compare.copy.\(copy.ivText)")
     }
@@ -332,6 +333,7 @@ private struct PlainCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(copy.ivText).typeRole(.figure).foregroundStyle(.ink)
+            Text(copy.nowLine).typeRole(.detail).foregroundStyle(.ink)
             if let stats = copy.stats, let rank = copy.rank {
                 Text(verbatim: "IV rank \(rank). \(statsText(stats.stats))").typeRole(.detail).foregroundStyle(.inkSoft)
             } else {

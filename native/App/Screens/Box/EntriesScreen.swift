@@ -39,6 +39,17 @@ struct EntriesScreen: View {
                 }
             } header: {
                 header("From Poke Genie")
+            } footer: {
+                FormNote("Poke Genie sometimes misses that a Pokemon is a shadow: you can correct that on the copy's row, on the page of its species.")
+            }
+            if !model.data.shadowCorrections.isEmpty {
+                Section {
+                    CorrectionRows()
+                } header: {
+                    header("Your corrections (\(model.data.shadowCorrections.count))")
+                } footer: {
+                    FormNote("They are applied to every import, to the copy with the same CP, level and IVs.")
+                }
             }
             Section {
                 ForEach(manualRows, id: \.copy.id) { row in ManualRow(copy: row.copy, verdicts: row.verdicts) }
@@ -94,7 +105,7 @@ private struct ManualRow: View {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s) { heading }
                     VStack(alignment: .leading, spacing: 0) { heading }
                 }
-                Text(copy.pokemon.stateText).typeRole(.detail).foregroundStyle(.inkSoft)
+                Text(copy.pokemon.cpAndLevel).typeRole(.detail).foregroundStyle(.inkSoft)
                 if verdicts.isEmpty {
                     Text("Not recognized by the game data in this app.").typeRole(.detail).foregroundStyle(.ink)
                 }
@@ -124,12 +135,4 @@ private struct ManualRow: View {
     }
 
     private func edit() { model.router.sheet = .check(CheckRequest(editing: copy, in: model.game)) }
-}
-
-extension OwnedPokemon {
-    /// "Level 20, 681 CP". A Pokemon typed in without a CP has neither.
-    var stateText: String {
-        if hasNoCP { return "CP and level not known" }
-        return level.isFinite ? "Level \(levelText(level)), \(cp) CP" : "\(cp) CP, level not known"
-    }
 }

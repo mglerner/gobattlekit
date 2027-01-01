@@ -64,7 +64,7 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
             Part("Compare", "Puts two to six copies side by side and lists only the simulated battles that end differently. The settings choose the battle AI that plays both sides. The results for Great and Ultra League come with the app. None are published for Master League."),
             Part("Not evolved yet", "A copy counts for what it can become: a Frigibax is checked as a Baxcalibur. One with several evolutions is checked as each."),
             Part("Mega Evolutions", "A Mega Evolution keeps the IVs and level of a Pokemon and raises its CP. So a copy is checked as itself and as its Mega form, each with its own CP. A shadow cannot Mega Evolve. In the Mega leagues the game lowers a CP over the limit for the battle. This app assumes the highest level that fits, and says so where it counts on that."),
-            Part("Shadow Pokemon", "A shadow hits harder and is hit harder. Shadows have pages and targets of their own, because both change which IVs work."),
+            Part("Shadow Pokemon", "A shadow hits harder and is hit harder. Shadows have pages and targets of their own, because both change which IVs work. Poke Genie sometimes misses that a Pokemon is a shadow. Touch the copy on its page and say so: the app remembers it for every import."),
             Part("Best buddies", "Your best buddy can go one level above the usual limit, to 51. A copy that is already at level 50.5 or 51 must be one, so it is always checked up to 51, and says so. To check all your copies like that in Great and Ultra League too, turn on Best buddy levels in the settings. Master League always counts to 51."),
         ]
         case .targets: [

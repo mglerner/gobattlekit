@@ -38,6 +38,8 @@ struct Notice: Identifiable {
     var short: String?
     /// For something that has not happened yet: it stays until the user closes it.
     var isPending = false
+    /// Of one that can be undone and is no deletion.
+    var symbol = "trash.fill"
     var undo: (@MainActor () async -> Void)?
 }
 
@@ -211,7 +213,7 @@ private struct NoticeBar: View {
             : AnyLayout(HStackLayout(spacing: Spacing.m))
         layout {
             if !type.isAccessibilitySize {
-                Image(systemName: notice.isPending ? "clock.fill" : notice.undo == nil ? "checkmark.circle.fill" : "trash.fill")
+                Image(systemName: notice.isPending ? "clock.fill" : notice.undo == nil ? "checkmark.circle.fill" : notice.symbol)
                     .foregroundStyle(.brand).accessibilityHidden(true)
             }
             Text(instead ?? notice.short ?? notice.text).typeRole(.detail).foregroundStyle(.ink)

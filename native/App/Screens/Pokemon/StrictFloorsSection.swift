@@ -60,9 +60,9 @@ struct StrictFloorsSection: View {
                 if let pills = target.pills { StatPills(pills, spoken: target.asks) } else { Text(target.asks).typeRole(.body).foregroundStyle(.ink) }
                 Text(verdict.rarity(of: target)).typeRole(.detail).foregroundStyle(.inkSoft)
                 if !tally.met.isEmpty {
-                    line(VerdictMark(.met, size: 16), "Met by \(tally.met.map(\.ivText).joined(separator: ", "))")
+                    line(VerdictMark(.met, size: 16), "Met by \(tally.met.count == 1 ? tally.met[0].copy.pokemon.ivsNow : tally.met.map(\.ivText).joined(separator: ", "))")
                 } else if let closest, let result = closest.targets.first(where: { $0.id == target.id }) {
-                    line(VerdictMark(outcome: result.outcome, size: 16), "\(tally.missed.count + tally.possible.count > 1 ? "Closest: " : "")\(closest.ivText) \(result.sentence.lowercasedFirst)")
+                    line(VerdictMark(outcome: result.outcome, size: 16), "\(tally.missed.count + tally.possible.count > 1 ? "Closest: " : "")\(closest.copy.pokemon.ivsNow) \(result.sentence.lowercasedFirst)")
                 }
                 if let unchecked = tally.uncheckedSentence { line(VerdictMark(.unchecked, size: 16), unchecked) }
                 if let dated = target.label?.dated {

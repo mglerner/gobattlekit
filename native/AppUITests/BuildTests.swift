@@ -134,6 +134,9 @@ final class BuildTests: XCTestCase {
         XCTAssertFalse(answer.contains("You have no"), answer)
         expect("pokemon.form", contains: "keeps IVs and level", in: app)
         expect("pokemon.form", contains: "this app assumes to the highest level that fits", in: app)
+        // What the game shows for it today, in the card and on every row.
+        expect("pokemon.answer.now", contains: "Now Sableye, 981 CP, level 25.", in: app)
+        expect("pokemon.copy.14/3/8", contains: "Now Sableye, 981 CP, level 25", in: app)
         for (ivs, text) in [("1/14/14", "Level 40, plays at level "), ("14/3/8", "CP as Sableye (Mega)"), ("4/15/14", "CP as Sableye (Mega)"),
                             ("0/14/11", "Level 51, plays at level ")] {
             let copy = element("pokemon.copy.\(ivs)", in: app)
@@ -154,10 +157,41 @@ final class BuildTests: XCTestCase {
         let link = expect("pokemon.form.sableye_mega", contains: "Its Mega Evolution", in: app)
         reveal(link, in: app)
         link.tap()
-        expect("pokemon.form", contains: "CP here is as Sableye (Mega).", in: app)
+        expect("pokemon.form", contains: "every other CP here is as Sableye (Mega).", in: app)
 
         app = launch("-fixture", "empty", "-route", "pokemon:sableye_mega")
         expect("pokemon.answer", contains: "You have no Sableye that can Mega Evolve. A shadow cannot.", in: app)
+    }
+
+    /// The file has a shadow as a plain Sableye. Corrected on its row, it leaves the Mega's page for that of the shadow, until undone.
+    func testCorrectsAShadow() {
+        var app = launch("-fixture", "builds", "-route", "pokemon:sableye_mega")
+        expect("pokemon.copy.14/3/8", in: app)
+        let button = expect("pokemon.copy.correct", contains: "Not right? This one is a shadow", in: app)
+        reveal(button, in: app)
+        button.tap()
+        expect("notice.text", contains: "14/3/8, 981 CP, counts as Sableye (Shadow) now.", in: app)
+        XCTAssertTrue(element("pokemon.copy.14/3/8", in: app).waitForNonExistence(timeout: 20))
+        keep("corrected", of: app)
+        element("notice.button", in: app).tap()
+        XCTAssertTrue(element("pokemon.copy.14/3/8", in: app).waitForExistence(timeout: 20))
+
+        app = launch("-fixture", "builds", "-correct", "sableye:14/3/8", "-route", "pokemon:sableye_shadow")
+        expect("pokemon.copy.14/3/8", contains: "Corrected by you", in: app)
+        expect("pokemon.copy.correct", contains: "This one is not a shadow", in: app)
+        app = launch("-fixture", "builds", "-correct", "sableye:14/3/8", "-route", "entries", "-textSize", "AX5")
+        let remove = element("entries.correction.remove", in: app)
+        reveal(remove, in: app)
+        keep("corrections AX5", of: app)
+        remove.tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 20))
+
+        // A file without that copy.
+        app = launch("-fixture", "builds", "-correct", "sableye:14/3/8", "-share", "box")
+        let fact = expect("import.corrections", contains: "No correction of yours applied", in: app)
+        XCTAssertTrue(fact.label.contains("1 found no copy"), fact.label)
+        reveal(fact, in: app)
+        keep("corrections after an import", of: app)
     }
 
     /// Ultra League has the same with builds and wins of its own, without a download.

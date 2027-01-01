@@ -9,6 +9,7 @@ struct KeepFacts: Sendable {
         let ivs: IVs
         /// "Tinkatink, level 20, 476 CP"
         let state: String
+        let isCorrected: Bool
         let facts: KeepList.Facts?
         /// Empty for a copy that is not kept.
         let phrases: [KeepList.Phrase]
@@ -44,7 +45,7 @@ struct KeepFacts: Sendable {
 
     init(_ species: Species, _ copies: [OwnedCopy], _ list: KeepList) {
         func row(_ item: KeepList.Item, _ note: String? = nil) -> Row {
-            Row(id: item.id, ivs: item.copy.pokemon.ivs, state: item.state, facts: item.facts, phrases: list.phrases(item), note: note)
+            Row(id: item.id, ivs: item.copy.pokemon.ivs, state: item.state, isCorrected: item.copy.isCorrected, facts: item.facts, phrases: list.phrases(item), note: note)
         }
         (self.species, title, headline, hasForms) = (species, KeepList.title(copies), list.headline, list.hasForms)
         (givenUp, notes, withoutScores) = (list.givenUpTexts, list.notes, list.withoutScoresText)
@@ -233,6 +234,7 @@ private struct KeepRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s) { heading }
                 VStack(alignment: .leading, spacing: 2) { heading }
             }
+            if row.isCorrected { CorrectedMark() }
             if let note = row.note { Text(note).typeRole(.detail).foregroundStyle(.ink) }
             if let facts = row.facts { if row.phrases.isEmpty { Text(line(facts)).typeRole(.detail).foregroundStyle(.inkSoft) } else { ranks(facts) } }
             if !row.phrases.isEmpty { Flow(spacing: 6) { ForEach(row.phrases) { ReasonChip(phrase: $0) } } }
@@ -266,7 +268,7 @@ private struct KeepRow: View {
     }
 
     private var spoken: String {
-        ([row.ivs.text, row.state, row.note, row.facts.map(line)] + row.phrases.map(\.text)).compactMap(\.self)
+        ([row.ivs.text, row.state, row.isCorrected ? CorrectedMark.text : nil, row.note, row.facts.map(line)] + row.phrases.map(\.text)).compactMap(\.self)
             .map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
     }
 }
