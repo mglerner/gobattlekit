@@ -32,7 +32,7 @@ struct OrderedPage {
         let advice = Dictionary(uniqueKeysWithValues: verdict.copies.map {
             ($0.id.uuidString, engine.powerUpAdvice(for: $0.copy.pokemon, as: id, hasBuilds: builds != nil))
         })
-        let states = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, CopyState($0, advice[$0.id.uuidString])) })
+        let states = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, CopyState($0)) })
         ranking = try #require(CopyRanking(verdict.copies.map(\.diveCopy), states, as: id, in: verdict.league, builds: builds, vintage: vintage,
                                            dive: core, averages: averages, species: table))
         checks = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) })
@@ -81,7 +81,7 @@ struct OrderedPage {
                 let again = PowerUpCost(from: min(level, 50), to: min(built.level, 50), kind: verdict.species.isShadow ? .shadow : .normal, isLucky: state.copy.pokemon.isLucky)
                 check(cost == again, "cost of \(ivs.text)")
             }
-            check(copy.isReady == (copy.copy.level.map { $0 >= copy.built!.level } == true && state.stillToEvolve == nil && !isTrap(copy)), "ready \(ivs.text)")
+            check(copy.isReady == (copy.copy.level.map { $0 >= copy.built!.level } == true && state.stillToEvolve == nil), "ready \(ivs.text)")
             check(!(copy.isReady && copy.cost?.isNothing == false), "\(ivs.text) is ready and costs something")
         }
 
@@ -177,6 +177,4 @@ struct OrderedPage {
         }
         return found
     }
-
-    private func isTrap(_ copy: BuildRecommendation.Verdict) -> Bool { if case .evolveFirst = advice[copy.id] { true } else { false } }
 }

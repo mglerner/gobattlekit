@@ -40,7 +40,7 @@ public struct BuildRecommendation: Sendable {
         public let rank: Int?
         /// At the level it would be built to. Nil if it fits at no level.
         public let built: LeveledStats?
-        /// To the level it would be built to. Nil if the level or the price is not known, or if it should evolve first.
+        /// To the level it would be built to. Nil if the level or the price is not known.
         public let cost: PowerUpCost?
         /// There is nothing to pay and nothing to evolve: it is at the level that it plays at.
         public let isReady: Bool
@@ -67,7 +67,7 @@ public struct BuildRecommendation: Sendable {
             (self.copy, self.placement, self.reasons) = (copy, placement, reasons)
             (record, score) = isTooHigh ? (nil, nil) : (facts.records[preset], facts.scores[preset])
             (rank, built, self.cost, hasToEvolve) = (facts.ivRank, facts.built, cost, state.hasToEvolve)
-            isReady = !isTooHigh && copy.level.map { $0 >= facts.built!.level } == true && !state.hasToEvolve && !state.shouldEvolveFirst
+            isReady = !isTooHigh && copy.level.map { $0 >= facts.built!.level } == true && !state.hasToEvolve
         }
 
         /// Lower comes first.

@@ -242,7 +242,7 @@ private final class Maker {
             add("headline.cost", .order, "\(answer.headline) \(cost.spoken)", [missingNote, moreWinsNote, basisNote] + doubts + costNotes(first))
         }
 
-        let built = placed.filter { !evolvesFirst($0) }
+        let built = placed
         if league != .master, !built.isEmpty {
             let helped = built.filter { bestBuddy($0) != nil }
             let stop = "the limit of \(league.maxCP) CP comes first"
@@ -282,7 +282,7 @@ private final class Maker {
         }
 
         add("level", .level, words.text(.tooHighForLeague, about: verdict) ?? words.text(.levelUnknown, about: verdict)
-            ?? (evolvesFirst(verdict) ? words.cost(verdict) : words.levelFact(verdict)))
+            ?? [words.levelFact(verdict), input.advice[verdict.id]?.final].compactMap(\.self).joined(separator: " "))
         if verdict.place != nil, let cost = verdict.cost {
             let from = levelText(verdict.copy.level!), to = levelText(min(verdict.built!.level, PowerUpCost.maxLevel))
             add("cost", .cost, cost.isNothing ? "It needs no stardust or candy: " + (check?.scaledNote?.lowercasedFirst ?? "it is at level \(from) already.")
@@ -306,11 +306,6 @@ private final class Maker {
         if let check, check.isBestBuddy { return caveat("\(check.ivText).caveat.buddy", "\(check.ivText) is a best buddy, so its targets count up to level \(levelText(check.maxLevel)).") }
         guard input.verdict.maxLevel > league.maxLevel else { return nil }
         return caveat("caveat.level", "Best buddy levels is on: targets count to level \(levelText(input.verdict.maxLevel)), the order of the copies to level \(levelText(league.maxLevel)).")
-    }
-
-    /// Powering it up as it is would be a mistake.
-    private func evolvesFirst(_ verdict: BuildRecommendation.Verdict) -> Bool {
-        if case .evolveFirst = input.advice[verdict.id] { true } else { false }
     }
 
     // MARK: Cost
@@ -344,7 +339,7 @@ private final class Maker {
 
     private func buddySentence(_ verdict: BuildRecommendation.Verdict, _ check: CopyVerdict?) -> String? {
         if check?.isBestBuddy == true { return words.text(.tooHighForLeague, about: verdict) }
-        guard verdict.place != nil, !evolvesFirst(verdict), let built = verdict.built else { return nil }
+        guard verdict.place != nil, let built = verdict.built else { return nil }
         if league == .master { return "You can power it up to level \(levelText(PowerUpCost.maxLevel)). Only as your best buddy does it reach level \(levelText(built.level)), which the numbers here count on." }
         if let more = bestBuddy(verdict) { return "As your best buddy it could go to level \(levelText(more.level)), for \(more.cp) CP\(species.asForm) instead of \(built.cp)." }
         return "A best buddy's extra level is of no use to it: it stops at level \(levelText(built.level)), because of the limit of \(league.maxCP) CP."

@@ -38,7 +38,7 @@ import Testing
                 species: species.name, cp: known.map { IVMath.cp(species.base, IVs(ivs), at: $0) } ?? 0, ivs: IVs(ivs), level: level))
         }
         let verdict = try #require(Self.engines[league]!.verdict(for: id, copies: owned))
-        let list = verdict.copies.map(\.diveCopy), states = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, CopyState($0, nil)) })
+        let list = verdict.copies.map(\.diveCopy), states = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, CopyState($0)) })
         let recommendation = try #require(BuildRecommendation(
             list, states, as: id, in: league, preset: preset, builds: withBuilds ? bundledBuilds.builds(for: id, in: league) : nil,
             vintage: bundledBuilds.vintage, dive: dive, averages: averages, species: Self.table))
@@ -266,15 +266,16 @@ import Testing
             return (BuildAnswer(made.recommendation, species: "Wooper", league: .great, checks: made.checks, advice: all)!,
                     made.recommendation.verdicts.map { words.levelFact($0)! })
         }
-        let (first, rows) = answer(.evolveFirst("Evolve first: test."))
-        #expect(first[.cost]!.value == "Evolve first: test." && !first.spoken.contains("Level "))
-        #expect(Set(rows) == ["Level 23 now.", "Level 50 now."])
+        let (first, rows) = answer(.ifKept(as: "Wooper", final: "As Quagsire it fits up to level 29."))
+        #expect(first[.cost]!.value.hasSuffix("if kept as Wooper. As Quagsire it fits up to level 29.") || first[.cost]!.value == "None: already at level 50. As Quagsire it fits up to level 29.")
+        #expect(first[.cost]!.spoken.hasSuffix(" As Quagsire it fits up to level 29."))
+        #expect(rows == answer(nil).1)
         #expect(answer(nil).1.contains("Level 23 to 50, for 624 CP."))
 
         let one = try make("charjabug", copies: ["0/15/15@20"]), id = one.recommendation.verdicts[0].id
-        let kept = BuildAnswer(one.recommendation, species: "Charjabug", league: .great, checks: one.checks, advice: [id: .ifKept(as: "Charjabug")])!
+        let kept = BuildAnswer(one.recommendation, species: "Charjabug", league: .great, checks: one.checks, advice: [id: .ifKept(as: "Charjabug", final: nil)])!
         #expect(kept[.cost]!.value.hasPrefix("Level 20 to ") && kept[.cost]!.value.hasSuffix(" candy, if kept as Charjabug"))
-        #expect(kept[.cost]!.spoken.contains(" CP, if you keep it as Charjabug: "))
+        #expect(kept[.cost]!.spoken.contains(" CP, if kept as Charjabug: "))
     }
 
     // MARK: Honesty

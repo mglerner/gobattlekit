@@ -350,13 +350,17 @@ public struct BuildWords: Sendable {
         return "\(usable) \(usable == 1 ? "fits" : "fit"); \(high) \(high == 1 ? "is" : "are") over \(league.maxCP) CP\(asForm) or above level \(levelText(league.maxLevel)) and \(high == 1 ? "comes" : "come") last."
     }
 
-    /// What it takes: "Level 20 to 28, for 1498 CP as Sableye (Mega): 56,000 stardust and 50 candy." The advice instead for one that
-    /// should evolve first, and no price where none is known.
+    /// What it takes: "Level 20 to 28, for 1498 CP as Sableye (Mega): 56,000 stardust and 50 candy." No price where none is known.
+    /// For one that evolves further, what it is once evolved too.
     public func cost(_ verdict: BuildRecommendation.Verdict) -> String? {
-        if case .evolveFirst(let text) = advice[verdict.id] { return text }
+        let parts = [toLevel(verdict), advice[verdict.id]?.final].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    private func toLevel(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard let level = verdict.copy.level else { return text(.levelUnknown, about: verdict) }
         guard let fact = levelFact(verdict), let built = verdict.built, level < built.level else { return levelFact(verdict) }
-        let kept = if case .ifKept(let name) = advice[verdict.id] { ", if you keep it as \(name)" } else { "" }
+        let kept = advice[verdict.id]?.kept ?? ""
         guard let cost = verdict.cost else { return fact.dropLast() + kept + "." }
         return "\(fact.dropLast())\(kept): \(cost.isNothing ? "only as your best buddy" : cost.text)."
     }
@@ -365,7 +369,6 @@ public struct BuildWords: Sendable {
     public func levelFact(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard let built = verdict.built else { return nil }
         let level = verdict.copy.level
-        if case .evolveFirst = advice[verdict.id] { return level.map { "Level \(levelText($0)) now." } ?? "Level unknown." }
         if let level, level < built.level { return "Level \(levelText(level)) to \(levelText(built.level)), for \(built.cp) CP\(asForm)." }
         if let from = checks[verdict.id]?.scaledFrom { return "Level \(levelText(from)), plays at level \(levelText(built.level)): \(built.cp) CP\(asForm)." }
         if let level { return "Already at level \(levelText(level)): \(built.cp) CP\(asForm)." }

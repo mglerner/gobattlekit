@@ -26,16 +26,13 @@ public struct CopyState: Hashable, Sendable {
     let isLucky: Bool
     /// It is something else now, and becomes this Pokemon.
     let hasToEvolve: Bool
-    /// It is no final form, and powering it up as it is would be a mistake: see `PowerUpAdvice.evolveFirst`.
-    let shouldEvolveFirst: Bool
 
-    init(isLucky: Bool = false, hasToEvolve: Bool = false, shouldEvolveFirst: Bool = false) {
-        (self.isLucky, self.hasToEvolve, self.shouldEvolveFirst) = (isLucky, hasToEvolve, shouldEvolveFirst)
+    init(isLucky: Bool = false, hasToEvolve: Bool = false) {
+        (self.isLucky, self.hasToEvolve) = (isLucky, hasToEvolve)
     }
 
-    public init(_ check: CopyVerdict, _ advice: PowerUpAdvice?) {
-        let isTrap = if case .evolveFirst = advice { true } else { false }
-        self.init(isLucky: check.copy.pokemon.isLucky, hasToEvolve: check.stillToEvolve != nil, shouldEvolveFirst: isTrap)
+    public init(_ check: CopyVerdict) {
+        self.init(isLucky: check.copy.pokemon.isLucky, hasToEvolve: check.stillToEvolve != nil)
     }
 }
 
@@ -129,9 +126,9 @@ public struct CopyRanking: Sendable {
         (self.spreads, self.orders, self.diveUse) = (spreads, orders, diveUse)
     }
 
-    /// Nil if the level is not known, if it should evolve first, or if the app lacks the prices.
+    /// Nil if the level is not known or if the app lacks the prices.
     private static func cost(_ copy: DiveCopy, _ built: LeveledStats, _ state: CopyState, _ species: Species) -> PowerUpCost? {
-        guard let level = copy.level, !state.shouldEvolveFirst else { return nil }
+        guard let level = copy.level else { return nil }
         let from = min(level, PowerUpCost.maxLevel), to = min(built.level, PowerUpCost.maxLevel)
         guard from == to || PowerUpCost.isKnown(for: species.id) else { return nil }
         return PowerUpCost(from: from, to: to, kind: species.isShadow ? .shadow : .normal, isLucky: state.isLucky)

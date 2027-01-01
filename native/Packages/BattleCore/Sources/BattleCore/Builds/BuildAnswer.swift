@@ -181,8 +181,8 @@ extension BuildWords {
     fileprivate func effort(_ first: BuildRecommendation.Verdict) -> [BuildAnswer.Row] {
         let rows = [which(first)].compactMap(\.self)
         guard let spoken = cost(first) else { return rows }
-        func row(_ label: String, _ value: String) -> BuildAnswer.Row { .init(kind: .cost, label: label, value: value, spoken: spoken) }
-        if case .evolveFirst(let text) = advice[first.id] { return rows + [row("Power-up", text)] }
+        let final = advice[first.id]?.final.map { ". " + $0 } ?? ""
+        func row(_ label: String, _ value: String) -> BuildAnswer.Row { .init(kind: .cost, label: label, value: value + final, spoken: spoken) }
         guard let built = first.built else { return rows }
         let to = levelText(built.level)
         guard let level = first.copy.level else {
@@ -190,7 +190,7 @@ extension BuildWords {
         }
         if let from = checks[first.id]?.scaledFrom { return rows + [row("Cost", "None: level \(levelText(from)), plays at \(to)")] }
         if level >= built.level { return rows + [row("Cost", "None: already at level \(levelText(level))")] }
-        let kept = if case .ifKept(let name) = advice[first.id] { ", if kept as \(name)" } else { "" }, steps = "Level \(levelText(level)) to \(to)"
+        let kept = advice[first.id]?.kept ?? "", steps = "Level \(levelText(level)) to \(to)"
         guard let cost = first.cost else { return rows + [row("Power-up", steps + kept)] }
         return rows + [row("Cost", "\(steps): \(cost.isNothing ? "only as your best buddy" : cost.parts.joined(separator: ", "))\(kept)")]
     }

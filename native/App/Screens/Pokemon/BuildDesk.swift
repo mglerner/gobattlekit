@@ -134,7 +134,7 @@ actor BuildDesk {
         // In the order of `verdict`, which is by rank, so that ties are listed the same way every time.
         let copies = verdict.copies.map(\.diveCopy), checks = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) })
         let advice = checks.mapValues { question.engine.powerUpAdvice(for: $0.copy.pokemon, as: id, hasBuilds: known != nil) }
-        let states = Dictionary(uniqueKeysWithValues: checks.map { ($0, CopyState($1, advice[$0])) })
+        let states = Dictionary(uniqueKeysWithValues: checks.map { ($0, CopyState($1)) })
 
         var dive: ProvidedDive?
         var missing: MissingWins?

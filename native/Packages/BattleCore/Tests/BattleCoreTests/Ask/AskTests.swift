@@ -47,7 +47,7 @@ import Testing
         let list = verdict.copies.map { DiveCopy(id: $0.id.uuidString, ivs: $0.ivs, level: $0.copy.pokemon.level) }
         let builds = missing == .gameDataChanged ? nil : bundledBuilds.builds(for: id, in: league)
         let advice = Dictionary(uniqueKeysWithValues: owned.map { ($0.id.uuidString, engine.powerUpAdvice(for: $0.pokemon, as: id, hasBuilds: builds != nil)) })
-        let states = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, CopyState($0, advice[$0.id.uuidString])) })
+        let states = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, CopyState($0)) })
         // The bundled averages are of the bake of the test's own dive of Azumarill.
         let averages = try dive.flatMap { dive in try builds.flatMap { try AppFiles.dive($0, in: league) }.flatMap { $0.core.stamps == dive.stamps ? $0.averages : nil } }
         let recommendations = try #require(CopyRanking(list, states, as: id, in: league, builds: builds, vintage: bundledBuilds.vintage, dive: dive,
@@ -110,7 +110,8 @@ import Testing
                 #expect(build == nil || page.recommendation.verdicts[index].reasons.contains { words.text($0, about: verdict) == build!.sentence })
                 // What the row of a copy says, or the answer about the first one.
                 let row = [words.text(.tooHighForLeague, about: verdict), words.levelFact(verdict), words.cost(verdict), words.text(.levelUnknown, about: verdict)]
-                #expect(row.contains(level.sentence))
+                let final = page.advice[verdict.id]?.final.map { " " + $0 } ?? ""
+                #expect(row.contains(level.sentence) || (words.levelFact(verdict) ?? "") + final == level.sentence)
                 #expect(targets == nil || targets!.sentence == words.text(words.strictReason(verdict), about: verdict) ?? words.mayMeet(verdict))
                 if let record = verdict.record {
                     #expect(standing!.sentence.contains("It wins \(record.wins) of \(record.total) simulated battles"))
@@ -175,9 +176,9 @@ import Testing
         let level = try #require(shadow["0/15/15.level"]!.sentence.firstMatch(of: /to ([\d.]+), for/)).1
         #expect(shadow["0/15/15.cost"]!.sentence.contains(PowerUpCost(from: 10, to: Double(level)!, kind: .shadow)!.text))
         #expect(!shadow["caveat.cost"]!.sentence.contains("purified"))
-        // No price without a level, for one that should evolve first, or above what can be paid for.
+        // No price without a level or above what can be paid for.
         #expect(try Self.page("azumarill", copies: ["0/15/15@nan"]).facts()["0/15/15.cost"] == nil)
-        #expect(try Self.page("wooper", missing: .notPublished, copies: ["12/1/8@23"]).facts()["12/1/8.cost"] == nil)
+        #expect(try Self.page("wooper", missing: .notPublished, copies: ["12/1/8@23"]).facts()["12/1/8.level"]!.sentence.contains(" CP. As Quagsire it "))
         #expect(try Self.page("florges", .master, copies: ["15/15/15@30"]).facts()["15/15/15.cost"]!.sentence.hasPrefix("From level 30 to 50 it takes "))
         #expect(try Self.page("florges", .master, copies: ["15/15/15@30"]).facts()["15/15/15.cost"]!.caveats.contains("caveat.lastlevel"))
         #expect(try Self.page("medicham", copies: ["0/14/14@51"]).facts()["0/14/14.cost"] == nil)
@@ -191,7 +192,6 @@ import Testing
         let sentence = try #require(some["0/15/15.buddy"]?.sentence)
         #expect(sentence.hasPrefix("As your best buddy it could go to level "), "\(sentence)")
         #expect(some["buddies"]!.sentence.contains("0/15/15") && some["buddies"]!.caveats.contains("caveat.buddy"))
-        #expect(try !Self.page("wooper", missing: .notPublished, copies: ["0/15/15@22"]).facts().all.contains { $0.category == .buddy })
         let master = try Self.page("florges", .master, copies: ["15/15/15@30"]).facts()
         #expect(master["15/15/15.buddy"]!.sentence.contains("Only as your best buddy does it reach level 51") && master["buddies"] == nil)
     }
