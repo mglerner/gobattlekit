@@ -8,10 +8,10 @@ import Testing
     }
 
     private static func recommend(_ copies: [DiveCopy], _ page: BuildPage, _ preset: BuildPreset,
-                                  targets: [TargetSet.Item] = [], dive: DiveCore? = nil,
+                                  targets: [TargetSet.Item] = [], dive: DiveCore? = nil, averages: DiveAverages? = nil,
                                   vintage: BuildVintage? = bundledBuilds.vintage) throws -> BuildRecommendation {
         try #require(BuildRecommendation(copies, as: page.id, in: page.league, preset: preset, builds: page.builds,
-                                         vintage: vintage, targets: targets, dive: dive, species: gopvpsimSpecies()))
+                                         vintage: vintage, targets: targets, dive: dive, averages: averages, species: gopvpsimSpecies()))
     }
 
     private static func targets(_ id: SpeciesID, _ league: League) throws -> [TargetSet.Item] {
@@ -52,131 +52,114 @@ import Testing
 
     @Test func tiers() {
         #expect(BuildTier.allCases == [.primary, .fork, .rankOne, .wide, .family, .outside])
-        #expect(BuildTier.allCases.sorted() == BuildTier.allCases)
         #expect(BuildTier.allCases.filter(\.isBuild) == [.primary, .fork, .rankOne])
         // pogodives.com lists the builds in this order, and Build 1 wide last.
         for page in buildPages {
             for builds in page.builds.presets.values {
-                let tiers = builds.builds.map { BuildTier($0.role) }
+                let tiers = builds.builds.map { BuildTier($0.role).rawValue }
                 #expect(tiers == tiers.sorted(), "\(page.builds.page)")
             }
         }
     }
 
-    /// A copy in Build 2 comes before one that only Build 1 wide holds, whatever their wins.
-    @Test func wideIsNoBuild() throws {
-        var seen = 0
-        for page in buildPages {
-            let builds = try #require(page.builds.presets[.allShields])
-            func first(_ tier: BuildTier) -> IVs? { IVs.all.first { builds.placement(of: $0).tier == tier } }
-            guard let fork = first(.fork) ?? first(.rankOne), let wide = first(.wide) else { continue }
-            let result = try Self.recommend([DiveCopy(id: "wide", ivs: wide), DiveCopy(id: "fork", ivs: fork)], page, .allShields)
-            #expect(result.verdicts.map(\.id) == ["fork", "wide"])
-            #expect(result.verdicts[1].reasons.contains(.inWideBuildOnly) && !result.verdicts[1].reasons.contains(.inBuild))
-            seen += 1
-        }
-        #expect(seen > 20)
-    }
-
-    /// For every page: the order follows build, wins and stat product; it is the same for every input order;
-    /// and copies share a place exactly when nothing separates them.
-    @Test func orderIsTotalAndDeterministic() throws {
+    /// On pages of every kind, with made-up copies: all that `OrderedPage.violations` looks at, with average scores, with wins alone
+    /// and with neither. And the order does not depend on that of the copies.
+    @Test func everyPageHolds() throws {
         var random = SeededGenerator(seed: 7)
-        let table = try gopvpsimSpecies()
-        var tiersSeen: Set<BuildTier> = [], reasonsSeen: Set<BuildReason> = []
-        let dives = try [Fixture.azumarill, Fixture.talonflame].map(dive)
-        for (index, page) in buildPages.enumerated() {
-            let base = try #require(table[page.id]).base
-            var ivs = (0..<12).map { _ in IVs.all.randomElement(using: &random)! }
-            let families = page.builds.presets[.allShields]!.families
-            ivs += families.compactMap { family in IVs.all.first(where: family.spreads.contains) }
-            ivs.append(ivs[0])  // the same spread twice
-            let copies = ivs.enumerated().map { DiveCopy(id: "\($0)", ivs: $1, level: $0 % 5 == 4 ? 51 : 1) }
-            let dive = dives.first { $0.league == page.league
-                && table.id(species: $0.species, shadow: $0.isShadow) == page.id }
-            // One preset a page, to save time, but all for the pages with a dive.
-            for (number, preset) in BuildPreset.allCases.enumerated() where dive != nil || index % 3 == number {
-                let result = try Self.recommend(copies, page, preset, dive: dive)
-                let again = try Self.recommend(copies.shuffled(using: &random), page, preset, dive: dive)
-                let places = Dictionary(uniqueKeysWithValues: result.verdicts.map { ($0.id, $0.place) })
-                #expect(places == Dictionary(uniqueKeysWithValues: again.verdicts.map { ($0.id, $0.place) }))
-                #expect(places.count == copies.count)
-
-                func key(_ verdict: BuildRecommendation.Verdict) -> [Double] {
-                    let stats = IVMath.comparisonStats(species: page.id, base, verdict.copy.ivs, maxLevel: 50,
-                                                       maxCP: page.league.maxCP, shadow: page.builds.isShadow)
-                    return [Double(verdict.placement!.tier.rawValue), -Double(verdict.record?.wins ?? 0),
-                            -stats!.stats.product]
+        let table = try gopvpsimSpecies(), dex = try #require(DexNumbers(gamemaster: goldenData("gopvpsim_gamemaster"), species: table))
+        var tiers: Set<BuildTier> = [], reasons: Set<BuildReason> = [], kinds: Set<BuildAnswer.Row.Kind> = [], headlines: Set<String> = []
+        for (index, page) in buildPages.enumerated() where index % 12 == 0 || page.id.rawValue.contains("mega") {
+            let species = try #require(table[page.id]), builds = page.builds
+            let engine = VerdictEngine(species: table, dex: dex, league: page.league, bestBuddy: false, sources: [TargetSource(BundledTargets(species: table)!)])
+            let (core, averages) = try AppFiles.dive(builds, in: page.league)
+            let base = species.temporary.flatMap { table[$0.base] } ?? species
+            for count in [1, 2, 14] {
+                var ivs = (0..<count).map { _ in IVs.all.randomElement(using: &random)! }
+                if count > 2 {
+                    ivs += builds.presets[.allShields]!.families.compactMap { family in IVs.all.first(where: family.spreads.contains) }
+                    ivs += builds.presets[.allShields]!.builds.map(\.best.ivs) + [ivs[0], ivs[0]]  // and one spread three times
                 }
-                let usable = result.verdicts.filter { $0.place != nil }
-                #expect(result.verdicts.prefix(usable.count).allSatisfy { $0.place != nil })
-                for verdict in usable {
-                    let mine = key(verdict)
-                    let ahead = usable.count { key($0).lexicographicallyPrecedes(mine) }
-                    #expect(verdict.place == ahead + 1, "\(page.builds.page) \(preset)")
-                    let twins = usable.count { key($0) == mine }
-                    #expect(verdict.reasons.contains(.tied) == (twins > 1))
-                    if let next = usable.first(where: { mine.lexicographicallyPrecedes(key($0)) }), twins == 1 {
-                        let differs = zip(mine, key(next)).enumerated().first { $0.element.0 != $0.element.1 }!.offset
-                        let reason: BuildReason = [.aheadByBuild, .aheadByWins, .aheadByStatProduct][differs]
-                        #expect(verdict.reasons.last == reason)
+                let owned = ivs.enumerated().map { offset, ivs -> OwnedCopy in
+                    let built = IVMath.stats(species.base, ivs, maxLevel: 50, maxCP: page.league.maxCP, shadow: species.isShadow)?.level ?? 1
+                    let level = [1, 20, built, max(1, built - 3), .nan, 51][(offset + index) % 6]
+                    let cp = CPMultiplier.table.first { $0.level == level }.map { IVMath.cp(base.base, ivs, at: $0) } ?? 0
+                    return OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(name: base.unshadowedName, form: "", cp: cp, ivs: ivs, level: level,
+                                                                                    isShadow: base.isShadow, isLucky: offset % 5 == 1, gender: nil))
+                }
+                for (core, averages) in [(core, averages), (core, nil), (nil, nil)] as [(DiveCore?, DiveAverages?)] {
+                    func make(_ owned: [OwnedCopy]) throws -> OrderedPage {
+                        try OrderedPage(engine, page.id, owned, builds: builds, vintage: bundledBuilds.vintage, core: core, averages: averages, table: table)
                     }
-                    tiersSeen.insert(verdict.placement!.tier)
+                    let made = try make(owned), again = try make(owned.shuffled(using: &random)), found = made.violations()
+                    #expect(found.isEmpty, "\(found.prefix(3))")
+                    for (preset, order) in made.ranking.orders {
+                        #expect(order.verdicts.map(\.id) == again.ranking.orders[preset]!.verdicts.map(\.id))
+                        for verdict in order.verdicts {
+                            reasons.formUnion(verdict.reasons)
+                            verdict.placement.map { _ = tiers.insert($0.tier) }
+                        }
+                        kinds.formUnion(made.answer(preset)!.rows.map(\.kind))
+                        headlines.insert(String(made.answer(preset)!.headline.prefix { $0 != ":" && !$0.isNumber }))
+                    }
                 }
-                for verdict in result.verdicts { reasonsSeen.formUnion(verdict.reasons) }
             }
         }
-        #expect(tiersSeen == Set(BuildTier.allCases))
-        #expect(reasonsSeen.isSuperset(of: [.aheadByBuild, .aheadByWins, .aheadByStatProduct, .tied, .needsPowerUp,
-                                            .tooHighForLeague, .inBuild, .inWideBuildOnly, .inFamilyOnly, .inNoBuild]))
+        #expect(tiers == Set(BuildTier.allCases) && kinds.isSuperset(of: [.score, .wins, .ivRank, .moreWins, .which, .cost, .ready, .shields]), "\(kinds)")
+        #expect(headlines.isSuperset(of: ["Use ", "Top score", "Most wins", "First by IV rank", "Tied", "Your one copy"]), "\(headlines)")
+        #expect(reasons.isSuperset(of: [.tied, .needsPowerUp, .levelUnknown, .tooHighForLeague, .inBuild, .inWideBuildOnly, .inFamilyOnly, .inNoBuild]))
     }
 
-    /// A copy in Build 1 comes before one that wins more, and wins come before rank.
-    @Test func buildThenWinsThenRank() throws {
-        let page = buildPage("shadow-talonflame-ultra-league"), dive = try dive(Fixture.talonflame)
+    /// A copy in no build comes before one in Build 1 if it scores higher, and without scores if it wins more. Then rank.
+    @Test func scoreThenWinsThenRank() throws {
+        let page = buildPages.first { $0.id.rawValue == "talonflame_shadow" && $0.league == .ultra }!, (dive, averages) = try AppFiles.dive(page.builds, in: .ultra)
         let builds = try #require(page.builds.presets[.allShields])
         func wins(_ ivs: IVs) -> Int { BuildRecommendation.record(of: ivs, in: dive, .allShields)!.wins }
-        let members = IVs.all.filter { builds.placement(of: $0).tier == .primary }
-        let others = IVs.all.filter { builds.placement(of: $0).tier != .primary }
-        let worst = members.min { wins($0) < wins($1) }!, best = others.max { wins($0) < wins($1) }!
-        #expect(wins(best) > wins(worst))
-        let result = try Self.recommend([DiveCopy(id: "outside", ivs: best), DiveCopy(id: "member", ivs: worst)],
-                                        page, .allShields, dive: dive)
-        #expect(result.verdicts.map(\.id) == ["member", "outside"])
-        #expect(result.verdicts[0].reasons.contains(.aheadByBuild))
+        func score(_ ivs: IVs) -> Int { averages.mean(of: ivs, .allShields)!.sum }
+        let members = IVs.all.filter { builds.placement(of: $0).tier == .primary }, others = IVs.all.filter { !builds.placement(of: $0).tier.isBuild }
+        let low = members.min { score($0) < score($1) }!, high = others.max { score($0) < score($1) }!
+        #expect(score(high) > score(low))
+        func order(_ list: [IVs], _ dive: DiveCore?, _ averages: DiveAverages?) throws -> BuildRecommendation {
+            try Self.recommend(list.map { DiveCopy(id: $0.text, ivs: $0) }, page, .allShields, dive: dive, averages: averages)
+        }
+        #expect(try order([low, high], dive, averages).verdicts.map(\.copy.ivs) == [high, low])
 
-        // Two members, of which the lower ranked wins more.
-        let ranks = Dictionary(uniqueKeysWithValues: dive.spreads.map { ($0.ivs, $0.rank) })
-        let pair = try #require(members.lazy.flatMap { a in members.lazy.map { (a, $0) } }
-            .first { wins($0) > wins($1) && ranks[$0]! > ranks[$1]! })
-        let two = [DiveCopy(id: "rank", ivs: pair.1), DiveCopy(id: "wins", ivs: pair.0)]
-        let byWins = try Self.recommend(two, page, .allShields, dive: dive)
-        #expect(byWins.verdicts.map(\.id) == ["wins", "rank"])
-        #expect(byWins.verdicts[0].reasons.contains(.aheadByWins))
-        let byRank = try Self.recommend(two, page, .allShields)
-        #expect(byRank.verdicts.map(\.id) == ["rank", "wins"] && byRank.verdicts.allSatisfy { $0.record == nil })
-        #expect(byRank.verdicts[0].reasons.contains(.aheadByStatProduct))
+        // One that wins less, but scores higher.
+        let sample = stride(from: 0, to: 4096, by: 41).map { IVs.all[$0] }
+        let pair = try #require(sample.lazy.flatMap { a in sample.lazy.map { (a, $0) } }.first { wins($0) < wins($1) && score($0) > score($1) })
+        let byScore = try order([pair.0, pair.1], dive, averages), byWins = try order([pair.0, pair.1], dive, nil), byRank = try order([pair.0, pair.1], nil, nil)
+        #expect(byScore.first?.copy.ivs == pair.0 && byScore.mostWins?.copy.ivs == pair.1 && byScore.mode == .score)
+        #expect(byWins.first?.copy.ivs == pair.1 && byWins.mostWins == nil && byWins.mode == .wins)
+        #expect(byRank.mode == .ivRank && byRank.verdicts[0].rank! < byRank.verdicts[1].rank! && byRank.verdicts.allSatisfy { $0.record == nil && $0.score == nil })
+        // Averages without the dive that they are of are not used.
+        #expect(try order([pair.0, pair.1], nil, averages).mode == .ivRank)
     }
 
-    /// Two copies with the same stats once built are a tie, although `RankTable` gives them different ranks.
-    @Test func tooCloseToCall() throws {
-        let page = buildPage("azumarill-great-league")
-        let base = try #require(try gopvpsimSpecies()[page.id]).base
-        let builds = try #require(page.builds.presets[.allShields])
-        var first: [StatTriple: IVs] = [:]
-        var pair: (IVs, IVs)?
-        for ivs in IVs.all where pair == nil {
-            let stats = IVMath.stats(base, ivs, maxLevel: 50, maxCP: 1500, shadow: false)!.stats
-            if let twin = first[stats], builds.placement(of: twin).tier == builds.placement(of: ivs).tier {
-                pair = (twin, ivs)
-            }
-            first[stats] = ivs
+    /// Equal in what they are ranked by: the one that takes less stardust is listed first, and both are in the same place.
+    @Test func ties() throws {
+        let page = buildPage("azumarill-great-league"), dive = try dive(Fixture.azumarill)
+        func wins(_ ivs: IVs) -> Int { BuildRecommendation.record(of: ivs, in: dive, .allShields)!.wins }
+        let a = IVs(0, 15, 15)!, b = try #require(IVs.all.first { $0 != a && wins($0) == wins(a) })
+        let copies = [DiveCopy(id: "a", ivs: a, level: 10), DiveCopy(id: "b", ivs: b, level: 30), DiveCopy(id: "c", ivs: b), DiveCopy(id: "d", ivs: b, level: 25)]
+        let order = try Self.recommend(copies, page, .allShields, dive: dive)
+        #expect(order.verdicts.map(\.id) == ["b", "d", "a", "c"] && order.verdicts.allSatisfy { $0.place == 1 && $0.reasons.contains(.tied) })
+        #expect(order.tops == [b, a] && order.isTie)
+        // The same IVs are no tie.
+        let same = try Self.recommend([DiveCopy(id: "x", ivs: a, level: 10), DiveCopy(id: "y", ivs: a, level: 20)], page, .allShields, dive: dive)
+        #expect(same.verdicts.map(\.id) == ["y", "x"] && !same.isTie && same.verdicts.allSatisfy { $0.place == 1 && !$0.reasons.contains(.tied) })
+    }
+
+    /// The first rows, and those that the card names.
+    @Test func shortList() throws {
+        let page = buildPages.first { $0.id.rawValue == "sableye_mega" }!, (dive, averages) = try AppFiles.dive(page.builds, in: .great)
+        let ivs = stride(from: 3, to: 4096, by: 97).map { IVs.all[$0] }
+        let copies = ivs.map { DiveCopy(id: $0.text, ivs: $0, level: 1) }
+        #expect(try Self.recommend(Array(copies.prefix(6)), page, .allShields, dive: dive, averages: averages).shortList.count == 6)
+        for preset in BuildPreset.allCases {
+            let order = try Self.recommend(copies, page, preset, dive: dive, averages: averages), short = order.shortList
+            #expect(short.prefix(5).map(\.id) == order.verdicts.prefix(5).map(\.id) && (5...7).contains(short.count))
+            #expect(order.mostWins.map { most in short.contains { $0.id == most.id } } != false)
+            #expect(short.compactMap(\.place) == short.compactMap(\.place).sorted())
         }
-        let (a, b) = try #require(pair)
-        let result = try Self.recommend([DiveCopy(id: "b", ivs: b), DiveCopy(id: "a", ivs: a)], page, .allShields)
-        #expect(result.isTooCloseToCall && result.best.map(\.id) == ["b", "a"])
-        #expect(result.verdicts.allSatisfy { $0.reasons.contains(.tied) })
-        #expect(result.verdicts[0].rank != result.verdicts[1].rank)
     }
 
     @Test func tooHigh() throws {

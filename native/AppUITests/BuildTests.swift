@@ -40,15 +40,16 @@ final class BuildTests: XCTestCase {
         let row = expect("box.row.quagsire", in: app)
         reveal(row, in: app)
         row.tap()
-        let answer = expect("pokemon.answer", contains: "Power up ", in: app)
-        XCTAssertTrue(answer.label.contains("simulated battles"), answer.label)
-        let all = answer.label
+        let all = expect("pokemon.answer", contains: "copies, all shields. ", in: app).label
+        expect("pokemon.answer.score", contains: "of 4096 IV spreads.", in: app)
+        expect("pokemon.answer.wins", contains: "of 603 simulated battles", in: app)
+        expect("pokemon.answer.shields", in: app)
 
         let even = app.buttons["Even shields"].firstMatch
         reveal(even, in: app)
         even.tap()
         XCTAssertNotEqual(element("pokemon.answer", in: app).label, all)
-        XCTAssertTrue(element("pokemon.answer", in: app).label.contains("201 simulated battles"), element("pokemon.answer", in: app).label)
+        XCTAssertTrue(element("pokemon.answer.wins", in: app).label.contains("201 simulated battles"), element("pokemon.answer.wins", in: app).label)
 
         let compare = expect("pokemon.compare", contains: "Compare", in: app)
         reveal(compare, in: app)
@@ -59,7 +60,7 @@ final class BuildTests: XCTestCase {
         let difference = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'compare.opponent.'")).firstMatch
         reveal(difference, in: app)
         XCTAssertTrue(difference.label.contains("instead of"), difference.label)
-        XCTAssertTrue(difference.label.contains("IVs"), difference.label)
+        XCTAssertTrue(difference.label.contains("IVs") || difference.label.contains("Same in every setup tested."), difference.label)
         keep("a named difference", of: app)
     }
 
@@ -75,7 +76,9 @@ final class BuildTests: XCTestCase {
                 let shown = row.label
                 app = launch("-fixture", fixture, "-route", "pokemon:\(id)")
                 let answer = expect("pokemon.answer", in: app).label
-                let headline = answer.firstRange(of: ". ").map { String(answer[..<$0.lowerBound]) } ?? answer
+                // After what it is about: "Of your 4 copies, all shields."
+                let sentences = answer.split(separator: ". ").map { $0.hasSuffix(".") ? String($0.dropLast()) : String($0) }
+                let headline = sentences[sentences[0].hasSuffix("hields") ? 1 : 0]
                 XCTAssertTrue(shown.contains(headline), "\(id): the Box says \(shown), the page \(answer)")
             }
         }
@@ -97,7 +100,7 @@ final class BuildTests: XCTestCase {
     /// A Sableye counts for its Mega form too, with the CP that it has as that. A shadow does not.
     func testMegaListsThePlainCopies() {
         var app = launch("-fixture", "builds", "-route", "pokemon:sableye_mega")
-        let answer = expect("pokemon.answer", contains: "Use 1/14/14.", in: app).label
+        let answer = expect("pokemon.answer", contains: "Top score: 14/3/8. In no build.", in: app).label
         XCTAssertFalse(answer.contains("You have no"), answer)
         expect("pokemon.form", contains: "keeps IVs and level", in: app)
         expect("pokemon.form", contains: "this app assumes to the highest level that fits", in: app)
@@ -135,8 +138,9 @@ final class BuildTests: XCTestCase {
         reveal(row, in: app)
         let shown = row.label
         row.tap()
-        let answer = expect("pokemon.answer", contains: "of 684 simulated battles", in: app).label
-        XCTAssertTrue(answer.hasPrefix("Power up 12/13/13.") && shown.contains("Power up 12/13/13 (Build 1)."), "\(shown) / \(answer)")
+        let answer = expect("pokemon.answer", in: app).label
+        expect("pokemon.answer.wins", contains: "of 684 simulated battles", in: app)
+        XCTAssertTrue(answer.contains(" 12/13/13. In Build 1.") && shown.contains(" 12/13/13 (Build 1)."), "\(shown) / \(answer)")
         XCTAssertFalse(element("pokemon.wins.missing", in: app).exists)
         let compare = expect("pokemon.compare", in: app)
         reveal(compare, in: app)
@@ -169,30 +173,57 @@ final class BuildTests: XCTestCase {
         keep("two copies picked", of: app)
         expect("pokemon.pick.compare", contains: "Compare 2 copies", in: app).tap()
         expect("compare.copy.0/14/6", contains: "wins", in: app)
-        expect("compare.copy.0/13/0", contains: "Near Build 1", in: app)
+        expect("compare.copy.0/13/0", contains: "In no build", in: app)
     }
 
     /// Every state says what it is and never fills in for what is missing.
     func testStates() {
         var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "offline")
-        XCTAssertFalse(expect("pokemon.answer", contains: "Power up ", in: app).label.contains("wins"))
+        expect("pokemon.answer", contains: "First by IV rank: ", in: app)
+        XCTAssertFalse(element("pokemon.answer.wins", in: app).exists)
+        XCTAssertFalse(element("pokemon.order", in: app).exists)
         expect("pokemon.wins.missing", contains: "not available offline", in: app)
         XCTAssertFalse(element("pokemon.compare", in: app).exists)
 
         app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "arriving")
         expect("pokemon.wins.missing", contains: "being downloaded", in: app)
         XCTAssertTrue(element("pokemon.wins.missing", in: app).waitForNonExistence(timeout: 20))
-        expect("pokemon.answer", contains: "simulated battles", in: app)
+        expect("pokemon.answer.wins", contains: "simulated battles", in: app)
 
         app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-gameDataChanged")
         expect("pokemon.wins.missing", contains: "not shown", in: app)
         XCTAssertFalse(element("pokemon.answer", in: app).label.contains("Build 1"))
 
         app = launch("-fixture", "builds", "-route", "pokemon:clodsire")
-        expect("pokemon.answer", contains: "None of your 3 copies is in a build.", in: app)
+        expect("pokemon.answer", contains: "In no build.", in: app)
+
+        // Wins without average scores.
+        app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "noAverages")
+        expect("pokemon.winsonly", contains: "ordered by wins", in: app)
+        XCTAssertFalse(element("pokemon.answer.score", in: app).exists)
 
         app = launch("-fixture", "builds", "-route", "pokemon:florges", "-league", "master")
         expect("pokemon.wins.missing", contains: "No simulated matchups are published for Master League.", in: app)
+    }
+
+    /// Hundreds of copies: a few at first, all on request, and by build. Each row has both ranks.
+    func testManyCopiesAndTheOrderByBuild() {
+        let app = launch("-fixture", "many", "-route", "pokemon:tinkaton")
+        expect("pokemon.answer", contains: "Of your 620 copies, all shields.", in: app)
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'pokemon.copy.' AND label CONTAINS 'Place 1,'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        XCTAssertTrue(first.label.contains("Score rank ") && first.label.contains("IV rank "), first.label)
+        let order = app.segmentedControls["pokemon.order"].firstMatch
+        reveal(order, in: app)
+        order.buttons["Build"].tap()
+        expect("pokemon.section.Build 1 (main)", contains: "Every IV spread here wins the same", in: app)
+        order.buttons["Score"].tap()
+        first.tap()  // closes it
+        let all = element("pokemon.copies.all", in: app)
+        reveal(all, in: app)
+        all.tap()
+        XCTAssertTrue(all.waitForNonExistence(timeout: 20))
+        keep("all 620 copies", of: app)
     }
 
     /// Newer game data withholds builds and wins only where it matters.
@@ -200,7 +231,7 @@ final class BuildTests: XCTestCase {
         var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-network", "newerElsewhere")
         let older = expect("pokemon.older", in: app)
         XCTAssertTrue(older.label.contains("but not for Quagsire or these opponents"), older.label)
-        expect("pokemon.answer", contains: "simulated battles", in: app)
+        expect("pokemon.answer.wins", contains: "simulated battles", in: app)
         XCTAssertFalse(element("pokemon.wins.missing", in: app).exists)
 
         app = launch("-fixture", "box", "-route", "pokemon:medicham", "-network", "newer")
@@ -255,7 +286,7 @@ final class BuildTests: XCTestCase {
         let row = expect("pokemon.copy.7/15/13", in: app)
         reveal(row, in: app)
         XCTAssertTrue(row.label.contains("Typed in."), row.label)
-        row.tap()
+        if row.value as? String == "Closed" { row.tap() }  // the first one is open
         let change = expect("pokemon.copy.edit", in: app)
         reveal(change, in: app)
         change.tap()

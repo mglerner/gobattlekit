@@ -51,15 +51,16 @@ enum HelpTopic: String, CaseIterable, Hashable, Identifiable {
     var parts: [Part] {
         switch self {
         case .start: [
-            Part("", "This app tells you which of your Pokemon to power up for player battles, and lets you practice what you need to know in one."),
+            Part("", "This app tells you which of your Pokemon to use in player battles, and lets you practice what you need to know in one."),
             Part("IVs and CP", "Every Pokemon you catch has three hidden bonuses from 0 to 15, for attack, defense and HP. They are its IVs (individual values), written 7/15/13. They never change. CP (combat power) is the one number that the game shows for its strength, and it grows as you power up."),
             Part("Why low attack can be good", "Great League allows up to 1500 CP and Ultra League up to 2500. Attack costs the most CP, so a Pokemon with low attack and high defense and HP often ends up stronger under that limit. Master League has no CP limit, and there higher is better."),
             Part("From Poke Genie", "Poke Genie is another app, which reads your Pokemon from screenshots. Export its list as a CSV file (a plain table) and share that file to this app, or save it to Files and use Choose a Poke Genie file in the Box. The export needs Poke Genie's Scan Pro upgrade. A new import replaces the last one. Afterwards you see how many Pokemon came in and how many rows could not be read."),
             Part("By hand", "Check a Pokemon in the Box needs nothing else. Choose the species and tap its three IVs, and the answer is there. Save and next keeps the Pokemon in your Box; Skip does not. These stay when you import."),
         ]
         case .pokemon: [
-            Part("", "A Pokemon's page says which of your copies to power up or use, for the league at the top of the screen, and lists them all in that order: the better build first, then more simulated wins, then the better IV rank."),
-            Part("The words", "\(Gloss.build) \(Gloss.target) IV rank: attack times defense times HP at the league's limit, where 1 of 4096 is the highest. They are three separate facts: a copy in a build may miss every target."),
+            Part("", "A Pokemon's page names the copy of yours with the highest average score in simulated battles, for the league at the top of the screen, and what it costs to power up. It also names a copy that wins more battles, and one that needs no power-up, if there are any. All your copies are listed in order of score: with equal scores the one with more wins comes first, then the cheaper one. Without simulated battles the order is by IV rank."),
+            Part("The words", "\(Gloss.score) \(Gloss.scoreRank) \(Gloss.ivRank) \(Gloss.build) \(Gloss.target) They are separate facts: a copy in a build may miss every target, and being in a build does not move it up. To see your copies by build, set Order to Build."),
+            Part("Shields", "Each side has 0 to 2 shields left in a simulated battle, which makes 9 scenarios. Choose which of them count over the list; score, rank and wins all follow. Touch a copy for its average in each."),
             Part("Compare", "Puts two to six copies side by side and lists only the simulated battles that end differently. The settings choose the battle AI that plays both sides. The results for Great and Ultra League come with the app. None are published for Master League."),
             Part("Not evolved yet", "A copy counts for what it can become: a Frigibax is checked as a Baxcalibur. One with several evolutions is checked as each."),
             Part("Mega Evolutions", "A Mega Evolution keeps the IVs and level of a Pokemon and raises its CP. So a copy is checked as itself and as its Mega form, each with its own CP. A shadow cannot Mega Evolve. In the Mega leagues the game lowers a CP over the limit for the battle. This app assumes the highest level that fits, and says so where it counts on that."),

@@ -6,6 +6,8 @@ import SwiftUI
 struct ProvidedDive: Sendable {
     /// Another one whenever the content is another: the file's name.
     let id: String
+    /// The average battle scores that go with it. Nil if there are none: a downloaded dive has no file of them.
+    var averages: @Sendable () -> DiveAverages? = { nil }
     let load: @Sendable () async throws -> DiveCore
 }
 
@@ -43,7 +45,7 @@ struct BundledDives: DiveProviding {
     static func state(in league: League, _ builds: SpeciesBuilds?) -> DiveState {
         guard let builds else { return .missing(.notPublished) }
         guard let file = manifest?.file(league: league, species: builds.diveSpecies, isShadow: builds.isShadow) else { return .missing(.notOnPhone) }
-        return .ready(ProvidedDive(id: file.name) {
+        return .ready(ProvidedDive(id: file.name, averages: { Bundle.main.resourceURL.flatMap { try? DiveAverages.read(for: file, in: $0) } }) {
             guard let url = Bundle.main.url(forResource: file.name, withExtension: nil) else { throw CocoaError(.fileNoSuchFile) }
             return try await DiveCore.decode(Data(contentsOf: url), publishedAs: file)
         })
@@ -109,11 +111,17 @@ extension AppModel {
 final class BuildChoices {
     static let shared = BuildChoices()
     var preset = BuildPreset.allShields
+    /// The list of copies by what they are ranked by, or by build.
+    enum Order: String, CaseIterable { case rank, build }
+    var order = Order.rank
 
     private init() {
         #if DEBUG
         if let name = Harness.value("-preset") {
             if let preset = BuildPreset(rawValue: name) { self.preset = preset } else { Harness.complain("unknown preset \(name)") }
+        }
+        if let name = Harness.value("-order") {
+            if let order = Order(rawValue: name) { self.order = order } else { Harness.complain("unknown order \(name)") }
         }
         #endif
     }
@@ -122,7 +130,7 @@ final class BuildChoices {
 #if DEBUG
 /// `-dive STATE`: a state that the bundled files never show.
 struct StubbedDives: DiveProviding {
-    private enum Kind: String { case downloading, arriving, offline, notPublished, notOnPhone, unreadable }
+    private enum Kind: String { case downloading, arriving, offline, notPublished, notOnPhone, unreadable, noAverages }
     private let kind: Kind
 
     init?() {
@@ -140,6 +148,8 @@ struct StubbedDives: DiveProviding {
             case .offline: continuation.yield(.missing(.offline))
             case .notPublished: continuation.yield(.missing(.notPublished))
             case .notOnPhone: continuation.yield(.missing(.notOnPhone))
+            case .noAverages:
+                if case .ready(let dive) = BundledDives.state(in: league, builds) { continuation.yield(.ready(ProvidedDive(id: "\(dive.id) without averages", load: dive.load))) }
             case .unreadable: continuation.yield(.ready(ProvidedDive(id: "broken") { try DiveCore(Data("broken".utf8)) }))
             }
             guard kind == .arriving else { return continuation.finish() }

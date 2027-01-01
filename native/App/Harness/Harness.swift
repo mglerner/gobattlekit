@@ -26,7 +26,8 @@ import SwiftUI
 ///     -preset even         flat or one_one: the shields that count on a Pokemon page; see `BuildPreset`
 ///     -openCopy 7/15/13    which copy's row is open on a Pokemon page
 ///     -matchupPlay pvpoke  or pogodives, as in the settings
-///     -dive STATE          downloading, arriving, offline, notPublished, notOnPhone, unreadable; see `StubbedDives`
+///     -dive STATE          downloading, arriving, offline, notPublished, notOnPhone, unreadable, noAverages; see `StubbedDives`
+///     -order build         the copies of a Pokemon page by build; rank for the usual order
 ///     -gameDataChanged     as if the game data changed since the builds were computed
 ///     -askQuestion TEXT    ask it on an `ask:ID` route; `-askModel NAME` picks the model, see `StubAskModel`
 ///     -timings             write how long the Pokemon page's work took to tmp/timings.txt

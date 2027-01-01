@@ -13,35 +13,88 @@ public enum BuildReason: String, CaseIterable, Sendable {
     case tooHighForLeague
     case needsPowerUp, levelUnknown
 
-    // What puts the copy ahead of the next place. At most one of these.
-    case aheadByBuild, aheadByWins, aheadByStatProduct
-    /// Nothing here separates it from another copy: too close to call.
+    /// Other IVs share its place: equal in all that the copies are ranked by.
     case tied
 }
 
-/// The player's copies of one species, in the order in which they are worth building.
+/// The player's copies of one species, in order, for one preset. `CopyRanking` makes them, for all presets at once.
 ///
-/// By build first (`BuildTier`), then by matchups won if there is a dive to count them in, then by stat
-/// product. Copies that are equal in all of these share a place. The best copy can still be in no build and
-/// miss every strict target: say so.
+/// By average battle score, then by battles won. Copies that are equal in both share a place, and the one that takes less stardust
+/// is listed first. Builds are no part of the order: a build is a group of IVs, and pogodives.com does not rank them. Without
+/// averages the order is by wins, and without wins by IV rank.
 public struct BuildRecommendation: Sendable {
+    /// What the copies are ranked by.
+    public enum Mode: Hashable, Sendable { case score, wins, ivRank }
+
     public struct Verdict: Sendable, Identifiable {
         public let copy: DiveCopy
-        /// 1 is best. Copies with the same place are tied. Nil if the copy is too high for the league.
-        public let place: Int?
+        /// 1 is first. Copies with the same place are tied. Nil if the copy is too high for the league.
+        public fileprivate(set) var place: Int?
         /// Nil if there are no builds.
         public let placement: BuildPlacement?
         /// In the shield scenarios that the preset counts. Nil without a usable dive.
         public let record: DiveRecord?
+        /// Over the same battles. Nil without averages.
+        public let score: SpreadFacts.Score?
         /// By stat product among all spreads.
         public let rank: Int?
         /// At the level it would be built to. Nil if it fits at no level.
         public let built: LeveledStats?
+        /// To the level it would be built to. Nil if the level or the price is not known, or if it should evolve first.
+        public let cost: PowerUpCost?
+        /// There is nothing to pay and nothing to evolve: it is at the level that it plays at.
+        public let isReady: Bool
+        let hasToEvolve: Bool
         public let targets: [StrictTargetVerdict]
-        public let reasons: [BuildReason]
+        public fileprivate(set) var reasons: [BuildReason]
 
         public var id: String { copy.id }
         public var meetsStrictTarget: Bool { targets.contains(where: \.meetsStrictTarget) }
+
+        init(_ copy: DiveCopy, _ facts: SpreadFacts, _ state: CopyState, cost: PowerUpCost?, _ preset: BuildPreset, _ strict: StrictTargets) {
+            let isTooHigh = BuildRecommendation.isTooHigh(copy, builtAs: facts.built), placement = facts.placements[preset]
+            targets = strict.verdicts(for: copy.ivs, isTooHigh: isTooHigh)
+            let place: BuildReason = switch placement?.tier {
+            case nil: .noBuildsKnown
+            case .primary?, .fork?, .rankOne?: .inBuild
+            case .wide: .inWideBuildOnly
+            case .family: .inFamilyOnly
+            case .outside: .inNoBuild
+            }
+            var reasons = [place]
+            reasons.append(targets.isEmpty ? .noStrictTargets : targets.contains(where: \.meetsStrictTarget) ? .meetsStrictTarget : .missesEveryStrictTarget)
+            if isTooHigh {
+                reasons.append(.tooHighForLeague)
+            } else if let level = copy.level {
+                if level < facts.built!.level { reasons.append(.needsPowerUp) }
+            } else {
+                reasons.append(.levelUnknown)
+            }
+            (self.copy, self.placement, self.reasons) = (copy, placement, reasons)
+            (record, score) = isTooHigh ? (nil, nil) : (facts.records[preset], facts.scores[preset])
+            (rank, built, self.cost, hasToEvolve) = (facts.ivRank, facts.built, cost, state.hasToEvolve)
+            isReady = !isTooHigh && copy.level.map { $0 >= facts.built!.level } == true && !state.hasToEvolve && !state.shouldEvolveFirst
+        }
+
+        /// Lower comes first.
+        fileprivate func isListed(before other: Verdict, _ mode: Mode) -> Bool {
+            let ranked = zip(ranking(mode), other.ranking(mode)).first { $0 != $1 }
+            if let ranked { return ranked.0 < ranked.1 }
+            let mine = effort + [rank ?? .max] + ivs, its = other.effort + [other.rank ?? .max] + other.ivs
+            if let pair = zip(mine, its).first(where: { $0 != $1 }) { return pair.0 < pair.1 }
+            return id < other.id
+        }
+
+        /// What a place is given for.
+        fileprivate func ranking(_ mode: Mode) -> [Int] {
+            switch mode {
+            case .score: [score!.rank, -record!.wins]
+            case .wins: [-record!.wins]
+            case .ivRank: [rank ?? .max]
+            }
+        }
+        private var effort: [Int] { [cost?.stardust ?? .max, hasToEvolve ? 1 : 0] }
+        private var ivs: [Int] { [copy.ivs.attack, copy.ivs.defense, copy.ivs.stamina] }
     }
 
     public enum DiveUse: Hashable, Sendable {
@@ -60,81 +113,68 @@ public struct BuildRecommendation: Sendable {
         case missingResults
     }
 
+    /// The first copy's IVs under another preset.
+    public struct OtherTop: Hashable, Sendable {
+        public let preset: BuildPreset
+        public let ivs: IVs
+    }
+
     public let preset: BuildPreset
-    /// By place, then those too high for the league. Copies that share a place are in the order they were given.
+    public let mode: Mode
+    /// In order, then those too high for the league.
     public let verdicts: [Verdict]
     public let diveUse: DiveUse
+    /// How many have a place.
+    public let usableCount: Int
+    /// The distinct IVs in the first place, in order. More than one is a tie.
+    public let tops: [IVs]
+    /// The first copy in the order of those that win the most, if they win more than the first one.
+    public let mostWins: Verdict?
+    /// The first copy in the order that needs nothing, if the first one of all needs something.
+    public let firstReady: Verdict?
+    /// The presets in which the first copy's IVs are not in the first place, and what is.
+    public internal(set) var otherTops: [OtherTop] = []
+    /// IVs that win every battle that the first copy wins, and more.
+    var coversFirst: Set<IVs> = []
 
-    /// More than one if it is too close to call, none if every copy is too high for the league.
-    public var best: [Verdict] { verdicts.filter { $0.place == 1 } }
-    public var isTooCloseToCall: Bool { best.count > 1 }
+    /// The first that is not too high for the league.
+    public var first: Verdict? { usableCount == 0 ? nil : verdicts[0] }
+    /// All in the first place.
+    public var best: [Verdict] { Array(verdicts.prefix { $0.place == 1 }) }
+    public var isTie: Bool { tops.count > 1 }
 
     /// The builds to compare with: pogodives.com's own play, against opponents with PvPoke's IVs.
     static let play = DivePlay.pogodives
     static let setting = DiveSetting.standard
 
-    /// Nil if ids repeat or the gamemaster lacks the species.
-    ///
-    /// - Parameters:
-    ///   - copies: IVs, and level now, of Pokemon that are or can become `id`.
-    ///   - builds: from `BundledBuilds`, with its `vintage`.
-    ///   - targets: `TargetSet.Entry.items(in:)` for `id`.
-    ///   - dive: the CORE file of the same dive, to count wins in.
-    public init?(_ copies: [DiveCopy], as id: SpeciesID, in league: League, preset: BuildPreset,
-                 builds: SpeciesBuilds?, vintage: BuildVintage?, targets items: [TargetSet.Item] = [],
-                 dive: DiveCore? = nil, species table: SpeciesTable) {
-        let checker = TargetChecker(species: table, league: league, maxLevel: league.maxLevel)
-        guard Set(copies.map(\.id)).count == copies.count, let species = table[id],
-              let strict = StrictTargets(items, for: id, checker: checker) else { return nil }
-        let regions = builds?.presets[preset]
-        let ranks = RankTable(species: id, species.base, maxLevel: league.maxLevel, maxCP: league.maxCP,
-                              shadow: species.isShadow)
+    /// For one preset alone; see `CopyRanking`.
+    init?(_ copies: [DiveCopy], _ states: [String: CopyState] = [:], as id: SpeciesID, in league: League, preset: BuildPreset,
+          builds: SpeciesBuilds?, vintage: BuildVintage?, targets items: [TargetSet.Item] = [],
+          dive: DiveCore? = nil, averages: DiveAverages? = nil, species table: SpeciesTable) {
+        guard let order = CopyRanking(copies, states, as: id, in: league, builds: builds, vintage: vintage, targets: items, dive: dive,
+                                      averages: averages, species: table)?.orders[preset] else { return nil }
+        self = order
+    }
 
-        var candidates = copies.map { copy -> Candidate in
-            let built = IVMath.stats(species.base, copy.ivs, maxLevel: league.maxLevel, maxCP: league.maxCP,
-                                     shadow: species.isShadow)
-            // What `RankTable` compares, without its last tie-breaks.
-            let product = IVMath.comparisonStats(species: id, species.base, copy.ivs, maxLevel: league.maxLevel,
-                                                 maxCP: league.maxCP, shadow: species.isShadow)?.stats.product
-            let isTooHigh = Self.isTooHigh(copy, builtAs: built)
-            return Candidate(copy: copy, built: built, isTooHigh: isTooHigh,
-                             placement: regions?.placement(of: copy.ivs), product: product ?? 0)
-        }
-
-        var diveUse = DiveUse.notGiven
-        if let dive {
-            if let refusal = Self.refusal(of: dive, id, league, builds, vintage, table) {
-                diveUse = .refused(refusal)
-            } else {
-                let records = candidates.map { $0.isTooHigh ? nil : Self.record(of: $0.copy.ivs, in: dive, preset) }
-                // Wins must be known for all or they cannot order the copies.
-                if zip(candidates, records).allSatisfy({ $0.isTooHigh || $1 != nil }) {
-                    diveUse = .used
-                    for index in candidates.indices { candidates[index].record = records[index] }
-                } else {
-                    diveUse = .refused(.missingResults)
-                }
+    init(_ preset: BuildPreset, _ mode: Mode, _ diveUse: DiveUse, _ all: [Verdict]) {
+        func isTooHigh(_ verdict: Verdict) -> Bool { verdict.reasons.contains(.tooHighForLeague) }
+        var usable = all.filter { !isTooHigh($0) }.sorted { $0.isListed(before: $1, mode) }
+        var start = 0
+        while start < usable.count {
+            let ranking = usable[start].ranking(mode), end = usable[start...].firstIndex { $0.ranking(mode) != ranking } ?? usable.count
+            let isTied = usable[start..<end].contains { $0.copy.ivs != usable[start].copy.ivs }
+            for index in start..<end {
+                usable[index].place = start + 1
+                if isTied { usable[index].reasons.append(.tied) }
             }
+            start = end
         }
-
-        let usable = candidates.enumerated().filter { !$0.element.isTooHigh }.sorted {
-            $0.element.isAhead(of: $1.element) != nil
-                || $1.element.isAhead(of: $0.element) == nil && $0.offset < $1.offset
-        }.map(\.element)
-        var verdicts: [Verdict] = []
-        for (index, candidate) in usable.enumerated() {
-            let place = usable.firstIndex { $0.isAhead(of: candidate) == nil }! + 1
-            let next = usable[index...].lazy.compactMap { candidate.isAhead(of: $0) }.first
-            let isTied = usable.count { $0.isAhead(of: candidate) == nil && candidate.isAhead(of: $0) == nil } > 1
-            verdicts.append(candidate.verdict(place: place, ranks: ranks, strict: strict,
-                                              order: isTied ? .tied : next))
-        }
-        verdicts += candidates.filter(\.isTooHigh).map {
-            $0.verdict(place: nil, ranks: ranks, strict: strict, order: nil)
-        }
-        self.preset = preset
-        self.verdicts = verdicts
-        self.diveUse = diveUse
+        (self.preset, self.mode, self.diveUse, usableCount) = (preset, mode, diveUse, usable.count)
+        verdicts = usable + all.filter(isTooHigh).sorted { $0.isListed(before: $1, .ivRank) }
+        tops = usable.prefix { $0.place == 1 }.map(\.copy.ivs).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+        let most = usable.compactMap { $0.record?.wins }.max()
+        mostWins = most.flatMap { most in most > usable[0].record!.wins ? usable.first { $0.record!.wins == most } : nil }
+        firstReady = usable.first?.isReady == false ? usable.first(where: \.isReady) : nil
     }
 
     /// Above the level that the builds are for, or fits at no level. One of unknown level gets the benefit of the doubt.
@@ -142,10 +182,10 @@ public struct BuildRecommendation: Sendable {
         isTooHigh(copy, builtAs: IVMath.stats(species.base, copy.ivs, maxLevel: league.maxLevel, maxCP: league.maxCP, shadow: species.isShadow))
     }
 
-    private static func isTooHigh(_ copy: DiveCopy, builtAs built: LeveledStats?) -> Bool { built.map { copy.level ?? 0 > $0.level } ?? true }
+    static func isTooHigh(_ copy: DiveCopy, builtAs built: LeveledStats?) -> Bool { built.map { copy.level ?? 0 > $0.level } ?? true }
 
-    private static func refusal(of dive: DiveCore, _ id: SpeciesID, _ league: League, _ builds: SpeciesBuilds?,
-                                _ vintage: BuildVintage?, _ table: SpeciesTable) -> Refusal? {
+    static func refusal(of dive: DiveCore, _ id: SpeciesID, _ league: League, _ builds: SpeciesBuilds?,
+                        _ vintage: BuildVintage?, _ table: SpeciesTable) -> Refusal? {
         guard dive.league == league, dive.cup == nil, dive.levelCap == .standard,
               table.id(species: dive.species, shadow: dive.isShadow) == id else { return .differentDive }
         if let builds {
@@ -160,58 +200,55 @@ public struct BuildRecommendation: Sendable {
     /// Wins as the page counts them for this preset.
     static func record(of ivs: IVs, in dive: DiveCore, _ preset: BuildPreset) -> DiveRecord? {
         dive.outcomes(of: ivs, play: play, setting: setting).map { outcomes in
-            let counted = outcomes.enumerated()
-                .filter { preset.counts(dive.shields[$0.offset % dive.shields.count]) }.map(\.element)
-            func count(_ wanted: DiveOutcome) -> Int { counted.count { $0 == wanted } }
-            return DiveRecord(wins: count(.win), ties: count(.tie), losses: count(.loss))
+            DiveRecord(outcomes.enumerated().lazy.filter { preset.counts(dive.shields[$0.offset % dive.shields.count]) }.map(\.element))
         }
     }
+}
 
-    private struct Candidate {
-        let copy: DiveCopy
-        let built: LeveledStats?
-        let isTooHigh: Bool
-        let placement: BuildPlacement?
-        let product: Double
-        var record: DiveRecord?
+// MARK: The list
 
-        /// What puts it ahead of `other`, or nil if it is not.
-        func isAhead(of other: Candidate) -> BuildReason? {
-            if let mine = placement?.tier, let theirs = other.placement?.tier, mine != theirs {
-                return mine < theirs ? .aheadByBuild : nil
-            }
-            if let mine = record?.wins, let theirs = other.record?.wins, mine != theirs {
-                return mine > theirs ? .aheadByWins : nil
-            }
-            return product > other.product ? .aheadByStatProduct : nil
-        }
+extension BuildRecommendation {
+    /// How many copies a list shows before it is opened.
+    static let shortCount = 5
 
-        func verdict(place: Int?, ranks: RankTable, strict: StrictTargets, order: BuildReason?) -> Verdict {
-            let targets = strict.verdicts(for: copy.ivs, isTooHigh: isTooHigh)
-            var reasons: [BuildReason] = []
-            switch placement?.tier {
-            case nil: reasons.append(.noBuildsKnown)
-            case .primary?, .fork?, .rankOne?: reasons.append(.inBuild)
-            case .wide: reasons.append(.inWideBuildOnly)
-            case .family: reasons.append(.inFamilyOnly)
-            case .outside: reasons.append(.inNoBuild)
-            }
-            if targets.isEmpty {
-                reasons.append(.noStrictTargets)
-            } else {
-                reasons.append(targets.contains(where: \.meetsStrictTarget)
-                               ? .meetsStrictTarget : .missesEveryStrictTarget)
-            }
-            if isTooHigh {
-                reasons.append(.tooHighForLeague)
-            } else if let level = copy.level {
-                if level < built!.level { reasons.append(.needsPowerUp) }
-            } else {
-                reasons.append(.levelUnknown)
-            }
-            if let order { reasons.append(order) }
-            return Verdict(copy: copy, place: place, placement: placement, record: record,
-                           rank: ranks.rank(of: copy.ivs), built: built, targets: targets, reasons: reasons)
-        }
+    /// The first few, and further down those that the card names. All of them if there are hardly more.
+    public var shortList: [Verdict] {
+        guard verdicts.count > Self.shortCount + 1 else { return verdicts }
+        let named = Set([mostWins?.id, firstReady?.id, firstCover?.id].compactMap(\.self))
+        return verdicts.enumerated().filter { $0.offset < Self.shortCount || named.contains($0.element.id) }.map(\.element)
     }
+
+    /// The first copy in the order that wins all that the first one wins, and more.
+    var firstCover: Verdict? { coversFirst.isEmpty ? nil : verdicts.first { coversFirst.contains($0.copy.ivs) } }
+
+    /// The copies by where they sit among the builds, in the site's order of these. A build without a copy is there too.
+    public func sections(_ builds: SpeciesBuilds) -> [CopySection] {
+        guard let regions = builds.presets[preset], let first else { return [] }
+        let usable = verdicts.filter { $0.place != nil }
+        let proper = regions.builds.filter { $0.role != .wide }, wide = regions.builds.filter { $0.role == .wide }
+        var sections = proper.map { build in
+            CopySection(title: build.region.title, isBuild: true, copies: usable.filter { $0.placement?.region == build.region },
+                        promise: "Every IV spread here wins the same \(build.guaranteedInPreset) of the \(regions.decisionMatchups) battles that IVs decide.")
+        }
+        for region in wide.map(\.region) + regions.families {
+            sections.append(CopySection(title: region.title, isBuild: false, copies: usable.filter { $0.placement?.region == region }, promise: nil))
+        }
+        sections.append(CopySection(title: "In no build", isBuild: false, copies: usable.filter { $0.placement?.tier == .outside }, promise: nil))
+        // The first copy is not in a wide region that a build proper has too: `placement` takes the build.
+        assert(sections.reduce(0) { $0 + $1.copies.count } == usable.count, "\(first.id)")
+        return sections.filter { $0.isBuild || !$0.copies.isEmpty }
+    }
+}
+
+/// The copies in one build, near one or in none.
+public struct CopySection: Sendable, Identifiable {
+    /// "Build 1 (main)", "Near Build 1 (not a build)", "In no build"
+    public let title: String
+    /// A build proper.
+    public let isBuild: Bool
+    /// In the order of the list, with their places.
+    public let copies: [BuildRecommendation.Verdict]
+    /// What the build is certain of. Nil for all else.
+    public let promise: String?
+    public var id: String { title }
 }

@@ -48,7 +48,7 @@ public struct AskAnswer: Hashable, Sendable {
             // One headline: the one with the cost says all that the other says.
             let headline = !isOverruled && ids.contains("headline.cost") ? "headline.cost" : "headline"
             ids.removeAll { $0.hasPrefix("headline") }
-            // Being first by build says nothing about targets, so that is never left out, whoever picked.
+            // Being first says nothing about targets, so that is never left out, whoever picked.
             lead([headline] + (isOverruled ? ["order"] : []) + (isOverruled ? Array(known.best.prefix(2)) : [copy]).map { "\($0).targets" })
         case .compare(let a, let b):
             if ids.isEmpty { return nil }

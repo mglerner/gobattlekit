@@ -98,7 +98,7 @@ public struct AskFacts: Sendable {
     public let all: [AskFact]
     /// What to call each copy that there are facts about, the first of the order first.
     public let copies: [String]
-    /// The copies in the first place. More than one if it is too close to call.
+    /// The copies in the first place. More than one if they are tied or have the same IVs.
     let best: [String]
     /// The copy that takes the least stardust. Nil if there is nothing to compare.
     let cheapest: String?
@@ -153,6 +153,8 @@ private final class Maker {
     private let matchups: AskInput.Matchups?
     private let names: [String: String]
     private let words: BuildWords
+    /// The page's card, whose sentences these are.
+    private let answer: BuildAnswer?
     private var order: BuildRecommendation { input.recommendation }
     private var species: Species { input.verdict.species }
     private var league: League { input.verdict.league }
@@ -163,6 +165,8 @@ private final class Maker {
         names = input.names
         words = BuildWords(input.recommendation, species: input.verdict.species.name, league: input.verdict.league, checks: input.checks,
                            advice: input.advice)
+        answer = BuildAnswer(input.recommendation, species: input.verdict.species.name, league: input.verdict.league, checks: input.checks, advice: input.advice,
+                             isWithheld: input.missing == .gameDataChanged)
     }
 
     private func add(_ id: String, _ category: AskFact.Category, about subject: String? = nil, _ sentence: String?, _ caveats: [String?] = []) {
@@ -193,10 +197,8 @@ private final class Maker {
     /// Under everything that rests on builds or simulated battles.
     private var basisNote: String? { input.basis.map { caveat("caveat.basis", "\(order.preset.explanation) \($0)") } }
 
-    /// The order says so when a copy further down wins more.
-    private var moreWinsNote: String? {
-        order.best.first.flatMap { words.moreWins(than: $0, isNextNamed: false) }.map { caveat("caveat.morewins", $0) }
-    }
+    /// The card says so when a copy further down wins more.
+    private var moreWinsNote: String? { answer?[.moreWins].map { caveat("caveat.morewins", $0.spoken) } }
 
     private func levelNote(_ verdict: BuildRecommendation.Verdict) -> String? {
         words.text(.levelUnknown, about: verdict).map { caveat("\(names[verdict.id]!).caveat.level", "\(names[verdict.id]!): \($0)") }
@@ -206,8 +208,6 @@ private final class Maker {
 
     func addGlobal() {
         let all = order.verdicts
-        let answer = BuildAnswer(order, species: species.name, league: league, checks: input.checks, advice: input.advice,
-                                 isWithheld: input.missing == .gameDataChanged)
         let doubts = order.best.map(levelNote)
         add("headline", .order, answer?.headline, [missingNote, moreWinsNote, basisNote] + doubts)
 
@@ -220,7 +220,10 @@ private final class Maker {
             add("order", .order, "The app's own order is \(places.joined(separator: ", then "))\(more).", [missingNote, moreWinsNote, basisNote])
         }
 
-        let costs = placed.compactMap { verdict in cost(verdict).map { (verdict: verdict, cost: $0) } }
+        add("shields", .wins, answer?[.shields]?.spoken, [basisNote] + doubts)
+        if let ready = order.firstReady ?? (order.isTie ? order.first : nil) { add("ready", .cost, answer?[.ready]?.spoken, [basisNote] + costNotes(ready)) }
+
+        let costs = placed.compactMap { verdict in verdict.cost.map { (verdict: verdict, cost: $0) } }
         if costs.count > 1, let least = costs.min(by: { $0.cost.stardust < $1.cost.stardust }) {
             let which = costs.count == all.count ? "Of your \(all.count) copies" : "Of the \(costs.count) copies whose cost is known"
             cheapest = least.verdict.id
@@ -228,14 +231,10 @@ private final class Maker {
             add("least", .cost, "\(which), \(names[least.verdict.id]!) takes the least stardust to its level for \(league.label) League: "
                 + "\(PowerUpCost.grouped(least.cost.stardust))\(same > 1 ? ", as \(same - 1 == 1 ? "does one other" : "do \(same - 1) others")" : "").",
                 costNotes(least.verdict) + costs.map { luckyNote($0.verdict) })
-            // For a question about cost. Only of a first choice in a build.
-            if order.best.count == 1, let first = costs.first(where: { $0.verdict.id == order.best[0].id }), first.verdict.placement?.tier.isBuild == true {
-                let cheapest = costs.count == placed.count ? "The cheapest" : "The cheapest whose cost is known"
-                add("headline.cost", .order, "First choice: \(names[first.verdict.id]!). It takes \(PowerUpCost.grouped(first.cost.stardust)) stardust to its level. "
-                    + (first.cost.stardust == least.cost.stardust ? "None costs less\(costs.count == placed.count ? "" : " as far as is known")."
-                        : "\(cheapest) is \(names[least.verdict.id]!), for \(PowerUpCost.grouped(least.cost.stardust))."),
-                    [missingNote, moreWinsNote, basisNote] + costNotes(first.verdict) + costNotes(least.verdict) + costs.map { luckyNote($0.verdict) })
-            }
+        }
+        // For a question about cost.
+        if let answer, !order.isTie, let first = order.first, let cost = answer[.cost] {
+            add("headline.cost", .order, "\(answer.headline) \(cost.spoken)", [missingNote, moreWinsNote, basisNote] + doubts + costNotes(first))
         }
 
         let built = placed.filter { !evolvesFirst($0) }
@@ -275,9 +274,9 @@ private final class Maker {
             }
         }
 
-        add("level", .level, words.text(.tooHighForLeague, about: verdict) ?? words.powerUp(verdict)
-            ?? words.text(.levelUnknown, about: verdict) ?? words.levelFact(verdict))
-        if let cost = cost(verdict) {
+        add("level", .level, words.text(.tooHighForLeague, about: verdict) ?? words.text(.levelUnknown, about: verdict)
+            ?? (evolvesFirst(verdict) ? words.cost(verdict) : words.levelFact(verdict)))
+        if verdict.place != nil, let cost = verdict.cost {
             let from = levelText(verdict.copy.level!), to = levelText(min(verdict.built!.level, PowerUpCost.maxLevel))
             add("cost", .cost, cost.isNothing ? "It needs no stardust or candy: " + (check?.scaledNote?.lowercasedFirst ?? "it is at level \(from) already.")
                 : "From level \(from) to \(to) it takes \(cost.text).", costNotes(verdict))
@@ -309,29 +308,20 @@ private final class Maker {
 
     // MARK: Cost
 
-    /// Nil if the level is not known or if it should evolve first.
-    private func cost(_ verdict: BuildRecommendation.Verdict) -> PowerUpCost? {
-        guard verdict.place != nil, !evolvesFirst(verdict), PowerUpCost.isKnown(for: species.id), let level = verdict.copy.level, let built = verdict.built else { return nil }
-        return PowerUpCost(from: level, to: min(built.level, PowerUpCost.maxLevel), kind: species.isShadow ? .shadow : .normal,
-                           isLucky: input.checks[verdict.id]?.copy.pokemon.isLucky == true)
-    }
-
     private func luckyNote(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard input.typedIn.contains(verdict.id), !species.isShadow else { return nil }
-        return caveat("caveat.lucky", "A lucky one costs half the stardust. The app does not know whether one that was typed in is lucky.")
+        return caveat("caveat.lucky", CostNotes.lucky)
     }
 
     private func costNotes(_ verdict: BuildRecommendation.Verdict) -> [String?] {
-        guard cost(verdict)?.isNothing == false else { return [] }
+        guard verdict.cost?.isNothing == false else { return [] }
         return [
-            caveat("caveat.cost", species.isShadow
-                ? "One that is your best buddy now costs more than this. The app does not know whether it is."
-                : "A purified one costs about a tenth less than this, and one that is your best buddy now costs more. The app knows neither."),
+            caveat("caveat.cost", CostNotes.unknowns(species)),
             luckyNote(verdict),
             verdict.built!.level > PowerUpCost.maxLevel
-                ? caveat("caveat.lastlevel", "The last level, to \(levelText(verdict.built!.level)), cannot be paid for: only your best buddy gets it.") : nil,
-            input.checks[verdict.id]?.stillToEvolve.map { caveat("caveat.evolving.\($0)", "Evolving from \($0) costs candy too, which is not counted.") },
-            species.temporary.map { caveat("caveat.form", "The \($0.noun) itself costs \($0.isPrimal ? "Primal" : "Mega") Energy, which is not counted.") },
+                ? caveat("caveat.lastlevel", CostNotes.lastLevel(verdict.built!.level)) : nil,
+            input.checks[verdict.id]?.stillToEvolve.map { caveat("caveat.evolving.\($0)", CostNotes.evolving($0)) },
+            species.temporary.map { caveat("caveat.form", CostNotes.form($0)) },
         ]
     }
 
@@ -364,23 +354,21 @@ private final class Maker {
     func addPair(_ first: BuildRecommendation.Verdict, _ second: BuildRecommendation.Verdict) {
         let a = names[first.id]!, b = names[second.id]!
         let mine = first.record?.wins, theirs = second.record?.wins
-        var usesBattles = true
         let sentence: String
-        if first.place == second.place {
-            sentence = "Tied with \(b): the app finds nothing that puts one ahead."
-        } else if let tier = first.placement?.tier, let other = second.placement?.tier, tier != other {
-            let more = if let mine, let theirs, theirs > mine {
-                " \(b) wins \(theirs - mine) more, but builds rank first here."
-            } else { "" }
-            sentence = "Comes before \(b) by build: \(first.placement!.chip) against \(other == .outside ? "no build" : second.placement!.chip).\(more)"
-        } else if let mine, let theirs, mine != theirs {
+        if first.copy.ivs == second.copy.ivs {
+            sentence = "Has the same IVs as \(b), so they do the same."
+        } else if first.place == second.place {
+            sentence = "Tied with \(b): the same \(order.mode == .score ? "average score and as many wins" : "number of wins")."
+        } else if let score = first.score, let other = second.score, score.rank != other.rank {
+            let more = if let mine, let theirs, theirs > mine { " \(b) wins \(theirs - mine) more." } else { "" }
+            sentence = "Comes before \(b) by average score: \(score.mean.text), #\(score.rank) of 4096, against \(other.mean.text), #\(other.rank).\(more)"
+        } else if let mine, let theirs {
             sentence = "Comes before \(b) by wins: \(mine) against \(theirs) of \(first.record!.total) simulated battles."
         } else {
-            usesBattles = first.placement != nil || mine != nil
             let ranks = first.rank.flatMap { mine in second.rank.map { ": \(mine) against \($0)" } } ?? ""
-            sentence = "Comes before \(b) only by IV rank\(ranks)."
+            sentence = "Comes before \(b) by IV rank\(ranks)."
         }
-        add("pair.\(a)>\(b)", .pair, about: a, sentence, [usesBattles ? basisNote : nil, first.record == nil ? missingNote : nil, levelNote(first), levelNote(second)])
+        add("pair.\(a)>\(b)", .pair, about: a, sentence, [first.record == nil ? nil : basisNote, first.record == nil ? missingNote : nil, levelNote(first), levelNote(second)])
     }
 
     /// What changes with the first copy instead of the second, as Compare counts it.

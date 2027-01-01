@@ -108,7 +108,7 @@ import Testing
                     builds: bundledBuilds.builds(for: verdict.id, in: league), vintage: bundledBuilds.vintage, species: Self.table))
                 let hasBuilds = page.verdicts.contains { $0.placement != nil }
                 let expected: [BuildStanding] = !hasBuilds ? [.targetsOnly, .switchedOff, .nothing]
-                    : page.best.isEmpty ? [.noneFits] : page.best[0].placement!.tier.isBuild ? [.inBuild] : [.notInBuild]
+                    : page.best.isEmpty ? [.noneFits] : page.verdicts.contains { $0.place != nil && $0.placement!.tier.isBuild } ? [.inBuild] : [.notInBuild]
                 #expect(expected.contains(group.standing), "\(verdict.id.rawValue) \(verdict.copies.map(\.ivText))")
                 #expect((group.standing == .targetsOnly) == (!hasBuilds && !verdict.targets.isEmpty))
             }

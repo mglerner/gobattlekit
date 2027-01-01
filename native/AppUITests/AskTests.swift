@@ -30,17 +30,22 @@ final class AskTests: XCTestCase {
     /// From the page, a suggested question and a typed one, without a model. The page gives the same numbers.
     func testAsksFromThePage() {
         let app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-askModel", "unavailable")
-        let page = expect("pokemon.answer", contains: "Power up 0/14/6", in: app).label
+        expect("pokemon.answer", contains: "Top score: 0/14/6", in: app)
+        // "Average score 494.6, number 72 of 4096 IV spreads." and "Wins 301 of 603 simulated battles and ties 1."
+        let page = ["score", "wins"].map { expect("pokemon.answer.\($0)", in: app).label }
         let open = expect("ask.open", in: app)
         reveal(open, in: app)
         open.tap()
         expect("ask.who", contains: "not available on this iPhone, so answers are picked by keyword match", in: app)
         expect("ask.privacy", contains: "Nothing you ask leaves this phone", in: app)
         expect("ask.suggestion.0", in: app).tap()
-        expect("ask.title", contains: "Power up 0/14/6", in: app)
+        expect("ask.title", contains: "Top score: 0/14/6", in: app)
         expect("ask.picker", contains: "Picked by keyword match", in: app)
         let standing = expect("ask.fact.0/14/6.standing", in: app).label
-        XCTAssertTrue(page.contains(standing), "\(standing) is not in: \(page)")
+        for fact in page {
+            let said = fact.replacing("number ", with: "#").replacing("Wins ", with: "wins ")
+            XCTAssertTrue(standing.contains(said), "\(said) is not in: \(standing)")
+        }
 
         let field = element("ask.field", in: app)
         for _ in 0..<10 where !field.isHittable { app.swipeDown(velocity: .slow) }
@@ -54,8 +59,8 @@ final class AskTests: XCTestCase {
 
     /// Whatever the model does, the app's order stands and the answer says who picked.
     func testTheModelDoesNotOverruleTheApp() {
-        for (name, title, picker) in [("good", "Power up 0/14/6", "Picked by the on-device model"), ("contradicts", "Power up 0/14/6", "The on-device model picked another copy. This is the app's own order."),
-                                      ("garbage", "Power up 0/14/6", "Picked by keyword match"), ("slow", "Power up 0/14/6", "Picked by keyword match")] {
+        for (name, title, picker) in [("good", "Top score: 0/14/6", "Picked by the on-device model"), ("contradicts", "Top score: 0/14/6", "The on-device model picked another copy. This is the app's own order."),
+                                      ("garbage", "Top score: 0/14/6", "Picked by keyword match"), ("slow", "Top score: 0/14/6", "Picked by keyword match")] {
             let app = launch("-fixture", "builds", "-route", "ask:quagsire", "-askQuestion", "Which one should I power up first?", "-askModel", name)
             expect("ask.title", contains: title, in: app)
             expect("ask.picker", contains: picker, in: app)

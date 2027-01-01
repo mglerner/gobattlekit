@@ -60,8 +60,8 @@ private struct PokemonPage: View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 caveat
-                if let recommendation = facts.recommendations[choices.preset] {
-                    WhichToBuildSection(facts: facts, recommendation: recommendation, choices: choices, picked: $picked)
+                if let recommendation = facts.recommendations[choices.preset], let words = facts.words[choices.preset] {
+                    WhichToBuildSection(facts: facts, recommendation: recommendation, words: words, choices: choices, picked: $picked)
                         .accessibilitySortPriority(1)  // the answer is what the page is for
                 }
             }

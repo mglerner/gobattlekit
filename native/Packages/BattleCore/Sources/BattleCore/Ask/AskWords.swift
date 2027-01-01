@@ -93,7 +93,7 @@ extension AskFacts {
         switch topic {
         case .cost:
             if !named.isEmpty { return known(.explain, about("cost") + about("level")) }
-            return known(isChoice ? .recommend(first) : .explain, [self["headline.cost"] == nil || !isChoice ? "headline" : "headline.cost", "\(first).cost", "least"] + (cheapest.map { ["pair.\(first)>\($0)", "\($0).targets"] } ?? []))
+            return known(isChoice ? .recommend(first) : .explain, [self["headline.cost"] == nil || !isChoice ? "headline" : "headline.cost", "\(first).cost", "ready", "least"] + (cheapest.map { ["pair.\(first)>\($0)", "\($0).targets"] } ?? []))
         case .buddy:
             // The sentence about all of them names those that it is of use to.
             guard named.isEmpty, let every = self["buddies"] else { return known(.explain, about("buddy")) }
@@ -105,6 +105,7 @@ extension AskFacts {
         case .targets:
             return known(.explain, named.count == 1 ? about("targets") + all.map(\.id).filter { $0.hasPrefix("\(first).target.") } : about("targets"))
         case .wins:
+            if named.isEmpty, question.lowercased().contains("shield"), self["shields"] != nil { return known(.explain, ["shields"] + about("standing")) }
             return known(.explain, named.count == 1 || copies.count == 1 ? about("standing") + BuildPreset.allCases.map { "\(first).wins.\($0.rawValue)" } : about("standing"))
         case .build:
             return isChoice && Set(topics).contains(.order) ? choice(first, pairID) : known(.explain, about("build"))

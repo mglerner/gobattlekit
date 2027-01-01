@@ -46,10 +46,12 @@ import Testing
         let verdict = try #require(engine.verdict(for: id, copies: owned))
         let list = verdict.copies.map { DiveCopy(id: $0.id.uuidString, ivs: $0.ivs, level: $0.copy.pokemon.level) }
         let builds = missing == .gameDataChanged ? nil : bundledBuilds.builds(for: id, in: league)
-        let recommendations = Dictionary(uniqueKeysWithValues: BuildPreset.allCases.map { preset in
-            (preset, BuildRecommendation(list, as: id, in: league, preset: preset, builds: builds, vintage: bundledBuilds.vintage, dive: dive, species: table)!)
-        })
         let advice = Dictionary(uniqueKeysWithValues: owned.map { ($0.id.uuidString, engine.powerUpAdvice(for: $0.pokemon, as: id, hasBuilds: builds != nil)) })
+        let states = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, CopyState($0, advice[$0.id.uuidString])) })
+        // The bundled averages are of the bake of the test's own dive of Azumarill.
+        let averages = try dive.flatMap { dive in try builds.flatMap { try AppFiles.dive($0, in: league) }.flatMap { $0.core.stamps == dive.stamps ? $0.averages : nil } }
+        let recommendations = try #require(CopyRanking(list, states, as: id, in: league, builds: builds, vintage: bundledBuilds.vintage, dive: dive,
+                                                       averages: averages, species: table)).orders
         let input = try #require(AskInput(verdict, recommendations, preset: preset, advice: advice, missing: missing,
                                           basis: builds.map { "Against \($0.opponents) opponents, for level 50." }, focus: focus))
         return Page(input: input, recommendation: recommendations[preset]!,
@@ -98,24 +100,21 @@ import Testing
     @Test func sentencesAreThoseOfThePage() throws {
         for page in try Self.pages() {
             let facts = page.facts(), names = page.input.names, words = page.words
-            #expect(facts["headline"]?.sentence == page.answer.headline)
+            let card = page.answer
+            #expect(facts["headline"]?.sentence == card.headline && facts["shields"]?.sentence == card[.shields]?.spoken)
+            #expect(facts["caveat.morewins"]?.sentence == card[.moreWins]?.spoken && facts["ready"]?.sentence == card[.ready]?.spoken)
+            #expect(facts["headline.cost"]?.sentence == (page.recommendation.isTie ? nil : card[.cost].map { "\(card.headline) \($0.spoken)" }))
             for (index, verdict) in page.recommendation.verdicts.enumerated() where facts.copies.contains(names[verdict.id]!) {
                 let name = names[verdict.id]!
                 let build = facts["\(name).build"], standing = facts["\(name).standing"], targets = facts["\(name).targets"], level = facts["\(name).level"]!
                 #expect(build == nil || page.recommendation.verdicts[index].reasons.contains { words.text($0, about: verdict) == build!.sentence })
                 // What the row of a copy says, or the answer about the first one.
-                let row = [words.text(.tooHighForLeague, about: verdict), words.levelFact(verdict), words.powerUp(verdict), words.text(.levelUnknown, about: verdict)]
+                let row = [words.text(.tooHighForLeague, about: verdict), words.levelFact(verdict), words.cost(verdict), words.text(.levelUnknown, about: verdict)]
                 #expect(row.contains(level.sentence))
                 #expect(targets == nil || targets!.sentence == words.text(words.strictReason(verdict), about: verdict) ?? words.mayMeet(verdict))
                 if let record = verdict.record {
-                    #expect(standing!.sentence.hasPrefix("It wins \(record.wins) of \(record.total) simulated battles"))
+                    #expect(standing!.sentence.contains("It wins \(record.wins) of \(record.total) simulated battles"))
                     #expect(facts["\(name).wins.\(page.recommendation.preset.rawValue)"].map { $0.sentence.contains(": \(record.wins) wins, \(record.ties) tie") } != false)
-                }
-                if page.recommendation.best.count == 1, verdict.place == 1 {
-                    let said = page.answer.details
-                    // The headline has said that it is in no build.
-                    for fact in [verdict.placement?.tier == .outside ? nil : build, standing, targets].compactMap(\.self) { #expect(said.contains(fact.sentence), "\(fact.sentence) not in \(said)") }
-                    if let action = page.answer.action, !page.answer.headline.hasPrefix("None of") { #expect(level.sentence == action) }
                 }
                 for result in page.checks[verdict.id]!.targets {
                     guard let fact = facts["\(name).target.\(result.target.id)"] else { continue }
@@ -126,23 +125,23 @@ import Testing
         }
     }
 
-    /// What puts one ahead of the next is what the page gives as the reason, and no sentence is said of the wrong copy.
+    /// What puts one ahead of the next is what the copies are ranked by, and no sentence is said of the wrong copy.
     @Test func pairsAgreeWithTheOrder() throws {
-        var seen: Set<BuildReason> = []
+        var seen: Set<String> = []
         for page in try Self.pages() {
             let facts = page.facts(), names = page.input.names, placed = page.recommendation.verdicts.filter { $0.place != nil }
             for (a, b) in zip(placed, placed.dropFirst()) where facts.copies.contains(names[a.id]!) && facts.copies.contains(names[b.id]!) {
                 let fact = try #require(facts["pair.\(names[a.id]!)>\(names[b.id]!)"])
                 #expect(facts["pair.\(names[b.id]!)>\(names[a.id]!)"] == nil && fact.subject == names[a.id])
-                if a.place == b.place { #expect(fact.sentence.hasPrefix("Tied with ")); seen.insert(.tied); continue }
-                let reason = try #require([BuildReason.aheadByBuild, .aheadByWins, .aheadByStatProduct].first { a.reasons.contains($0) } ?? (a.reasons.contains(.tied) ? .tied : nil))
-                if reason == .tied { continue }  // tied with the one before
-                seen.insert(reason)
-                #expect(fact.sentence.contains(reason == .aheadByBuild ? " by build: " : reason == .aheadByWins ? " by wins: " : " only by IV rank"))
-                if let mine = a.record?.wins, let its = b.record?.wins, its > mine { #expect(fact.sentence.contains("\(its - mine) more win")) }
+                let expected = a.copy.ivs == b.copy.ivs ? "Has the same IVs as " : a.place == b.place ? "Tied with "
+                    : a.score?.rank != b.score?.rank ? " by average score: " : a.record != nil ? " by wins: " : " by IV rank: "
+                #expect(fact.sentence.contains(expected), "\(fact.sentence)")
+                seen.insert(expected)
+                if let mine = a.record?.wins, let its = b.record?.wins, its > mine { #expect(fact.sentence.contains(" wins \(its - mine) more.")) }
+                #expect(!fact.sentence.contains("build"))
             }
         }
-        #expect(seen == [.aheadByBuild, .aheadByWins, .aheadByStatProduct, .tied])
+        #expect(seen.isSuperset(of: ["Has the same IVs as ", " by average score: ", " by IV rank: "]), "\(seen)")
     }
 
     @Test func matchupsAreThoseOfCompare() throws {
@@ -364,23 +363,16 @@ import Testing
             : question.hasPrefix("which should") ? page.facts()["headline.cost"]?.sentence : nil))
     }
 
-    /// Who is short on stardust hears both prices at once, and never that a copy in no build should be built.
+    /// Who is short on stardust hears the price at once, and which copy needs nothing.
     @Test func headlineWithTheCost() throws {
-        let primary = bundledBuilds.builds(for: SpeciesID(rawValue: "azumarill"), in: .great)!.presets[.allShields]!.builds[0].best.ivs.text
         let question = "Which should I power up first if I'm short on stardust?"
-        let page = try Self.page("azumarill", copies: ["\(primary)@20", "12/10/9@38"]), facts = page.facts(), answer = page.ask(question)
-        func dust(_ ivs: String) throws -> String {
-            let verdict = try #require(page.recommendation.verdicts.first { $0.copy.ivs.text == ivs })
-            return PowerUpCost.grouped(PowerUpCost(from: verdict.copy.level!, to: verdict.built!.level)!.stardust)
-        }
-        #expect(answer.title == "First choice: \(primary). It takes \(try dust(primary)) stardust to its level. The cheapest is 12/10/9, for \(try dust("12/10/9")).")
-        #expect(answer.title == facts["headline.cost"]?.sentence && !answer.facts.contains { $0.id == "headline" })
-        #expect(answer.facts.contains { $0.id == "\(primary).targets" } && answer.caveats.contains { $0.id == "caveat.cost" })
-        #expect(try Self.page("azumarill", copies: ["\(primary)@38", "12/10/9@20"]).ask(question).title!.hasSuffix(" stardust to its level. None costs less."))
-        let outside = try Self.page("azumarill", copies: ["15/0/14@20", "12/10/9@38"])
-        #expect(outside.ask(question).title == outside.answer.headline && outside.facts()["headline.cost"] == nil)
-        let unsure = try Self.page("azumarill", copies: ["\(primary)@nan", "12/10/9@38", "5/5/5@10"]).ask(question)
-        #expect(unsure.title!.hasSuffix(", if it still fits."))
+        let page = try Self.page("azumarill", dive: dive(Fixture.azumarill), copies: ["0/15/15@20", "12/10/9@39.5"]), answer = page.ask(question)
+        let first = page.recommendation.verdicts[0].copy.ivs.text
+        #expect(answer.title == page.answer.headline + " " + page.answer[.cost]!.spoken && !answer.facts.contains { $0.id == "headline" })
+        #expect(answer.facts.contains { $0.id == "\(first).targets" } && answer.caveats.contains { $0.id == "caveat.cost" })
+        #expect(first != "0/15/15" || answer.facts.contains { $0.id == "ready" })
+        let unsure = try Self.page("azumarill", copies: ["0/15/15@nan", "12/10/9@38", "5/5/5@10"]).ask(question)
+        #expect(unsure.title!.contains("0/15/15, if it still fits. Its level is unknown."), "\(unsure.title!)")
     }
 
     /// Every question that the app proposes has an answer.

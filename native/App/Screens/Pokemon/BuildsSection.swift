@@ -47,7 +47,7 @@ private struct RegionCard: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(region.title).typeRole(.rowName).foregroundStyle(.ink)
                 Text(members.isEmpty ? "None of your copies is in it."
-                     : "Yours in it: \(members.map(\.copy.ivs.text).joined(separator: ", "))")
+                     : "Yours in it: \(names(members.map(\.copy.ivs)))")
                     .typeRole(.body).foregroundStyle(members.isEmpty ? .inkSoft : .ink)
                 if let pills = region.pills { StatPills(pills, spoken: region.plainRule) } else { Text(region.plainRule).typeRole(.detail).foregroundStyle(.ink) }
                 if let caveat = region.plainCaveat { Text(caveat).typeRole(.detail).foregroundStyle(.ink) }
@@ -62,6 +62,11 @@ private struct RegionCard: View {
             .padding(.bottom, -Spacing.m)  // the button has room of its own
         }
         .card()
+    }
+
+    /// The first few of many, in the order of the list. "0/14/6, 1/15/8 and 26 more"
+    private func names(_ ivs: [IVs]) -> String {
+        ivs.count > 7 ? ivs.prefix(6).map(\.text).joined(separator: ", ") + " and \(ivs.count - 6) more" : ivs.map(\.text).joined(separator: ", ")
     }
 }
 

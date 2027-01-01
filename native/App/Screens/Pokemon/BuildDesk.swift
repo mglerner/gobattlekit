@@ -7,8 +7,15 @@ struct PokemonFacts: Sendable {
     /// Nil if none are published, or if they are withheld.
     let builds: SpeciesBuilds?
     let vintage: BuildVintage?
-    /// The copies in the order worth building, for each preset.
-    let recommendations: [BuildPreset: BuildRecommendation]
+    /// The copies in order, for each preset, and the facts of every IV spread among them.
+    let ranking: CopyRanking
+    /// The page's answer. Empty without copies.
+    let answers: [BuildPreset: BuildAnswer]
+    let words: [BuildPreset: BuildWords]
+    /// The copies by build. Empty without builds.
+    let sections: [BuildPreset: [CopySection]]
+    /// What `verdict` says of each copy, by id.
+    let checks: [String: CopyVerdict]
     /// Why there are no wins. Nil if they are counted.
     let missing: MissingWins?
     /// Of the dive, for a link to the site. Empty without one.
@@ -24,14 +31,7 @@ struct PokemonFacts: Sendable {
     /// The app works with newer game data than the simulations did, though nothing here changed as far as is known.
     let isOlder: Bool
 
-    /// The page's answer. Nil without copies.
-    func answer(_ preset: BuildPreset) -> BuildAnswer? {
-        recommendations[preset].flatMap {
-            BuildAnswer($0, species: verdict.species.name, league: verdict.league, checks: checks, advice: advice, isWithheld: missing == .gameDataChanged)
-        }
-    }
-
-    var checks: [String: CopyVerdict] { Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) }) }
+    var recommendations: [BuildPreset: BuildRecommendation] { ranking.orders }
 }
 
 /// Where one copy stands on the page of a species it can be built as.
@@ -81,13 +81,14 @@ actor BuildDesk {
         let id: SpeciesID
         let league: League
         let copies: [DiveCopy]
+        let states: [String: CopyState]
         /// The dive's file, or nothing.
         let dive: String?
         let isWithheld: Bool
         let gameData: String
     }
     private struct Answer {
-        let recommendations: [BuildPreset: BuildRecommendation]
+        let ranking: CopyRanking
         let opponents: [MetaExplorerLink.Pokemon]
         let missing: MissingWins?
         let changed: [String]
@@ -127,7 +128,9 @@ actor BuildDesk {
         let hash = bundled?.vintage.stamps.gamemasterHash ?? ""
         var changed = known.map { question.simulated.affects(id, $0.moveset, simulatedWith: hash) } == true ? [verdict.species.name] : []
         // In the order of `verdict`, which is by rank, so that ties are listed the same way every time.
-        let copies = verdict.copies.map(\.diveCopy)
+        let copies = verdict.copies.map(\.diveCopy), checks = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) })
+        let advice = checks.mapValues { question.engine.powerUpAdvice(for: $0.copy.pokemon, as: id, hasBuilds: known != nil) }
+        let states = Dictionary(uniqueKeysWithValues: checks.map { ($0, CopyState($1, advice[$0])) })
 
         var dive: ProvidedDive?
         var missing: MissingWins?
@@ -137,15 +140,18 @@ actor BuildDesk {
         }
         if !changed.isEmpty { (dive, missing) = (nil, .gameDataChanged) }
 
-        let key = Key(id: id, league: league, copies: copies, dive: dive?.id, isWithheld: !changed.isEmpty,
+        let key = Key(id: id, league: league, copies: copies, states: states, dive: dive?.id, isWithheld: !changed.isEmpty,
                       gameData: question.simulated.currentHash)
         let answer: Answer
         if let known = answers.first(where: { $0.key == key })?.answer {
             answer = known
         } else {
-            var core: DiveCore?
+            var core: DiveCore?, averages: DiveAverages?
             if let dive {
-                do { core = try await dive.load() } catch { missing = .unreadable }
+                do {
+                    core = try await dive.load()
+                    averages = dive.averages()
+                } catch { missing = .unreadable }
             }
             // The builds rest on the battles against all of the opponents.
             if let core {
@@ -154,24 +160,25 @@ actor BuildDesk {
             }
             if !changed.isEmpty { core = nil }
             let builds = changed.isEmpty ? known : nil
-            var recommendations: [BuildPreset: BuildRecommendation] = [:]
-            for preset in BuildPreset.allCases {
-                recommendations[preset] = BuildRecommendation(copies, as: id, in: league, preset: preset, builds: builds,
-                                                              vintage: bundled?.vintage, dive: core, species: question.species)
-            }
-            if case .refused = recommendations[.allShields]?.diveUse { missing = .notWithBuilds }
-            answer = Answer(recommendations: recommendations,
+            guard let ranking = CopyRanking(copies, states, as: id, in: league, builds: builds, vintage: bundled?.vintage, dive: core, averages: averages,
+                                            species: question.species) else { return nil }
+            if case .refused = ranking.diveUse { missing = .notWithBuilds }
+            answer = Answer(ranking: ranking,
                             opponents: core?.opponents.map { .init(species: $0.species, isShadow: $0.isShadow) } ?? [],
                             missing: missing, changed: changed)
             answers.append((key, answer))
             if answers.count > Self.kept { answers.removeFirst() }
         }
+        let builds = answer.changed.isEmpty ? known : nil, name = verdict.species.name
+        if dive != nil { missing = answer.missing }
         return PokemonFacts(
-            verdict: verdict, builds: answer.changed.isEmpty ? known : nil, vintage: bundled?.vintage, recommendations: answer.recommendations,
-            missing: dive == nil ? missing : answer.missing, opponents: answer.opponents,
-            advice: Dictionary(uniqueKeysWithValues: verdict.copies.map {
-                ($0.id.uuidString, question.engine.powerUpAdvice(for: $0.copy.pokemon, as: id, hasBuilds: known != nil))
-            }),
+            verdict: verdict, builds: builds, vintage: bundled?.vintage, ranking: answer.ranking,
+            answers: answer.ranking.orders.compactMapValues {
+                BuildAnswer($0, species: name, league: league, checks: checks, advice: advice, isWithheld: missing == .gameDataChanged)
+            },
+            words: answer.ranking.orders.mapValues { BuildWords($0, species: name, league: league, checks: checks, advice: advice) },
+            sections: builds.map { builds in answer.ranking.orders.mapValues { $0.sections(builds) } } ?? [:],
+            checks: checks, missing: missing, opponents: answer.opponents, advice: advice,
             evolvesInto: bundled?.buildable(from: id, in: league, species: question.species)
                 .filter { $0 != id }.compactMap { question.species[$0] } ?? [],
             forms: question.engine.temporaryForms(of: id).filter { bundled?.builds(for: $0.id, in: league) != nil },
@@ -205,12 +212,10 @@ actor BuildDesk {
 
     /// For Check, with the copy already in the question's box. Nil where the page would give it no place.
     func place(of copy: OwnedCopy.ID, _ question: Question, _ state: DiveState, preset: BuildPreset) async -> PagePlace? {
-        guard let facts = await facts(question, state), let recommendation = facts.recommendations[preset],
+        guard let facts = await facts(question, state), let recommendation = facts.recommendations[preset], let words = facts.words[preset],
               let verdict = recommendation.verdicts.first(where: { $0.id == copy.uuidString }) else { return nil }
-        let words = BuildWords(recommendation, species: facts.verdict.species.name, league: question.league, checks: facts.checks, advice: facts.advice)
         guard verdict.place != nil else { return nil }
-        let rivals = recommendation.verdicts.count { $0.place != nil && $0.placement?.tier == verdict.placement?.tier }
-        let isSure = facts.missing != .notOnPhone || rivals == 1
+        let isSure = recommendation.isFirstSure(facts.missing)
         return PagePlace(placement: verdict.placement, sentence: isSure ? words.placeOnPage(verdict) : nil, figure: isSure ? words.placeFigure(verdict) : nil,
                          savedSentence: isSure ? words.placeOnPage(verdict, isSaved: true) : nil)
     }
@@ -335,7 +340,7 @@ final class BoxAnswers {
         guard model.isSettled, asked == model.results?.id else { return }
         if results != asked { (rows, groups, results) = ([:], [:], asked) }
         for (preset, recommendation) in facts.recommendations {
-            rows[Key(id: facts.verdict.id, preset: preset)] = facts.answer(preset)?.row(recommendation, missing: facts.missing)
+            rows[Key(id: facts.verdict.id, preset: preset)] = facts.answers[preset]?.row(recommendation, missing: facts.missing)
         }
     }
 }

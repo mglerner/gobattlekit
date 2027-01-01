@@ -58,13 +58,40 @@ public struct PowerUpCost: Hashable, Sendable {
     public var isNothing: Bool { stardust == 0 }
 
     /// "225,000 stardust, 248 candy and 80 XL candy"
-    public var text: String {
-        let parts = [Self.grouped(stardust) + " stardust", candy > 0 ? "\(candy) candy" : nil, xlCandy > 0 ? "\(xlCandy) XL candy" : nil].compactMap(\.self)
-        return CopyVerdict.list(parts).replacing(", and ", with: " and ")
+    public var text: String { CopyVerdict.list(parts).replacing(", and ", with: " and ") }
+
+    var parts: [String] {
+        [Self.grouped(stardust) + " stardust", candy > 0 ? "\(candy) candy" : nil, xlCandy > 0 ? "\(xlCandy) XL candy" : nil].compactMap(\.self)
     }
 
     static func grouped(_ number: Int) -> String {
         let digits = String(number)
         return digits.enumerated().map { ($0.offset > 0 && (digits.count - $0.offset) % 3 == 0 ? "," : "") + String($0.element) }.joined()
+    }
+}
+
+/// What a cost leaves out.
+public enum CostNotes {
+    static func unknowns(_ species: Species) -> String {
+        species.isShadow ? "One that is your best buddy now costs more than this. The app does not know whether it is."
+            : "A purified one costs about a tenth less than this, and one that is your best buddy now costs more. The app knows neither."
+    }
+    static let lucky = "A lucky one costs half the stardust. The app does not know whether one that was typed in is lucky."
+    static func lastLevel(_ level: Double) -> String { "The last level, to \(levelText(level)), cannot be paid for: only your best buddy gets it." }
+    static func evolving(_ from: String? = nil) -> String { "Evolving\(from.map { " from \($0)" } ?? "") costs candy too, which is not counted." }
+    static func form(_ form: TemporaryForm) -> String { "The \(form.noun) itself costs \(form.isPrimal ? "Primal" : "Mega") Energy, which is not counted." }
+
+    /// Under a list of copies with what they cost, each once. Empty if no cost is shown.
+    /// - Parameter typedIn: The ids of the copies that the player typed in.
+    public static func all(_ order: BuildRecommendation, _ page: SpeciesVerdict, typedIn: Set<String>) -> [String] {
+        let paid = order.verdicts.filter { $0.cost?.isNothing == false }, species = page.species
+        guard !paid.isEmpty else { return [] }
+        return [
+            unknowns(species),
+            !species.isShadow && paid.contains { typedIn.contains($0.id) } ? lucky : nil,
+            paid.first { $0.built!.level > PowerUpCost.maxLevel }.map { lastLevel($0.built!.level) },
+            paid.contains(where: \.hasToEvolve) ? evolving() : nil,
+            species.temporary.map(form),
+        ].compactMap(\.self)
     }
 }

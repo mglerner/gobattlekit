@@ -1,4 +1,4 @@
-import BattleCore
+@testable import BattleCore
 import Foundation
 import Testing
 
@@ -78,6 +78,13 @@ import Testing
                                                           builds: bundledBuilds.builds(for: id, in: .great), vintage: bundledBuilds.vintage,
                                                           dive: core, species: table))
             #expect(result.verdicts[0].record?.total == averages.mean(of: ivs, preset)?.battles, "\(preset)")
+            // The place among all spreads.
+            let ranks = try #require(averages.ranks(preset)), sums = IVs.all.map { averages.mean(of: $0, preset)!.sum }
+            for ivs in stride(from: 0, to: 4096, by: 65).map({ IVs.all[$0] }) {
+                let mean = averages.mean(of: ivs, preset)!
+                #expect(ranks.rank(of: mean) == 1 + sums.count { $0 > mean.sum })
+            }
+            #expect(sums.max().map { most in ranks.rank(of: DiveMean(sum: most, battles: 1)) } == 1)
         }
     }
 
