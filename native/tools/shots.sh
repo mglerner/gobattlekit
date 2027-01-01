@@ -84,6 +84,26 @@ shot pokemon-ultra-copies -fixture builds -route pokemon:talonflame -league ultr
 shot pokemon-ultra-builds -fixture builds -route pokemon:talonflame -league ultra -scroll 2000
 shot pokemon-master     -fixture builds -route pokemon:florges -league master
 shot pokemon-evolves    -fixture builds -route pokemon:wooper
+# One copy, two, 27 and 620, and the list by build.
+shot pokemon-many-one   -fixture many -route pokemon:lapras
+shot pokemon-many-two   -fixture many -route pokemon:azumarill
+both pokemon-many       -fixture many -route pokemon:sableye
+shot pokemon-many-list  -fixture many -route pokemon:sableye -scroll 1500
+shot pokemon-many-AX    -fixture many -route pokemon:sableye -scroll 3000 -textSize AX5
+both pokemon-many-builds -fixture many -route pokemon:sableye -order build -scroll 620
+shot pokemon-many-builds-AX -fixture many -route pokemon:sableye -order build -scroll 3000 -textSize AX5
+both pokemon-hundreds   -fixture many -route pokemon:tinkaton
+shot pokemon-hundreds-list -fixture many -route pokemon:tinkaton -scroll 1900
+shot pokemon-hundreds-all -fixture many -route pokemon:tinkaton -openCopy 11/8/8 -scroll 20000
+shot pokemon-hundreds-builds -fixture many -route pokemon:tinkaton -order build -scroll 1800
+shot pokemon-hundreds-ultra -fixture many -route pokemon:tinkaton -league ultra
+# The open row: the average score for every number of shields.
+both pokemon-shields    -fixture builds -route pokemon:sableye_mega -scroll 850
+shot pokemon-shields-even -fixture builds -route pokemon:sableye_mega -preset even -scroll 850
+shot pokemon-shields-AX -fixture builds -route pokemon:sableye_mega -scroll 5600 -textSize AX5
+# Wins without average scores, and a tie by them.
+both pokemon-winsonly   -fixture builds -route pokemon:sableye_mega -dive noAverages
+shot pokemon-tie-wins   -fixture builds -route pokemon:azumarill -dive noAverages -preset one_one
 # A Mega form: its copies are the plain Sableye, some of them over 1500 CP as the Mega, which the game lowers.
 both pokemon-mega       -fixture builds -route pokemon:sableye_mega
 shot pokemon-mega-AX    -fixture builds -route pokemon:sableye_mega -textSize AX5
