@@ -106,7 +106,7 @@ import Testing
         }
         #expect(tiers == Set(BuildTier.allCases) && kinds.isSuperset(of: [.score, .wins, .ivRank, .moreWins, .which, .cost, .ready, .shields]), "\(kinds)")
         #expect(headlines.isSuperset(of: ["Use ", "Top score", "Most wins", "First by IV rank", "Tied", "Your one copy"]), "\(headlines)")
-        #expect(reasons.isSuperset(of: [.tied, .needsPowerUp, .levelUnknown, .tooHighForLeague, .inBuild, .inWideBuildOnly, .inFamilyOnly, .inNoBuild]))
+        #expect(reasons.isSuperset(of: [.tied, .needsPowerUp, .levelUnknown, .tooHighForLeague, .inBuild, .notInBuild]))
     }
 
     /// A copy in no build comes before one in Build 1 if it scores higher, and without scores if it wins more. Then rank.

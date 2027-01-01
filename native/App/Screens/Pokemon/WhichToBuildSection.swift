@@ -12,7 +12,7 @@ struct WhichToBuildSection: View {
     /// The copies picked for comparing, by id. Nil while the player is not picking.
     @Binding var picked: [String]?
     @Environment(AppModel.self) private var model
-    /// Those whose row the player opened or closed. The first is open to begin with.
+    /// Those whose row the player opened or closed, by `rowID`. The first is open to begin with.
     @State private var toggled: Set<String> = []
     @State private var showsAll = false
     /// The sections by build that are shown whole.
@@ -68,7 +68,7 @@ struct WhichToBuildSection: View {
 
     /// Of what the page shows.
     private var glosses: [String] {
-        (recommendation.mode == .score ? [Gloss.score, Gloss.scoreRank] : []) + [Gloss.ivRank] + (facts.builds == nil ? [] : [Gloss.build])
+        (recommendation.mode == .score ? [Gloss.score, Gloss.scoreRank] : []) + [Gloss.ivRank] + (facts.builds == nil ? [] : [Gloss.builds])
     }
 
     // MARK: Wins that are not there
@@ -123,23 +123,31 @@ struct WhichToBuildSection: View {
         #endif
     }
 
-    /// - Parameter shown: In order. One that has the IVs of the one before it says only that.
-    @ViewBuilder private func rows(_ shown: [BuildRecommendation.Verdict]) -> some View {
+    /// - Parameters:
+    ///   - shown: In order. One that has the IVs of the one before it says only that.
+    ///   - section: The build that they are listed under. A copy can be under several, each time with a row of its own.
+    @ViewBuilder private func rows(_ shown: [BuildRecommendation.Verdict], in section: CopySection? = nil) -> some View {
         // Hundreds are made only when they come on screen. Fewer are all there at once, so that VoiceOver finds them.
         if shown.count > 30 {
-            LazyVStack(alignment: .leading, spacing: Spacing.s) { each(shown) }
+            LazyVStack(alignment: .leading, spacing: Spacing.s) { each(shown, section) }
         } else {
-            each(shown)
+            each(shown, section)
         }
     }
 
-    private func each(_ shown: [BuildRecommendation.Verdict]) -> some View {
-        ForEach(Array(shown.enumerated()), id: \.element.id) { index, verdict in
+    private func rowID(_ verdict: BuildRecommendation.Verdict, _ section: CopySection?) -> String { (section.map { $0.id + " " } ?? "") + verdict.id }
+
+    private func each(_ shown: [BuildRecommendation.Verdict], _ section: CopySection?) -> some View {
+        // The first copy is open where it is listed first.
+        let sections = facts.sections[recommendation.preset] ?? [], first = recommendation.verdicts.first
+        let opens = section == nil || section?.id == sections.first { $0.copies.contains { $0.id == first?.id } }?.id
+        return ForEach(Array(shown.enumerated()), id: \.element.id) { index, verdict in
+            let id = rowID(verdict, section)
             let isSame = index > 0 && verdict.place != nil && shown[index - 1].copy.ivs == verdict.copy.ivs && picked == nil
             CopyRow(verdict: verdict, check: facts.checks[verdict.id], words: words, missing: facts.missing, page: facts.verdict,
                     spread: facts.ranking.spreads[verdict.copy.ivs], isSame: isSame,
-                    isOpen: toggled.contains(verdict.id) != (verdict.id == recommendation.verdicts.first?.id), pick: pick(verdict)) {
-                if picked != nil { toggle(verdict) } else { toggled.formSymmetricDifference([verdict.id]) }
+                    isOpen: toggled.contains(id) != (opens && verdict.id == first?.id), pick: pick(verdict)) {
+                if picked != nil { toggle(verdict) } else { toggled.formSymmetricDifference([id]) }
             }
             .contextMenu {
                 if canCompare, verdict.place != nil, recommendation.verdicts.count > 1 {
@@ -158,7 +166,7 @@ struct WhichToBuildSection: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("pokemon.section.\(section.title)")
-            rows(isWhole ? section.copies : Array(section.copies.prefix(Self.sectionCount)))
+            rows(isWhole ? section.copies : Array(section.copies.prefix(Self.sectionCount)), in: section)
             if !isWhole {
                 Button("Show all \(count)") { wholeSections.insert(section.id) }
                     .buttonStyle(.inline)
@@ -283,7 +291,7 @@ private struct AnswerCard: View {
 
     @ViewBuilder private func headline(_ none: String, lines: Int?) -> some View {
         Text((answer?.headline ?? none).tidy).typeRole(.hero).lineLimit(lines)
-        if let placement = answer?.placement { BuildChip(placement: placement, isOnHero: true) }
+        if let chip = answer?.placement?.chip { BuildChip(text: chip, isOnHero: true) }
     }
 }
 
@@ -477,7 +485,7 @@ private struct CopyRow: View {
             Text("Same IVs").typeRole(.rowName).foregroundStyle(.ink).accessibilityLabel("\(verdict.copy.ivs.text), the same IVs")
         } else {
             Text(verdict.copy.ivs.text).typeRole(.figure).foregroundStyle(.ink)
-            if verdict.place != nil, let placement = verdict.placement { BuildChip(placement: placement) }
+            if verdict.place != nil, let chip = verdict.placement?.chip { BuildChip(text: chip) }
         }
     }
 
@@ -520,7 +528,7 @@ private struct CopyRow: View {
         check.map { .init(met: $0.metCount, possible: $0.possibleCount, of: $0.targets.count) } ?? .unchecked
     }
 
-    /// What only the open row says: "Near Build 1 (not a build). Ties 5 battles."
+    /// What only the open row says: "Not in a build. Ties 5 battles."
     private var note: String? {
         let ties = verdict.record?.ties ?? 0
         let parts = [verdict.place == nil ? nil : verdict.placement?.note, ties > 0 ? "Ties \(ties) \(ties == 1 ? "battle" : "battles")." : nil].compactMap(\.self)
@@ -562,25 +570,18 @@ struct RankTile: View {
     }
 }
 
-/// The build that a spread is in, solid, or that it is in none. No mark, because it is not a target met.
+/// The builds that a spread is in. No mark, because it is not a target met.
 struct BuildChip: View {
-    let placement: BuildPlacement
+    /// "Build 1, 3"
+    let text: String
     /// White on the card's color.
     var isOnHero = false
 
     var body: some View {
-        let isBuild = placement.tier.isBuild
-        Text(placement.chip).typeRole(.chip).fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(isOnHero ? isBuild ? Color(white: 0.1) : .white : isBuild ? .onBrand : .inkSoft)
+        Text(text).typeRole(.chip).fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(isOnHero ? Color(white: 0.1) : .onBrand)
             .padding(.horizontal, 10).padding(.vertical, 4)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)  // a capsule cuts into two lines of large text
-                if isBuild {
-                    shape.fill(isOnHero ? .white : .brand)
-                } else {
-                    shape.fill(isOnHero ? .black.opacity(0.22) : .well)
-                }
-            }
+            .background(isOnHero ? .white : .brand, in: .rect(cornerRadius: Radius.tile, style: .continuous))  // a capsule cuts into two lines of large text
     }
 }
 
@@ -592,7 +593,7 @@ private struct CopyDetails: View {
     let page: SpeciesVerdict
     let spread: SpreadFacts?
     let preset: BuildPreset
-    /// "Near Build 1 (not a build). Ties 5 battles."
+    /// "Not in a build. Ties 5 battles."
     let note: String?
 
     var body: some View {

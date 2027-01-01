@@ -130,7 +130,7 @@ final class BuildTests: XCTestCase {
     /// A Sableye counts for its Mega form too, with the CP that it has as that. A shadow does not.
     func testMegaListsThePlainCopies() {
         var app = launch("-fixture", "builds", "-route", "pokemon:sableye_mega")
-        let answer = expect("pokemon.answer", contains: "Top score: 14/3/8. In no build.", in: app).label
+        let answer = expect("pokemon.answer", contains: "Top score: 14/3/8.", in: app).label
         XCTAssertFalse(answer.contains("You have no"), answer)
         expect("pokemon.form", contains: "keeps IVs and level", in: app)
         expect("pokemon.form", contains: "this app assumes to the highest level that fits", in: app)
@@ -238,7 +238,7 @@ final class BuildTests: XCTestCase {
         keep("two copies picked", of: app)
         expect("pokemon.pick.compare", contains: "Compare 2 copies", in: app).tap()
         expect("compare.copy.0/14/6", contains: "wins", in: app)
-        expect("compare.copy.0/13/0", contains: "In no build", in: app)
+        XCTAssertFalse(expect("compare.copy.0/13/0", contains: "wins", in: app).label.contains("In Build"))
     }
 
     /// Every state says what it is and never fills in for what is missing.
@@ -260,7 +260,7 @@ final class BuildTests: XCTestCase {
         XCTAssertFalse(element("pokemon.answer", in: app).label.contains("Build 1"))
 
         app = launch("-fixture", "builds", "-route", "pokemon:clodsire")
-        expect("pokemon.answer", contains: "In no build.", in: app)
+        XCTAssertFalse(expect("pokemon.answer", in: app).label.contains("Build"))
 
         // Wins without average scores.
         app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "noAverages")

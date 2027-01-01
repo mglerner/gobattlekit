@@ -161,8 +161,16 @@ struct OrderedPage {
             check(order.isTie || facts["headline.cost"]?.sentence == answer[.cost].map { "\(answer.headline) \($0.spoken)" }, "Ask: cost")
         }
 
-        // The list: each copy is in one section, and what the card names is not folded away.
-        if let builds { check(order.sections(builds).flatMap(\.copies).count == usable.count, "sections") }
+        // The list: by build, a copy is under every build that it is in, and under "Not in a build" if there is none. What the card names
+        // is not folded away.
+        if let builds = builds?.presets[preset], let page = self.builds, !usable.isEmpty {
+            let sections = order.sections(page)
+            for build in builds.proper {
+                let copies = sections.first { $0.title == build.region.title }?.copies.map(\.id)
+                check(copies == usable.filter { build.region.spreads.contains($0.copy.ivs) }.map(\.id), "the copies in \(build.region.title)")
+            }
+            check(sections.filter { !$0.isBuild }.flatMap(\.copies).map(\.id) == usable.filter { copy in !builds.proper.contains { $0.region.spreads.contains(copy.copy.ivs) } }.map(\.id), "not in a build")
+        }
         let short = Set(order.shortList.map(\.copy.ivs))
         for other in Set(usable.map(\.copy.ivs)) where answer[.moreWins]?.spoken.contains("\(shown(other)) wins ") == true {
             check(short.contains(other), "\(other.text) is named and folded away")

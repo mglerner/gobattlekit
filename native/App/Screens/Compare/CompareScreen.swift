@@ -312,13 +312,13 @@ private struct CopyRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([copy.ivText, copy.nowLine, placement?.chip, wins ?? tooHigh, record == nil ? nil : spread.map { "IV rank \($0.rank). \(statsText($0.stats))" }]
+        .accessibilityLabel([copy.ivText, copy.nowLine, placement?.chip.map { "In \($0)" }, wins ?? tooHigh, record == nil ? nil : spread.map { "IV rank \($0.rank). \(statsText($0.stats))" }]
             .compactMap(\.self).joined(separator: ". "))
         .accessibilityIdentifier("compare.copy.\(copy.ivText)")
     }
 
     @ViewBuilder private func detail(_ rank: Int, _ placement: BuildPlacement?) -> some View {
-        if let placement { BuildChip(placement: placement) }
+        if let chip = placement?.chip { BuildChip(text: chip) }
         Text(verbatim: "IV rank \(rank)").typeRole(.detail).foregroundStyle(.inkSoft)
     }
 }

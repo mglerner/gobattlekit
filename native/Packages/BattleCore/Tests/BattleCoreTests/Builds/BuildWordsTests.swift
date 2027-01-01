@@ -68,14 +68,14 @@ import Testing
         let (dive, averages) = try Self.mega.get(), copies = ["Sableye 0/14/11@51", "Sableye 1/14/14@40", "Sableye 14/3/8@25", "Sableye 4/15/14@20"]
         let page = try make("sableye_mega", dive: dive, averages: averages, copies: copies), card = try #require(page.answer)
         #expect(card.spoken == """
-            Of your 4 copies, all shields. Top score: 14/3/8. In no build. Average score 525.9, number 216 of 4096 IV spreads. \
+            Of your 4 copies, all shields. Top score: 14/3/8. Average score 525.9, number 216 of 4096 IV spreads. \
             Wins 330 of 603 simulated battles and ties 3. Now Sableye, 981 CP, level 25. Level 25 to 28.5, for 1495 CP as Sableye (Mega): 29,500 stardust and 26 candy. \
             No power-up: 0/14/11 (1501 CP now), score rank 669, 4 fewer wins. The top changes with shields. 1v1: 0/14/11 (1501 CP now). It misses all 4 targets.
             """)
         #expect(card.rows.map { "\($0.label): \($0.value)" } == ["Score: 525.9 avg, #216 of 4096", "Wins: 330 of 603", "Now: Sableye, 981 CP, level 25", "Cost: Level 25 to 28.5: 29,500 stardust, 26 candy",
                                                                 "No power-up: 0/14/11 (1501 CP now): #669, 4 fewer wins", "Other shields: 1v1: 0/14/11 (1501 CP now)."])
         let wins = try #require(try make("sableye_mega", dive: dive, copies: copies).answer)
-        #expect(wins.eyebrow == "Of your 4 copies, all shields" && wins.headline == "Most wins: 14/3/8." && wins.placement?.chip == "In no build")
+        #expect(wins.eyebrow == "Of your 4 copies, all shields" && wins.headline == "Most wins: 14/3/8." && wins.placement != nil && wins.placement?.chip == nil)
         #expect(wins.rows.map { "\($0.label): \($0.value)" } == ["Wins: 330 of 603", "Now: Sableye, 981 CP, level 25", "Cost: Level 25 to 28.5: 29,500 stardust, 26 candy",
                                                                 "No power-up: 0/14/11 (1501 CP now): 4 fewer wins", "Other shields: 1v1: 0/14/11 (1501 CP now)."])
         #expect(wins[.cost]!.spoken == "Level 25 to 28.5, for 1495 CP as Sableye (Mega): 29,500 stardust and 26 candy.")
@@ -113,23 +113,23 @@ import Testing
         let a = try make("medicham", copies: [primary, wide, bulk, outside])
         #expect(a.words.text(.inBuild, about: a[primary]) == "It is in Build 1 (all shields).")
         #expect(a.words.text(.inBuild, about: a[bulk]) == "It is in Build 3 (all shields).")
-        #expect(a.words.text(.inWideBuildOnly, about: a[wide])
-                == "It is in no build, but shares some of Build 1's wins (all shields).")
-        #expect(a[wide].placement!.note == "Near Build 1 (not a build).")
-        #expect([primary, bulk, outside].allSatisfy { a[$0].placement!.note == nil })
+        // A region around a build is not one, and nothing says "near".
+        for none in [wide, outside] {
+            #expect(a.words.text(.notInBuild, about: a[none]) == "It is not in a build (all shields).")
+            #expect(a[none].placement!.note == "Not in a build.")
+        }
+        #expect([primary, bulk].allSatisfy { a[$0].placement!.note == nil })
         let page = try #require(buildPages.first { $0.builds.presets[.allShields]?.families.isEmpty == false && $0.league == .great })
-        #expect(a.words.text(.inNoBuild, about: a[outside]) == "It is in no build (all shields).")
         #expect(a.words.text(.inBuild, about: a[outside]) == nil)  // never what is not so
         #expect([primary, wide, bulk, outside].map { a[$0].placement!.chip }
-                == ["Build 1", "In no build", "Build 3", "In no build"])
+                == ["Build 1", nil, "Build 3", nil])
         let even = try make("medicham", .great, .evenShields, copies: [try spread(.primary, of: "medicham", .great, .evenShields)])
-        #expect(even.words.text(.inBuild, about: even.recommendation.verdicts[0]) == "It is in Build 1 (even shields).")
-        #expect(even.answer!.spokenTitle.hasSuffix(" In Build 1."))
+        #expect(even.words.text(.inBuild, about: even.recommendation.verdicts[0])!.contains(/^It is in Build 1( and Build \d)* \(even shields\)\.$/))
+        #expect(even.answer!.spokenTitle.contains(/\ In Build 1(, \d)*\.$/))
 
         let member = try make(page.id.rawValue, copies: [try spread(.family, of: page.id.rawValue)])
-        let text = try #require(member.words.text(.inFamilyOnly, about: member.recommendation.verdicts[0]))
-        #expect(text.hasPrefix("It is in no build (all shields). Its IVs are similar to "))
-        #expect(member.answer!.spokenTitle.hasSuffix(" In no build.") && member.recommendation.verdicts[0].placement!.note!.contains(/^Similar to .* \(not a build\)\.$/))
+        #expect(member.words.text(.notInBuild, about: member.recommendation.verdicts[0]) == "It is not in a build (all shields).")
+        #expect(!member.answer!.spokenTitle.contains("uild"))
 
         let none = try make("baxcalibur", .ultra, copies: ["1/15/15", "15/15/15"])
         #expect(none.words.text(.noBuildsKnown, about: none["1/15/15"]) == "The app has no builds for Baxcalibur in Ultra League.")
@@ -370,8 +370,14 @@ import Testing
             let sections = two.recommendation.sections(page.builds)
             #expect(sections.filter(\.isBuild).map(\.title) == builds.builds.filter { $0.role != .wide }.map(\.region.title), "\(page.id)")
             #expect(sections.allSatisfy { ($0.promise != nil) == $0.isBuild && ($0.isBuild || !$0.copies.isEmpty) })
-            #expect(sections.flatMap(\.copies).count == two.recommendation.usableCount)
+            #expect(Set(sections.flatMap(\.copies).map(\.id)).count == two.recommendation.usableCount)
         }
+        // Builds overlap: a copy is under each that it is in, and its chip names them all.
+        func inBoth(_ page: BuildPage) -> IVs? { IVs.all.first { page.builds.presets[.allShields]?.placement(of: $0).builds.map(\.shortName) == ["Build 1", "Build 3"] } }
+        let page = try #require(buildPages.first { inBoth($0) != nil }), both = inBoth(page)!
+        let one = try make(page.id.rawValue, page.league, copies: [both.text]), copy = one.recommendation.verdicts[0]
+        #expect(copy.placement?.chip == "Build 1, 3" && one.words.text(.inBuild, about: copy) == "It is in Build 1 and Build 3 (all shields).")
+        #expect(one.recommendation.sections(page.builds).filter { !$0.copies.isEmpty }.map(\.title) == ["Build 1 (main)", "Build 3 (bulky)"])
     }
 
     @Test func winsBesideTheFirst() throws {
@@ -408,26 +414,22 @@ import Testing
         #expect(vintage.simulated(from: "Dec 19, 2026", to: "Dec 20, 2026") == "Simulated Dec 19, 2026 to Dec 20, 2026, for level 50")
     }
 
-    /// What a card is titled and promises, over every bundled page: only a build proper is called one, and the numbers are those of
-    /// pogodives.com.
+    /// What a card is titled and promises, over every build of every bundled page: the numbers are those of pogodives.com.
     @Test func cardsInPlainWords() throws {
         var kinds: Set<String> = []
         for page in buildPages {
             for preset in page.builds.presets.values {
-                for region in preset.builds.map(\.region) + preset.families {
-                    let build = preset.builds.first { $0.region == region }, isBuild = build.map { $0.role != .wide } ?? false
-                    #expect(region.title.hasSuffix(" (not a build)") == !isBuild && !region.title.contains("wide"), "\(region.title)")
-                    #expect(region.shortName.hasPrefix("Build ") == isBuild)
-                    kinds.insert(region.title.replacing(/\d+\/\d+\/\d+/, with: "x"))
-                    let promise = build?.promise(in: preset, of: page.builds) ?? region.promise(of: page.builds)
+                for build in preset.proper {
+                    let region = build.region, promise = build.promise(in: preset, of: page.builds)
+                    kinds.insert(region.title)
                     #expect(!promise.contains(/material|--/))
-                    #expect(promise.contains("\(region.guaranteed) of \(preset.preset == .allShields || build == nil ? "the " : "")\(page.builds.decisionMatchups)"), "\(promise)")
-                    if let build, preset.preset != .allShields { #expect(promise.contains("\(build.guaranteedInPreset) of the \(preset.decisionMatchups) ")) }
+                    #expect(promise.contains("\(region.guaranteed) of \(preset.preset == .allShields ? "the " : "")\(page.builds.decisionMatchups)"), "\(promise)")
+                    if preset.preset != .allShields { #expect(promise.contains("\(build.guaranteedInPreset) of the \(preset.decisionMatchups) ")) }
                     if let caveat = region.plainCaveat { #expect(caveat.hasPrefix("Close, not exact: the rule ") && !caveat.contains(/extra|%/)) }
                 }
             }
         }
-        #expect(kinds == ["Build 1 (main)", "Build 2 (alternative)", "Build 3 (bulky)", "Near Build 1 (not a build)", "Similar to x (not a build)"])
+        #expect(kinds == ["Build 1 (main)", "Build 2 (alternative)", "Build 3 (bulky)"])
     }
 
     /// Over every bundled page and every preset: "meets" is said exactly of floors that `VerdictEngine` found

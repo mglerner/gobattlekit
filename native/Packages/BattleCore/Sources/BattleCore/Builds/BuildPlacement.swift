@@ -23,6 +23,8 @@ public struct BuildPlacement: Hashable, Sendable {
     ///
     /// For `.wide` and `.family` the spread is in no build proper.
     public let region: BuildRegion?
+    /// Every build proper that has the spread: they overlap. In the order of the site, so `region` is the first of them.
+    public let builds: [BuildRegion]
 
     /// The heading that pogodives.com lists the spread under.
     public var heading: String {
@@ -32,15 +34,19 @@ public struct BuildPlacement: Hashable, Sendable {
 }
 
 extension PresetBuilds {
+    /// What the app calls builds: all but Build 1 wide.
+    public var proper: [Build] { builds.filter { $0.role != .wide } }
+
     /// The first of these that has the spread: a build, Build 1 wide, a family. As on pogodives.com.
     public func placement(of ivs: IVs) -> BuildPlacement {
-        let proper = builds.filter { $0.role != .wide }, wide = builds.filter { $0.role == .wide }
-        if let build = (proper + wide).first(where: { $0.region.spreads.contains(ivs) }) {
-            return BuildPlacement(tier: BuildTier(build.role), region: build.region)
+        let proper = proper.filter { $0.region.spreads.contains(ivs) }
+        if let build = proper.first { return BuildPlacement(tier: BuildTier(build.role), region: build.region, builds: proper.map(\.region)) }
+        if let wide = builds.first(where: { $0.role == .wide && $0.region.spreads.contains(ivs) }) {
+            return BuildPlacement(tier: .wide, region: wide.region, builds: [])
         }
         if let family = families.first(where: { $0.spreads.contains(ivs) }) {
-            return BuildPlacement(tier: .family, region: family)
+            return BuildPlacement(tier: .family, region: family, builds: [])
         }
-        return BuildPlacement(tier: .outside, region: nil)
+        return BuildPlacement(tier: .outside, region: nil, builds: [])
     }
 }

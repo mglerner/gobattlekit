@@ -14,15 +14,11 @@ struct BuildsSection: View {
 
     var body: some View {
         PageSection("Builds") {
-            Text("\(Gloss.build) Being in one does not mean that a copy meets a target.").typeRole(.body).foregroundStyle(.ink)
+            if copies.isEmpty { Text(Gloss.builds).typeRole(.body).foregroundStyle(.ink) }  // else the answer above has said it
             if let shown = builds.presets[preset] {
-                ForEach(shown.builds, id: \.role) { build in
+                ForEach(shown.proper, id: \.role) { build in
                     RegionCard(region: build.region, promise: build.promise(in: shown, of: builds), best: build.best, copies: copies)
                         .accessibilityIdentifier("pokemon.build.\(build.role.rawValue)")
-                }
-                ForEach(shown.families, id: \.name) { family in
-                    RegionCard(region: family, promise: family.promise(of: builds), best: nil, copies: copies)
-                        .accessibilityIdentifier("pokemon.family.\(family.name)")
                 }
                 Text(builds.countsNote(date: builds.simulatedDate.map(dateText), levelCap: vintage.levelCap))
                     .typeRole(.note).foregroundStyle(.inkSoft)
@@ -37,8 +33,7 @@ private struct RegionCard: View {
     let region: BuildRegion
     /// What every spread in it wins.
     let promise: String
-    /// Nil for a family.
-    let best: Build.Best?
+    let best: Build.Best
     let copies: [BuildRecommendation.Verdict]
 
     var body: some View {
@@ -57,7 +52,7 @@ private struct RegionCard: View {
             Disclosure("Details") {
                 if !region.steps.isEmpty { StairSteps(steps: region.steps) }
                 Text(promise)
-                if let best { Text("Most wins in it: \(best.ivs.text), \(best.wins) of \(best.total)") }
+                Text("Most wins in it: \(best.ivs.text), \(best.wins) of \(best.total)")
             }
             .padding(.bottom, -Spacing.m)  // the button has room of its own
         }

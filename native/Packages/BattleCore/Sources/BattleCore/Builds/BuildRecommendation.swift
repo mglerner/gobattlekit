@@ -1,7 +1,7 @@
 /// Facts for the app to put into words. The raw value is the id.
 public enum BuildReason: String, CaseIterable, Sendable {
     // Where the copy sits. Exactly one of these.
-    case inBuild, inWideBuildOnly, inFamilyOnly, inNoBuild
+    case inBuild, notInBuild
     /// There are no builds to compare with for this species, league and preset.
     case noBuildsKnown
 
@@ -54,13 +54,7 @@ public struct BuildRecommendation: Sendable {
         init(_ copy: DiveCopy, _ facts: SpreadFacts, _ state: CopyState, cost: PowerUpCost?, _ preset: BuildPreset, _ strict: StrictTargets) {
             let isTooHigh = BuildRecommendation.isTooHigh(copy, builtAs: facts.built), placement = facts.placements[preset]
             targets = strict.verdicts(for: copy.ivs, isTooHigh: isTooHigh)
-            let place: BuildReason = switch placement?.tier {
-            case nil: .noBuildsKnown
-            case .primary?, .fork?, .rankOne?: .inBuild
-            case .wide: .inWideBuildOnly
-            case .family: .inFamilyOnly
-            case .outside: .inNoBuild
-            }
+            let place: BuildReason = placement.map { $0.tier.isBuild ? .inBuild : .notInBuild } ?? .noBuildsKnown
             var reasons = [place]
             reasons.append(targets.isEmpty ? .noStrictTargets : targets.contains(where: \.meetsStrictTarget) ? .meetsStrictTarget : .missesEveryStrictTarget)
             if isTooHigh {
@@ -221,28 +215,23 @@ extension BuildRecommendation {
     /// The first copy in the order that wins all that the first one wins, and more.
     var firstCover: Verdict? { coversFirst.isEmpty ? nil : verdicts.first { coversFirst.contains($0.copy.ivs) } }
 
-    /// The copies by where they sit among the builds, in the site's order of these. A build without a copy is there too.
+    /// The copies by build, in the site's order of these, then those that are in none. Builds overlap, so a copy is under each that it is
+    /// in. A build without a copy is there too.
     public func sections(_ builds: SpeciesBuilds) -> [CopySection] {
-        guard let regions = builds.presets[preset], let first else { return [] }
+        guard let regions = builds.presets[preset], first != nil else { return [] }
         let usable = verdicts.filter { $0.place != nil }
-        let proper = regions.builds.filter { $0.role != .wide }, wide = regions.builds.filter { $0.role == .wide }
-        var sections = proper.map { build in
-            CopySection(title: build.region.title, isBuild: true, copies: usable.filter { $0.placement?.region == build.region },
+        let sections = regions.proper.map { build in
+            CopySection(title: build.region.title, isBuild: true, copies: usable.filter { $0.placement?.builds.contains(build.region) == true },
                         promise: "Every IV spread here wins the same \(build.guaranteedInPreset) of the \(regions.decisionMatchups) battles that IVs decide.")
         }
-        for region in wide.map(\.region) + regions.families {
-            sections.append(CopySection(title: region.title, isBuild: false, copies: usable.filter { $0.placement?.region == region }, promise: nil))
-        }
-        sections.append(CopySection(title: "In no build", isBuild: false, copies: usable.filter { $0.placement?.tier == .outside }, promise: nil))
-        // The first copy is not in a wide region that a build proper has too: `placement` takes the build.
-        assert(sections.reduce(0) { $0 + $1.copies.count } == usable.count, "\(first.id)")
-        return sections.filter { $0.isBuild || !$0.copies.isEmpty }
+        let others = usable.filter { $0.placement?.tier.isBuild == false }
+        return sections + (others.isEmpty ? [] : [CopySection(title: "Not in a build", isBuild: false, copies: others, promise: nil)])
     }
 }
 
-/// The copies in one build, near one or in none.
+/// The copies in one build, or in none.
 public struct CopySection: Sendable, Identifiable {
-    /// "Build 1 (main)", "Near Build 1 (not a build)", "In no build"
+    /// "Build 1 (main)", "Not in a build"
     public let title: String
     /// A build proper.
     public let isBuild: Bool

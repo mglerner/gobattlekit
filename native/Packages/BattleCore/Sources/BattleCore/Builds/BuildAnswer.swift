@@ -46,7 +46,7 @@ public struct BuildAnswer: Hashable, Sendable {
 
     /// Eyebrow, headline and build, for VoiceOver.
     public var spokenTitle: String {
-        ([eyebrow.map { $0 + "." }, headline] + [placement.map { ($0.tier.isBuild ? "In " : "") + $0.chip + "." }] + details).compactMap(\.self).joined(separator: " ")
+        ([eyebrow.map { $0 + "." }, headline] + [placement?.chip.map { "In \($0)." }] + details).compactMap(\.self).joined(separator: " ")
     }
     /// All of it.
     public var spoken: String { ([spokenTitle] + rows.map(\.spoken) + [targets].compactMap(\.self)).joined(separator: " ") }
@@ -127,8 +127,8 @@ public struct BuildAnswer: Hashable, Sendable {
     public func row(_ recommendation: BuildRecommendation, missing: MissingWins?) -> String {
         guard recommendation.isFirstSure(missing) else { return "\(recommendation.usableCount) copies. Open the page to order them." }
         let now = nowShort.isEmpty ? "" : " Now \(nowShort.joined(separator: " and "))."
-        guard let placement, placement.tier.isBuild else { return headline + now }
-        return "\(headline.dropLast()) (\(placement.chip)).\(now)"
+        guard let chip = placement?.chip else { return headline + now }
+        return "\(headline.dropLast()) (\(chip)).\(now)"
     }
 }
 

@@ -31,18 +31,12 @@ extension BuildPreset {
 }
 
 extension BuildRegion {
-    /// "Build 1" for "Build 1 (primary)". What is no build is not called one: "Near Build 1" for "Build 1 wide", "Similar to 5/5/12"
-    /// for "Family around 5/5/12".
-    public var shortName: String {
-        if name.hasSuffix(" wide") { return "Near " + name.dropLast(" wide".count) }
-        if name.hasPrefix("Family around ") { return "Similar to " + name.dropFirst("Family around ".count) }
-        return name.firstIndex(of: "(").map { name[..<$0].trimmingCharacters(in: .whitespaces) } ?? name
-    }
+    /// Of a build proper: "Build 1" for "Build 1 (primary)".
+    public var shortName: String { name.firstIndex(of: "(").map { name[..<$0].trimmingCharacters(in: .whitespaces) } ?? name }
 
-    /// Over its card: "Build 1 (main)", "Near Build 1 (not a build)".
+    /// Over its card: "Build 1 (main)".
     public var title: String {
-        if shortName.hasPrefix("Near ") || shortName.hasPrefix("Similar to ") { return shortName + " (not a build)" }
-        return name.replacing("(primary)", with: "(main)").replacing("(fork)", with: "(alternative)").replacing("(bulk)", with: "(bulky)")
+        name.replacing("(primary)", with: "(main)").replacing("(fork)", with: "(alternative)").replacing("(bulk)", with: "(bulky)")
     }
 }
 
@@ -54,6 +48,8 @@ extension DiveMean {
 /// The words that everything here is about, in one line each.
 public enum Gloss {
     public static let build = "A build: IVs that share a set of simulated wins."
+    /// Where there is room for what it is not.
+    public static let builds = build + " Being in one does not mean that a copy meets a target."
     public static let target = "A target: a stat goal; strict ones are met by very few IVs."
     public static let score = "Average score: PvPoke's battle rating, 0 to 1000, over all counted battles. Above 500 wins a battle."
     public static let scoreRank = "Score rank: the place of that average among all 4096 IV spreads. 1 is the highest."
@@ -84,11 +80,6 @@ extension Build {
 }
 
 extension BuildRegion {
-    /// The same of a family, which is only counted over all shields.
-    public func promise(of species: SpeciesBuilds) -> String {
-        "Every IV spread here wins \(guaranteed) of the \(species.decisionMatchups) battles that IVs decide, over all shields."
-    }
-
     /// "Close, not exact: the rule lets in 1 IV spread that is not in this group and misses 3 that are." Nil if the rule is exact.
     public var plainCaveat: String? {
         guard let (extra, missed) = ruleError.map({ ($0.extra, $0.missed) }) else { return nil }
@@ -99,11 +90,14 @@ extension BuildRegion {
 }
 
 extension BuildPlacement {
-    /// For a chip: "Build 1", or "In no build", also near one.
-    public var chip: String { tier.isBuild ? region?.shortName ?? "" : "In no build" }
+    /// For a chip: "Build 1", or "Build 1, 3" if it is in both. Nil if it is in none.
+    public var chip: String? {
+        builds.isEmpty ? nil : "Build " + builds.map { $0.shortName.replacing("Build ", with: "") }.joined(separator: ", ")
+    }
 
-    /// What the chip leaves open: "Near Build 1 (not a build)." Nil in a build proper and far from any.
-    public var note: String? { tier.isBuild ? nil : region.map { $0.title + "." } }
+    /// Where there is no chip and room for a sentence.
+    public static let notInBuild = "Not in a build."
+    public var note: String? { chip == nil ? Self.notInBuild : nil }
 }
 
 extension BuildRegion {
@@ -357,12 +351,10 @@ public struct BuildWords: Sendable {
         guard let reason else { return nil }
         let isStrict = [.meetsStrictTarget, .missesEveryStrictTarget, .noStrictTargets].contains(reason)
         guard isStrict ? strictReason(verdict) == reason : verdict.reasons.contains(reason) else { return nil }
-        let aside = recommendation.preset.aside, check = checks[verdict.id], region = verdict.placement?.region?.shortName ?? ""
+        let aside = recommendation.preset.aside, check = checks[verdict.id]
         switch reason {
-        case .inBuild: return "It is in \(region) (\(aside))."
-        case .inWideBuildOnly: return "It is in no build, but shares some of Build 1's wins (\(aside))."
-        case .inFamilyOnly: return "It is in no build (\(aside)). Its IVs are \(region.lowercasedFirst)."
-        case .inNoBuild: return "It is in no build (\(aside))."
+        case .inBuild: return "It is in \(CopyVerdict.list(verdict.placement!.builds.map(\.shortName))) (\(aside))."
+        case .notInBuild: return "It is not in a build (\(aside))."
         case .noBuildsKnown: return "The app has no builds for \(species) in \(league.label) League."
 
         case .meetsStrictTarget:

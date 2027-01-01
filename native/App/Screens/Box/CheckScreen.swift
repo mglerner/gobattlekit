@@ -396,15 +396,16 @@ private struct CheckView: View {
                 Text(figure.caption.tidy).typeRole(.body)
                 if let doubt = figure.doubt { Text(doubt.tidy).typeRole(.rowName) }
             }
+            if let note = place.placement?.note { Text(note).typeRole(.detail) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([place.placement?.chip, place.sentence].compactMap(\.self).joined(separator: ". "))
+        .accessibilityLabel([place.placement.map { $0.chip.map { "In \($0)." } ?? BuildPlacement.notInBuild }, place.sentence].compactMap(\.self).joined(separator: " "))
         .accessibilityIdentifier("check.place.\(check.id.rawValue)")
     }
 
     @ViewBuilder private func figure(_ place: PagePlace) -> some View {
         if let figure = place.figure { Text(figure.figure).typeRole(.display).lineLimit(1).fixedSize() }
-        if let placement = place.placement { BuildChip(placement: placement, isOnHero: true) }
+        if let chip = place.placement?.chip { BuildChip(text: chip, isOnHero: true) }
     }
 
     private var notes: [String] {

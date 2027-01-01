@@ -269,7 +269,7 @@ private final class Maker {
         }
 
         if verdict.place != nil {
-            let place = [BuildReason.inBuild, .inWideBuildOnly, .inFamilyOnly, .inNoBuild].first { verdict.reasons.contains($0) }
+            let place = [BuildReason.inBuild, .notInBuild].first { verdict.reasons.contains($0) }
             add("build", .build, words.text(place, about: verdict), [basisNote, doubt])
             add("standing", .wins, words.standing(verdict), [verdict.record == nil ? missingNote : basisNote, doubt])
             if isClose {
