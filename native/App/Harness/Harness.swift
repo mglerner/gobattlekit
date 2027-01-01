@@ -24,6 +24,7 @@ import SwiftUI
 ///     -network NAME        what the servers do; see `StubNetwork`. Under a fixture there is never a real network
 ///     -backupFile NAME     export to and import from this file in tmp, without the system's file screens
 ///     -preset even         flat or one_one: the shields that count on a Pokemon page; see `BuildPreset`
+///     -keepPreset          keep them for the next launch, as without a fixture
 ///     -openCopy 7/15/13    which copy's row is open on a Pokemon page
 ///     -correct ID:IVS      says of an imported copy that the file has its shadow mark wrong, as the button on its row does: sableye:14/3/8
 ///     -matchupPlay pvpoke  or pogodives, as in the settings

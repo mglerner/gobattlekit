@@ -40,7 +40,7 @@ private struct BoxList: View {
         return (count == 0 ? "No targets in \(box.league.label) League." : "Targets cover \(count) species in \(box.league.label) League.")
             + (date.map { " The simulated ones are from \(dateText($0))\(model.outdatedTargets(in: box.league) == nil ? "" : "; the game data has changed since")." } ?? "")
             + (box.hasSwitchedOff ? " " + NoTargets.switchedOffNote : "")
-            + (preset == .allShields ? "" : " Builds here are for \(preset == .oneShield ? "1v1" : preset.label.lowercased()), as chosen on a Pokemon page.")
+            + (preset == .allShields ? "" : " Scores, wins and builds here are for \(preset == .oneShield ? "1v1" : preset.label.lowercased()), as chosen on a Pokemon page.")
     }
 
     /// "60 imported, 3 typed in"

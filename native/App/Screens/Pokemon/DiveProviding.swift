@@ -99,16 +99,29 @@ extension AppModel {
     }
 }
 
-/// What the player looks at on every Pokemon page until the app is closed.
+/// What the player looks at on every Pokemon page. The shields are kept on this phone; the order of the list only until the app is closed.
 @MainActor @Observable
 final class BuildChoices {
     static let shared = BuildChoices()
-    var preset = BuildPreset.allShields
+    var preset = BuildPreset.allShields {
+        didSet { if Self.isKept { UserDefaults.standard.set(preset.rawValue, forKey: Self.key) } }
+    }
     /// The list of copies by what they are ranked by, or by build.
     enum Order: String, CaseIterable { case rank, build }
     var order = Order.rank
 
+    private static let key = "shieldsThatCount"
+    private static var isKept: Bool {
+        #if DEBUG
+        // Else a picture or a test would depend on the one before.
+        return Harness.value("-fixture") == nil || Harness.isSet("-keepPreset")
+        #else
+        return true
+        #endif
+    }
+
     private init() {
+        if Self.isKept, let preset = UserDefaults.standard.string(forKey: Self.key).flatMap(BuildPreset.init) { self.preset = preset }
         #if DEBUG
         if let name = Harness.value("-preset") {
             if let preset = BuildPreset(rawValue: name) { self.preset = preset } else { Harness.complain("unknown preset \(name)") }
