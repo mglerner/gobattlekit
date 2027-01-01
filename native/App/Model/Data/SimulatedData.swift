@@ -19,4 +19,9 @@ struct SimulatedData: Sendable {
         guard let id, hash == snapshotHash, let changes else { return true }
         return changes.affects(id, moveset, in: league)
     }
+
+    /// Those of these opponents that it affects, by name.
+    func changed(among opponents: [DiveOpponent], in league: League, simulatedWith hash: String, _ species: SpeciesTable) -> [String] {
+        opponents.filter { affects(species.id(species: $0.species, shadow: $0.isShadow), $0.moveset, in: league, simulatedWith: hash) }.map(\.name)
+    }
 }

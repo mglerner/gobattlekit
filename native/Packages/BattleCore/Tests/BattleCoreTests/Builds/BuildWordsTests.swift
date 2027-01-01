@@ -374,6 +374,29 @@ import Testing
         #expect(young.answer!.row(young.recommendation, missing: nil).hasSuffix("\nNow Marill, \(cp("Marill", a, 20)) CP."))
     }
 
+    /// Results against opponents of which some changed since: shown, with how many and since when.
+    @Test func changedOpponents() throws {
+        let day = "Dec 19, 2026", many = try #require(ChangedOpponents((1...12).map { "Name \($0)" }, of: 67, simulatedOn: day))
+        #expect(many.sentence == "Simulated Dec 19, 2026. 12 of 67 opponents have changed since." && many.short == "12 of 67 opponents changed since Dec 19, 2026.")
+        #expect(many.namesText == "PvPoke's data has changed since for Name 1, Name 2, Name 3, and 9 more.")
+        let one = try #require(ChangedOpponents(["Medicham"], of: 67, simulatedOn: day)), undated = try #require(ChangedOpponents(["Medicham"], of: 67, simulatedOn: nil))
+        #expect(one.sentence == "Simulated Dec 19, 2026. 1 of 67 opponents has changed since." && one.namesText == "PvPoke's data has changed since for Medicham.")
+        #expect(undated.sentence == "1 of 67 opponents has changed since the battles were simulated." && undated.short == "1 of 67 opponents changed since the battles were simulated.")
+        #expect(ChangedOpponents([], of: 67, simulatedOn: day) == nil)
+
+        let azumarill = try dive(Fixture.azumarill)
+        func made(_ copies: [String]) throws -> (order: BuildRecommendation, answer: BuildAnswer) {
+            let made = try make("azumarill", dive: azumarill, copies: copies)
+            return try (made.recommendation, #require(BuildAnswer(made.recommendation, species: made.species, league: made.league, checks: made.checks, changedOpponents: many)))
+        }
+        let before = try made(["5/5/5"]), after = try made(["5/5/5", "0/15/15"])
+        #expect(after.answer[.wins] != nil && after.answer.spoken.contains(" " + many.sentence + " Wins "))
+        #expect(after.answer.row(after.order, missing: nil).hasSuffix("\n" + many.short))
+        #expect(after.order.newFirstSentence(after.answer, since: before.order, missing: nil)?.hasSuffix(" It was 5/5/5. " + many.short) == true)
+        // None fits, so nothing of the simulations is said.
+        #expect(try made(["15/15/15@50"]).answer.changedOpponents == nil)
+    }
+
     @Test func newFirst() throws {
         let azumarill = try dive(Fixture.azumarill)
         func order(_ copies: [String], _ dive: DiveCore?) throws -> BuildRecommendation { try make("azumarill", dive: dive, copies: copies).recommendation }
@@ -453,6 +476,7 @@ import Testing
                     kinds.insert(region.title)
                     #expect(!promise.contains(/material|--/))
                     #expect(promise.hasPrefix("Any IVs here win \(build.guaranteedInPreset) of the \(preset.decisionMatchups) "), "\(promise)")
+                    #expect(build.promise(in: preset, isOld: true) == promise.replacing(" win ", with: " won ").replacing(" depend ", with: " depended "))
                     if preset.preset == .allShields { #expect(build.guaranteedInPreset == region.guaranteed && preset.decisionMatchups == page.builds.decisionMatchups) }
                     else { #expect(details!.hasPrefix("Over all shields it is \(region.guaranteed) of \(page.builds.decisionMatchups).")) }
                     if let caveat = region.plainCaveat { #expect(caveat.contains(/^[0-9]+ (other IV spreads? also fits? these numbers\.( [0-9]+ in this group do(es)? not\.)?|in this group do(es)? not fit these numbers\.)$/), "\(caveat)") }

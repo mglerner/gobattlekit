@@ -73,7 +73,7 @@ private struct PokemonPage: View {
             if picked == nil {
                 if !verdict.copies.isEmpty { AskButton(request: AskRequest(species: verdict.id)) }
                 if let builds = facts.builds, let vintage = facts.vintage {
-                    BuildsSection(builds: builds, vintage: vintage, preset: choices.preset, copies: ordered.filter { $0.place != nil })
+                    BuildsSection(builds: builds, vintage: vintage, changedOpponents: facts.changedOpponents, preset: choices.preset, copies: ordered.filter { $0.place != nil })
                 } else if facts.missing == .gameDataChanged {
                     PageSection("Builds") {
                         VStack(alignment: .leading, spacing: Spacing.s) {

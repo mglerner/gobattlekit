@@ -26,12 +26,20 @@ struct PokemonFacts: Sendable {
     let evolvesInto: [Species]
     /// The Mega and Primal forms that it can take, now or once evolved, and that have builds in this league.
     let forms: [Species]
-    /// The species whose game data changed since the simulations, if builds and wins are withheld for that.
+    /// The name of the species, if its data changed since the simulations: then builds and wins are withheld.
     let changed: [String]
+    /// The opponents that changed since. Builds and wins are shown with their number. Nil if none did, or if they are not known.
+    let changedOpponents: ChangedOpponents?
     /// The day of the simulations that the builds are from, for the eye.
     let simulatedOn: String?
-    /// The app works with newer game data than the simulations did, though nothing here changed as far as is known.
+    /// The app works with newer game data than the simulations did.
     let isOlder: Bool
+
+    /// What that means here. Nil if it does not.
+    var olderText: String? {
+        !isOlder ? nil : changedOpponents?.namesText
+            ?? "PvPoke's data has changed since, but not for \(verdict.species.name)\(missing == nil ? " or these opponents" : ". Its opponents could not be checked")."
+    }
 
     var recommendations: [BuildPreset: BuildRecommendation] { ranking.orders }
 }
@@ -49,6 +57,8 @@ struct PagePlace: Sendable {
     let scoreRank, ivRank: Int?
     /// Beside the page's first copy.
     let comparison: String?
+    /// Of the simulations that the place and the score are from.
+    let changedOpponents: ChangedOpponents?
 }
 
 /// Two to six copies side by side, or one against the rank 1 spread.
@@ -64,6 +74,7 @@ struct CompareFacts: Sendable {
     let opponents: [DiveOpponent]
     /// As in `PokemonFacts`. Then nothing of the comparison may be shown.
     let changed: [String]
+    let changedOpponents: ChangedOpponents?
     let isOlder: Bool
 }
 
@@ -97,7 +108,7 @@ actor BuildDesk {
         let ranking: CopyRanking
         let opponents: [MetaExplorerLink.Pokemon]
         let missing: MissingWins?
-        let changed: [String]
+        let changedOpponents: ChangedOpponents?
     }
 
     private let bundled = BundledBuilds.inApp
@@ -125,7 +136,7 @@ actor BuildDesk {
         guard let verdict = question.engine.verdict(for: id, copies: owned) else { return nil }
         let known = bundled?.builds(for: id, in: league)
         let hash = bundled?.vintage.stamps.gamemasterHash ?? ""
-        var changed = known.map { question.simulated.affects(id, $0.moveset, in: league, simulatedWith: hash) } == true ? [verdict.species.name] : []
+        let changed = known.map { question.simulated.affects(id, $0.moveset, in: league, simulatedWith: hash) } == true ? [verdict.species.name] : []
         // In the order of `verdict`, which is by rank, so that ties are listed the same way every time.
         let copies = verdict.copies.map(\.diveCopy), checks = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) })
         let advice = checks.mapValues { question.engine.powerUpAdvice(for: $0.copy.pokemon, as: id, hasBuilds: known != nil) }
@@ -145,43 +156,42 @@ actor BuildDesk {
         if let known = answers.first(where: { $0.key == key })?.answer {
             answer = known
         } else {
-            var core: DiveCore?, averages: DiveAverages?
+            var core: DiveCore?, averages: DiveAverages?, changedOpponents: ChangedOpponents?
             if let dive {
                 do {
                     core = try await dive.load()
                     averages = dive.averages()
                 } catch { missing = .unreadable }
             }
-            // The builds rest on the battles against all of the opponents.
-            if let core {
-                changed = Self.changed(core.opponents, question, simulatedWith: core.stamps.gamemasterHash)
-                if !changed.isEmpty { missing = .gameDataChanged }
-            }
-            if !changed.isEmpty { core = nil }
-            let builds = changed.isEmpty ? known : nil
-            guard let ranking = CopyRanking(copies, states, as: id, in: league, builds: builds, vintage: bundled?.vintage, dive: core, averages: averages,
+            guard let ranking = CopyRanking(copies, states, as: id, in: league, builds: changed.isEmpty ? known : nil, vintage: bundled?.vintage, dive: core, averages: averages,
                                             species: question.species) else { return nil }
-            if case .refused = ranking.diveUse { missing = .notWithBuilds }
+            if case .refused = ranking.diveUse {
+                missing = .notWithBuilds
+            } else if let core {
+                // The builds rest on the battles against all of the opponents.
+                changedOpponents = Self.changed(core, question, on: known)
+            }
             answer = Answer(ranking: ranking,
                             opponents: core?.opponents.map { .init(species: $0.species, isShadow: $0.isShadow) } ?? [],
-                            missing: missing, changed: changed)
+                            missing: missing, changedOpponents: changedOpponents)
             answers.append((key, answer))
             if answers.count > Self.kept { answers.removeFirst() }
         }
-        let builds = answer.changed.isEmpty ? known : nil, name = verdict.species.name
+        let builds = changed.isEmpty ? known : nil, name = verdict.species.name
         if dive != nil { missing = answer.missing }
         return PokemonFacts(
             verdict: verdict, builds: builds, vintage: bundled?.vintage, ranking: answer.ranking,
             answers: answer.ranking.orders.compactMapValues {
-                BuildAnswer($0, species: name, league: league, checks: checks, advice: advice, isWithheld: missing == .gameDataChanged)
+                BuildAnswer($0, species: name, league: league, checks: checks, advice: advice, isWithheld: missing == .gameDataChanged,
+                            changedOpponents: answer.changedOpponents)
             },
             words: answer.ranking.orders.mapValues { BuildWords($0, species: name, league: league, checks: checks, advice: advice) },
-            sections: builds.map { builds in answer.ranking.orders.mapValues { $0.sections(builds) } } ?? [:],
+            sections: builds.map { builds in answer.ranking.orders.mapValues { $0.sections(builds, isOld: answer.changedOpponents != nil) } } ?? [:],
             checks: checks, missing: missing, opponents: answer.opponents, advice: advice,
             evolvesInto: bundled?.buildable(from: id, in: league, species: question.species)
                 .filter { $0 != id }.compactMap { question.species[$0] } ?? [],
             forms: question.engine.temporaryForms(of: id).filter { bundled?.builds(for: $0.id, in: league) != nil },
-            changed: answer.changed, simulatedOn: known?.simulatedDate.map(dateText), isOlder: question.simulated.currentHash != hash)
+            changed: changed, changedOpponents: answer.changedOpponents, simulatedOn: known?.simulatedDate.map(dateText), isOlder: question.simulated.currentHash != hash)
     }
 
     /// How many copies the box has of the whole line of a species.
@@ -202,7 +212,8 @@ actor BuildDesk {
                 let builds = bundled?.builds(for: id, in: one.league)
                 let about = Question(id: id, league: one.league, box: copies, engine: one.engine, species: one.species, simulated: one.simulated)
                 guard let facts = await facts(about, BundledDives.state(in: one.league, builds)) else { continue }
-                pages.append(KeepList.Page(facts.verdict, facts.ranking, isJudged: line.finals.contains(id) || builds != nil, isWithheld: facts.missing == .gameDataChanged))
+                pages.append(KeepList.Page(facts.verdict, facts.ranking, isJudged: line.finals.contains(id) || builds != nil, isWithheld: facts.missing == .gameDataChanged,
+                                           changedOpponents: facts.changedOpponents))
             }
         }
         return KeepFacts(species, copies, KeepList(copies, pages: pages, in: question.species))
@@ -214,8 +225,9 @@ actor BuildDesk {
               let verdict = recommendation.verdicts.first(where: { $0.id == copy.uuidString }) else { return nil }
         let hasPlace = verdict.place != nil, isSure = recommendation.isFirstSure(facts.missing)
         return PagePlace(placement: hasPlace ? verdict.placement : nil, sentence: isSure ? words.placeOnPage(verdict) : nil, figure: isSure ? words.placeFigure(verdict) : nil,
-                         savedSentence: isSure ? words.placeOnPage(verdict, isSaved: true) : nil,
-                         scoreRank: hasPlace ? verdict.score?.rank : nil, ivRank: hasPlace ? verdict.rank : nil, comparison: words.comparison(verdict))
+                         savedSentence: isSure ? words.placeOnPage(verdict, isSaved: true).map { [$0, facts.changedOpponents?.short].compactMap(\.self).joined(separator: " ") } : nil,
+                         scoreRank: hasPlace ? verdict.score?.rank : nil, ivRank: hasPlace ? verdict.rank : nil, comparison: words.comparison(verdict),
+                         changedOpponents: hasPlace ? facts.changedOpponents : nil)
     }
 
     /// Nil if a copy is gone or the dive cannot be used.
@@ -236,22 +248,20 @@ actor BuildDesk {
         }
         guard let core = try? await dive.load() else { return nil }
         let hash = core.stamps.gamemasterHash, simulated = question.simulated
-        // The species is often one of its own opponents.
-        let changed = (simulated.affects(question.id, core.moveset, in: question.league, simulatedWith: hash) ? [species.name] : [])
-            + Self.changed(core.opponents, question, simulatedWith: hash).filter { $0 != species.name }
+        let changed = simulated.affects(question.id, core.moveset, in: question.league, simulatedWith: hash) ? [species.name] : []
         guard let comparison = DiveComparison(chosen.map(\.diveCopy), in: core, play: play) else { return nil }
+        let builds = bundled?.builds(for: question.id, in: question.league), isOfBuilds = core.stamps == bundled?.vintage.stamps
         return CompareFacts(species: species, league: question.league, play: play, comparison: comparison, copies: chosen,
-                            builds: bundled?.builds(for: question.id, in: question.league),
-                            vintage: core.stamps == bundled?.vintage.stamps ? bundled?.vintage : nil,
+                            builds: builds, vintage: isOfBuilds ? bundled?.vintage : nil,
                             moveset: names(core.moveset), opponents: core.opponents, changed: changed,
+                            changedOpponents: Self.changed(core, question, on: isOfBuilds ? builds : nil),
                             isOlder: simulated.currentHash != hash)
     }
 
-    private static func changed(_ opponents: [DiveOpponent], _ question: Question, simulatedWith hash: String) -> [String] {
-        opponents.filter { opponent in
-            question.simulated.affects(question.species.id(species: opponent.species, shadow: opponent.isShadow), opponent.moveset, in: question.league,
-                                       simulatedWith: hash)
-        }.map(\.name)
+    /// - Parameter builds: From the same simulations, for the day.
+    private static func changed(_ core: DiveCore, _ question: Question, on builds: SpeciesBuilds?) -> ChangedOpponents? {
+        ChangedOpponents(question.simulated.changed(among: core.opponents, in: question.league, simulatedWith: core.stamps.gamemasterHash, question.species),
+                         of: core.opponents.count, simulatedOn: builds?.simulatedDate.map(dateText))
     }
 
     /// "Psycho Cut, Dynamic Punch and Ice Punch"

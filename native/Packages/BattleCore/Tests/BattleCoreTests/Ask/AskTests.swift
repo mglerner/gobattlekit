@@ -33,7 +33,8 @@ import Testing
 
     /// Copies as "0/14/8@20", "0/14/8@nan" for one typed in without a CP, or "Marill 0/14/8@20".
     private static func page(_ id: String, _ league: League = .great, preset: BuildPreset = .allShields, dive: DiveCore? = nil,
-                             missing: MissingWins? = nil, bestBuddy: Bool = false, lucky: Bool = false, focus: [String] = [], copies: [String]) throws -> Page {
+                             missing: MissingWins? = nil, bestBuddy: Bool = false, lucky: Bool = false, focus: [String] = [],
+                             changedOpponents: ChangedOpponents? = nil, copies: [String]) throws -> Page {
         let id = SpeciesID(rawValue: id), species = try #require(table[id]), engine = engine(league, bestBuddy: bestBuddy)
         let owned = copies.map { text -> OwnedCopy in
             let words = text.split(separator: " "), now = words.count > 1 ? table[table.id(named: String(words[0]))!]! : species
@@ -53,7 +54,7 @@ import Testing
         let recommendations = try #require(CopyRanking(list, states, as: id, in: league, builds: builds, vintage: bundledBuilds.vintage, dive: dive,
                                                        averages: averages, species: table)).orders
         let input = try #require(AskInput(verdict, recommendations, preset: preset, advice: advice, missing: missing,
-                                          basis: builds.map { "Against \($0.opponents) opponents, for level 50." }, focus: focus))
+                                          basis: builds.map { "Against \($0.opponents) opponents, for level 50." }, changedOpponents: changedOpponents, focus: focus))
         return Page(input: input, recommendation: recommendations[preset]!,
                     checks: Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) }),
                     advice: advice, species: species.name, league: league, dive: dive)
@@ -339,6 +340,14 @@ import Testing
         #expect(loose.all.contains { $0.id.contains(".target.") } && !loose.all.contains { $0.sentence.contains("Strict") })
         let withheld = try Self.page("azumarill", missing: .gameDataChanged, copies: Self.copies).facts()
         #expect(!withheld.all.contains { $0.sentence.contains("Build 1") || $0.sentence.contains("has no builds") })
+    }
+
+    /// Everything that rests on simulated battles says that some opponents changed since.
+    @Test func changedOpponents() throws {
+        let changed = try #require(ChangedOpponents(["Medicham"], of: 67, simulatedOn: "Dec 19, 2026"))
+        let facts = try Self.page("azumarill", dive: dive(Fixture.azumarill), changedOpponents: changed, copies: Self.copies).facts()
+        #expect(facts["caveat.basis"]?.sentence.hasPrefix(changed.sentence + " ") == true)
+        for fact in facts.all where fact.id == "headline" || [.wins, .build, .matchups].contains(fact.category) { #expect(fact.caveats.contains("caveat.basis"), "\(fact.id)") }
     }
 
     // MARK: The keyword match

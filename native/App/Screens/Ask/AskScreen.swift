@@ -147,7 +147,8 @@ struct AskScreen: View {
         #if DEBUG
         if let name = Harness.value("-askModel"), name != "system", StubAskModel(rawValue: name) == nil { Harness.complain("unknown model \(name)") }
         if model.game?.species[request.species] == nil { Harness.complain("unknown species \(request.species.rawValue)") }
-        if source != nil, !isLoaded, let question = Harness.value("-askQuestion") { ask(question.replacing("_", with: " ")) }
+        // Also again, when newer game data came after the first answer.
+        if source != nil, let question = Harness.value("-askQuestion") { ask(question.replacing("_", with: " ")) }
         #endif
         isLoaded = true
     }

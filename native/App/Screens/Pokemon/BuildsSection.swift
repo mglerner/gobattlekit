@@ -8,6 +8,7 @@ import SwiftUI
 struct BuildsSection: View {
     let builds: SpeciesBuilds
     let vintage: BuildVintage
+    let changedOpponents: ChangedOpponents?
     let preset: BuildPreset
     /// Those that fit the league.
     let copies: [BuildRecommendation.Verdict]
@@ -15,9 +16,10 @@ struct BuildsSection: View {
     var body: some View {
         PageSection("Builds") {
             if copies.isEmpty { Text(Gloss.builds).typeRole(.body).foregroundStyle(.ink) }  // else the answer above has said it
+            if let changedOpponents { Text(changedOpponents.sentence).typeRole(.detail).foregroundStyle(.ink).accessibilityIdentifier("pokemon.builds.changedopponents") }
             if let shown = builds.presets[preset] {
                 ForEach(shown.proper, id: \.role) { build in
-                    RegionCard(region: build.region, promise: build.promise(in: shown), details: build.promiseDetails(in: shown, of: builds), best: build.best, copies: copies)
+                    RegionCard(region: build.region, promise: build.promise(in: shown, isOld: changedOpponents != nil), details: build.promiseDetails(in: shown, of: builds), best: build.best, copies: copies)
                         .accessibilityIdentifier("pokemon.build.\(build.role.rawValue)")
                 }
                 Text(builds.countsNote(date: builds.simulatedDate.map(dateText), levelCap: vintage.levelCap))

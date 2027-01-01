@@ -37,6 +37,8 @@ struct KeepFacts: Sendable {
     let givenUp: [String]
     let notes: [String]
     let withoutScores: String?
+    /// A line for each league, if opponents of its simulations changed since.
+    let changedOpponents: [String]
     /// The kept copies by their strongest reason.
     let groups: [Group]
     let others, unchecked: [Row]
@@ -48,7 +50,7 @@ struct KeepFacts: Sendable {
             Row(id: item.id, ivs: item.copy.pokemon.ivs, state: item.state, isCorrected: item.copy.isCorrected, facts: item.facts, phrases: list.phrases(item), note: note)
         }
         (self.species, title, headline, hasForms) = (species, KeepList.title(copies), list.headline, list.hasForms)
-        (givenUp, notes, withoutScores) = (list.givenUpTexts, list.notes, list.withoutScoresText)
+        (givenUp, notes, withoutScores, changedOpponents) = (list.givenUpTexts, list.notes, list.withoutScoresText, list.changedOpponentsTexts)
         groups = KeepList.Reason.Kind.allCases.compactMap { kind in
             let rows = list.kept.filter { $0.kind == kind }.map { row($0) }
             return rows.isEmpty ? nil : Group(kind: kind, rows: rows)
@@ -211,6 +213,12 @@ private struct KeepCard: View {
             .accessibilityLabel("\(facts.title). \(facts.headline)")
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("keep.answer")
+            if !facts.changedOpponents.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xs) { ForEach(facts.changedOpponents, id: \.self) { Text($0) } }
+                    .typeRole(.detail)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("keep.changedopponents")
+            }
             if !givenUp.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("What you would give up").typeRole(.chip)

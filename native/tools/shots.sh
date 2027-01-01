@@ -43,6 +43,8 @@ shot box-ultra-withheld -fixture builds -route box -league ultra -gameDataChange
 both box-master       -fixture box -route box -league master
 both box-withheld     -fixture box -route box -network newer
 shot box-withheld-AX  -fixture box -route box -network newer -textSize AX5
+# Medicham is an opponent of Quagsire and has changed: the results stay, with their date.
+both box-dated        -fixture builds -route box -network newer
 shot box-big          -fixture big -route box
 both pokemon          -fixture box -route pokemon:medicham
 shot pokemon-AX       -fixture box -route pokemon:medicham -textSize AX5
@@ -111,6 +113,8 @@ shot keep-forms-list    -fixture many -route keep:sableye -scroll 900
 shot keep-forms-open    -fixture many -route keep:sableye -keepOpen others,unchecked -scroll 20000
 both keep-withheld      -fixture many -route keep:tinkaton -gameDataChanged
 both pokemon-keep       -fixture many -route pokemon:tinkaton -scroll 380
+both keep-dated         -fixture many -route keep:tinkaton -network newer
+shot keep-dated-AX      -fixture many -route keep:tinkaton -network newer -textSize AX5
 shot keep-two           -fixture many -route keep:azumarill
 shot keep-one           -fixture many -route keep:lapras
 # The open row: the average score for every number of shields.
@@ -144,6 +148,15 @@ both pokemon-downloading -fixture builds -route pokemon:quagsire -dive downloadi
 both pokemon-offline    -fixture builds -route pokemon:quagsire -dive offline
 shot pokemon-unreadable -fixture builds -route pokemon:quagsire -dive unreadable
 both pokemon-withheld   -fixture builds -route pokemon:quagsire -gameDataChanged
+both pokemon-dated      -fixture builds -route pokemon:quagsire -network newer
+shot pokemon-dated-AX   -fixture builds -route pokemon:quagsire -network newer -textSize AX5
+shot pokemon-dated-builds -fixture builds -route pokemon:quagsire -network newer -scroll 2700
+both compare-dated      -fixture builds -route compare:quagsire:0/14/6,0/13/0 -network newer
+shot compare-dated-AX   -fixture builds -route compare:quagsire:0/14/6,0/13/0 -network newer -textSize AX5
+both check-dated        -fixture builds -route check:quagsire,4/13/15 -network newer
+shot check-dated-AX     -fixture builds -route check:quagsire,4/13/15 -network newer -textSize AX5
+both ask-dated          -fixture builds -route ask:quagsire -askModel good -askQuestion Which_one_should_I_power_up_first? -network newer
+shot ask-dated-AX       -fixture builds -route ask:quagsire -askModel good -askQuestion Which_one_should_I_power_up_first? -network newer -textSize AX5
 shot pokemon-older      -fixture builds -route pokemon:quagsire -network newerElsewhere -scroll 2150
 shot compare-withheld   -fixture box -route compare:medicham:7/15/13,9/15/10 -network newer
 shot pokemon-big        -fixture big -route pokemon:medicham

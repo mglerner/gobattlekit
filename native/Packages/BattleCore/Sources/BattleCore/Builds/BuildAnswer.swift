@@ -40,6 +40,8 @@ public struct BuildAnswer: Hashable, Sendable {
     public let details: [String]
     /// "Tinkatink, 377 CP": what the copies that the headline names are now, in that order. Empty if a CP is not known.
     let nowShort: [String]
+    /// Of the simulations that the order rests on. Nil if none changed.
+    public let changedOpponents: ChangedOpponents?
 
     public subscript(kind: Row.Kind) -> Row? { rows.first { $0.kind == kind } }
 
@@ -48,7 +50,7 @@ public struct BuildAnswer: Hashable, Sendable {
         ([eyebrow.map { $0 + "." }, headline] + [placement?.chip.map { "In \($0)." }] + details).compactMap(\.self).joined(separator: " ")
     }
     /// All of it.
-    public var spoken: String { ([spokenTitle] + rows.map(\.spoken)).joined(separator: " ") }
+    public var spoken: String { ([spokenTitle, changedOpponents?.sentence].compactMap(\.self) + rows.map(\.spoken)).joined(separator: " ") }
 
     /// Nil without copies.
     ///
@@ -57,9 +59,10 @@ public struct BuildAnswer: Hashable, Sendable {
     ///   - advice: What `VerdictEngine` says of powering up each copy, by the copy's id. Nothing means `.asItIs`.
     ///   - isWithheld: Builds exist but are not shown; the page says so once.
     public init?(_ order: BuildRecommendation, species: String, league: League,
-                 checks: [String: CopyVerdict], advice: [String: PowerUpAdvice] = [:], isWithheld: Bool = false) {
+                 checks: [String: CopyVerdict], advice: [String: PowerUpAdvice] = [:], isWithheld: Bool = false, changedOpponents: ChangedOpponents? = nil) {
         let words = BuildWords(order, species: species, league: league, checks: checks, advice: advice)
         guard !order.verdicts.isEmpty else { return nil }
+        self.changedOpponents = order.first == nil ? nil : changedOpponents
         guard let first = order.first else {
             (eyebrow, placement) = (nil, nil)
             (headline, details) = Self.noneFits(order.verdicts, words)
@@ -126,7 +129,7 @@ public struct BuildAnswer: Hashable, Sendable {
         case .ivRank: first?.rank.map { "IV rank #\($0) of 4096." }
         }
         return [placement?.chip.map { "\(headline.dropLast()) (\($0))." } ?? headline, rank, nowShort.isEmpty ? nil : "Now \(nowShort.joined(separator: " and ")).",
-                missing == .gameDataChanged ? "Old battle results are not shown." : nil].compactMap(\.self).joined(separator: "\n")
+                missing == .gameDataChanged ? "Old battle results are not shown." : changedOpponents?.short].compactMap(\.self).joined(separator: "\n")
     }
 }
 
@@ -271,5 +274,6 @@ extension BuildRecommendation {
         guard isFirstSure(missing), before.isFirstSure(missing), mode == before.mode, let now = tops.first, let old = before.tops.first,
               !before.tops.contains(now) else { return nil }
         return "New best \(mode.phrase): \(now.text)\(answer?.nowShort.first.map { " (\($0) now)" } ?? ""). It was \(old.text)."
+            + (answer?.changedOpponents.map { " " + $0.short } ?? "")
     }
 }

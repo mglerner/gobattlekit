@@ -20,7 +20,8 @@ struct KeepDesk {
 
     func id(_ name: String) -> SpeciesID { table.id(named: name)! }
 
-    func list(_ name: String, _ box: [OwnedCopy]) throws -> (list: KeepList, pages: [KeepList.Page]) {
+    /// - Parameter changed: The opponents that changed since, by league and species.
+    func list(_ name: String, _ box: [OwnedCopy], changed: (League, String) -> ChangedOpponents? = { _, _ in nil }) throws -> (list: KeepList, pages: [KeepList.Page]) {
         let id = id(name), line = SpeciesLine(of: id, in: table), copies = line.copies(in: box, table)
         let pages = try League.allCases.flatMap { league -> [KeepList.Page] in
             let engine = engines[league]!
@@ -28,7 +29,7 @@ struct KeepDesk {
                 let builds = bundledBuilds.builds(for: form, in: league), files = hasDives ? try builds.map { try AppFiles.dive($0, in: league) } : nil
                 let page = try OrderedPage(engine, form, engine.copies(of: form, in: copies), builds: builds, vintage: bundledBuilds.vintage,
                                            core: files?.core, averages: files?.averages, table: table)
-                return KeepList.Page(page.verdict, page.ranking, isJudged: line.finals.contains(form) || builds != nil)
+                return KeepList.Page(page.verdict, page.ranking, isJudged: line.finals.contains(form) || builds != nil, changedOpponents: changed(league, page.verdict.species.name))
             }
         }
         return (KeepList(copies, pages: pages, in: table), pages)
@@ -132,6 +133,18 @@ struct KeepDesk {
         let text = ([list.headline, list.withoutScoresText ?? ""] + list.givenUpTexts + list.notes + KeepList.rules + list.kept.flatMap { list.phrases($0).map(\.text) }).joined(separator: " ")
         for word in ["safe", "worthless", "bad "] { #expect(!text.contains(word), "\(word)") }
         for item in list.kept { for phrase in list.phrases(item) where phrase.kind == .hedge { #expect(phrase.text.contains(/^(Highest attack|Most bulk), (Great|Ultra)/)) } }
+    }
+
+    /// The card says of which league's scores some opponents changed since, and of which form if that differs. Without scores it says nothing of it.
+    @Test func changedOpponents() throws {
+        func changed(_ count: Int) -> ChangedOpponents? { ChangedOpponents(Array(repeating: "Medicham", count: count), of: 67, simulatedOn: "Dec 19, 2026") }
+        func text(_ count: Int) -> String { "Simulated Dec 19, 2026. \(count) of 67 opponents have changed since." }
+        let desk = try KeepDesk(), box = try desk.pile(["Sableye"], 12, seed: 5)
+        #expect(try desk.list("Sableye", box).list.changedOpponentsTexts.isEmpty)
+        #expect(try desk.list("Sableye", box) { league, _ in league == .great ? changed(12) : nil }.list.changedOpponentsTexts == ["Great: " + text(12)])
+        #expect(try desk.list("Sableye", box) { league, name in league == .great ? changed(name == "Sableye" ? 2 : 3) : nil }.list.changedOpponentsTexts.sorted()
+            == ["Great as Sableye (Mega): " + text(3), "Great as Sableye: " + text(2)])
+        #expect(try KeepDesk(hasDives: false).list("Sableye", box) { _, _ in changed(12) }.list.changedOpponentsTexts.isEmpty)
     }
 
     @Test func oneAndTwoCopiesAreAllKept() throws {

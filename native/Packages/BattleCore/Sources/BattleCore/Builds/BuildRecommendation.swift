@@ -212,12 +212,13 @@ extension BuildRecommendation {
 
     /// The copies by build, in the site's order of these, then those that are in none. Builds overlap, so a copy is under each that it is
     /// in. A build without a copy is there too.
-    public func sections(_ builds: SpeciesBuilds) -> [CopySection] {
+    /// - Parameter isOld: Some of the opponents have changed since the builds were simulated.
+    public func sections(_ builds: SpeciesBuilds, isOld: Bool = false) -> [CopySection] {
         guard let regions = builds.presets[preset], first != nil else { return [] }
         let usable = verdicts.filter { $0.place != nil }
         let sections = regions.proper.map { build in
             CopySection(title: build.region.title, isBuild: true, copies: usable.filter { $0.placement?.builds.contains(build.region) == true },
-                        promise: build.promise(in: regions))
+                        promise: build.promise(in: regions, isOld: isOld))
         }
         let others = usable.filter { $0.placement?.tier.isBuild == false }
         return sections + (others.isEmpty ? [] : [CopySection(title: "Not in a build", isBuild: false, copies: others, promise: nil)])

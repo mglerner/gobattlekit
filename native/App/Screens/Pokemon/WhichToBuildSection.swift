@@ -221,10 +221,7 @@ struct WhichToBuildSection: View {
                 Text(builds.basis(date: builds.simulatedDate.map(dateText), levelCap: vintage.levelCap))
             }
             if facts.builds != nil && model.data.preferences.play == .pvpoke { Text("Compare uses PvPoke's battle AI, as you chose in Settings. Builds do not.") }
-            if facts.isOlder, facts.builds != nil {
-                Text("PvPoke's data has changed since, but not for \(species.name)\(facts.missing == nil ? " or these opponents" : ". Its opponents could not be checked").")
-                    .accessibilityIdentifier("pokemon.older")
-            }
+            if facts.builds != nil, let older = facts.olderText { Text(older).accessibilityIdentifier("pokemon.older") }
             if let note = levelNote { Text(note) }
             let costs = CostNotes.all(recommendation, facts.verdict, typedIn: Set(model.data.manual.map(\.id.uuidString)))
             if !costs.isEmpty { Text(costs.joined(separator: " ")) }
@@ -254,6 +251,9 @@ private struct AnswerCard: View {
             // At the largest sizes the first screen is for the answer.
             if !type.isAccessibilitySize { TypeChips(types: species.types) }
             title
+            if let changed = answer?.changedOpponents {
+                Text(changed.sentence).typeRole(.detail).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("pokemon.changedopponents")
+            }
             if let answer, !answer.rows.isEmpty { AnswerRows(rows: answer.rows) }
             if type.isAccessibilitySize { TypeChips(types: species.types) }
         }

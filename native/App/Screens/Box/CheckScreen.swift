@@ -359,6 +359,7 @@ private struct CheckView: View {
                         Text(verbatim: "\(place?.scoreRank.map { "Score rank #\($0), " } ?? "")IV rank #\(rank) of 4096.\n\(stats.cp) CP at level \(levelText(stats.level)).").typeRole(.number)
                             .accessibilityIdentifier("check.ranks.\(check.id.rawValue)")
                     }
+                    if let changed = place?.changedOpponents { Text(changed.sentence).typeRole(.detail).accessibilityIdentifier("check.changedopponents.\(check.id.rawValue)") }
                     HStack(spacing: Spacing.s) {
                         if let mark, !type.isAccessibilitySize { VerdictMark(mark, size: place?.figure == nil ? 34 : 26, draws: hasMotion, isOnHero: true) }
                         Text(copy.headline).typeRole(place?.figure == nil ? .section : .rowName)

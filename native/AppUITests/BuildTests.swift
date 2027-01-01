@@ -306,13 +306,28 @@ final class BuildTests: XCTestCase {
         keep("all 620 copies", of: app)
     }
 
-    /// Newer game data withholds builds and wins only where it matters.
+    /// Newer game data withholds builds and wins only of a species that changed. Where only opponents did, they are dated.
     func testNewerGameDataWithholdsBySpecies() {
         var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-network", "newerElsewhere")
         let older = expect("pokemon.older", in: app)
         XCTAssertTrue(older.label.contains("but not for Quagsire or these opponents"), older.label)
         expect("pokemon.answer.wins", contains: "simulated battles", in: app)
         XCTAssertFalse(element("pokemon.wins.missing", in: app).exists)
+
+        // Medicham is one of its opponents.
+        let dated = "1 of 67 opponents has changed since."
+        app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-network", "newer")
+        expect("pokemon.changedopponents", contains: dated, in: app)
+        expect("pokemon.answer.wins", contains: "simulated battles", in: app)
+        XCTAssertFalse(element("pokemon.wins.missing", in: app).exists)
+        XCTAssertTrue(expect("pokemon.older", in: app).label.contains("for Medicham."))
+        keep("dated page", of: app)
+        app = launch("-fixture", "builds", "-route", "compare:quagsire:0/14/6,0/13/0", "-network", "newer")
+        expect("compare.changedopponents", contains: dated, in: app)
+        app = launch("-fixture", "builds", "-route", "check:quagsire,4/13/15", "-network", "newer")
+        expect("check.changedopponents.quagsire", contains: dated, in: app)
+        app = launch("-fixture", "many", "-route", "keep:tinkaton", "-network", "newer")
+        expect("keep.changedopponents", contains: "Great: Simulated ", in: app)
 
         app = launch("-fixture", "box", "-route", "pokemon:medicham", "-network", "newer")
         expect("pokemon.wins.missing", contains: "PvPoke's data for Medicham changed since ", in: app)

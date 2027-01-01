@@ -30,9 +30,12 @@ import Testing
     }
 
     private func withheld(_ core: DiveCore, _ data: SimulatedData) -> Bool {
-        ([(core.species, core.isShadow, core.moveset)] + core.opponents.map { ($0.species, $0.isShadow, $0.moveset) }).contains {
-            data.affects(species.id(species: $0.0, shadow: $0.1), $0.2, in: core.league, simulatedWith: core.stamps.gamemasterHash)
-        }
+        data.affects(species.id(species: core.species, shadow: core.isShadow), core.moveset, in: core.league, simulatedWith: core.stamps.gamemasterHash)
+    }
+
+    /// The opponents that changed.
+    private func changed(_ core: DiveCore, _ data: SimulatedData) -> [String] {
+        data.changed(among: core.opponents, in: core.league, simulatedWith: core.stamps.gamemasterHash, species)
     }
 
     /// Otherwise nothing could be compared, and everything would be withheld as soon as PvPoke has newer data.
@@ -64,7 +67,7 @@ import Testing
         let data = try data(#""speciesId":"pidgey","speciesName":"Pidgey""#, #""speciesId":"pidgey","speciesName":"Pidgeon""#)
         let dives = try dives()
         #expect(dives.count == 147)
-        for core in dives { #expect(!withheld(core, data), "\(core.species)") }
+        for core in dives { #expect(!withheld(core, data) && changed(core, data).isEmpty, "\(core.species)") }
         for league in League.allCases {
             for id in builds.species(in: league) {
                 #expect(!data.affects(id, builds.builds(for: id, in: league)!.moveset, in: league, simulatedWith: hash), "\(id)")
@@ -72,26 +75,28 @@ import Testing
         }
     }
 
-    @Test func aChangedOpponentWithholds() throws {
-        // Medicham's own dive, and those that have it as an opponent.
+    /// Medicham's own results are hidden. Those with it as an opponent stay, and it is counted.
+    @Test func aChangedOpponentIsCounted() throws {
         let data = try data(#""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":121"#,
                             #""dex":308,"types":["fighting","psychic"],"baseStats":{"atk":124"#)
         for core in try dives() {
-            let hasMedicham = (core.species == "Medicham" && !core.isShadow) || core.opponents.contains { $0.species == "Medicham" && !$0.isShadow }
             // The gamemaster also lists the shadow, with the same words, so that one changed too.
-            let hasShadow = core.opponents.contains { $0.species == "Medicham" }
-            #expect(withheld(core, data) == (hasMedicham || hasShadow), "\(core.species)")
+            #expect(withheld(core, data) == (core.species == "Medicham"), "\(core.species)")
+            let count = core.opponents.count { $0.species == "Medicham" }, said = ChangedOpponents(changed(core, data), of: core.opponents.count, simulatedOn: "Dec 19, 2026")
+            #expect(changed(core, data).count == count && (said == nil) == (count == 0), "\(core.species)")
+            if let said { #expect(said.sentence.hasPrefix("Simulated Dec 19, 2026. \(count) of \(core.opponents.count) opponents ha"), "\(said.sentence)") }
         }
+        #expect(try dives().contains { !withheld($0, data) && !changed($0, data).isEmpty })
     }
 
     /// What PvPoke did in September 2026: other default IVs for Mimikyu in Great League.
-    @Test func mimikyusIVsInOneLeagueWithholdNothingInTheOther() throws {
+    @Test func mimikyusIVsInOneLeagueChangeNothingInTheOther() throws {
         let line = String(try #require(String(decoding: snapshot, as: UTF8.self).split(separator: "\n").first { $0.contains(#""speciesId":"mimikyu""#) }))
         let old = try #require(line.firstMatch(of: /"cp1500":\[[^\]]*\]/)).output
         let data = try data(line, line.replacing(old, with: #""cp1500":[25.5,0,15,14]"#))
         let dives = try dives()
-        #expect(dives.allSatisfy { $0.league == .great || !withheld($0, data) })
-        #expect(dives.contains { $0.league == .great && withheld($0, data) })
+        #expect(dives.allSatisfy { $0.league == .great || !withheld($0, data) && changed($0, data).isEmpty })
+        #expect(dives.contains { $0.league == .great && changed($0, data) == ["Mimikyu"] })
     }
 
     /// The verdicts, what hides a build and the note about outdated targets are all of the game data that these results are from.

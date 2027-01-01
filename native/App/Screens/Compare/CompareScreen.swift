@@ -124,6 +124,7 @@ private struct ComparePage: View {
                 if !type.isAccessibilitySize { TypeTile(facts.species.types) }
                 Text(facts.species.name).typeRole(.hero).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
             }
+            if let changed = facts.changedOpponents { Text(changed.sentence).typeRole(.detail).foregroundStyle(.ink).accessibilityIdentifier("compare.changedopponents") }
             PresetPicker(choices: choices)
             differences
             assumptions
@@ -251,7 +252,7 @@ private struct ComparePage: View {
     private var assumptions: some View {
         // Only if the battles are those of the builds is it their date.
         let date = facts.vintage == nil ? "" : facts.builds?.simulatedDate.map { ", simulated \(dateText($0))" } ?? ""
-        let newer = facts.isOlder ? " PvPoke's data has changed since, but not for these Pokemon and their moves." : ""
+        let newer = !facts.isOlder ? "" : " " + (facts.changedOpponents?.namesText ?? "PvPoke's data has changed since, but not for these Pokemon and their moves.")
         return Text("""
             Assumes \(facts.species.name) with \(facts.moveset), even if yours knows others. Opponents: PvPoke's moves and default IVs. \
             Full HP, no energy, no switching, level \(levelText(facts.league.maxLevel)) at most. \

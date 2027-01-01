@@ -105,13 +105,26 @@ extension KeepList {
             + ", so IV rank and targets decide there." + (withoutScores.contains(where: \.isWithheld) ? " PvPoke's data changed since the battles were simulated." : "")
     }
 
+    /// "Great: Simulated Dec 19, 2026. 12 of 67 opponents have changed since." A line for each league with such scores, and for each form if
+    /// theirs differ.
+    public var changedOpponentsTexts: [String] {
+        League.allCases.flatMap { league -> [String] in
+            let pages = changedOpponents.filter { $0.league == league }
+            let sentences = pages.map(\.changed.sentence).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            return sentences.map { sentence in
+                let forms = Self.names(pages.filter { $0.changed.sentence == sentence }.map(\.species.name))
+                return "\(league.label)\(sentences.count > 1 ? " as \(forms)" : ""): \(sentence)"
+            }
+        }
+    }
+
     /// "Your 620 Tinkatink and Tinkaton"
     public static func title(_ copies: [OwnedCopy]) -> String {
         let counts = Dictionary(grouping: copies, by: \.pokemon.species).mapValues(\.count)
         return "Your \(copies.count) " + names(counts.keys.sorted { (counts[$1]!, $0) < (counts[$0]!, $1) })
     }
 
-    private static func names(_ names: [String]) -> String {
+    static func names(_ names: [String]) -> String {
         CopyVerdict.list(names.count > 4 ? Array(names.prefix(3)) + ["\(names.count - 3) more"] : names)
     }
 
@@ -126,7 +139,7 @@ extension KeepList {
         "The first copy that meets each target.",
         "Just in case the meta shifts: the highest attack and the most bulk (defense times HP) in Great and Ultra.",
         "Copies with the same IVs count once: one that is kept anyway, or else the one that takes the least stardust.",
-        "All of it is from today's simulations and stats. It cannot know future moves or leagues.",
+        "All of it is from the simulations and stats that the app has. It cannot know future moves or leagues.",
         "The app does not know which copies are shiny, have a costume, a background or a special move, or are marked for PvP in Poke Genie. Check those yourself before transferring any.",
     ]
 }

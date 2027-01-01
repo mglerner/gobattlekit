@@ -69,9 +69,10 @@ public enum Gloss {
 
 extension Build {
     /// "Any IVs here win 12 of the 23 even-shield battles that depend on IVs."
-    public func promise(in preset: PresetBuilds) -> String {
+    /// - Parameter isOld: Some of the opponents have changed since. Then it says what was so.
+    public func promise(in preset: PresetBuilds, isOld: Bool = false) -> String {
         let shields = switch preset.preset { case .allShields: ""; case .evenShields: "even-shield "; case .oneShield: "1v1 " }
-        return "Any IVs here win \(guaranteedInPreset) of the \(preset.decisionMatchups) \(shields)battles that depend on IVs."
+        return "Any IVs here \(isOld ? "won" : "win") \(guaranteedInPreset) of the \(preset.decisionMatchups) \(shields)battles that \(isOld ? "depended" : "depend") on IVs."
     }
 
     /// The rest of it: "Over all shields it is 23 of 50. 17 of those 23 also hold with other opponent IVs and baiting."
@@ -167,7 +168,7 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
     case notOnPhone
     /// The file is damaged or of a kind this app cannot read.
     case unreadable
-    /// The game data changed since the simulations, so builds are not shown either.
+    /// The data of this species changed since the simulations, so builds are not shown either.
     case gameDataChanged
     /// The matchups are from other simulations than the builds.
     case notWithBuilds
@@ -176,7 +177,7 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
     ///   - names: What changed.
     ///   - date: When the battles were simulated, for the eye.
     public static func changedText(_ names: String, since date: String?) -> String {
-        "PvPoke's data for \(names.isEmpty ? "this Pokemon or an opponent" : names) changed since \(date ?? "the simulations"), so old battle results are not shown."
+        "PvPoke's data for \(names.isEmpty ? "this Pokemon" : names) changed since \(date ?? "the simulations"), so old battle results are not shown."
     }
 
     /// A full sentence or two for the page. `names` and `date` as for `changedText`.

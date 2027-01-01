@@ -47,6 +47,7 @@ public struct AskInput: Sendable {
     let changedNames: String
     let simulatedOn: String?
     let basis: String?
+    let changedOpponents: ChangedOpponents?
     let typedIn: Set<String>
     /// Copies that the question is about unless it names others, by id.
     let focus: [String]
@@ -56,15 +57,17 @@ public struct AskInput: Sendable {
     ///
     /// - Parameters:
     ///   - missing: Why there are no wins. Nil if they are counted.
-    ///   - changedNames: The species whose data changed, if builds and wins are withheld for that, and the day of the simulations.
+    ///   - changedNames: The species, if its data changed and builds and wins are withheld for that, and the day of the simulations.
     ///   - basis: What builds and wins rest on: opponents, date and level. Nil without builds.
+    ///   - changedOpponents: Of the simulations that they are from.
     ///   - typedIn: The copies that were typed in, by id. Whether those are lucky is not known.
     public init?(_ verdict: SpeciesVerdict, _ recommendations: [BuildPreset: BuildRecommendation], preset: BuildPreset,
-                 advice: [String: PowerUpAdvice], missing: MissingWins?, changedNames: String = "", simulatedOn: String? = nil, basis: String?,
+                 advice: [String: PowerUpAdvice], missing: MissingWins?, changedNames: String = "", simulatedOn: String? = nil, basis: String?, changedOpponents: ChangedOpponents? = nil,
                  typedIn: Set<String> = [], focus: [String] = []) {
         guard let recommendation = recommendations[preset] else { return nil }
         (self.verdict, self.recommendations, self.recommendation, self.advice) = (verdict, recommendations, recommendation, advice)
         (self.missing, self.changedNames, self.simulatedOn, self.basis, self.typedIn, self.focus) = (missing, changedNames, simulatedOn, basis, typedIn, focus)
+        self.changedOpponents = changedOpponents
         checks = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) })
     }
 
@@ -171,7 +174,7 @@ private final class Maker {
         words = BuildWords(input.recommendation, species: input.verdict.species.name, league: input.verdict.league, checks: input.checks,
                            advice: input.advice)
         answer = BuildAnswer(input.recommendation, species: input.verdict.species.name, league: input.verdict.league, checks: input.checks, advice: input.advice,
-                             isWithheld: input.missing == .gameDataChanged)
+                             isWithheld: input.missing == .gameDataChanged, changedOpponents: input.changedOpponents)
     }
 
     private func add(_ id: String, _ category: AskFact.Category, about subject: String? = nil, now: String? = nil, _ sentence: String?, _ caveats: [String?] = []) {
@@ -199,7 +202,7 @@ private final class Maker {
     }
 
     /// Under everything that rests on builds or simulated battles.
-    private var basisNote: String? { input.basis.map { caveat("caveat.basis", "\(order.preset.explanation) \($0)") } }
+    private var basisNote: String? { input.basis.map { caveat("caveat.basis", [input.changedOpponents?.sentence, order.preset.explanation, $0].compactMap(\.self).joined(separator: " ")) } }
 
     /// The card says so when a copy further down wins more.
     private var moreWinsNote: String? { answer?[.moreWins].map { caveat("caveat.morewins", $0.spoken) } }

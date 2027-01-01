@@ -67,8 +67,11 @@ public struct KeepList: Sendable {
         let isJudged: Bool
         /// Scores exist but newer game data hides them.
         let isWithheld: Bool
+        /// Of the simulations that its scores are from.
+        let changedOpponents: ChangedOpponents?
 
-        public init(_ verdict: SpeciesVerdict, _ ranking: CopyRanking, isJudged: Bool, isWithheld: Bool = false) {
+        public init(_ verdict: SpeciesVerdict, _ ranking: CopyRanking, isJudged: Bool, isWithheld: Bool = false, changedOpponents: ChangedOpponents? = nil) {
+            self.changedOpponents = changedOpponents
             (species, league, targets, self.ranking, self.isJudged, self.isWithheld) = (verdict.species, verdict.league, verdict.targets, ranking, isJudged, isWithheld)
             checks = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) })
         }
@@ -160,6 +163,8 @@ public struct KeepList: Sendable {
     public let givenUp: [GivenUp]
     /// The pages in Great and Ultra League that have a copy that fits and no scores.
     let withoutScores: [Page]
+    /// The pages whose scores are from simulations against opponents that changed since.
+    let changedOpponents: [(league: League, species: Species, changed: ChangedOpponents)]
     /// The copies are judged as more than one species, so that words must say which.
     public let hasForms: Bool
 
@@ -266,6 +271,7 @@ public struct KeepList: Sendable {
         }
         let limited = zip(pages, usable).filter { $0.isLimited && !$1.isEmpty }.map(\.0)
         withoutScores = limited.filter { !$0.hasScores }
+        changedOpponents = limited.compactMap { page in page.hasScores ? page.changedOpponents.map { (page.league, page.species, $0) } : nil }
         hasForms = Set(pages.map(\.species.id)).count > 1
     }
 
