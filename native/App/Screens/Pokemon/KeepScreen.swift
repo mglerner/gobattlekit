@@ -23,17 +23,17 @@ struct KeepFacts: Sendable {
         var id: KeepList.Reason.Kind { kind }
         var title: String {
             switch kind {
-            case .list: "First by today's numbers"
+            case .list: "Top by score, IV rank or a target"
             case .own: "Evolved, lucky or above level 35"
-            case .hedge: "Hedges alone"
+            case .hedge: "Just in case"
             }
         }
-        var note: String? { kind == .hedge ? "In case attack or bulk matters more later. They are no prediction." : nil }
+        var note: String? { kind == .hedge ? "High attack or bulk, if the meta shifts. Not picked by score." : nil }
     }
 
     let species: Species
     let title, headline: String
-    /// A sentence for each form and league.
+    /// A line for each form and league.
     let givenUp: [String]
     let notes: [String]
     let withoutScores: String?
@@ -109,7 +109,7 @@ private struct KeepPage: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 hero
                 if facts.givenUp.count > Self.onCard {
-                    Disclosure("What is given up as other forms") { ForEach(facts.givenUp.dropFirst(Self.onCard), id: \.self) { Text($0) } }
+                    Disclosure("What you would give up as other forms") { ForEach(facts.givenUp.dropFirst(Self.onCard), id: \.self) { Text($0) } }
                         .padding(.horizontal, Spacing.xs)
                 }
                 if let text = facts.withoutScores {
@@ -147,7 +147,7 @@ private struct KeepPage: View {
         #endif
     }
 
-    private var hero: some View { KeepCard(facts: facts, sentences: Array(facts.givenUp.prefix(Self.onCard)) + facts.notes) }
+    private var hero: some View { KeepCard(facts: facts, givenUp: Array(facts.givenUp.prefix(Self.onCard))) }
 
     private func rows(_ rows: [KeepFacts.Row]) -> some View { ForEach(rows) { KeepRow(row: $0, hasForms: facts.hasForms) } }
 
@@ -157,10 +157,10 @@ private struct KeepPage: View {
 
     private func fold(_ title: String, _ part: Part, _ rows: [KeepFacts.Row], _ note: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
+            Text(note).typeRole(.detail).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs)
             Fold("\(title) (\(rows.count.formatted(.count)))", id: "keep.\(part.rawValue)", isOpen: isOpen(part)) {
                 LazyVStack(alignment: .leading, spacing: Spacing.s) { self.rows(rows) }
             }
-            if !open.contains(part) { Text(note).typeRole(.note).foregroundStyle(.inkSoft).padding(.horizontal, Spacing.xs) }
         }
     }
 }
@@ -197,7 +197,7 @@ private struct Fold<Content: View>: View {
 
 private struct KeepCard: View {
     let facts: KeepFacts
-    let sentences: [String]
+    let givenUp: [String]
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -211,10 +211,21 @@ private struct KeepCard: View {
             .accessibilityLabel("\(facts.title). \(facts.headline)")
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("keep.answer")
-            VStack(alignment: .leading, spacing: Spacing.s) { ForEach(sentences, id: \.self) { Text($0) } }
+            if !givenUp.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text("What you would give up").typeRole(.chip)
+                    ForEach(givenUp, id: \.self) { Text($0) }
+                }
                 .typeRole(.body)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("keep.givenup")
+            }
+            if !facts.notes.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.xs) { ForEach(facts.notes, id: \.self) { Text($0) } }
+                    .typeRole(.body)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("keep.notes")
+            }
             if type.isAccessibilitySize { TypeChips(types: facts.species.types) }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -273,7 +284,7 @@ private struct KeepRow: View {
     }
 }
 
-/// A reason. A hedge has an outline and no fill, and says what it is.
+/// A reason. One kept just in case has an outline and no fill.
 private struct ReasonChip: View {
     let phrase: KeepList.Phrase
 

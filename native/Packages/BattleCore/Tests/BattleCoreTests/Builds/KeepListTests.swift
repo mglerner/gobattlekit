@@ -128,17 +128,17 @@ struct KeepDesk {
                 #expect(abs(given.gap! - (fits.filter { $0.copy.level != nil }.map { $0.score!.mean.value }.max()! - score.mean.value)) < 1e-9)
             } else { #expect(given.facts.ivRank == left.compactMap(\.rank).min() && given.gap == nil) }
         }
-        #expect(list.givenUp.isEmpty || list.givenUpTexts[0].hasPrefix("Of the \(list.others.count) others, the top "))
+        #expect(list.givenUpTexts.allSatisfy { $0.contains(/^(Great|Ultra|Master)( as .+)?: (score|IV) rank #[0-9]+ at best[.,]/) })
         let text = ([list.headline, list.withoutScoresText ?? ""] + list.givenUpTexts + list.notes + KeepList.rules + list.kept.flatMap { list.phrases($0).map(\.text) }).joined(separator: " ")
-        for word in ["best", "Best", "safe", "worthless", "bad ", "close"] { #expect(!text.contains(word), "\(word)") }
-        for item in list.kept { for phrase in list.phrases(item) where phrase.kind == .hedge { #expect(phrase.text.hasPrefix("Hedge: ") && phrase.text.contains(" rank #")) } }
+        for word in ["safe", "worthless", "bad "] { #expect(!text.contains(word), "\(word)") }
+        for item in list.kept { for phrase in list.phrases(item) where phrase.kind == .hedge { #expect(phrase.text.contains(/^(Highest attack|Most bulk), (Great|Ultra)/)) } }
     }
 
     @Test func oneAndTwoCopiesAreAllKept() throws {
         let desk = try KeepDesk()
         for count in [1, 2] {
             let list = try desk.list("Azumarill", desk.pile(["Azumarill"], count, seed: 3)).list
-            #expect(list.kept.count == count && list.headline == "Keep all \(count)." && list.givenUp.isEmpty && list.notes.first?.hasPrefix("Every copy is on a list") == true)
+            #expect(list.kept.count == count && list.headline == (count == 1 ? "Keep it." : "Keep both.") && list.givenUp.isEmpty && list.notes.isEmpty)
         }
     }
 

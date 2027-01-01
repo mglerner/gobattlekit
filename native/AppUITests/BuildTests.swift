@@ -71,7 +71,7 @@ final class BuildTests: XCTestCase {
         reveal(button, in: app)
         button.tap()
         expect("keep.answer", contains: "Your 620 Tinkatink and Tinkaton. Keep ", in: app)
-        expect("keep.givenup", contains: "the top score in Great is #", in: app)
+        expect("keep.givenup", contains: "Great: score rank #", in: app)
         XCTAssertFalse(element("keep.rules", in: app).exists)
         let how = element("keep.how", in: app)
         reveal(how, in: app)
@@ -82,6 +82,7 @@ final class BuildTests: XCTestCase {
         app = launch("-fixture", "many", "-route", "keep:sableye", "-scroll", "20000")
         let others = expect("keep.others", contains: "Others (", in: app)
         reveal(others, in: app)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Before you transfer any, check for shinies'")).firstMatch.exists)
         // A kept copy always ends with a reason, any other with its IV rank.
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'keep.copy.' AND label MATCHES '.*IV rank #[0-9]+[.]'")).firstMatch
         XCTAssertFalse(row.exists)

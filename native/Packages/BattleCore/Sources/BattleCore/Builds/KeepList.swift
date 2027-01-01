@@ -160,13 +160,10 @@ public struct KeepList: Sendable {
     public let givenUp: [GivenUp]
     /// The pages in Great and Ultra League that have a copy that fits and no scores.
     let withoutScores: [Page]
-    /// How many pages in these leagues have a copy that fits.
-    let limitedPages: Int
     /// The copies are judged as more than one species, so that words must say which.
     public let hasForms: Bool
 
     public var count: Int { kept.count + others.count + unchecked.count }
-    public var isMoreThanHalf: Bool { kept.count * 2 > count }
     /// Those of `others` with the IVs of a kept one.
     public var twins: Int { others.count(where: \.isTwin) }
 
@@ -268,7 +265,7 @@ public struct KeepList: Sendable {
             return GivenUp(facts: facts, gap: facts.score.flatMap { mine in page.facts(of: top).score.map { $0.mean.value - mine.mean.value } })
         }
         let limited = zip(pages, usable).filter { $0.isLimited && !$1.isEmpty }.map(\.0)
-        (withoutScores, limitedPages) = (limited.filter { !$0.hasScores }, limited.count)
+        withoutScores = limited.filter { !$0.hasScores }
         hasForms = Set(pages.map(\.species.id)).count > 1
     }
 
