@@ -296,7 +296,7 @@ final class BuildTests: XCTestCase {
         let order = app.segmentedControls["pokemon.order"].firstMatch
         reveal(order, in: app)
         order.buttons["Build"].tap()
-        expect("pokemon.section.Build 1 (main)", contains: "Every IV spread here wins the same", in: app)
+        expect("pokemon.section.Build 1 (main)", contains: "Any IVs here win ", in: app)
         order.buttons["Score"].tap()
         first.tap()  // closes it
         let all = element("pokemon.copies.all", in: app)
@@ -320,10 +320,13 @@ final class BuildTests: XCTestCase {
         app = launch("-fixture", "box", "-route", "compare:medicham:7/15/13,9/15/10", "-network", "newer")
         expect("compare.problem", contains: "PvPoke's data for Medicham changed since ", in: app)
         // The row of the Box, and with newer data why it has no score. Master League has none to hide.
-        for arguments in [["-network", "newer"], ["-league", "master"]] {
+        for (arguments, species) in [(["-network", "newer"], "medicham"), (["-league", "master"], "florges")] {
             app = launch("-fixture", "box", "-route", "box", arguments[0], arguments[1])
             // The newer data arrives while the Box is on screen, and so does the league of the launch argument.
-            let row = expect("box.row.medicham", contains: "by IV rank: ", in: app)
+            let row = expect("box.row.\(species)", in: app)
+            reveal(row, in: app)
+            let isThere = expectation(for: NSPredicate(format: "label CONTAINS 'by IV rank: '"), evaluatedWith: row)
+            XCTAssertEqual(XCTWaiter.wait(for: [isThere], timeout: 20), .completed, row.label)
             XCTAssertEqual(row.label.contains("Old battle results are not shown."), arguments[0] == "-network", row.label)
         }
     }
