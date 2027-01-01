@@ -34,14 +34,17 @@ public struct DivePageLink: Hashable, Sendable {
         url = URL(string: "https://pogodives.com/\(page)/" + (entries.isEmpty ? "" : "#mons=" + entries.joined(separator: ",")))!
     }
 
-    /// Whether the page of `page` reads a copy that is `copy` now: itself, on the page of a Mega or Primal form only its base,
-    /// and on that of a final form what evolves into it. A page of a middle form reads nothing earlier, and none reads a
-    /// shadow for a plain Pokemon or the other way round.
+    /// Whether the page of `page` reads a copy that is `copy` now: itself, on the page of a Mega or Primal form only its base
+    /// (nothing earlier: the site skips those), and on any other page what evolves into it. None reads a shadow for a plain
+    /// Pokemon or the other way round.
     static func takes(_ copy: SpeciesID, onPageOf page: SpeciesID, table: SpeciesTable) -> Bool {
         if copy == page { return true }
         if let base = page.baseOfTemporaryForm { return copy == base }
-        guard let line = table.evolution.lines[page], let own = table[copy], let final = table[page] else { return false }
-        return line.contains(copy) && own.isShadow == final.isShadow && !copy.isTemporaryForm
+        guard let own = table[copy], let shown = table[page], own.isShadow == shown.isShadow, !copy.isTemporaryForm else { return false }
+        return table.evolution.lines.values.contains { line in
+            guard let place = line.firstIndex(of: page), let earlier = line.firstIndex(of: copy) else { return false }
+            return earlier < place
+        }
     }
 
     /// ":29.5", or nothing for a level that the file did not have: the page then takes the copy's highest level.

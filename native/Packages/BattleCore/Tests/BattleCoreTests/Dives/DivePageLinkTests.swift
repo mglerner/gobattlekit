@@ -58,7 +58,8 @@ import Testing
     /// The page of a middle form reads nothing earlier (a gap that the contract names), that of a final form does.
     @Test func middleForms() {
         let copies = [copy("Squirtle", 1, 1, 1), copy("Wartortle", 2, 2, 2), copy("Blastoise", 3, 3, 3)]
-        #expect(link("p", "wartortle", copies).url.fragment() == "mons=wartortle:2/2/2:20")
+        #expect(link("p", "wartortle", copies).url.fragment() == "mons=squirtle:1/1/1:20,wartortle:2/2/2:20")
+        #expect(link("p", "squirtle", copies).url.fragment() == "mons=squirtle:1/1/1:20")
         #expect(link("p", "blastoise", copies).url.fragment() == "mons=squirtle:1/1/1:20,wartortle:2/2/2:20,blastoise:3/3/3:20")
     }
 
