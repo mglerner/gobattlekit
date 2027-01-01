@@ -10,6 +10,21 @@ public struct DiveMean: Hashable, Sendable {
     public var value: Double { Double(sum) / Double(battles) }
 }
 
+/// The sums of all 4096 spreads, sorted once, to look up places in.
+public struct ScoreRanks: Sendable {
+    fileprivate let falling: [Int]
+
+    /// 1 and how many spreads have a higher average. Equal ones share a rank.
+    public func rank(of mean: DiveMean) -> Int {
+        var low = 0, high = falling.count
+        while low < high {
+            let middle = (low + high) / 2
+            if falling[middle] > mean.sum { low = middle + 1 } else { high = middle }
+        }
+        return low + 1
+    }
+}
+
 /// The average battle scores of every IV spread of one dive: the same battles, against every opponent, as
 /// `BuildRecommendation` counts wins in, and those under PvPoke's play.
 ///
@@ -87,6 +102,18 @@ public struct DiveAverages: Sendable {
     /// `BuildRecommendation.Verdict.record`. Nil if there are none for this play.
     public func mean(of ivs: IVs, _ preset: BuildPreset, play: DivePlay = .pogodives) -> DiveMean? {
         mean(of: ivs, play, where: preset.counts)
+    }
+
+    /// The place of an average among those of all spreads. Nil if there are none for this play.
+    public func ranks(_ preset: BuildPreset, play: DivePlay = .pogodives) -> ScoreRanks? {
+        let counted = shields.indices.filter { preset.counts(shields[$0]) }, count = IVs.all.count
+        guard let play = plays.firstIndex(of: play), !counted.isEmpty else { return nil }
+        var totals = [Int](repeating: 0, count: count)
+        for scenario in counted {
+            let start = (play * shields.count + scenario) * count
+            for spread in 0..<count { totals[spread] += sums[start + spread] }
+        }
+        return ScoreRanks(falling: totals.sorted(by: >))
     }
 
     private func mean(of ivs: IVs, _ play: DivePlay, where counts: (DiveShields) -> Bool) -> DiveMean? {
