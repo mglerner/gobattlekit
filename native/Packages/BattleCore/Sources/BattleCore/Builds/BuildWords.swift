@@ -50,8 +50,8 @@ public enum Gloss {
     public static let build = "A build: IVs that share a set of simulated wins."
     /// Where there is room for what it is not.
     public static let builds = build + " Being in one does not mean that a copy meets a target."
-    public static let target = "A target: a stat goal; strict ones are met by very few IVs."
-    public static let score = "Average score: PvPoke's battle rating, 0 to 1000, over all counted battles. Above 500 wins a battle."
+    public static let target = "A target: a stat goal. Most are hard to meet."
+    public static let score = "Average score: PvPoke's battle rating, 0 to 1000, over all counted battles. In one battle, over 500 is a win."
     public static let scoreRank = "Score rank: the place of that average among all 4096 IV spreads. 1 is the highest."
     public static let ivRank = "IV rank: the place by attack times defense times HP at the league's limit. 1 is the highest."
     /// Where a dive has no `DiveAverages`.
@@ -377,14 +377,13 @@ public struct BuildWords: Sendable {
         return "It may meet \(check.possibleCount) of \(check.targets.count) targets, if it still fits \(league.maxCP) CP."
     }
 
-    /// For a row beside the build: "Meets 1 of 4 targets". Nil if there is nothing to say.
+    /// For a closed row: "Meets 1 of 4 targets". Nil if it meets none: most are hard to meet, and the open row has every miss.
     public func strictShort(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard let check = checks[verdict.id], !check.targets.isEmpty else { return nil }
         let count = check.targets.count
         if mayMeet(verdict) != nil { return "May meet \(check.possibleCount) of \(count) targets" }
         switch strictReason(verdict) {
         case .meetsStrictTarget: return count == 1 ? "Meets the one target" : count == check.metCount ? "Meets \(count == 2 ? "both" : "all \(count)") targets" : "Meets \(check.metCount) of \(count) targets"
-        case .missesEveryStrictTarget: return check.missesAll
         default: return nil
         }
     }

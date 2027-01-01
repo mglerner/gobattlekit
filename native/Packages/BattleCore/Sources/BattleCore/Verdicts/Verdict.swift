@@ -76,13 +76,6 @@ public struct CheckedTarget: Hashable, Sendable, Identifiable {
     /// Wherever a copy is said to meet it, this is said too.
     public var mayBeOutdated: Bool { hasChangedSince || label?.isPossiblyOutdated == true }
 
-    /// "Strict: only 3 of 4096 IV spreads meet it." ALWAYS shown with a target, because many are out of reach of a
-    /// typical copy. Only some are strict: others are loose, or a list of IVs.
-    func rarity(_ qualifying: Int, maxLevel: Double) -> String {
-        let count = LibraryTarget.rarity(qualifying, maxLevel: maxLevel)
-        return label?.tier == .strict ? "Strict: \(count.prefix(1).lowercased())\(count.dropFirst())" : count
-    }
-
     /// `asks` in pieces of a few characters: "Def 145.10+". Nil if it cannot be read. A long list of IVs is only counted.
     public var pills: [String]? {
         guard let target else { return nil }
@@ -446,8 +439,8 @@ public struct SpeciesVerdict: Sendable, Identifiable {
     public let caveat: String?
 
     public var id: SpeciesID { species.id }
-    /// "Strict: only 3 of 4096 IV spreads meet it."
-    public func rarity(of target: CheckedTarget) -> String { target.rarity(qualifyingCounts[target.id] ?? 0, maxLevel: maxLevel) }
+    /// "Only 3 of 4096 IV spreads meet it." ALWAYS shown with a target, because many are out of reach of a typical copy.
+    public func rarity(of target: CheckedTarget) -> String { LibraryTarget.rarity(qualifyingCounts[target.id] ?? 0, maxLevel: maxLevel) }
     /// Why there is nothing to check against. Nil if there is.
     public var noTargets: String? {
         targets.isEmpty ? NoTargets.sentence(species.name, league, switchedOff: switchedOffCount) : nil

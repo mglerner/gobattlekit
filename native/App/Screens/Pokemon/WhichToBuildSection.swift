@@ -256,17 +256,6 @@ private struct AnswerCard: View {
             if !type.isAccessibilitySize { TypeChips(types: species.types) }
             title
             if let answer, !answer.rows.isEmpty { AnswerRows(rows: answer.rows) }
-            if let targets = answer?.targets {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                    if !type.isAccessibilitySize { Image(systemName: "scope").foregroundStyle(.gold) }
-                    Text(targets.tidy)
-                }
-                .typeRole(.rowName)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(targets)
-                .accessibilityIdentifier("pokemon.answer.targets")
-            }
             if type.isAccessibilitySize { TypeChips(types: species.types) }
         }
         .heroCard(.hero(species.types), symbol: species.types.first?.symbol)
@@ -375,7 +364,7 @@ private struct OrderPicker: View {
     }
 }
 
-/// One copy: its place, the build it is in, its two ranks, its wins, which targets it meets, and what it takes to use it.
+/// One copy: its place, the build it is in, its two ranks, its wins, how many targets it meets if it meets one, and what it takes to use it.
 private struct CopyRow: View {
     @Environment(AppModel.self) private var model
     enum Pick { case off, open, picked, unavailable }

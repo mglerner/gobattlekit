@@ -73,14 +73,14 @@ import Testing
             No power-up: 0/14/11 (1501 CP now), score rank #669, 4 fewer wins. With 1v1: 0/14/11 (1501 CP now) is best. It misses all 4 targets.
             """)
         #expect(card.rows.map { "\($0.label): \($0.value)" } == ["Score: 525.9 avg, #216 of 4096", "Wins: 330 of 603", "Now: Sableye, 981 CP, level 25", "Cost: Level 25 to 28.5: 29,500 stardust, 26 candy",
-                                                                "No power-up: 0/14/11 (1501 CP now): score rank #669, 4 fewer wins", "Other shields: With 1v1: 0/14/11 (1501 CP now) is best."])
+                                                                "No power-up: 0/14/11 (1501 CP now): score rank #669, 4 fewer wins", "Other shields: With 1v1: 0/14/11 (1501 CP now) is best.", "Targets: 0 of 4 met"])
         let wins = try #require(try make("sableye_mega", dive: dive, copies: copies).answer)
         #expect(wins.eyebrow == "Of your 4 copies, all shields" && wins.headline == "Your best by wins: 14/3/8." && wins.placement != nil && wins.placement?.chip == nil)
         #expect(wins.rows.map { "\($0.label): \($0.value)" } == ["Wins: 330 of 603", "Now: Sableye, 981 CP, level 25", "Cost: Level 25 to 28.5: 29,500 stardust, 26 candy",
-                                                                "No power-up: 0/14/11 (1501 CP now): 4 fewer wins", "Other shields: With 1v1: 0/14/11 (1501 CP now) is best."])
+                                                                "No power-up: 0/14/11 (1501 CP now): 4 fewer wins", "Other shields: With 1v1: 0/14/11 (1501 CP now) is best.", "Targets: 0 of 4 met"])
         #expect(wins[.cost]!.spoken == "Level 25 to 28.5, for 1495 CP as Sableye (Mega): 29,500 stardust and 26 candy.")
         let none = try #require(try make("sableye_mega", copies: copies).answer)
-        #expect(none.eyebrow == "Of your 4 copies" && none.rows.map(\.kind) == [.ivRank, .now, .cost] && none.headline.hasPrefix("Your best by IV rank: "))
+        #expect(none.eyebrow == "Of your 4 copies" && none.rows.map(\.kind) == [.ivRank, .now, .cost, .targets] && none.headline.hasPrefix("Your best by IV rank: "))
     }
 
     @Test func tooHighNote() throws {
@@ -94,7 +94,7 @@ import Testing
         let (mega, averages) = try Self.mega.get()
         for (level, last) in [("20", "Cost: Level 20 to 29: "), ("51", "Cost: None: level 51, plays at 29"), ("nan", "Level: Unknown; plays at 29 at most")] {
             let card = try #require(try make("sableye_mega", dive: mega, averages: averages, copies: ["Sableye 4/15/14@\(level)"]).answer)
-            #expect(card.eyebrow == "All shields" && card.headline == "Your one copy: 4/15/14." && card.rows.map(\.kind) == [.score, .wins, .now, .cost])
+            #expect(card.eyebrow == "All shields" && card.headline == "Your one copy: 4/15/14." && card.rows.map(\.kind) == [.score, .wins, .now, .cost, .targets])
             #expect("\(card.rows[3].label): \(card.rows[3].value)".hasPrefix(last), "\(card.rows[3])")
             #expect(card[.now]!.value == (level == "nan" ? "Sableye, CP and level not known" : "Sableye, \(cp("Sableye", "4/15/14", Double(level)!)) CP, level \(level)"))
             #expect(card[.now]!.spoken.hasPrefix("Now ") == (level != "nan"))
@@ -228,7 +228,7 @@ import Testing
         #expect(two.answer!.headline == "Tied for your best by wins: \(first) and \(second)." && two.answer![.cost] == nil)
         #expect(two.answer![.wins]!.spoken.hasPrefix("Each wins ") && two.answer![.wins]!.value.hasSuffix(" each"))
         #expect(two.words.text(.tied, about: two[first]) == "Tied with \(second): same wins.")
-        #expect(four.answer!.headline.hasSuffix(" and 2 more.") && four.answer!.targets?.hasPrefix(four.recommendation.verdicts[0].copy.ivs.text) == true)
+        #expect(four.answer!.headline.hasSuffix(" and 2 more.") && four.answer![.targets]?.spoken.hasPrefix(four.recommendation.verdicts[0].copy.ivs.text) == true)
         // A build is only named if all of them are in it.
         #expect(four.answer!.placement == nil || Set(four.recommendation.best.map { $0.placement!.chip }).count == 1)
         let twins = try make("azumarill", dive: azumarill, copies: ["0/14/8", "0/14/8"])
@@ -302,12 +302,14 @@ import Testing
 
     /// The headline never stands without what the targets say of its copy.
     @Test func targetsBesideTheHeadline() throws {
-        #expect(try make("medicham", copies: ["8/8/8"]).answer!.targets == "It misses all 4 targets.")
-        #expect(try make("azumarill", copies: ["15/0/0"]).answer!.targets == "It meets 1 of 4 targets, Attack 101.32.")
-        #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer!.targets == "It may meet 1 of 4 targets, if it still fits 1500 CP.")
-        #expect(try make("gyarados", copies: ["0/15/15"]).answer!.targets == "There are no targets for Gyarados in Great League.")
-        #expect(try make("azumarill", copies: ["15/15/15@50"]).answer!.targets == nil)
-        #expect(try make("azumarill", copies: ["0/14/8", "0/14/8"]).answer!.targets?.hasPrefix("It ") == true)
+        #expect(try make("medicham", copies: ["8/8/8"]).answer![.targets]?.spoken == "It misses all 4 targets.")
+        #expect(try make("medicham", copies: ["8/8/8"]).answer![.targets]!.value == "0 of 4 met" && make("azumarill", copies: ["15/0/0"]).answer![.targets]!.value == "1 of 4 met")
+        #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer![.targets]!.value == "1 of 4 met, if it still fits")
+        #expect(try make("azumarill", copies: ["15/0/0"]).answer![.targets]?.spoken == "It meets 1 of 4 targets, Attack 101.32.")
+        #expect(try make("azumarill", copies: ["15/0/0@nan"]).answer![.targets]?.spoken == "It may meet 1 of 4 targets, if it still fits 1500 CP.")
+        #expect(try make("gyarados", copies: ["0/15/15"]).answer![.targets] == nil)
+        #expect(try make("azumarill", copies: ["15/15/15@50"]).answer![.targets]?.spoken == nil)
+        #expect(try make("azumarill", copies: ["0/14/8", "0/14/8"]).answer![.targets]?.spoken.hasPrefix("It ") == true)
     }
 
     @Test func placeOnThePage() throws {

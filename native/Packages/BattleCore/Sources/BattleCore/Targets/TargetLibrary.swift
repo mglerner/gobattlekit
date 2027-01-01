@@ -43,10 +43,10 @@ public struct LibraryTarget: Sendable, Identifiable {
     public var id: TargetRef { ref }
     public var isMine: Bool { if case .mine = ref { true } else { false } }
 
-    /// "Strict: only 3 of 4096 IV spreads meet it." ALWAYS shown with a target, because most bundled ones are
+    /// "Only 3 of 4096 IV spreads meet it." ALWAYS shown with a target, because most bundled ones are
     /// out of reach of a typical copy.
     public var rarity: String? {
-        qualifying.map { checked.rarity($0, maxLevel: maxLevel) }
+        qualifying.map { Self.rarity($0, maxLevel: maxLevel) }
     }
 
     static func rarity(_ qualifying: Int, maxLevel: Double) -> String {

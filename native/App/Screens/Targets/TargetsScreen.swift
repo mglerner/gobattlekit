@@ -187,11 +187,11 @@ private struct TargetList: View {
 
     /// How far out of reach the simulated ones are, counted from the same numbers as in the rows.
     private func reach(_ targets: [LibraryTarget]) -> String? {
-        let counts = targets.filter { $0.label?.tier == .strict }.compactMap(\.qualifying)
+        let counts = targets.filter { $0.checked.provenance == .generated }.compactMap(\.qualifying)
         guard filter != .mine, !counts.isEmpty else { return nil }
         let few = counts.count { $0 <= 10 }
         let date = targets.lazy.compactMap { $0.checked.provenance == .generated ? $0.checked.vintage?.blobDate : nil }.first
-        return "Expect most copies to miss these. \(few) of the \(counts.count) strict targets are met by 10 or fewer of 4096 IV spreads."
+        return "\(few) of the \(counts.count) simulated targets are met by 10 or fewer of 4096 IV spreads."
             + (date.map { " Simulated \(dateText($0))\(model.outdatedTargets(in: league) == nil ? "" : "; the game data has changed since")." } ?? "")
     }
 

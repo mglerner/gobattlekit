@@ -313,7 +313,7 @@ import Testing
     }
 
     /// What a copy meets may not hold anymore, and only a floor of that tier is called strict.
-    @Test func outdatedAndStrict() throws {
+    @Test func outdated() throws {
         let bax = SpeciesID(rawValue: "baxcalibur"), page = try #require(engine(.ultra).verdict(for: bax, copies: [
             copy("Baxcalibur", [3, 10, 6]), copy("Baxcalibur", [15, 0, 0])]))
         #expect(page.copies[0].shortSentence == "Meets General Bulk. That target may be out of date.")
@@ -326,7 +326,7 @@ import Testing
             let engine = VerdictEngine(species: species, dex: dex, league: .great, bestBuddy: false,
                                        sources: [TargetSource(bundled, changed: changed), TargetSource(user: [target("Medicham", "Any", "{}")], species: species)])
             let page = try #require(engine.verdict(for: medicham, copies: [copy("Medicham", [7, 15, 13])]))
-            #expect(page.targets.map(page.rarity).count { $0.hasPrefix("Strict: ") } == 4)
+            #expect(page.targets.map(page.rarity).count { $0.contains(" of 4096 IV spreads meet") } == page.targets.count)
             #expect(page.rarity(of: page.targets.last!) == "4096 of 4096 IV spreads meet it.")
             return page.copies[0]
         }

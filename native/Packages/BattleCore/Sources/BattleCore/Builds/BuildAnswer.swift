@@ -17,6 +17,9 @@ public struct BuildAnswer: Hashable, Sendable {
             case ready
             /// The other presets.
             case shields
+            /// What `VerdictEngine` found for the copy that the headline names. Its score says nothing about targets, so a top copy that
+            /// misses them all says so too.
+            case targets
         }
         public let kind: Kind
         public let label: String
@@ -33,9 +36,6 @@ public struct BuildAnswer: Hashable, Sendable {
     /// Of the copies in the first place, if they share it. Nil without builds, or if none fits.
     public let placement: BuildPlacement?
     public let rows: [Row]
-    /// What `VerdictEngine` found for the copy that the headline names: "It misses all 4 targets." Always shown with the
-    /// headline, because its score says nothing about targets. Nil if there is no such copy.
-    public let targets: String?
     /// Why no copy fits, or that there are no builds.
     public let details: [String]
     /// "Tinkatink, 377 CP": what the copies that the headline names are now, in that order. Empty if a CP is not known.
@@ -48,7 +48,7 @@ public struct BuildAnswer: Hashable, Sendable {
         ([eyebrow.map { $0 + "." }, headline] + [placement?.chip.map { "In \($0)." }] + details).compactMap(\.self).joined(separator: " ")
     }
     /// All of it.
-    public var spoken: String { ([spokenTitle] + rows.map(\.spoken) + [targets].compactMap(\.self)).joined(separator: " ") }
+    public var spoken: String { ([spokenTitle] + rows.map(\.spoken)).joined(separator: " ") }
 
     /// Nil without copies.
     ///
@@ -61,7 +61,7 @@ public struct BuildAnswer: Hashable, Sendable {
         let words = BuildWords(order, species: species, league: league, checks: checks, advice: advice)
         guard !order.verdicts.isEmpty else { return nil }
         guard let first = order.first else {
-            (eyebrow, placement, targets) = (nil, nil, nil)
+            (eyebrow, placement) = (nil, nil)
             (headline, details) = Self.noneFits(order.verdicts, words)
             let one = order.verdicts.count == 1 ? order.verdicts[0] : nil
             rows = one.map { words.now([$0]) } ?? []
@@ -83,13 +83,12 @@ public struct BuildAnswer: Hashable, Sendable {
             "Your best \(order.mode.phrase): " + ivs + doubt
         }
         placement = Set(order.best.map { $0.placement?.chip }).count == 1 ? first.placement : nil
-        targets = words.targetsOfFirst()
         details = first.placement == nil && !isWithheld ? [words.text(.noBuildsKnown, about: first)].compactMap(\.self) : []
         // Of a tie, those that the headline names.
         let named = order.isTie ? order.tops.prefix(2).compactMap { ivs in order.best.first { $0.copy.ivs == ivs } } : [first]
         let now = named.map { checks[$0.id]?.nowShort }
         nowShort = now.contains(nil) ? [] : now.compactMap(\.self)
-        rows = words.results(ofFirst: first) + words.now(named) + (order.isTie ? [] : words.effort(first)) + words.others(first)
+        rows = words.results(ofFirst: first) + words.now(named) + (order.isTie ? [] : words.effort(first)) + words.others(first) + words.targets()
     }
 
     private static func noneFits(_ all: [BuildRecommendation.Verdict], _ words: BuildWords) -> (String, [String]) {
@@ -194,6 +193,20 @@ extension BuildWords {
         let kept = if case .ifKept(let name) = advice[first.id] { ", if kept as \(name)" } else { "" }, steps = "Level \(levelText(level)) to \(to)"
         guard let cost = first.cost else { return rows + [row("Power-up", steps + kept)] }
         return rows + [row("Cost", "\(steps): \(cost.isNothing ? "only as your best buddy" : cost.parts.joined(separator: ", "))\(kept)")]
+    }
+
+    /// "0 of 4 met". Of two that are tied, both. Of a long tie, only the first by name. Empty without targets, or if they were not checked.
+    fileprivate func targets() -> [BuildAnswer.Row] {
+        let best = recommendation.tops.compactMap { ivs in recommendation.best.first { $0.copy.ivs == ivs } }, shown = best.count == 2 ? best : Array(best.prefix(1))
+        func count(_ check: CopyVerdict) -> String {
+            check.metCount == 0 && check.possibleCount > 0 ? "\(check.possibleCount) of \(check.targets.count) met, if it still fits" : "\(check.metCount) of \(check.targets.count) met"
+        }
+        let checked = shown.compactMap { checks[$0.id] }.filter { !$0.targets.isEmpty }
+        guard !checked.isEmpty, checked.count == shown.count, let spoken = targetsOfFirst() else { return [] }
+        let counts = checked.map(count), notes = Set(checked.compactMap(\.outdatedNote)).sorted().map { ". " + $0 }.joined()
+        let value = best.count == 1 || best.count == 2 && counts[0] == counts[1] ? counts[0] + (best.count == 2 ? " each" : "")
+            : zip(shown, counts).map { "\($0.copy.ivs.text): \($1)" }.joined(separator: ". ")
+        return [.init(kind: .targets, label: "Targets", value: value + notes, spoken: spoken)]
     }
 
     /// Other copies that one should know of: those that win more or need nothing, and the first under other shields.

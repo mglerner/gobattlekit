@@ -39,10 +39,10 @@ import Testing
     @Test func saysPlainlyHowFewQualify() throws {
         let library = library()
         let few = try #require(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10")))
-        #expect(few.rarity == "Strict: only 1 of 4096 IV spreads meets it.")
+        #expect(few.rarity == "Only 1 of 4096 IV spreads meets it.")
         #expect(few.checked.name == "Defense 145.10" && few.storedName == "Gen bulk 145.10")
         #expect(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 143.72"))?.rarity
-                == "Strict: only 26 of 4096 IV spreads meet it.")
+                == "Only 26 of 4096 IV spreads meet it.")
         let person = try #require(library.target(.bundled(id("florges"), .ultra, name: "Inadequance")))
         #expect(person.rarity == "Only 3 of 4096 IV spreads meet it." && person.label?.dated == "2026-06 or earlier")
     }
@@ -100,7 +100,7 @@ import Testing
                                     preferences: Preferences(), gamemasterHash: "newer", changed: [medicham])
         let ref = TargetRef.bundled(medicham, .great, name: "Gen attack 114.28"), detail = try #require(library.detail(ref))
         #expect(detail.target.label?.qualifying == 21 && detail.spreads.count == 193)
-        #expect(detail.target.rarity == "Strict: 193 of 4096 IV spreads meet it.")
+        #expect(detail.target.rarity == "193 of 4096 IV spreads meet it.")
         #expect(library.targets(in: .great).first { $0.ref == ref }?.qualifying == 193)
         #expect(detail.target.warning == "It may be out of date: the stats or types of Medicham have changed since.")
         #expect(library.target(.bundled(id("tinkaton"), .great, name: "Gen bulk 145.10"))?.warning == nil)

@@ -207,7 +207,7 @@ final class TargetsTests: XCTestCase {
         search.tap()
         search.typeText("stunfisk (g")
         let row = scroll(to: "targets.row.Stunfisk (Galarian).Defense 130.30", in: app)
-        XCTAssertTrue(row.label.contains("Strict: only 3 of 4096 IV spreads meet it"), row.label)
+        XCTAssertTrue(row.label.contains("Only 3 of 4096 IV spreads meet it"), row.label)
         row.tap()
         XCTAssertTrue(expect("target.search.honesty", in: app).label.contains("meet the target"))
         XCTAssertTrue(expect("target.search.notes", in: app).label.contains("also finds Stunfisk"))
