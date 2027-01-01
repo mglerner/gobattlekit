@@ -9,12 +9,14 @@ struct PokemonScreen: View {
     @Environment(\.dives) private var dives
     let id: SpeciesID
     @State private var facts: PokemonFacts?
+    /// How many copies there are of it and of all that is of the same line.
+    @State private var lineCount = 0
     @State private var picked: [String]?
     @State private var scroll = ScrollPosition()
 
     var body: some View {
         ScrollView {
-            if let facts { PokemonPage(facts: facts, choices: .shared, picked: $picked).padding(Spacing.l) }
+            if let facts { PokemonPage(facts: facts, lineCount: lineCount, choices: .shared, picked: $picked).padding(Spacing.l) }
         }
         .screenBackground(model.game?.species[id]?.types.first?.fill ?? .brand)
         .scrollPosition($scroll)
@@ -33,6 +35,7 @@ struct PokemonScreen: View {
         let start = ContinuousClock.now
         #endif
         let builds = await BuildDesk.shared.builds(for: id, in: question.league)
+        lineCount = await BuildDesk.shared.lineCount(question)
         for await state in dives.dive(for: id, in: question.league, builds: builds) {
             let facts = await BuildDesk.shared.facts(question, state)
             guard !Task.isCancelled else { return }
@@ -51,6 +54,7 @@ struct PokemonScreen: View {
 
 private struct PokemonPage: View {
     let facts: PokemonFacts
+    let lineCount: Int
     let choices: BuildChoices
     @Binding var picked: [String]?
 
@@ -61,7 +65,7 @@ private struct PokemonPage: View {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 caveat
                 if let recommendation = facts.recommendations[choices.preset], let words = facts.words[choices.preset] {
-                    WhichToBuildSection(facts: facts, recommendation: recommendation, words: words, choices: choices, picked: $picked)
+                    WhichToBuildSection(facts: facts, lineCount: lineCount, recommendation: recommendation, words: words, choices: choices, picked: $picked)
                         .accessibilitySortPriority(1)  // the answer is what the page is for
                 }
             }

@@ -5,6 +5,7 @@ import SwiftUI
 /// The answer: which copy comes first and by what, and then every copy in that order or by build.
 struct WhichToBuildSection: View {
     let facts: PokemonFacts
+    let lineCount: Int
     let recommendation: BuildRecommendation
     let words: BuildWords
     @Bindable var choices: BuildChoices
@@ -46,6 +47,11 @@ struct WhichToBuildSection: View {
                 }
                 .buttonStyle(.row)
                 .accessibilityIdentifier("pokemon.form.\(form.id.rawValue)")
+            }
+            if picked == nil, lineCount >= KeepList.minimumCount {
+                RouteLink(route: .keep(species.id)) { Label("Which to keep", systemImage: "tray.full").frame(maxWidth: .infinity) }
+                    .buttonStyle(.outlined)
+                    .accessibilityIdentifier("pokemon.keep")
             }
             if !recommendation.verdicts.isEmpty { copies }
             if picked == nil {
@@ -522,7 +528,7 @@ private struct CopyRow: View {
 }
 
 /// "#212" under what it is the place by.
-private struct RankTile: View {
+struct RankTile: View {
     let label: String
     let rank: Int
     /// What it is the place of.

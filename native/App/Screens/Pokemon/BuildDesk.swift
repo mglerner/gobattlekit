@@ -210,6 +210,30 @@ actor BuildDesk {
         return BoxStandings(box, preset: preset, builds: { builds[$0] }, isWithheld: held.contains)
     }
 
+    /// How many copies the box has of the whole line of a species.
+    func lineCount(_ question: Question) -> Int { SpeciesLine(of: question.id, in: question.species).copies(in: question.box, question.species).count }
+
+    /// Which copies of a line to keep, from the same facts as the pages of its species. Like the Box it never downloads.
+    /// - Parameter questions: About the same species, one for each league.
+    func keep(_ questions: [Question]) async -> KeepFacts? {
+        guard let question = questions.first, let species = question.species[question.id] else { return nil }
+        #if DEBUG
+        let start = ContinuousClock.now
+        defer { Harness.time("keep \(question.id.rawValue)", since: start) }
+        #endif
+        let line = SpeciesLine(of: question.id, in: question.species), copies = line.copies(in: question.box, question.species)
+        var pages: [KeepList.Page] = []
+        for one in questions {
+            for id in line.pages(in: one.engine, first: one.id, hasBuilds: { bundled?.builds(for: $0, in: one.league) != nil }) {
+                let builds = bundled?.builds(for: id, in: one.league)
+                let about = Question(id: id, league: one.league, box: copies, engine: one.engine, species: one.species, simulated: one.simulated)
+                guard let facts = await facts(about, BundledDives.state(in: one.league, builds)) else { continue }
+                pages.append(KeepList.Page(facts.verdict, facts.ranking, isJudged: line.finals.contains(id) || builds != nil, isWithheld: facts.missing == .gameDataChanged))
+            }
+        }
+        return KeepFacts(species, copies, KeepList(copies, pages: pages, in: question.species))
+    }
+
     /// For Check, with the copy already in the question's box. Nil where the page would give it no place.
     func place(of copy: OwnedCopy.ID, _ question: Question, _ state: DiveState, preset: BuildPreset) async -> PagePlace? {
         guard let facts = await facts(question, state), let recommendation = facts.recommendations[preset], let words = facts.words[preset],
@@ -272,6 +296,14 @@ extension AppModel {
         guard isSettled, let results else { return nil }
         return .init(id: id, league: results.engine.league, box: data.imported + data.manual, engine: results.engine,
                      species: results.game.species, simulated: results.game.simulatedNow)
+    }
+
+    /// The same for every league.
+    func questions(about id: SpeciesID) -> [BuildDesk.Question]? {
+        guard isSettled, let results else { return nil }
+        return League.allCases.compactMap { league in
+            results.engines[league].map { .init(id: id, league: league, box: data.imported + data.manual, engine: $0, species: results.game.species, simulated: results.game.simulatedNow) }
+        }
     }
 
     /// Changes whenever the answer to a question could: every change of the data, the settings or the game data makes new

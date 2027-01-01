@@ -9,7 +9,10 @@ struct Results: Sendable {
     /// New each time, for views that load something of their own.
     let id = UUID()
     let game: GameData
+    /// Of the chosen league.
     let engine: VerdictEngine
+    /// Of every league, for what is about all three.
+    let engines: [League: VerdictEngine]
     let box: BoxVerdict
     /// How many species have targets, for the league picker.
     let coverage: [League: Int]
@@ -21,6 +24,7 @@ struct Results: Sendable {
             ($0, VerdictEngine(species: game.species, dex: game.dex, league: $0, bestBuddy: data.preferences.bestBuddy, sources: sources))
         })
         self.game = game
+        self.engines = engines
         engine = engines[data.preferences.selectedLeague]!
         box = engine.box(data.imported + data.manual)
         coverage = engines.mapValues(\.speciesWithTargets.count)

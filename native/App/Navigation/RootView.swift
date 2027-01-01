@@ -112,6 +112,7 @@ private struct TabStack<Root: View>: View {
                     Group {
                         switch entry.route {
                         case .pokemon(let id): PokemonScreen(id: id)
+                        case .keep(let id): KeepScreen(id: id)
                         case .entries: EntriesScreen()
                         case .target(let ref): TargetScreen(ref: ref)
                         case .compare(let request): CompareScreen(request: request)
@@ -121,7 +122,7 @@ private struct TabStack<Root: View>: View {
                     .noticeHost(on: .tabs)
                     .zoomScope()
                     .zoomDestination(from: entry.zoom)
-                    .toolbar { ToolbarItem(placement: .topBarTrailing) { LeaguePicker() } }
+                    .toolbar { if !entry.route.isAboutAllLeagues { ToolbarItem(placement: .topBarTrailing) { LeaguePicker() } } }
                 }
         }
     }

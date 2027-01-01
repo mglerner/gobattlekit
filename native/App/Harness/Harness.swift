@@ -28,6 +28,7 @@ import SwiftUI
 ///     -matchupPlay pvpoke  or pogodives, as in the settings
 ///     -dive STATE          downloading, arriving, offline, notPublished, notOnPhone, unreadable, noAverages; see `StubbedDives`
 ///     -order build         the copies of a Pokemon page by build; rank for the usual order
+///     -keepOpen others,unchecked,how   what is open on the page "Which to keep"
 ///     -gameDataChanged     as if the game data changed since the builds were computed
 ///     -askQuestion TEXT    ask it on an `ask:ID` route; `-askModel NAME` picks the model, see `StubAskModel`
 ///     -timings             write how long the Pokemon page's work took to tmp/timings.txt
@@ -220,7 +221,7 @@ enum Harness {
         guard case .push(_, let routes) = destination else { return true }
         return routes.allSatisfy { route in
             switch route {
-            case .pokemon(let id): model.game?.species[id] != nil
+            case .pokemon(let id), .keep(let id): model.game?.species[id] != nil
             case .entries, .wall: true
             case .target(let ref): model.targetLibrary?.target(ref) != nil
             case .compare(let request): model.game?.species[request.species] != nil
