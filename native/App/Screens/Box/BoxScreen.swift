@@ -2,7 +2,7 @@ import BattleCore
 import BattleUI
 import SwiftUI
 
-/// The player's copies by species: first those with a copy in a build. Targets are the second line.
+/// The player's copies by species: one list, by name.
 struct BoxScreen: View {
     @Environment(AppModel.self) private var model
 
@@ -31,7 +31,7 @@ private struct BoxList: View {
     @Environment(AppModel.self) private var model
     let box: BoxVerdict
     let preset: BuildPreset
-    @Environment(\.dynamicTypeSize) private var type
+    @State private var showsWithoutData = false
 
     /// "Targets cover 68 species in Great League. The simulated ones are from Dec 19, 2026."
     private var coverage: String {
@@ -50,24 +50,31 @@ private struct BoxList: View {
     }
 
     var body: some View {
-        let ready = Set((standings?.groups ?? []).filter { $0.standing == .inBuild }.flatMap(\.species).map(\.id))
+        let listed = box.listed
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.s) {
-                summary
+                BoxSummary(box: box)
                 Button("Check a Pokemon") { model.router.sheet = .check(CheckRequest()) }
                     .buttonStyle(.solid)
-                    .padding(.top, Spacing.xs)
+                    .padding(.vertical, Spacing.xs)
                     .accessibilityIdentifier("box.check")
-                if type.isAccessibilitySize {
-                    ForEach(summary.notes, id: \.self) { Text($0).typeRole(.detail).foregroundStyle(.ink) }.accessibilityHidden(true)  // the summary says them
-                }
-                ForEach(rows) { row in
-                    switch row {
-                    case .group(let standing, let count): GroupHeader(standing.title, count: count, note: standing.note(in: box.league, isFirst: standing == standings?.groups.first?.standing))
-                    case .species(let verdict):
-                        RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict, preset: preset, isReady: ready.contains(verdict.id)) }
-                            .buttonStyle(.row)
-                            .accessibilityIdentifier("box.row.\(verdict.id.rawValue)")
+                ForEach(listed) { row($0) }
+                if !box.withoutData.isEmpty {
+                    // Open where there is nothing else to see.
+                    let isOpen = showsWithoutData || listed.isEmpty
+                    Button { showsWithoutData.toggle() } label: {
+                        HStack(spacing: 6) {
+                            Text("No data in this league (\(box.withoutData.count))")
+                            if !listed.isEmpty { Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(isOpen ? 180 : 0)) }
+                        }
+                    }
+                    .buttonStyle(.inline)
+                    .allowsHitTesting(!listed.isEmpty)
+                    .accessibilityValue(isOpen ? "Open" : "Closed")
+                    .accessibilityIdentifier("box.nodata")
+                    if isOpen {
+                        Text("The app has no battle results and no targets for these, only their IV rank.").typeRole(.note).foregroundStyle(.inkSoft)
+                        ForEach(box.withoutData) { row($0) }
                     }
                 }
                 if !box.unrecognized.isEmpty { unrecognized }
@@ -75,31 +82,12 @@ private struct BoxList: View {
             }
             .padding(Spacing.l)
         }
-        .task(id: Request(preset: preset, question: AnyHashable(model.questionKey))) { await BoxAnswers.shared.loadStandings(preset, model) }
-        .holdsReadiness(while: standings == nil)
     }
 
-    private var standings: BoxStandings? { BoxAnswers.shared.standings(preset, model) }
-
-    private var summary: BoxSummary {
-        BoxSummary(standings: standings, box: box, isOutdated: model.outdatedTargets(in: box.league) != nil)
-    }
-
-    private enum Row: Identifiable {
-        case group(BuildStanding, Int)
-        case species(SpeciesVerdict)
-
-        var id: String {
-            switch self {
-            case .group(let standing, _): "group.\(standing)"
-            case .species(let verdict): verdict.id.rawValue
-            }
-        }
-    }
-
-    /// In one list, not one for each group: a lazy stack kept the old row on screen when a species changed its group.
-    private var rows: [Row] {
-        (standings?.groups ?? []).flatMap { [.group($0.standing, $0.species.count)] + $0.species.map(Row.species) }
+    private func row(_ verdict: SpeciesVerdict) -> some View {
+        RouteLink(route: .pokemon(verdict.id)) { SpeciesRow(verdict: verdict, preset: preset) }
+            .buttonStyle(.row)
+            .accessibilityIdentifier("box.row.\(verdict.id.rawValue)")
     }
 
     @ViewBuilder private var unrecognized: some View {
@@ -127,50 +115,19 @@ private struct BoxList: View {
     }
 }
 
-/// How many species have a copy in a build, then how many copies meet a target. Only the second where no builds are published.
+/// "63 Pokemon, 11 species"
 private struct BoxSummary: View {
-    /// Nil for a moment, while they are worked out.
-    let standings: BoxStandings?
     let box: BoxVerdict
-    /// The app works with newer game data than the simulated targets here.
-    let isOutdated: Bool
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.m)) : AnyLayout(HStackLayout(spacing: Spacing.l))
-        layout {
-            if !type.isAccessibilitySize {
-                Ring(share, tint: .gold, line: 9) { Image(systemName: hasBuilds ? "hammer.fill" : "scope").font(.system(size: 26, weight: .bold)) }
-                    .frame(width: 78, height: 78)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                figure.typeRole(.hero)
-                Text((standings?.figureText ?? hitsText).tidy).typeRole(.rowName)
-                // At the largest sizes they go under the button, which should be on the first screen.
-                if !type.isAccessibilitySize { ForEach(notes, id: \.self) { Text($0.tidy).typeRole(.detail) } }
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            CountUp(box.copyCount) { "\($0.formatted(.count)) Pokemon".tidy }.typeRole(.hero)
+            Text("\(box.speciesCount.formatted(.count)) species").typeRole(.rowName)
         }
-        .opacity(standings == nil ? 0 : 1)
-        .heroCard(.hero(box.league))
+        .heroCard(.hero(box.league), symbol: "archivebox.fill")
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel((["\(standings?.figure ?? hits) \(standings?.figureText ?? hitsText)"] + notes).map { $0 + "." }.joined(separator: " "))
+        .accessibilityLabel("\(box.copyCount.formatted(.count)) Pokemon, \(box.speciesCount.formatted(.count)) species.")
         .accessibilityIdentifier("box.summary")
-    }
-
-    @ViewBuilder private var figure: some View {
-        if let standings, hasBuilds { CountUp(standings.inBuild) { "\($0) of \(standings.withBuilds)" } } else { Text(hits) }
-    }
-
-    private var hasBuilds: Bool { standings?.figure != nil }
-    private var share: Double {
-        if let standings, hasBuilds { return Double(standings.inBuild) / Double(standings.withBuilds) }
-        return Double(box.hitCopyCount) / Double(max(box.checkedCopies.count, 1))
-    }
-    private var hits: String { box.hitFigure }
-    private var hitsText: String { box.hitText }
-    var notes: [String] {
-        [standings?.unsureText, standings?.restText, hasBuilds ? "\(hits) \(hitsText)" : nil, isOutdated ? BoxVerdict.outdatedText : nil,
-         box.countText { $0.formatted(.count) }].compactMap(\.self)
     }
 }
 
@@ -179,13 +136,11 @@ private struct Request: Hashable {
     let question: AnyHashable
 }
 
-/// One species: which copy to power up or use, then its targets.
+/// One species: which copy is best and by what, and targets if a copy meets one.
 struct SpeciesRow: View {
     @Environment(AppModel.self) private var model
     let verdict: SpeciesVerdict
     let preset: BuildPreset
-    /// A golden edge, for those under "In a build". The words say it too.
-    var isReady = false
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
@@ -197,12 +152,12 @@ struct SpeciesRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verdict.species.name).typeRole(.rowName).foregroundStyle(.ink)
                 Text(answer ?? " ").typeRole(.detail).foregroundStyle(.ink)
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    if !verdict.targets.isEmpty {
-                        VerdictMark(.init(verdict.reach), size: 14)
-                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                if let line = verdict.boxLine {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        if !type.isAccessibilitySize { Image(systemName: "scope").imageScale(.small).accessibilityHidden(true) }
+                        Text(line)
                     }
-                    Text(verdict.notedHeadline).typeRole(.note).foregroundStyle(.inkSoft)
+                    .typeRole(.note).foregroundStyle(.inkSoft)
                 }
             }
             if !type.isAccessibilitySize {
@@ -212,7 +167,6 @@ struct SpeciesRow: View {
         }
         .multilineTextAlignment(.leading)
         .card(padding: Spacing.m)
-        .overlay { if isReady { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(.gold, lineWidth: 1.5) } }
         .accessibilityElement(children: .combine)
         .task(id: Request(preset: preset, question: AnyHashable(model.questionKey))) { await BoxAnswers.shared.load(verdict.id, preset, model) }
         .holdsReadiness(while: answer == nil)

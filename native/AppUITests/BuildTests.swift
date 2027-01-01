@@ -197,7 +197,7 @@ final class BuildTests: XCTestCase {
     /// Ultra League has the same with builds and wins of its own, without a download.
     func testUltraLeague() {
         var app = launch("-fixture", "builds", "-route", "box", "-league", "ultra")
-        expect("box.summary", contains: "in a build", in: app)
+        expect("box.summary", contains: " species", in: app)
         let row = element("box.row.talonflame", in: app)
         reveal(row, in: app)
         let shown = row.label
@@ -304,18 +304,12 @@ final class BuildTests: XCTestCase {
         XCTAssertFalse(element("pokemon.compare", in: app).exists)
         app = launch("-fixture", "box", "-route", "compare:medicham:7/15/13,9/15/10", "-network", "newer")
         expect("compare.problem", contains: "The game changed Medicham since", in: app)
-        // The Box then counts targets, and in words for targets.
+        // The row of the Box, and with newer data why it has no score. Master League has none to hide.
         for arguments in [["-network", "newer"], ["-league", "master"]] {
             app = launch("-fixture", "box", "-route", "box", arguments[0], arguments[1])
-            let summary = expect("box.summary", contains: "meet a target", in: app)
             // The newer data arrives while the Box is on screen, and so does the league of the launch argument.
-            // The note of the newer data and the end of the builds come together.
-            let format = arguments[0] == "-network" ? "label CONTAINS 'out of date'" : "NOT label CONTAINS 'build'"
-            let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: summary)
-            XCTAssertEqual(XCTWaiter().wait(for: [arrived], timeout: 20), .completed, summary.label)
-            XCTAssertFalse(summary.label.contains("build"), summary.label)
-            // Only for the newer game data, in which Medicham changed.
-            XCTAssertEqual(summary.label.contains("Some targets may be out of date."), arguments[0] == "-network", summary.label)
+            let row = expect("box.row.medicham", contains: "by IV rank: ", in: app)
+            XCTAssertEqual(row.label.contains("Old battle results are not shown."), arguments[0] == "-network", row.label)
         }
     }
 

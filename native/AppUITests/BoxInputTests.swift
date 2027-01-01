@@ -60,7 +60,7 @@ final class BoxInputTests: XCTestCase {
         element("check.save", in: app).tap()
         wait(for: element("check.saved", in: app), label: "Saved 15/0/0.")
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("0 of 2 checked Pokemon meet a target"))
+        XCTAssertEqual(element("box.summary", in: app).label, "2 Pokemon, 1 species.")
         wait(for: element("box.row.azumarill", in: app), label: "1 may, if it still fits 1500 CP")
     }
 
@@ -107,7 +107,7 @@ final class BoxInputTests: XCTestCase {
         XCTAssertTrue(element("import.skipped", in: app).label.contains("2 unreadable rows left out"))
         XCTAssertTrue(element("import.overcap", in: app).label.contains("over 1500 CP"))
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("63 Pokemon in your Box"))  // the three typed in are kept
+        XCTAssertTrue(element("box.summary", in: app).label.contains("63 Pokemon, "))  // the three typed in are kept
     }
 
     /// The file arrives while a real quiz is on screen. The quiz goes on, and the import runs once it is closed.
@@ -123,7 +123,7 @@ final class BoxInputTests: XCTestCase {
         element("close", in: app).tap()
         XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("60 Pokemon in your Box"))
+        XCTAssertTrue(element("box.summary", in: app).label.contains("60 Pokemon, "))
     }
 
     /// Settings hold nothing that could be lost, so they make way.
@@ -131,7 +131,7 @@ final class BoxInputTests: XCTestCase {
         let app = launch("-fixture", "empty", "-route", "settings:help", "-share", "box")
         XCTAssertEqual(element("import.count", in: app).label, "60 Pokemon imported")
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("60 Pokemon in your Box"))
+        XCTAssertTrue(element("box.summary", in: app).label.contains("60 Pokemon, "))
     }
 
     /// What is being typed in stays, and the page says what waits.
@@ -162,7 +162,7 @@ final class BoxInputTests: XCTestCase {
     }
 
     func testDamagedDataIsSaid() {
-        for (fixture, text, pokemon) in [("lost", "set aside on this phone, not deleted", nil), ("previous", "Your last change may be missing", "63 Pokemon in your Box")] {
+        for (fixture, text, pokemon) in [("lost", "set aside on this phone, not deleted", nil), ("previous", "Your last change may be missing", "63 Pokemon, ")] {
             let app = launch("-fixture", fixture)
             let alert = app.alerts.firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 20), fixture)
@@ -194,7 +194,7 @@ final class BoxInputTests: XCTestCase {
         XCTAssertTrue(element("oldapp.unreadable.0", in: app).label.contains("Azumarill"))
         app.navigationBars.buttons.firstMatch.tap()
         element("close", in: app).tap()
-        XCTAssertTrue(element("box.summary", in: app).label.contains("12 Pokemon in your Box"))
+        XCTAssertTrue(element("box.summary", in: app).label.contains("12 Pokemon, "))
     }
 
     /// From the targets tab, whatever the league, to what was not brought over.

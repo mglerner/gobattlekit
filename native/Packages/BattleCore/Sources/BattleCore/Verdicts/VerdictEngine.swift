@@ -149,7 +149,6 @@ public struct VerdictEngine: Sendable {
         let left = Dictionary(grouping: verdicts.flatMap(\.copies).filter { !checked.contains($0.id) }, by: \.id)
         func isOver(_ copy: CopyVerdict) -> Bool { if case .overCP = copy.build { true } else { false } }
         let past = left.filter { $0.value.allSatisfy(isOver) }
-        let withoutLevel = left.count { $0.value.contains { $0.build == .unknownLevel } }
         return BoxVerdict(
             league: league,
             hits: verdicts.filter { $0.hitCount > 0 },
@@ -164,8 +163,8 @@ public struct VerdictEngine: Sendable {
             checkedCopies: checked,
             pastCap: Set(past.keys),
             pastCapEvolved: Set(past.filter { $0.value.allSatisfy { $0.evolvesFrom != nil } }.keys),
-            withoutLevel: withoutLevel,
-            withoutTargetsCount: left.count - past.count - withoutLevel)
+            withoutData: verdicts.filter { $0.targets.isEmpty && $0.switchedOffCount == 0 && !speciesWithBuilds.contains($0.id) },
+            speciesCount: Set(copies.map { copy in checker.species.id(named: copy.pokemon.species).flatMap { checker.species[$0]?.unshadowedName } ?? copy.pokemon.species }).count)
     }
 
     /// The species a copy is shown under: what it is checked as, and what it is or can become that has builds. Itself if there is neither.

@@ -116,12 +116,18 @@ public struct BuildAnswer: Hashable, Sendable {
     }
 
     /// For a row in the Box, which never downloads matchups. If they could still change which copy comes first, it names none.
+    /// A line each: the headline, the rank of that copy, and what it is now.
     /// - Parameter missing: Why there are no wins.
     public func row(_ recommendation: BuildRecommendation, missing: MissingWins?) -> String {
         guard recommendation.isFirstSure(missing) else { return "\(recommendation.usableCount) copies. Open the page to order them." }
-        let now = nowShort.isEmpty ? "" : " Now \(nowShort.joined(separator: " and "))."
-        guard let chip = placement?.chip else { return headline + now }
-        return "\(headline.dropLast()) (\(chip)).\(now)"
+        // "Best" is only of the player's own: the rank says how good that is.
+        let first = recommendation.first, rank: String? = switch recommendation.mode {
+        case .score: first?.score.map { "Score rank #\($0.rank) of 4096." }
+        case .wins: nil
+        case .ivRank: first?.rank.map { "IV rank #\($0) of 4096." }
+        }
+        return [placement?.chip.map { "\(headline.dropLast()) (\($0))." } ?? headline, rank, nowShort.isEmpty ? nil : "Now \(nowShort.joined(separator: " and ")).",
+                missing == .gameDataChanged ? "Old battle results are not shown." : nil].compactMap(\.self).joined(separator: "\n")
     }
 }
 

@@ -233,9 +233,6 @@ import Testing
         let manifest = try DiveManifest(goldenData("dives/manifest"))
         let file = try #require(manifest.files.first { $0.name == Fixture.azumarill })
         #expect(throws: Never.self) { try DiveCore(diveData(Fixture.azumarill), publishedAs: file) }
-        // The quick look at the header says the same as the whole file, and refuses another one.
-        #expect(try DiveCore.opponents(in: diveData(Fixture.azumarill), publishedAs: file) == dive(Fixture.azumarill).opponents)
-        #expect(throws: PgdxError.notAsPublished) { try DiveCore.opponents(in: diveData(Fixture.azumarillBestBuddy), publishedAs: file) }
         #expect(throws: PgdxError.notAsPublished) {
             try DiveCore(diveData(Fixture.azumarillBestBuddy), publishedAs: file)
         }

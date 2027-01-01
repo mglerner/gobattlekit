@@ -151,3 +151,11 @@ extension DiveRecord {
         self.init(wins: wins, ties: ties, losses: losses)
     }
 }
+
+extension CopyVerdict {
+    /// For builds and matchups. Without a CP, or with one that no level has, its level is unknown.
+    public var diveCopy: DiveCopy {
+        // One that the game scales down is at the level that it plays at.
+        DiveCopy(id: id.uuidString, ivs: ivs, level: scaledFrom != nil ? stats?.level : build != .unknownLevel && !copy.pokemon.hasNoCP ? copy.pokemon.level : nil)
+    }
+}

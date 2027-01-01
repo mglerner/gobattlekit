@@ -99,13 +99,6 @@ actor BuildDesk {
         let changed: [String]
     }
 
-    private struct Held: Hashable {
-        let id: SpeciesID
-        let league: League
-        let gameData: String
-    }
-
-    private var heldForOpponents: [Held: Bool] = [:]
     private let bundled = BundledBuilds.inApp
     private var moves: Moves?
     /// The latest last.
@@ -188,31 +181,6 @@ actor BuildDesk {
                 .filter { $0 != id }.compactMap { question.species[$0] } ?? [],
             forms: question.engine.temporaryForms(of: id).filter { bundled?.builds(for: $0.id, in: league) != nil },
             changed: answer.changed, isOlder: question.simulated.currentHash != hash)
-    }
-
-    /// The species of a box by what the builds say of them, as their pages do.
-    func standings(_ box: BoxVerdict, _ preset: BuildPreset, _ species: SpeciesTable, _ simulated: SimulatedData) -> BoxStandings {
-        #if DEBUG
-        let start = ContinuousClock.now
-        defer { Harness.time("standings", since: start) }
-        #endif
-        let league = box.league, hash = bundled?.vintage.stamps.gamemasterHash ?? ""
-        var builds: [SpeciesID: SpeciesBuilds] = [:], held: Set<SpeciesID> = []
-        for id in box.all.map(\.id) {
-            guard let known = bundled?.builds(for: id, in: league) else { continue }
-            builds[id] = known
-            if simulated.affects(id, known.moveset, simulatedWith: hash) {
-                held.insert(id)
-            } else if simulated.currentHash != hash {
-                // The page also holds them back for a changed opponent, and who those are is in the matchups.
-                let key = Held(id: id, league: league, gameData: simulated.currentHash)
-                if heldForOpponents[key] == nil, let opponents = BundledDives.opponents(in: league, known) {
-                    heldForOpponents[key] = !Self.changed(opponents, species, simulated, simulatedWith: hash).isEmpty
-                }
-                if heldForOpponents[key] == true { held.insert(id) }
-            }
-        }
-        return BoxStandings(box, preset: preset, builds: { builds[$0] }, isWithheld: held.contains)
     }
 
     /// How many copies the box has of the whole line of a species.
@@ -333,7 +301,7 @@ extension GameData {
     }
 }
 
-/// What the Box says of builds: the groups, and the first line of a row, which is the headline of the species' page.
+/// The first line of a row of the Box: the headline of the species' page, with the rank and the CP of that copy.
 ///
 /// Lines are worked out for the rows on screen only, by the same `BuildDesk` as the page. It never downloads: without matchups on
 /// the phone the row says less, until the page has been open.
@@ -345,22 +313,11 @@ final class BoxAnswers {
         let preset: BuildPreset
     }
     private var rows: [Key: String] = [:]
-    private var groups: [BuildPreset: BoxStandings] = [:]
     /// The verdicts that `rows` go with.
     private var results: UUID?
 
     func text(for id: SpeciesID, _ preset: BuildPreset, _ model: AppModel) -> String? {
         results == model.results?.id ? rows[Key(id: id, preset: preset)] : nil
-    }
-
-    func standings(_ preset: BuildPreset, _ model: AppModel) -> BoxStandings? { results == model.results?.id ? groups[preset] : nil }
-
-    func loadStandings(_ preset: BuildPreset, _ model: AppModel) async {
-        guard standings(preset, model) == nil, model.isSettled, let now = model.results else { return }
-        let found = await BuildDesk.shared.standings(now.box, preset, now.game.species, now.game.simulatedNow)
-        guard now.id == model.results?.id else { return }
-        if results != now.id { (rows, groups, results) = ([:], [:], now.id) }
-        groups[preset] = found
     }
 
     func load(_ id: SpeciesID, _ preset: BuildPreset, _ model: AppModel) async {
@@ -375,7 +332,7 @@ final class BoxAnswers {
     ///   that newer game data hides.
     func add(_ facts: PokemonFacts, of asked: UUID, _ model: AppModel) {
         guard model.isSettled, asked == model.results?.id else { return }
-        if results != asked { (rows, groups, results) = ([:], [:], asked) }
+        if results != asked { (rows, results) = ([:], asked) }
         for (preset, recommendation) in facts.recommendations {
             rows[Key(id: facts.verdict.id, preset: preset)] = facts.answers[preset]?.row(recommendation, missing: facts.missing)
         }

@@ -151,17 +151,6 @@ public struct DiveCore: Sendable {
         try DiveCore(data, publishedAs: file)
     }
 
-    /// Only whom it was simulated against, from the header: far faster than the whole file.
-    public static func opponents(in data: Data, publishedAs file: DiveFile) throws(PgdxError) -> [DiveOpponent] {
-        let container = try PgdxContainer(data, headerOnly: true)
-        if file.byteCount != data.count || file.headerCRC != container.headerCRC { throw .notAsPublished }
-        let header: Header
-        do { header = try JSONDecoder().decode(Header.self, from: container.headerJSON) } catch { throw .badHeader("\(error)") }
-        let opponents = header.opponents.compactMap(\.decoded)
-        guard opponents.count == header.opponents.count else { throw .inconsistent("an opponent") }
-        return opponents
-    }
-
     /// With `file`, also checks that this is the file the manifest lists. Takes some milliseconds.
     public init(_ data: Data, publishedAs file: DiveFile? = nil) throws(PgdxError) {
         let container = try PgdxContainer(data)

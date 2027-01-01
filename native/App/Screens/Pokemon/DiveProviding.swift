@@ -35,13 +35,6 @@ struct BundledDives: DiveProviding {
         }
     }
 
-    /// Whom the matchups of a species were simulated against. Nil if its file is not in the app.
-    static func opponents(in league: League, _ builds: SpeciesBuilds) -> [DiveOpponent]? {
-        guard let file = manifest?.file(league: league, species: builds.diveSpecies, isShadow: builds.isShadow),
-              let url = Bundle.main.url(forResource: file.name, withExtension: nil), let data = try? Data(contentsOf: url) else { return nil }
-        return try? DiveCore.opponents(in: data, publishedAs: file)
-    }
-
     static func state(in league: League, _ builds: SpeciesBuilds?) -> DiveState {
         guard let builds else { return .missing(.notPublished) }
         guard let file = manifest?.file(league: league, species: builds.diveSpecies, isShadow: builds.isShadow) else { return .missing(.notOnPhone) }

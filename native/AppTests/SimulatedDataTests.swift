@@ -104,11 +104,7 @@ import Testing
         for (results, isNewer) in [(before, false), (after, true)] {
             #expect(results.box[id]?.species.base == results.game.species[id]?.base)
             #expect((results.game.outdatedTargets(in: .great) != nil) == isNewer)
-            let standings = BoxStandings(results.box, preset: .allShields, builds: { builds.builds(for: $0, in: .great) }, isWithheld: {
-                results.game.simulated.affects($0, builds.builds(for: $0, in: .great)!.moveset, simulatedWith: hash)
-            })
-            #expect(standings.groups.contains { $0.standing == .withheld } == isNewer)
-            #expect((standings.figure == nil) == isNewer)
+            #expect(results.game.simulated.affects(id, builds.builds(for: id, in: .great)!.moveset, simulatedWith: hash) == isNewer)
         }
         #expect(before.box[id]?.species.base != after.box[id]?.species.base)
     }

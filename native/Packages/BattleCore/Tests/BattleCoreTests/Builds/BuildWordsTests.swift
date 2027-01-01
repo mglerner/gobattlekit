@@ -237,7 +237,7 @@ import Testing
         let shown = try make("azumarill", dive: azumarill, copies: [same[0] + "@20", same[1] + "@20"]).answer!
         #expect([first, second].map { "\($0): \(cp("Azumarill", $0, 20)) CP, level 20" }.joined(separator: ". ") == shown[.now]!.value)
         let order = try make("azumarill", dive: azumarill, copies: [same[0] + "@20", same[1] + "@20"]).recommendation
-        #expect(shown.row(order, missing: nil).hasSuffix(" Now \(cp("Azumarill", first, 20)) CP and \(cp("Azumarill", second, 20)) CP."))
+        #expect(shown.row(order, missing: nil).hasSuffix("\nNow \(cp("Azumarill", first, 20)) CP and \(cp("Azumarill", second, 20)) CP."))
     }
 
     @Test func strictFloors() throws {
@@ -337,12 +337,14 @@ import Testing
         let a = try spread(.primary, of: "azumarill"), outside = try spread(.outside, of: "azumarill")
         let two = try make("azumarill", copies: [a, outside]), answer = try #require(two.answer), first = two.recommendation.verdicts[0]
         #expect(answer.row(two.recommendation, missing: .notOnPhone) == "2 copies. Open the page to order them.")
-        #expect(answer.row(two.recommendation, missing: nil) == (first.placement!.tier.isBuild ? answer.headline.dropLast() + " (Build 1)." : answer.headline) + " Now \(cp("Azumarill", first.copy.ivs.text, 1)) CP.")
+        #expect(answer.row(two.recommendation, missing: nil) == (first.placement!.tier.isBuild ? answer.headline.dropLast() + " (Build 1)." : answer.headline) + "\nIV rank #\(first.rank!) of 4096.\nNow \(cp("Azumarill", first.copy.ivs.text, 1)) CP.")
         let one = try make("azumarill", copies: [a]), none = try make("azumarill", copies: [outside])
-        #expect(one.answer!.row(one.recommendation, missing: .notOnPhone) == "Your one copy: \(a) (Build 1). Now \(cp("Azumarill", a, 1)) CP.")
-        #expect(none.answer!.row(none.recommendation, missing: nil) == "Your one copy: \(outside). Now \(cp("Azumarill", outside, 1)) CP.")
+        #expect(one.answer!.row(one.recommendation, missing: .notOnPhone) == "Your one copy: \(a) (Build 1).\nIV rank #\(one[a].rank!) of 4096.\nNow \(cp("Azumarill", a, 1)) CP.")
+        #expect(none.answer!.row(none.recommendation, missing: nil) == "Your one copy: \(outside).\nIV rank #\(none[outside].rank!) of 4096.\nNow \(cp("Azumarill", outside, 1)) CP.")
+        // Without the battle results that newer game data hides.
+        #expect(none.answer!.row(none.recommendation, missing: .gameDataChanged).hasSuffix(" CP.\nOld battle results are not shown."))
         let young = try make("azumarill", copies: ["Marill \(a)@20"])
-        #expect(young.answer!.row(young.recommendation, missing: nil).hasSuffix(" Now Marill, \(cp("Marill", a, 20)) CP."))
+        #expect(young.answer!.row(young.recommendation, missing: nil).hasSuffix("\nNow Marill, \(cp("Marill", a, 20)) CP."))
     }
 
     @Test func newFirst() throws {

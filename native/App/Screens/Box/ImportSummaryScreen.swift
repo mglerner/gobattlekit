@@ -10,7 +10,7 @@ struct ImportSummaryScreen: View {
     /// Nil while they are looked for. The rest does not wait for them.
     @State private var newFirst: [NewFirst]?
 
-    private var standings: BoxStandings? { BoxAnswers.shared.standings(BuildChoices.shared.preset, model) }
+    @State private var showsAllNew = false
 
     private struct NewFirst: Identifiable {
         let species: Species
@@ -29,16 +29,6 @@ struct ImportSummaryScreen: View {
                         Text("\(model.data.imported.count) Pokemon imported").typeRole(.hero)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("import.count")
-                        if let text = standings?.wholeBoxText {
-                            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                                if !type.isAccessibilitySize { Image(systemName: "hammer.fill").foregroundStyle(.gold).accessibilityHidden(true) }
-                                Text(text.tidy)
-                            }
-                            .typeRole(.rowName)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(text)
-                            .accessibilityIdentifier("import.builds")
-                        }
                         if let hits = facts.first(where: { $0.id == "hits" }) {
                             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                                 if !type.isAccessibilitySize { Image(systemName: "scope").foregroundStyle(.gold).accessibilityHidden(true) }
@@ -57,29 +47,25 @@ struct ImportSummaryScreen: View {
                     if let newFirst, !newFirst.isEmpty {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             GroupHeader("New since the last import", count: newFirst.count)
-                            ForEach(newFirst.prefix(5)) { row($0.species, $0.sentence, "import.new") }
-                            if newFirst.count > 5 { Text("And \(newFirst.count - 5) more.").typeRole(.note).foregroundStyle(.inkSoft) }
-                        }
-                    }
-                    let best = (standings?[.inBuild] ?? []).filter { species in newFirst?.contains { $0.id == species.id } != true }.prefix(3)
-                    if !best.isEmpty {
-                        VStack(alignment: .leading, spacing: Spacing.s) {
-                            GroupHeader(BuildStanding.inBuild.title)
-                            ForEach(best) { verdict in
-                                Button { model.router.go(.push(.box, [.pokemon(verdict.id)])) } label: {
-                                    SpeciesRow(verdict: verdict, preset: BuildChoices.shared.preset, isReady: true)
-                                }
-                                .buttonStyle(.row)
-                                .accessibilityIdentifier("import.row.\(verdict.id.rawValue)")
+                            // One more row is no longer than the button that would hide it.
+                            let isCut = !showsAllNew && newFirst.count > 6
+                            ForEach(isCut ? Array(newFirst.prefix(5)) : newFirst) { row($0.species, $0.sentence, "import.new") }
+                            if isCut {
+                                Button("Show all \(newFirst.count)") { showsAllNew = true }
+                                    .buttonStyle(.inline)
+                                    .accessibilityIdentifier("import.new.all")
                             }
                         }
                     }
                     if let (title, detail) = ShadowCorrection.summary(model.data.correctionStates.values) {
                         FactRow(fact: ImportFact(id: "corrections", title: title, detail: detail)).card(padding: Spacing.m)
                     }
-                    VStack(alignment: .leading, spacing: Spacing.s) {
-                        GroupHeader("What was left out")
-                        ForEach(facts.filter { $0.id != "hits" }) { FactRow(fact: $0).card(padding: Spacing.m) }
+                    let left = facts.filter { $0.id != "hits" }
+                    if !left.isEmpty {
+                        VStack(alignment: .leading, spacing: Spacing.s) {
+                            GroupHeader("What was left out")
+                            ForEach(left) { FactRow(fact: $0).card(padding: Spacing.m) }
+                        }
                     }
                 }
             }
@@ -93,10 +79,7 @@ struct ImportSummaryScreen: View {
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("close") }
         }
         .accessibilityIdentifier("import")
-        .task(id: model.questionKey) {
-            await BoxAnswers.shared.loadStandings(BuildChoices.shared.preset, model)
-            await findNewFirst()
-        }
+        .task(id: model.questionKey) { await findNewFirst() }
         .holdsReadiness(while: newFirst == nil)
     }
 
@@ -183,7 +166,7 @@ extension AppModel {
         }
         switch data.skippedRows {
         case nil: facts.append(.init(id: "skipped", title: "Unreadable rows not counted", detail: "This import was made by an older version of the app, which did not count them."))
-        case 0?: facts.append(.init(id: "skipped", title: "No unreadable rows", detail: "Every row of the file is in your Box."))
+        case 0?: break
         case let rows?: facts.append(.init(id: "skipped", title: "\(rows) unreadable \(rows == 1 ? "row" : "rows") left out",
                                            detail: "IVs, CP or another value were missing or impossible. Scan \(rows == 1 ? "it" : "them") again in Poke Genie, or type \(rows == 1 ? "it" : "them") in."))
         }

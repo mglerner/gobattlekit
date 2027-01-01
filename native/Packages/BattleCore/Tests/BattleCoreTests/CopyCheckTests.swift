@@ -38,7 +38,7 @@ import Testing
         let box = engine.box([self.copy(unknown)])
         #expect(box.hits.isEmpty && box.hitCopyCount == 0 && box.possible.map(\.id.rawValue) == ["azumarill"])
         #expect(box.possible[0].headline == "Your one copy may meet 1 of 4 targets, if it still fits 1500 CP.")
-        #expect(box.possible[0].reach == .unchecked && box.hitFigure == "0 of 1")
+        #expect(box.possible[0].boxLine != nil && box.hitCopyCount == 0 && box.checkedCopies.count == 1)
         #expect(box[SpeciesID(rawValue: "azumarill")] != nil && box.pastCap.isEmpty)
 
         // Master has no cap that an Azumarill can be past.

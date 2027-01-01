@@ -144,22 +144,22 @@ import Testing
         #expect(box[id("sableye_mega")]?.copies.count == 2 && box[id("sableye")]?.copies.count == 2)
         // The one that is over the limit as a Mega is checked as itself.
         #expect(box.copyCount == 3 && box.checkedCopies.count == 3 && box.pastCap.isEmpty)
-        #expect(box.countText() == "3 Pokemon in your Box, all checked against targets" && box.hitCopyCount <= 3)
+        #expect(box.speciesCount == 1 && box.hitCopyCount <= 3)
 
         func any(_ name: String) -> UserTarget { UserTarget(updatedAt: .distantPast, species: name, league: .great, name: "Any", spec: .object([])) }
         let both = try engine(user: [any("Sableye"), any("Sableye (Mega)")], bundled: false).box([low, high])
-        #expect(both.hits.count == 2 && both.hitFigure == "2 of 2")
+        #expect(both.hits.count == 2 && both.hitCopyCount == 2 && both.checkedCopies.count == 2)
         // With targets for the Mega alone, a Sableye still has its own row, and none is "over 1500 CP": it fits as it is.
         let mega = try engine(user: [any("Sableye (Mega)")], bundled: false, rule: .notKnown).box([low, high])
         #expect(mega.hits.map(\.id.rawValue) == ["sableye_mega"] && mega.withoutTargets.map(\.id.rawValue) == ["sableye"])
-        #expect(mega.countText() == "2 Pokemon in your Box. Not checked: 1 without targets" && mega.hitFigure == "1 of 1")
+        #expect(mega.copyCount == 2 && mega.hitCopyCount == 1 && mega.checkedCopies.count == 1 && mega.pastCap.isEmpty)
         // Too high as both, but not "once evolved".
         let fifty = try copy("Medicham", ivs(15, 15, 15), level: 50)
         let past = try engine(user: [any("Medicham"), any("Medicham (Mega)")], bundled: false, rule: .notKnown).box([fifty])
-        #expect(past.countText() == "1 Pokemon in your Box. Not checked: 1 over 1500 CP")
+        #expect(past.overText(past.pastCap) == "over 1500 CP" && past.pastCap.count == 1)
         // As the game has it, that one is too high as itself only.
         let lowered = try engine(user: [any("Medicham"), any("Medicham (Mega)")], bundled: false).box([fifty])
-        #expect(lowered.countText() == "1 Pokemon in your Box" && lowered.pastCap.isEmpty && lowered.hits.map(\.id.rawValue) == ["medicham_mega"])
+        #expect(lowered.pastCap.isEmpty && lowered.hits.map(\.id.rawValue) == ["medicham_mega"])
         // Without targets for the Mega, only the page lists it, as for an evolution without targets.
         #expect(try engine(bundled: false).box([low]).all.map(\.id.rawValue) == ["sableye"])
     }

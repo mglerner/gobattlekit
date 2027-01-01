@@ -428,16 +428,6 @@ public struct StatLine: Hashable, Sendable, Identifiable {
     }
 }
 
-/// How much of what was checked is met.
-public enum TargetReach: Hashable, Sendable {
-    /// Nothing is missed.
-    case all
-    case some(Double)
-    case none
-    /// Nothing was checked, or it depends on a CP that is not known.
-    case unchecked
-}
-
 /// Everything there is to say about one species in one league: its targets and the player's copies.
 public struct SpeciesVerdict: Sendable, Identifiable {
     public let species: Species
@@ -507,18 +497,14 @@ public struct SpeciesVerdict: Sendable, Identifiable {
         return Set(met.map(\.id)).count == 1 ? "That target may be out of date." : "Those targets may be out of date."
     }
 
-    /// `headline` with that doubt, for a row of the Box: "Your one copy meets 2 of 4 targets. Those targets may be out of date."
-    public var notedHeadline: String { [headline, outdatedNote].compactMap(\.self).joined(separator: " ") }
-
-    /// For the mark beside `headline`.
-    public var reach: TargetReach {
-        let checked = checked
-        if checked.isEmpty || hitCount == 0 && possibleCount > 0 { return .unchecked }
-        if hitCount == 0 { return .none }
-        if hitCount < copies.count { return .some(Double(hitCount) / Double(copies.count)) }
-        // Every copy meets one. All is said only if no copy misses any.
-        let met = checked.reduce(0) { $0 + $1.metCount }, all = checked.reduce(0) { $0 + $1.targets.count }
-        return met == all ? .all : .some(Double(met) / Double(all))
+    /// For a row of the Box, which says nothing of targets that no copy meets: most are hard to meet, and the page has them. That they
+    /// were not checked, or may be met, is another thing and is said. "Targets: met by 1 of 2 copies (7/15/13). Those targets may be out of date."
+    public var boxLine: String? {
+        // Then the line above it has said so.
+        func isOver(_ copy: CopyVerdict) -> Bool { if case .overCP = copy.build { true } else { false } }
+        if targets.isEmpty { return switchedOffCount > 0 ? NoTargets.switchedOffNote : nil }
+        guard hitCount > 0 || possibleCount > 0 || checked.isEmpty && !copies.allSatisfy(isOver) else { return nil }
+        return [headline, outdatedNote].compactMap(\.self).joined(separator: " ")
     }
 }
 
@@ -605,41 +591,29 @@ public struct BoxVerdict: Sendable {
     public let pastCap: Set<UUID>
     /// Those of `pastCap` that are only over it once they have evolved.
     let pastCapEvolved: Set<UUID>
-    /// Not checked because they have no usable level, or because there is no target for them. With the checked, `pastCap`
-    /// and `unrecognized` these are the whole box, and none is in two.
-    let withoutLevel, withoutTargetsCount: Int
+    /// Species that the app has neither targets nor builds for in this league, by name. Those whose targets are switched off are not among them.
+    public let withoutData: [SpeciesVerdict]
+    /// Of the copies as they are now. A shadow is no species of its own.
+    public let speciesCount: Int
 
-    /// "8 of 41". Of those that were checked, because one without targets cannot meet any. "None" if none was.
-    public var hitFigure: String { checkedCopies.isEmpty ? "None" : "\(hitCopyCount) of \(checkedCopies.count)" }
-    /// What `hitFigure` counts.
-    public var hitText: String {
-        checkedCopies.isEmpty ? "of your Pokemon was checked against a target" : "checked Pokemon \(hitCopyCount == 1 ? "meets" : "meet") a target"
-    }
-    /// The same of some of them, such as an import: "8 of the 42 checked meet a target".
+    /// Of an import: "8 of the 42 checked meet a target".
     public func hitText(among copies: Set<UUID>) -> String {
         let checked = checkedCopies.intersection(copies).count
         if checked == 0 { return "None of these was checked against a target" }
         let hits = Set(all.flatMap { $0.copies.filter { $0.metCount > 0 }.map(\.id) }).intersection(copies).count
         return "\(hits) of the \(checked) checked \(hits == 1 ? "meets" : "meet") a target"
     }
-    /// "63 Pokemon in your Box. Not checked: 9 over 1500 CP, 9 without targets". With the checked ones of `hitFigure` the numbers add
-    /// up. The app has a style of its own for large ones.
-    public func countText(_ number: (Int) -> String = { "\($0)" }) -> String {
-        let checked = checkedCopies.count, all = "\(number(copyCount)) Pokemon in your Box"
-        if checked == copyCount { return all + (copyCount < 2 ? "" : ", all checked against targets") }
-        return all + ". Not checked: " + [(pastCap.count, overText(pastCap, number)), (withoutLevel, "without a known level"),
-                                          (withoutTargetsCount, "without targets"), (unrecognized.count, "not recognized")]
-            .filter { $0.0 > 0 }.map { "\(number($0.0)) \($0.1)" }.joined(separator: ", ")
-    }
     /// After a number of copies that are too high: "over 1500 CP (2 once evolved)", because a Marill is not over it itself.
-    public func overText(_ copies: Set<UUID>, _ number: (Int) -> String = { "\($0)" }) -> String {
+    public func overText(_ copies: Set<UUID>) -> String {
         let evolved = pastCapEvolved.intersection(copies).count
-        return "over \(league.maxCP) CP" + (evolved == 0 ? "" : evolved == copies.count ? " once evolved" : " (\(number(evolved)) once evolved)")
+        return "over \(league.maxCP) CP" + (evolved == 0 ? "" : evolved == copies.count ? " once evolved" : " (\(evolved) once evolved)")
     }
-    /// Beside `hitFigure` if the simulated targets are from other game data than the app now uses.
-    public static let outdatedText = "Some targets may be out of date"
-
     public var all: [SpeciesVerdict] { hits + possible + misses + switchedOff + withoutTargets }
+    /// All but `withoutData`, by name: the list of the Box.
+    public var listed: [SpeciesVerdict] {
+        let left = Set(withoutData.map(\.id))
+        return all.filter { !left.contains($0.id) }.sorted { ($0.species.name, $0.id.rawValue) < ($1.species.name, $1.id.rawValue) }
+    }
 
     public subscript(id: SpeciesID) -> SpeciesVerdict? {
         all.first { $0.id == id }

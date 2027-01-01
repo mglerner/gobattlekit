@@ -143,6 +143,8 @@ struct OrderedPage {
         // The Box, Check and Ask say the same.
         let row = answer.row(order, missing: nil), words = words(preset)
         check(row.hasPrefix(answer.headline.dropLast()), "Box: \(row)")
+        // "Your best" can be poor: its rank is beside it.
+        check(order.mode != .score || row.contains("\nScore rank #\(order.first!.score!.rank) of 4096."), "Box: \(row)")
         for copy in usable { check(words.placeOnPage(copy)!.contains(usable.count == 1 && order.verdicts.count == 1 ? "only" : "\(BuildWords.ordinal(copy.place!)) of"), "Check of \(copy.copy.ivs.text)") }
         if let input = AskInput(verdict, ranking.orders, preset: preset, advice: advice, missing: core == nil ? .offline : nil, basis: nil) {
             let facts = AskFacts(input, question: "")

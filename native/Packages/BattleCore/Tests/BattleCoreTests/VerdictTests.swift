@@ -120,52 +120,46 @@ import Testing
             "Misses all 4 targets. Closest: Defense 136.99, short by 0.42 defense.",
         ])
         #expect(verdict.copies.contains { $0.evolvesFrom == "Marill" })
-        #expect(verdict.headline == "Targets: met by 1 of 2 copies (15/0/0)." && verdict.reach == .some(0.5))
+        #expect(verdict.headline == "Targets: met by 1 of 2 copies (15/0/0).")
     }
 
-    /// The line and the mark beside it in the Box: which copy, never full if a target is missed, and no word about copies that were not
-    /// checked but that they were not.
-    @Test func countsInTheBox() throws {
+    /// Which copy, and no word about copies that were not checked but that they were not.
+    @Test func countsOfASpecies() throws {
         let engine = try engine(), id = SpeciesID(rawValue: "azumarill")
         func verdict(_ copies: [OwnedCopy]) throws -> SpeciesVerdict { try #require(engine.verdict(for: id, copies: copies)) }
         let one = try verdict([copy("Azumarill", [15, 0, 0])])
-        #expect(one.headline == "Your one copy meets 1 of 4 targets." && one.reach == .some(0.25))
+        #expect(one.headline == "Your one copy meets 1 of 4 targets." && one.boxLine == one.headline)
         let none = try verdict([copy("Azumarill", [0, 0, 0])])
-        #expect(none.headline == "Your one copy misses all 4 targets." && none.reach == .none)
+        #expect(none.headline == "Your one copy misses all 4 targets." && none.boxLine == nil)
         let high = copy("Azumarill", [15, 15, 15], level: 50), high2 = copy("Azumarill", [14, 15, 15], level: 50)
-        #expect(try verdict([high]).headline == "Targets not checked: over 1500 CP." && verdict([high]).reach == .unchecked)
-        #expect(try verdict([high, high2]).headline == "Targets not checked: all 2 are over 1500 CP." && verdict([high, high2]).reach == .unchecked)
-        #expect(try verdict([high, copy("Azumarill", [0, 0, 0], level: .nan)]).headline == "Targets not checked: 1 is over 1500 CP, 1 has no known level.")
+        #expect(try verdict([high]).headline == "Targets not checked: over 1500 CP." && verdict([high]).boxLine == nil)
+        #expect(try verdict([high, high2]).headline == "Targets not checked: all 2 are over 1500 CP.")
+        #expect(try verdict([high, copy("Azumarill", [0, 0, 0], level: .nan)]).boxLine == "Targets not checked: 1 is over 1500 CP, 1 has no known level.")
         #expect(try verdict([copy("Marill", [15, 15, 15], level: 50)]).headline == "Targets not checked: over 1500 CP as Azumarill.")
         #expect(try verdict([high, copy("Azumarill", [15, 0, 0])]).headline == "Targets: met by the one copy that fits (15/0/0). 1 is over 1500 CP.")
         #expect(try verdict([high, copy("Azumarill", [0, 0, 0])]).headline == "Targets: not met by the one copy that fits. 1 is over 1500 CP.")
         // Without a CP, nobody knows that it fits.
         let may = OwnedCopy(updatedAt: .distantPast, pokemon: OwnedPokemon(species: "Azumarill", ivs: IVs(15, 0, 0)!))
-        #expect(try verdict([high, may, copy("Azumarill", [0, 0, 0])]).headline
+        #expect(try verdict([high, may, copy("Azumarill", [0, 0, 0])]).boxLine
                 == "Targets: met by none of the 2 copies that were checked. 1 may, if it still fits 1500 CP. 1 is over 1500 CP.")
         let mixed = try verdict([high, copy("Azumarill", [15, 0, 0]), copy("Azumarill", [0, 0, 0])])
-        #expect(mixed.headline == "Targets: met by 1 of the 2 copies that fit (15/0/0). 1 is over 1500 CP." && mixed.reach == .some(1.0 / 3))
+        #expect(mixed.headline == "Targets: met by 1 of the 2 copies that fit (15/0/0). 1 is over 1500 CP.")
         #expect(mixed.outdatedNote == nil)
         let five = try verdict((0..<5).map { copy("Azumarill", [15, 0, $0]) })
-        if five.hitCount == 5 { #expect(five.headline.hasSuffix(" and 3 more).") && five.reach != .all) }
-
-        // Full only if no copy misses anything.
-        let own = try self.engine(user: [target("Gyarados", "Mine", #"{"attack": 1}"#)], bundled: false)
-        #expect(own.verdict(for: SpeciesID(rawValue: "gyarados"), copies: [copy("Gyarados", [0, 0, 0]), copy("Gyarados", [1, 0, 0])])?.reach == .all)
-        #expect(own.verdict(for: SpeciesID(rawValue: "gyarados"), copies: [copy("Gyarados", [0, 0, 0]), copy("Gyarados", [15, 15, 15], level: 50)])?.reach == .some(0.5))
+        if five.hitCount == 5 { #expect(five.headline.hasSuffix(" and 3 more).")) }
     }
 
-    /// Of the whole Box, only those that could meet a target are counted.
-    @Test func boxFigureCountsOnlyCheckedCopies() throws {
-        let box = try engine().box([copy("Azumarill", [15, 0, 0]), copy("Azumarill", [0, 0, 0]), copy("Azumarill", [15, 15, 15], level: 50),
-                                    copy("Gyarados", [0, 15, 15]), copy("Missingno", [1, 2, 3])])
-        #expect(box.copyCount == 5 && box.hitFigure == "1 of 2" && box.hitText == "checked Pokemon meets a target")
-        let nothing = try engine().box([copy("Gyarados", [0, 15, 15])])
-        #expect(nothing.hitFigure == "None" && nothing.hitText == "of your Pokemon was checked against a target")
+    /// The Box is one list by name, whatever the copies meet. Apart are only the species that the app knows nothing of.
+    @Test func boxIsOneList() throws {
+        let box = try engine().box([copy("Medicham", [0, 0, 0]), copy("Azumarill", [15, 0, 0]), copy("Marill", [0, 0, 0]), copy("Gyarados", [0, 15, 15]), copy("Missingno", [1, 2, 3])])
+        #expect(box.listed.map(\.id.rawValue) == ["azumarill", "medicham"] && box.withoutData.map(\.id.rawValue) == ["gyarados"])
+        #expect(box.copyCount == 5 && box.speciesCount == 5)
+        #expect(try engine().box([copy("Sableye", [1, 1, 1]), copy("Sableye (Shadow)", [1, 1, 1])]).speciesCount == 1)
+        #expect(Set(box.all.map(\.id)) == Set((box.listed + box.withoutData).map(\.id)))
     }
 
-    /// Under the figure of the Box, and of an import, which is only some of it.
-    @Test func boxWords() throws {
+    /// Of an import, which is only some of the Box.
+    @Test func importWords() throws {
         let hit = copy("Azumarill", [15, 0, 0]), hit2 = copy("Azumarill", [15, 0, 1]), miss = copy("Azumarill", [0, 0, 0])
         let high = copy("Azumarill", [15, 15, 15], level: 50), untargeted = copy("Gyarados", [0, 15, 15]), unknown = copy("Missingno", [1, 2, 3])
         let box = try engine().box([hit, hit2, miss, high, untargeted, unknown])
@@ -179,15 +173,8 @@ import Testing
         let both = try engine(user: [target("Marill", "Mine", #"{"stamina": 1}"#)]).box([copy("Marill", [15, 0, 0])])
         #expect(both.hits.count == 2 && both.hitText(among: both.checkedCopies) == "1 of the 1 checked meets a target")
 
-        #expect(box.countText() == "6 Pokemon in your Box. Not checked: 1 over 1500 CP, 1 without targets, 1 not recognized")
-        #expect(box.hitFigure == "2 of 3")  // and 3 not checked are the 6
-        #expect(try engine().box([hit, untargeted]).countText() == "2 Pokemon in your Box. Not checked: 1 without targets")
-        #expect(try engine().box([hit, miss]).countText() == "2 Pokemon in your Box, all checked against targets")
-        // One reason for each, and they add up.
-        let every = try engine().box([hit, high, copy("Marill", [15, 15, 15], level: 50), copy("Azumarill", [1, 1, 1], level: .nan), untargeted, unknown])
-        #expect(every.countText() == "6 Pokemon in your Box. Not checked: 2 over 1500 CP (1 once evolved), 1 without a known level, 1 without targets, 1 not recognized")
-        #expect(box.countText { "<\($0)>" } == "<6> Pokemon in your Box. Not checked: <1> over 1500 CP, <1> without targets, <1> not recognized")
-        #expect(BoxVerdict.outdatedText == "Some targets may be out of date")
+        let every = try engine().box([hit, high, copy("Marill", [15, 15, 15], level: 50), untargeted, unknown])
+        #expect(every.overText(every.pastCap) == "over 1500 CP (1 once evolved)" && box.overText(box.pastCap) == "over 1500 CP")
     }
 
     /// Most species with builds in Ultra League have no targets there. A copy of what evolves into one is listed with it all the same.
@@ -210,8 +197,8 @@ import Testing
         #expect(league == .great || added > 50)
         if league == .ultra {
             let box = with.box([copy("Tadbulb", [1, 14, 14], level: 10)])
-            #expect(box.all.map(\.id.rawValue) == ["bellibolt"] && box.countText() == "1 Pokemon in your Box. Not checked: 1 without targets")
-            #expect(without.box([copy("Tadbulb", [1, 14, 14], level: 10)]).all.map(\.id.rawValue) == ["tadbulb"])
+            #expect(box.all.map(\.id.rawValue) == ["bellibolt"] && box.listed.count == 1)
+            #expect(without.box([copy("Tadbulb", [1, 14, 14], level: 10)]).withoutData.map(\.id.rawValue) == ["tadbulb"])
         }
     }
 
@@ -224,17 +211,17 @@ import Testing
             return try #require(engine.box(copies)[medicham])
         }
         let good = copy("Medicham", [7, 15, 13]), bad = copy("Medicham", [0, 0, 0])
-        #expect(try row([good]).notedHeadline == "Your one copy meets 2 of 4 targets. Those targets may be out of date.")
-        #expect(try row([good, bad]).notedHeadline == "Targets: met by 1 of 2 copies (7/15/13). Those targets may be out of date.")
+        #expect(try row([good]).boxLine == "Your one copy meets 2 of 4 targets. Those targets may be out of date.")
+        #expect(try row([good, bad]).boxLine == "Targets: met by 1 of 2 copies (7/15/13). Those targets may be out of date.")
         let any = target("Medicham", "Any", "{}")
-        #expect(try row([good], own: [any]).notedHeadline == "Your one copy meets 3 of 5 targets. Some of those targets may be out of date.")
+        #expect(try row([good], own: [any]).boxLine == "Your one copy meets 3 of 5 targets. Some of those targets may be out of date.")
         // Nothing outdated is said to be met, or nothing is outdated.
-        #expect(try row([bad]).notedHeadline == "Your one copy misses all 4 targets.")
-        #expect(try row([bad], own: [any]).notedHeadline == "Your one copy meets 1 of 5 targets.")
-        #expect(try row([good], changed: []).notedHeadline == "Your one copy meets 2 of 4 targets.")
+        #expect(try row([bad]).boxLine == nil)
+        #expect(try row([bad], own: [any]).boxLine == "Your one copy meets 1 of 5 targets.")
+        #expect(try row([good], changed: []).boxLine == "Your one copy meets 2 of 4 targets.")
         // One target, by its label: moves have changed since.
         let bax = try #require(engine(.ultra).box([copy("Baxcalibur", [3, 10, 6])])[SpeciesID(rawValue: "baxcalibur")])
-        #expect(bax.notedHeadline == "Your one copy meets 1 of 2 targets. That target may be out of date.")
+        #expect(bax.boxLine == "Your one copy meets 1 of 2 targets. That target may be out of date.")
     }
 
     @Test func gaps() {

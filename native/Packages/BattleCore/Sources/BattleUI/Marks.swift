@@ -36,15 +36,6 @@ public struct VerdictMark: View {
             self = copy.rank == nil || copy.targets.isEmpty ? .unchecked : .init(met: copy.metCount, possible: copy.possibleCount, of: copy.targets.count)
         }
 
-        /// Beside `SpeciesVerdict.headline`.
-        public init(_ reach: TargetReach) {
-            self = switch reach {
-            case .all: .met
-            case .some(let share): .some(share)
-            case .none: .missed
-            case .unchecked: .unchecked
-            }
-        }
     }
 
     let kind: Kind
