@@ -317,7 +317,7 @@ import Testing
 }
 
 /// SplitMix64: the same numbers on every run.
-private struct SeededGenerator: RandomNumberGenerator {
+struct SeededGenerator: RandomNumberGenerator {
     var seed: UInt64
     mutating func next() -> UInt64 {
         seed &+= 0x9E37_79B9_7F4A_7C15
