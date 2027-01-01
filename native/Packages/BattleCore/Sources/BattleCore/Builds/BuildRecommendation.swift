@@ -128,8 +128,6 @@ public struct BuildRecommendation: Sendable {
     public let firstReady: Verdict?
     /// The presets in which the first copy's IVs are not in the first place, and what is.
     public internal(set) var otherTops: [OtherTop] = []
-    /// IVs that win every battle that the first copy wins, and more.
-    var coversFirst: Set<IVs> = []
 
     /// The first that is not too high for the league.
     public var first: Verdict? { usableCount == 0 ? nil : verdicts[0] }
@@ -208,12 +206,9 @@ extension BuildRecommendation {
     /// The first few, and further down those that the card names. All of them if there are hardly more.
     public var shortList: [Verdict] {
         guard verdicts.count > Self.shortCount + 1 else { return verdicts }
-        let named = Set([mostWins?.id, firstReady?.id, firstCover?.id].compactMap(\.self))
+        let named = Set([mostWins?.id, firstReady?.id].compactMap(\.self))
         return verdicts.enumerated().filter { $0.offset < Self.shortCount || named.contains($0.element.id) }.map(\.element)
     }
-
-    /// The first copy in the order that wins all that the first one wins, and more.
-    var firstCover: Verdict? { coversFirst.isEmpty ? nil : verdicts.first { coversFirst.contains($0.copy.ivs) } }
 
     /// The copies by build, in the site's order of these, then those that are in none. Builds overlap, so a copy is under each that it is
     /// in. A build without a copy is there too.

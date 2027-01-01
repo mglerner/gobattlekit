@@ -105,7 +105,7 @@ import Testing
             }
         }
         #expect(tiers == Set(BuildTier.allCases) && kinds.isSuperset(of: [.score, .wins, .ivRank, .moreWins, .which, .cost, .ready, .shields]), "\(kinds)")
-        #expect(headlines.isSuperset(of: ["Use ", "Top score", "Most wins", "First by IV rank", "Tied", "Your one copy"]), "\(headlines)")
+        #expect(headlines.isSuperset(of: ["Your best by score", "Your best by wins", "Your best by IV rank", "Your one copy"]) && headlines.contains { $0.hasPrefix("Tied for your best by ") }, "\(headlines)")
         #expect(reasons.isSuperset(of: [.tied, .needsPowerUp, .levelUnknown, .tooHighForLeague, .inBuild, .notInBuild]))
     }
 

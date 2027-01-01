@@ -125,10 +125,6 @@ public struct CopyRanking: Sendable {
                 guard other != preset, top.mode != .ivRank, !top.tops.contains(first.copy.ivs), let its = top.tops.first else { return nil }
                 return .init(preset: other, ivs: its)
             }
-            guard let mine = outcomes[first.copy.ivs], let wins = first.record?.wins else { continue }
-            let won = counted[preset]!.filter { mine[$0] == .win }
-            let more = Set(orders[preset]!.verdicts.filter { $0.place != nil && $0.record!.wins > wins }.map(\.copy.ivs))
-            orders[preset]!.coversFirst = more.filter { ivs in won.allSatisfy { outcomes[ivs]![$0] == .win } }
         }
         (self.spreads, self.orders, self.diveUse) = (spreads, orders, diveUse)
     }

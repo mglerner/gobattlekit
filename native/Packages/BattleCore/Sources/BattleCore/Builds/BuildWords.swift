@@ -242,20 +242,20 @@ public struct BuildWords: Sendable {
         verdict.reasons.contains(.levelUnknown) && checks[verdict.id]?.alwaysFits != true && verdict.built?.level != league.maxLevel
     }
 
-    /// Of a copy that was just typed in: "Would be #2 of your 13 Quagsire." Nil if it has no place there.
+    /// Of a copy that was just typed in: "Would be 2nd of your 13 Quagsire." Nil if it has no place there.
     /// - Parameter isSaved: It is in the box already.
     public func placeOnPage(_ verdict: BuildRecommendation.Verdict, isSaved: Bool = false) -> String? {
         guard let place = verdict.place else { return nil }
         let count = recommendation.verdicts.count, isShared = verdict.reasons.contains(.tied)
         let doubt = isDoubtful(verdict) ? ", if it still fits" : ""
         if count == 1 { return "\(isSaved ? "Your" : "Would be your") only \(species)\(doubt)." }
-        let start = isSaved ? (isShared ? "Tied for #" : "#") : (isShared ? "Would tie for #" : "Would be #")
-        return "\(start)\(place) of your \(count) \(species)\(doubt)."
+        let start = isSaved ? (isShared ? "Tied for " : "") : (isShared ? "Would tie for " : "Would be ")
+        return "\(start)\(Self.ordinal(place)) of your \(count) \(species)\(doubt)."
     }
 
     /// `placeOnPage` as a large figure with a line under it.
     public struct PlaceFigure: Hashable, Sendable {
-        /// "#3 of 10"
+        /// "3rd of 10"
         public let figure: String
         /// "among your Azumarill, if you save it"
         public let caption: String
@@ -270,21 +270,28 @@ public struct BuildWords: Sendable {
         let doubt = isDoubtful(verdict)
             ? "Only if it still fits: " + (hasCP ? "its level is unknown." : "enter its CP to check.") : nil
         if count == 1 { return PlaceFigure(figure: "Only copy", caption: "Your only \(species), if you save it", doubt: doubt) }
-        return PlaceFigure(figure: "#\(place) of \(count)", caption: "\(verdict.reasons.contains(.tied) ? "tied " : "")among your \(species), if you save it", doubt: doubt)
+        return PlaceFigure(figure: "\(Self.ordinal(place)) of \(count)", caption: "\(verdict.reasons.contains(.tied) ? "tied " : "")among your \(species), if you save it", doubt: doubt)
     }
 
-    /// Beside the wins of a copy that is not the first: "2 fewer than #1", "as many as #1".
+    /// "1st", "12th": a place among the player's own copies. "#" is only for the ranks among all 4096 spreads.
+    static func ordinal(_ place: Int) -> String {
+        let isTeen = (11...13).contains(place % 100)
+        return "\(place)" + (isTeen ? "th" : place % 10 == 1 ? "st" : place % 10 == 2 ? "nd" : place % 10 == 3 ? "rd" : "th")
+    }
+
+    /// Beside the wins of a copy that is not the first: "2 fewer than your best", "as many as your best", "1 more than your best by score":
+    /// a copy that wins less is only best by something else.
     public func winsBesideFirst(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard let first = recommendation.first, verdict.copy.ivs != first.copy.ivs, let mine = verdict.record?.wins, let best = first.record?.wins else { return nil }
-        return mine == best ? "as many as #1" : "\(abs(best - mine)) \(mine < best ? "fewer" : "more") than #1"
+        return mine == best ? "as many as your best" : mine < best ? "\(best - mine) fewer than your best" : "\(mine - best) more than your best \(recommendation.mode.phrase)"
     }
 
-    /// For a row: "Average 523.2. Wins 331 of 603, 4 fewer than #1." Nil without wins.
+    /// For a row: "Average 523.2. Wins 331 of 603, 4 fewer than your best." Nil without wins.
     public func results(_ verdict: BuildRecommendation.Verdict) -> String? {
         winsText(verdict).map { (verdict.score.map { "Average \($0.mean.text). " } ?? "") + $0 }
     }
 
-    /// "Wins 331 of 603, 4 fewer than #1." Nil without wins.
+    /// "Wins 331 of 603, 4 fewer than your best." Nil without wins.
     public func winsText(_ verdict: BuildRecommendation.Verdict) -> String? {
         guard let record = verdict.record else { return nil }
         return "Wins \(record.wins) of \(record.total)" + (winsBesideFirst(verdict).map { ", \($0)" } ?? "") + "."

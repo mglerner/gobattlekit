@@ -101,19 +101,16 @@ struct OrderedPage {
         check(order.verdicts.dropFirst(usable.count).allSatisfy { $0.place == nil }, "a copy without a place is not last")
 
         // The card.
-        let text = answer.spoken
-        for word in ["Power up ", "Near ", "imilar to", "close", "best "] {
-            check(!text.replacing("best buddy", with: "").contains(word), "the card says \(word): \(text)")
-        }
         guard let first = usable.first else { return found }
         check(answer[.now]?.value.contains(checks[first.id]!.now) == true, "what the first is now")
         let ivs = first.copy.ivs, mine = wins(ivs)
         check(first.place == 1 && order.first?.id == first.id, "the first is not in place 1")
         check(!usable.contains { isAhead($0.copy.ivs, ivs) }, "something is ahead of the first")
         check(answer.headline.contains(ivs.text), "the headline names another copy")
-        if answer.headline.hasPrefix("Use ") { check(first.isReady && usable.count > 1, "Use, but not ready") }
         let tops = Set(usable.filter { $0.place == 1 }.map(\.copy.ivs))
-        check(answer.headline.hasPrefix("Tied: ") == (tops.count > 1), "tied: \(answer.headline)")
+        check(answer.headline.hasPrefix("Tied for ") == (tops.count > 1), "tied: \(answer.headline)")
+        // "Best" always says by what, which is what the copies are ranked by.
+        check((usable.count == 1) != answer.headline.contains("our best by \(order.mode == .score ? "score" : order.mode == .wins ? "wins" : "IV rank"): "), "best by: \(answer.headline)")
 
         if let mine {
             // Whoever wins more is named, with how many.
@@ -123,11 +120,6 @@ struct OrderedPage {
                 let named = Set(usable.map(\.copy.ivs)).filter { wins($0) == most && others.contains($0.text) }
                 check(!named.isEmpty && others.contains(/\b(\d+) more/) && others.contains("\(most - mine) more"), "\(most - mine) more wins are not told: \(others)")
             } else { check(!others.contains(" more"), "more wins of nobody: \(others)") }
-            // And one that wins all that the first wins.
-            let covers = Set(usable.map(\.copy.ivs)).filter { other in
-                wins(other)! > mine && zip(outcomes[ivs]!!, outcomes[other]!!).allSatisfy { $0 != .win || $1 == .win }
-            }
-            check(others.contains("and all that \(ivs.text) wins") == !covers.isEmpty, "covers \(covers.map(\.text)): \(others)")
 
             let ready = usable.first(where: \.isReady)
             if let ready, !first.isReady {
@@ -139,11 +131,11 @@ struct OrderedPage {
             // The other presets.
             let isOnTop = BuildPreset.allCases.allSatisfy { ranking.orders[$0]!.best.contains { $0.copy.ivs == ivs } }
             if usable.count > 1 {
-                check(answer[.shields]!.spoken.contains("all three") == isOnTop, answer[.shields]!.spoken)
+                check(answer[.shields]!.spoken.lowercased().contains("also best with ") == isOnTop, answer[.shields]!.spoken)
                 for other in order.otherTops {
                     let its = ranking.orders[other.preset]!
                     check(its.best.contains { $0.copy.ivs == other.ivs } && !its.best.contains { $0.copy.ivs == ivs }, "\(other)")
-                    check(answer[.shields]!.value.contains("\(other.preset.short): \(shown(other.ivs))."), answer[.shields]!.value)
+                    check(answer[.shields]!.value.contains(": \(shown(other.ivs)) is best.") && answer[.shields]!.value.contains(other.preset.phrase), answer[.shields]!.value)
                 }
             }
         }
@@ -151,7 +143,7 @@ struct OrderedPage {
         // The Box, Check and Ask say the same.
         let row = answer.row(order, missing: nil), words = words(preset)
         check(row.hasPrefix(answer.headline.dropLast()), "Box: \(row)")
-        for copy in usable { check(words.placeOnPage(copy)!.contains(usable.count == 1 && order.verdicts.count == 1 ? "only" : "#\(copy.place!) of"), "Check of \(copy.copy.ivs.text)") }
+        for copy in usable { check(words.placeOnPage(copy)!.contains(usable.count == 1 && order.verdicts.count == 1 ? "only" : "\(BuildWords.ordinal(copy.place!)) of"), "Check of \(copy.copy.ivs.text)") }
         if let input = AskInput(verdict, ranking.orders, preset: preset, advice: advice, missing: core == nil ? .offline : nil, basis: nil) {
             let facts = AskFacts(input, question: "")
             check(facts["headline"]?.sentence == answer.headline, "Ask: headline")

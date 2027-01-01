@@ -114,7 +114,7 @@ final class BuildTests: XCTestCase {
         }
         let app = launch("-fixture", "builds", "-route", "check:quagsire,0/15/11")
         let place = expect("check.place.quagsire", contains: "of your", in: app).label
-        let number = place.firstMatch(of: /#(\d+) of your (\d+)/)?.output.1 ?? "?"
+        let number = place.firstMatch(of: /(\d+)(?:st|nd|rd|th) of your (\d+)/)?.output.1 ?? "?"
         element("check.save", in: app).tap()
         expect("check.saved", in: app)
         element("close", in: app).tap()
@@ -130,7 +130,7 @@ final class BuildTests: XCTestCase {
     /// A Sableye counts for its Mega form too, with the CP that it has as that. A shadow does not.
     func testMegaListsThePlainCopies() {
         var app = launch("-fixture", "builds", "-route", "pokemon:sableye_mega")
-        let answer = expect("pokemon.answer", contains: "Top score: 14/3/8.", in: app).label
+        let answer = expect("pokemon.answer", contains: "Your best by score: 14/3/8.", in: app).label
         XCTAssertFalse(answer.contains("You have no"), answer)
         expect("pokemon.form", contains: "keeps IVs and level", in: app)
         expect("pokemon.form", contains: "this app assumes to the highest level that fits", in: app)
@@ -244,7 +244,7 @@ final class BuildTests: XCTestCase {
     /// Every state says what it is and never fills in for what is missing.
     func testStates() {
         var app = launch("-fixture", "builds", "-route", "pokemon:quagsire", "-dive", "offline")
-        expect("pokemon.answer", contains: "First by IV rank: ", in: app)
+        expect("pokemon.answer", contains: "Your best by IV rank: ", in: app)
         XCTAssertFalse(element("pokemon.answer.wins", in: app).exists)
         XCTAssertFalse(element("pokemon.order", in: app).exists)
         expect("pokemon.wins.missing", contains: "not available offline", in: app)

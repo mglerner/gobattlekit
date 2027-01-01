@@ -68,19 +68,19 @@ import Testing
         let (dive, averages) = try Self.mega.get(), copies = ["Sableye 0/14/11@51", "Sableye 1/14/14@40", "Sableye 14/3/8@25", "Sableye 4/15/14@20"]
         let page = try make("sableye_mega", dive: dive, averages: averages, copies: copies), card = try #require(page.answer)
         #expect(card.spoken == """
-            Of your 4 copies, all shields. Top score: 14/3/8. Average score 525.9, number 216 of 4096 IV spreads. \
+            Of your 4 copies, all shields. Your best by score: 14/3/8. Average score 525.9, number 216 of 4096 IV spreads. \
             Wins 330 of 603 simulated battles and ties 3. Now Sableye, 981 CP, level 25. Level 25 to 28.5, for 1495 CP as Sableye (Mega): 29,500 stardust and 26 candy. \
-            No power-up: 0/14/11 (1501 CP now), score rank 669, 4 fewer wins. The top changes with shields. 1v1: 0/14/11 (1501 CP now). It misses all 4 targets.
+            No power-up: 0/14/11 (1501 CP now), score rank #669, 4 fewer wins. With 1v1: 0/14/11 (1501 CP now) is best. It misses all 4 targets.
             """)
         #expect(card.rows.map { "\($0.label): \($0.value)" } == ["Score: 525.9 avg, #216 of 4096", "Wins: 330 of 603", "Now: Sableye, 981 CP, level 25", "Cost: Level 25 to 28.5: 29,500 stardust, 26 candy",
-                                                                "No power-up: 0/14/11 (1501 CP now): #669, 4 fewer wins", "Other shields: 1v1: 0/14/11 (1501 CP now)."])
+                                                                "No power-up: 0/14/11 (1501 CP now): score rank #669, 4 fewer wins", "Other shields: With 1v1: 0/14/11 (1501 CP now) is best."])
         let wins = try #require(try make("sableye_mega", dive: dive, copies: copies).answer)
-        #expect(wins.eyebrow == "Of your 4 copies, all shields" && wins.headline == "Most wins: 14/3/8." && wins.placement != nil && wins.placement?.chip == nil)
+        #expect(wins.eyebrow == "Of your 4 copies, all shields" && wins.headline == "Your best by wins: 14/3/8." && wins.placement != nil && wins.placement?.chip == nil)
         #expect(wins.rows.map { "\($0.label): \($0.value)" } == ["Wins: 330 of 603", "Now: Sableye, 981 CP, level 25", "Cost: Level 25 to 28.5: 29,500 stardust, 26 candy",
-                                                                "No power-up: 0/14/11 (1501 CP now): 4 fewer wins", "Other shields: 1v1: 0/14/11 (1501 CP now)."])
+                                                                "No power-up: 0/14/11 (1501 CP now): 4 fewer wins", "Other shields: With 1v1: 0/14/11 (1501 CP now) is best."])
         #expect(wins[.cost]!.spoken == "Level 25 to 28.5, for 1495 CP as Sableye (Mega): 29,500 stardust and 26 candy.")
         let none = try #require(try make("sableye_mega", copies: copies).answer)
-        #expect(none.eyebrow == "Of your 4 copies" && none.rows.map(\.kind) == [.ivRank, .now, .cost] && none.headline.hasPrefix("First by IV rank: ") || none.headline.hasPrefix("Use "))
+        #expect(none.eyebrow == "Of your 4 copies" && none.rows.map(\.kind) == [.ivRank, .now, .cost] && none.headline.hasPrefix("Your best by IV rank: "))
     }
 
     @Test func tooHighNote() throws {
@@ -102,7 +102,7 @@ import Testing
         let one = try #require(try make("azumarill", dive: dive(Fixture.azumarill), copies: ["0/15/15@20", "15/15/15@50"]).answer)
         #expect(one.eyebrow == "All shields" && one.headline == "The one copy that fits: 0/15/15.")
         // No comparison with others, nor a word of them.
-        #expect(!one.spoken.contains("top") && !one.spoken.contains("Use"))
+        #expect(!one.spoken.contains("best") && !one.spoken.contains("Other"))
     }
 
     // MARK: Every reason
@@ -133,7 +133,7 @@ import Testing
 
         let none = try make("baxcalibur", .ultra, copies: ["1/15/15", "15/15/15"])
         #expect(none.words.text(.noBuildsKnown, about: none["1/15/15"]) == "The app has no builds for Baxcalibur in Ultra League.")
-        #expect(none.answer!.headline == "First by IV rank: 1/15/15.")
+        #expect(none.answer!.headline == "Your best by IV rank: 1/15/15.")
     }
 
     @Test func levels() throws {
@@ -155,9 +155,9 @@ import Testing
                 == "It is level 51, which only a best buddy reaches. The order here is for level 50.")
         #expect(a.words.text(.levelUnknown, about: a["8/15/15"])!.hasPrefix("Its level is unknown. It fits only if it is not above level "))
         // Whether it fits at all is not known, so the headline does not promise it.
-        #expect(try make("azumarill", copies: ["0/15/15@nan", "15/0/0@20"]).answer!.headline == "First by IV rank: 0/15/15, if it still fits.")
-        #expect(try make("azumarill", copies: ["0/15/15@20", "15/0/0@nan"]).answer!.headline == "First by IV rank: 0/15/15.")
-        #expect(try make("azumarill", copies: ["0/15/15@45.5", "15/0/0@nan"]).answer!.headline == "Use 0/15/15.")
+        #expect(try make("azumarill", copies: ["0/15/15@nan", "15/0/0@20"]).answer!.headline == "Your best by IV rank: 0/15/15, if it still fits.")
+        #expect(try make("azumarill", copies: ["0/15/15@20", "15/0/0@nan"]).answer!.headline == "Your best by IV rank: 0/15/15.")
+        #expect(try make("azumarill", copies: ["0/15/15@45.5", "15/0/0@nan"]).answer!.headline == "Your best by IV rank: 0/15/15.")
         // A Marill at level 50 is nowhere near 1500 CP itself.
         let marill = try make("azumarill", copies: ["Marill 15/15/15@50"])
         let text = try #require(marill.words.text(.tooHighForLeague, about: marill["15/15/15"]))
@@ -175,7 +175,7 @@ import Testing
         let primary = try spread(.primary, of: id, .ultra), wide = try spread(.wide, of: id, .ultra), outside = try spread(.outside, of: id, .ultra)
         let a = try make(id, .ultra, dive: talonflame, copies: [primary + "@25", wide + "@25", outside + "@25"])
         #expect(a.recommendation.diveUse == .used)
-        #expect(a.answer!.headline.hasPrefix("Most wins: ") && a.words.text(.inBuild, about: a[primary]) == "It is in Build 1 (all shields).")
+        #expect(a.answer!.headline.hasPrefix("Your best by wins: ") && a.words.text(.inBuild, about: a[primary]) == "It is in Build 1 (all shields).")
         let record = try #require(a[primary].record)
         #expect(record.total == 76 * 9 && a.words.standing(a[primary]).hasPrefix("It wins \(record.wins) of 684 simulated battles") && a.answer![.wins]!.value.hasSuffix(" of 684"))
         #expect(a[primary].built!.cp > 1500 && a[primary].built!.cp <= 2500 && a.words.cost(a[primary])!.contains(" for \(a[primary].built!.cp) CP: "))
@@ -204,19 +204,19 @@ import Testing
         let made = try make("azumarill", dive: azumarill, copies: ["Marill 0/15/15@15", "12/10/9@39.5", "5/5/5@10"]), card = try #require(made.answer)
         let gap = wins("0/15/15") - wins("12/10/9"), shown = cp("Azumarill", "12/10/9", 39.5)
         try #require(gap > 0 && wins("0/15/15") > wins("5/5/5"))
-        #expect(card.headline == "Most wins: 0/15/15." && card[.wins]!.value == "\(wins("0/15/15")) of 603" && card[.moreWins] == nil)
+        #expect(card.headline == "Your best by wins: 0/15/15." && card[.wins]!.value == "\(wins("0/15/15")) of 603" && card[.moreWins] == nil)
         #expect(card[.now]!.value == "Marill, \(cp("Marill", "0/15/15", 15)) CP, level 15, still to evolve" && card[.cost]!.value.hasPrefix("Level 15 to 45.5: ") && !card[.cost]!.value.contains(" and "))
         #expect(card[.ready]!.value == "12/10/9 (\(shown) CP now): \(gap) fewer wins" && card[.ready]!.spoken == "No power-up: 12/10/9 (\(shown) CP now), \(gap) fewer wins.")
         let ready = try #require(try make("azumarill", dive: azumarill, copies: ["0/15/15@45.5", "5/5/5@10"]).answer)
-        #expect(ready.headline == "Use 0/15/15." && ready[.wins]!.label == "Most wins" && ready[.cost]!.value == "None: already at level 45.5" && ready[.ready] == nil)
+        #expect(ready.headline == "Your best by wins: 0/15/15." && ready[.cost]!.value == "None: already at level 45.5" && ready[.ready] == nil)
         // Two with the same IVs: the one with less to do.
         let twins = try #require(try make("azumarill", dive: azumarill, copies: ["0/15/15@15", "0/15/15@30", "5/5/5@10"]).answer)
-        #expect(twins.headline == "Most wins: 0/15/15." && twins[.which]!.spoken == "Of your 2 with these IVs, the one at \(cp("Azumarill", "0/15/15", 30)) CP.")
+        #expect(twins.headline == "Your best by wins: 0/15/15." && twins[.which]!.spoken == "Of your 2 with these IVs, the one at \(cp("Azumarill", "0/15/15", 30)) CP.")
         #expect(twins[.which]!.value == "The one at \(cp("Azumarill", "0/15/15", 30)) CP, of 2 with these IVs" && twins[.now]!.value == "\(cp("Azumarill", "0/15/15", 30)) CP, level 30")
         let three = try #require(try make("azumarill", dive: azumarill, copies: ["0/15/15@15", "0/15/15@30", "0/15/15@30"]).answer)
         #expect(three[.which]!.value == "One of the 2 at \(cp("Azumarill", "0/15/15", 30)) CP, of 3 with these IVs")
         #expect(try !make("azumarill", copies: ["0/15/15@20", "5/5/5@10"]).answer!.spoken.contains("wins"))
-        #expect(!made.words.results(made["12/10/9"])!.contains("Average") && made.words.results(made["12/10/9"])!.hasSuffix(", \(gap) fewer than #1."))
+        #expect(!made.words.results(made["12/10/9"])!.contains("Average") && made.words.results(made["12/10/9"])!.hasSuffix(", \(gap) fewer than your best."))
     }
 
     @Test func ties() throws {
@@ -225,14 +225,14 @@ import Testing
         let same = Array(IVs.all.filter { wins($0) == wins(IVs(0, 15, 15)!) }.prefix(4)).map(\.text)
         let two = try make("azumarill", dive: azumarill, copies: [same[0], same[1]]), four = try make("azumarill", dive: azumarill, copies: same)
         let first = two.recommendation.verdicts[0].copy.ivs.text, second = two.recommendation.verdicts[1].copy.ivs.text
-        #expect(two.answer!.headline == "Tied: \(first) and \(second)." && two.answer![.cost] == nil)
+        #expect(two.answer!.headline == "Tied for your best by wins: \(first) and \(second)." && two.answer![.cost] == nil)
         #expect(two.answer![.wins]!.spoken.hasPrefix("Each wins ") && two.answer![.wins]!.value.hasSuffix(" each"))
         #expect(two.words.text(.tied, about: two[first]) == "Tied with \(second): same wins.")
         #expect(four.answer!.headline.hasSuffix(" and 2 more.") && four.answer!.targets?.hasPrefix(four.recommendation.verdicts[0].copy.ivs.text) == true)
         // A build is only named if all of them are in it.
         #expect(four.answer!.placement == nil || Set(four.recommendation.best.map { $0.placement!.chip }).count == 1)
         let twins = try make("azumarill", dive: azumarill, copies: ["0/14/8", "0/14/8"])
-        #expect(twins.answer!.headline == "Most wins: 0/14/8." && twins.answer![.which]!.value == "Any of the 2 with these IVs; they are alike")
+        #expect(twins.answer!.headline == "Your best by wins: 0/14/8." && twins.answer![.which]!.value == "Any of the 2 with these IVs; they are alike")
         // What each of a tie is now, of those that the headline names.
         let shown = try make("azumarill", dive: azumarill, copies: [same[0] + "@20", same[1] + "@20"]).answer!
         #expect([first, second].map { "\($0): \(cp("Azumarill", $0, 20)) CP, level 20" }.joined(separator: ". ") == shown[.now]!.value)
@@ -279,24 +279,23 @@ import Testing
 
     // MARK: Honesty
 
-    /// By average score, a copy further down can win more, or all that the first wins and more. Whenever one does, the card says so.
+    /// By average score, a copy further down can win more. Whenever one does, the card says so, with its score rank.
     @Test func saysWhenAnotherWinsMore() throws {
         let (dive, averages) = try Self.mega.get(), sample = stride(from: 0, to: 4096, by: 19).map { IVs.all[$0] }
         func score(_ ivs: IVs) -> Int { averages.mean(of: ivs, .allShields)!.sum }
         let won = Dictionary(uniqueKeysWithValues: sample.map { ivs in (ivs, Set(dive.outcomes(of: ivs, play: .pogodives, setting: .standard)!.enumerated().filter { $0.element == .win }.map(\.offset))) })
-        var plain: (IVs, IVs)?, all: (IVs, IVs)?
+        var found: (IVs, IVs)?
         for a in sample {
             for b in sample where score(a) > score(b) && won[a]!.count < won[b]!.count {
-                if won[a]!.isSubset(of: won[b]!) { all = all ?? (a, b) } else { plain = plain ?? (a, b) }
+                found = found ?? (a, b)
             }
         }
         func card(_ pair: (IVs, IVs)) throws -> BuildAnswer { try #require(try make("sableye_mega", dive: dive, averages: averages, copies: ["Sableye \(pair.0.text)", "Sableye \(pair.1.text)"]).answer) }
-        let one = try #require(plain), other = try #require(all)
+        let one = try #require(found)
         let more = won[one.1]!.count - won[one.0]!.count, rank = averages.ranks(.allShields)!.rank(of: averages.mean(of: one.1, .allShields)!)
         let shown = cp("Sableye", one.1.text, 1)
-        #expect(try card(one)[.moreWins]!.value == "\(one.1.text) (\(shown) CP now): \(more) more, score #\(rank)" && card(one).headline == "Top score: \(one.0.text).")
-        #expect(try card(one)[.moreWins]!.spoken == "\(one.1.text) (\(shown) CP now) wins \(more) more, at score rank \(rank).")
-        #expect(try card(other)[.moreWins]!.value.hasSuffix(", and all that \(other.0.text) wins"))
+        #expect(try card(one)[.moreWins]!.value == "\(one.1.text) (\(shown) CP now): \(more) more, score rank #\(rank)" && card(one).headline == "Your best by score: \(one.0.text).")
+        #expect(try card(one)[.moreWins]!.spoken == "\(one.1.text) (\(shown) CP now) wins \(more) more, score rank #\(rank).")
     }
 
     // MARK: Targets
@@ -314,20 +313,20 @@ import Testing
     @Test func placeOnThePage() throws {
         let primary = try spread(.primary, of: "azumarill"), outside = try spread(.outside, of: "azumarill")
         let a = try make("azumarill", copies: [primary, outside, "15/15/15@50"])
-        #expect(a.words.placeOnPage(a[primary]) == "Would be #1 of your 3 Azumarill.")
-        #expect(a.words.placeOnPage(a[outside], isSaved: true) == "#2 of your 3 Azumarill.")
+        #expect(a.words.placeOnPage(a[primary]) == "Would be 1st of your 3 Azumarill.")
+        #expect(a.words.placeOnPage(a[outside], isSaved: true) == "2nd of your 3 Azumarill.")
         #expect(a.words.placeOnPage(a["15/15/15"]) == nil)
         let one = try make("azumarill", copies: [primary])
         #expect(one.words.placeOnPage(one[primary]) == "Would be your only Azumarill.")
-        #expect(a.words.placeFigure(a[outside]) == .init(figure: "#2 of 3", caption: "among your Azumarill, if you save it", doubt: nil))
+        #expect(a.words.placeFigure(a[outside]) == .init(figure: "2nd of 3", caption: "among your Azumarill, if you save it", doubt: nil))
         #expect(a.words.placeFigure(a["15/15/15"]) == nil && one.words.placeFigure(one[primary])!.figure == "Only copy")
         let same = try make("azumarill", copies: ["0/14/8", "0/14/8"])
-        #expect(same.words.placeOnPage(same["0/14/8"]) == "Would be #1 of your 2 Azumarill.")
+        #expect(same.words.placeOnPage(same["0/14/8"]) == "Would be 1st of your 2 Azumarill.")
         let azumarill = try dive(Fixture.azumarill), wins = BuildRecommendation.record(of: IVs(0, 15, 15)!, in: azumarill, .allShields)!.wins
         let equal = IVs.all.first { $0.text != "0/15/15" && BuildRecommendation.record(of: $0, in: azumarill, .allShields)!.wins == wins }!.text
         let tied = try make("azumarill", dive: azumarill, copies: ["0/15/15", equal])
         #expect(tied.words.placeFigure(tied[equal])!.caption == "tied among your Azumarill, if you save it")
-        #expect(tied.words.placeOnPage(tied[equal]) == "Would tie for #1 of your 2 Azumarill.")
+        #expect(tied.words.placeOnPage(tied[equal]) == "Would tie for 1st of your 2 Azumarill.")
         let unknown = try make("azumarill", copies: ["0/15/15@nan"])
         #expect(unknown.words.placeOnPage(unknown["0/15/15"]) == "Would be your only Azumarill, if it still fits.")
         #expect(unknown.words.placeFigure(unknown["0/15/15"])!.doubt == "Only if it still fits: enter its CP to check.")
@@ -350,12 +349,12 @@ import Testing
         let azumarill = try dive(Fixture.azumarill)
         func order(_ copies: [String], _ dive: DiveCore?) throws -> BuildRecommendation { try make("azumarill", dive: dive, copies: copies).recommendation }
         let before = try order(["5/5/5"], azumarill), after = try order(["5/5/5", "0/15/15"], azumarill)
-        #expect(after.newFirstSentence(since: before, missing: nil) == "New most wins: 0/15/15. It was 5/5/5.")
+        #expect(after.newFirstSentence(since: before, missing: nil) == "New best by wins: 0/15/15. It was 5/5/5.")
         let answer = try make("azumarill", dive: azumarill, copies: ["5/5/5", "0/15/15"]).answer
-        #expect(after.newFirstSentence(answer, since: before, missing: nil) == "New most wins: 0/15/15 (\(cp("Azumarill", "0/15/15", 1)) CP now). It was 5/5/5.")
+        #expect(after.newFirstSentence(answer, since: before, missing: nil) == "New best by wins: 0/15/15 (\(cp("Azumarill", "0/15/15", 1)) CP now). It was 5/5/5.")
         #expect(after.newFirstSentence(since: after, missing: nil) == nil)
         let without = try order(["5/5/5", "0/15/15"], nil)
-        #expect(try without.newFirstSentence(since: order(["5/5/5"], nil), missing: .offline) == "New first by IV rank: 0/15/15. It was 5/5/5.")
+        #expect(try without.newFirstSentence(since: order(["5/5/5"], nil), missing: .offline) == "New best by IV rank: 0/15/15. It was 5/5/5.")
         // Ordered by something else, or matchups that are not on this phone could put the other one first.
         #expect(without.newFirstSentence(since: before, missing: .offline) == nil)
         #expect(try without.newFirstSentence(since: order(["5/5/5"], nil), missing: .notOnPhone) == nil)
@@ -386,7 +385,8 @@ import Testing
         let first = a.recommendation.verdicts[0], second = a.recommendation.verdicts[1]
         #expect(a.words.winsBesideFirst(first) == nil)
         let gap = first.record!.wins - second.record!.wins
-        #expect(a.words.winsBesideFirst(second) == (gap == 0 ? "as many as #1" : "\(abs(gap)) \(gap > 0 ? "fewer" : "more") than #1"))
+        #expect(a.words.winsBesideFirst(second) == (gap == 0 ? "as many as your best" : "\(gap) fewer than your best"))
+        #expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 111].map(BuildWords.ordinal) == ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "103rd", "111th"])
     }
 
     /// No rule of a bundled build is left in the site's shorthand.

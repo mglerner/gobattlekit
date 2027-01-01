@@ -1,7 +1,6 @@
 import Foundation
 
-/// The card over the copies of a species: which one comes first, by what, and what else there is to know before choosing. Facts only:
-/// it never says to power anything up.
+/// The card over the copies of a species: which one is best and by what, what it costs, and what else there is to know before choosing.
 public struct BuildAnswer: Hashable, Sendable {
     /// One line of the card: a quiet label, and a value.
     public struct Row: Hashable, Sendable, Identifiable {
@@ -29,7 +28,7 @@ public struct BuildAnswer: Hashable, Sendable {
 
     /// "Of your 16 copies, all shields": what the headline is about.
     public let eyebrow: String?
-    /// "Top score: 15/6/10."
+    /// "Your best by score: 15/6/10."
     public let headline: String
     /// Of the copies in the first place, if they share it. Nil without builds, or if none fits.
     public let placement: BuildPlacement?
@@ -79,15 +78,9 @@ public struct BuildAnswer: Hashable, Sendable {
         headline = if usable == 1 {
             (all == 1 ? "Your one copy: " : "The one copy that fits: ") + ivs + doubt
         } else if order.isTie {
-            "Tied: " + (order.tops.count == 2 ? "\(ivs) and \(order.tops[1].text)." : "\(ivs), \(order.tops[1].text) and \(order.tops.count - 2) more.")
-        } else if first.isReady {
-            "Use \(ivs)."
+            "Tied for your best \(order.mode.phrase): " + (order.tops.count == 2 ? "\(ivs) and \(order.tops[1].text)." : "\(ivs), \(order.tops[1].text) and \(order.tops.count - 2) more.")
         } else {
-            switch order.mode {
-            case .score: "Top score: " + ivs + doubt
-            case .wins: "Most wins: " + ivs + doubt
-            case .ivRank: "First by IV rank: " + ivs + doubt
-            }
+            "Your best \(order.mode.phrase): " + ivs + doubt
         }
         placement = Set(order.best.map { $0.placement?.chip }).count == 1 ? first.placement : nil
         targets = words.targetsOfFirst()
@@ -135,20 +128,17 @@ public struct BuildAnswer: Hashable, Sendable {
 extension BuildWords {
     /// What the first place rests on. "Each" of a tie.
     fileprivate func results(ofFirst first: BuildRecommendation.Verdict) -> [BuildAnswer.Row] {
-        // "Use X." does not say by what it is first.
-        let isUse = first.isReady && recommendation.usableCount > 1 && !recommendation.isTie, each = recommendation.isTie ? " each" : ""
+        let each = recommendation.isTie ? " each" : ""
         guard let record = first.record else {
-            return first.rank.map { [.init(kind: .ivRank, label: isUse ? "Top IV rank" : "IV rank", value: "#\($0) of 4096", spoken: "\(isUse ? "Your top IV rank" : "IV rank"): number \($0) of 4096.")] } ?? []
+            return first.rank.map { [.init(kind: .ivRank, label: "IV rank", value: "#\($0) of 4096", spoken: "IV rank: number \($0) of 4096.")] } ?? []
         }
         var rows: [BuildAnswer.Row] = []
         if let score = first.score {
-            rows.append(.init(kind: .score, label: isUse ? "Top score" : "Score", value: "\(score.mean.text) avg\(each), #\(score.rank) of 4096",
-                              spoken: "\(isUse ? "Your top score: average" : "Average score") \(score.mean.text)\(each), number \(score.rank) of 4096 IV spreads."))
+            rows.append(.init(kind: .score, label: "Score", value: "\(score.mean.text) avg\(each), #\(score.rank) of 4096",
+                              spoken: "Average score \(score.mean.text)\(each), number \(score.rank) of 4096 IV spreads."))
         }
-        let isMost = isUse && recommendation.mode == .wins
-        rows.append(.init(kind: .wins, label: isMost ? "Most wins" : "Wins", value: "\(record.wins) of \(record.total)\(each)",
-                          spoken: isMost ? "Your most wins: \(record.wins) of \(record.total) simulated battles."
-                              : recommendation.isTie ? "Each wins \(record.wins) of \(record.total) simulated battles." : "\(Self.wins(record).uppercasedStart)."))
+        rows.append(.init(kind: .wins, label: "Wins", value: "\(record.wins) of \(record.total)\(each)",
+                          spoken: recommendation.isTie ? "Each wins \(record.wins) of \(record.total) simulated battles." : "\(Self.wins(record).uppercasedStart)."))
         return rows
     }
 
@@ -203,46 +193,47 @@ extension BuildWords {
     /// Other copies that one should know of: those that win more or need nothing, and the first under other shields.
     fileprivate func others(_ first: BuildRecommendation.Verdict) -> [BuildAnswer.Row] {
         guard recommendation.usableCount > 1, first.record != nil else { return [] }
-        let ivs = first.copy.ivs.text, ready = recommendation.firstReady, most = recommendation.mostWins
+        let ivs = first.copy.ivs.text, ready = recommendation.firstReady
+        func scoreRank(_ verdict: BuildRecommendation.Verdict) -> String? { verdict.score.map { "score rank #\($0.rank)" } }
         var rows: [BuildAnswer.Row] = []
-        /// It wins more, and nothing less.
-        func covers(_ verdict: BuildRecommendation.Verdict) -> Bool { recommendation.coversFirst.contains(verdict.copy.ivs) }
-        func wins(_ verdict: BuildRecommendation.Verdict) -> Int { verdict.record!.wins - first.record!.wins }
-
-        var values: [String] = [], spoken: [String] = []
-        let cover = recommendation.firstCover
-        // A copy that the next row names says there how many more it wins.
-        for verdict in [most, cover].compactMap(\.self) where verdict.copy.ivs != ready?.copy.ivs && !values.contains(where: { $0.hasPrefix(verdict.copy.ivs.text + " ") || $0.hasPrefix(verdict.copy.ivs.text + ":") }) {
-            // One such copy is enough.
-            if verdict.id == cover?.id, let most, covers(most), most.id != verdict.id { continue }
-            let rank = verdict.score.map { ", score #\($0.rank)" } ?? "", all = covers(verdict)
-            values.append("\(named(verdict.copy.ivs)): \(wins(verdict)) more\(rank)" + (all ? ", and all that \(ivs) wins" : ""))
-            spoken.append("\(named(verdict.copy.ivs)) wins \(wins(verdict)) more\(all ? ", and all that \(ivs) wins" : "")\(verdict.score.map { ", at score rank \($0.rank)" } ?? "").")
+        // If it is the one that needs nothing, the next row says how many more it wins.
+        if let most = recommendation.mostWins, most.copy.ivs != ready?.copy.ivs {
+            let more = most.record!.wins - first.record!.wins, name = named(most.copy.ivs), rank = scoreRank(most).map { ", \($0)" } ?? ""
+            rows.append(.init(kind: .moreWins, label: "More wins", value: "\(name): \(more) more\(rank)", spoken: "\(name) wins \(more) more\(rank)."))
         }
-        if !values.isEmpty { rows.append(.init(kind: .moreWins, label: "More wins", value: values.joined(separator: ". "), spoken: spoken.joined(separator: " "))) }
 
         if let ready, let difference = Self.difference(ready, from: first) {
-            let all = covers(ready) ? ", and all that \(ivs) wins" : "", isTied = ready.place == 1
-            rows.append(.init(kind: .ready, label: "No power-up", value: "\(named(ready.copy.ivs)): " + (isTied ? "tied for the top" : (ready.score.map { "#\($0.rank), " } ?? "") + difference + all),
-                              spoken: "No power-up: \(named(ready.copy.ivs)), " + (isTied ? "tied for the top." : (ready.score.map { "score rank \($0.rank), " } ?? "") + "\(difference)\(all).")))
+            let name = named(ready.copy.ivs)
+            let what = ready.place == 1 ? "tied for your best" : [scoreRank(ready), difference].compactMap(\.self).joined(separator: ", ")
+            rows.append(.init(kind: .ready, label: "No power-up", value: "\(name): \(what)", spoken: "No power-up: \(name), \(what)."))
         } else if recommendation.isTie, first.isReady {
             rows.append(.init(kind: .ready, label: "No power-up", value: ivs, spoken: "\(ivs) needs no power-up."))
         }
 
-        if recommendation.otherTops.isEmpty {
-            rows.append(.init(kind: .shields, label: "Shields", value: "\(recommendation.isTie ? "\(ivs) is top" : "Top") in all three settings", spoken: "\(ivs) is at the top with all three shields settings."))
-        } else {
-            let tops = recommendation.otherTops.map { "\($0.preset.short): \(named($0.ivs))." }
-            rows.append(.init(kind: .shields, label: "Other shields", value: tops.joined(separator: " "),
-                              spoken: "The top changes with shields. " + recommendation.otherTops.map { "\($0.preset.label): \(named($0.ivs))." }.joined(separator: " ")))
-        }
+        // The same copy for two choices of shields is named once.
+        let others = recommendation.otherTops, tops = others.map(\.ivs).reduce(into: [IVs]()) { if !$0.contains($1) { $0.append($1) } }
+        func list(_ presets: [BuildPreset]) -> String { CopyVerdict.list(presets.map(\.phrase)) }
+        let text = others.isEmpty ? "\(recommendation.isTie ? "\(ivs) is also" : "Also") best with \(list(BuildPreset.allCases.filter { $0 != preset }))."
+            : tops.map { ivs in "With \(list(others.filter { $0.ivs == ivs }.map(\.preset))): \(named(ivs)) is best." }.joined(separator: " ")
+        rows.append(.init(kind: .shields, label: "Other shields", value: text, spoken: text))
         return rows
     }
 }
 
 extension BuildPreset {
-    /// "All", "Even", "1v1"
-    public var short: String { self == .oneShield ? label : String(label.prefix { $0 != " " }) }
+    /// "With even shields"
+    var phrase: String { self == .oneShield ? label : label.lowercased() }
+}
+
+extension BuildRecommendation.Mode {
+    /// After "best", which never stands without it.
+    var phrase: String {
+        switch self {
+        case .score: "by score"
+        case .wins: "by wins"
+        case .ivRank: "by IV rank"
+        }
+    }
 }
 
 extension String {
@@ -254,13 +245,12 @@ extension BuildRecommendation {
     /// - Parameter missing: Why there are no wins.
     public func isFirstSure(_ missing: MissingWins?) -> Bool { missing != .notOnPhone || usableCount < 2 }
 
-    /// "New top score: 0/14/6 (804 CP now). It was 1/15/8." After an import, for the same species, league and preset. Nil if the first is as
+    /// "New best by score: 0/14/6 (804 CP now). It was 1/15/8." After an import, for the same species, league and preset. Nil if the first is as
     /// before or not sure, if there was none, or if the two are not ordered by the same thing.
     /// - Parameter answer: Of this order.
     public func newFirstSentence(_ answer: BuildAnswer? = nil, since before: BuildRecommendation, missing: MissingWins?) -> String? {
         guard isFirstSure(missing), before.isFirstSure(missing), mode == before.mode, let now = tops.first, let old = before.tops.first,
               !before.tops.contains(now) else { return nil }
-        let what = switch mode { case .score: "top score"; case .wins: "most wins"; case .ivRank: "first by IV rank" }
-        return "New \(what): \(now.text)\(answer?.nowShort.first.map { " (\($0) now)" } ?? ""). It was \(old.text)."
+        return "New best \(mode.phrase): \(now.text)\(answer?.nowShort.first.map { " (\($0) now)" } ?? ""). It was \(old.text)."
     }
 }
