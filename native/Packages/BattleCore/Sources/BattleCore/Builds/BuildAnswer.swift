@@ -39,8 +39,8 @@ public struct BuildAnswer: Hashable, Sendable {
     public let targets: String?
     /// Why no copy fits, or that there are no builds.
     public let details: [String]
-    /// "Tinkatink, 377 CP": what the copy that the headline names is now. Nil without its CP, and if it names several.
-    let firstNow: String?
+    /// "Tinkatink, 377 CP": what the copies that the headline names are now, in that order. Empty if a CP is not known.
+    let nowShort: [String]
 
     public subscript(kind: Row.Kind) -> Row? { rows.first { $0.kind == kind } }
 
@@ -66,7 +66,7 @@ public struct BuildAnswer: Hashable, Sendable {
             (headline, details) = Self.noneFits(order.verdicts, words)
             let one = order.verdicts.count == 1 ? order.verdicts[0] : nil
             rows = one.map { words.now([$0]) } ?? []
-            firstNow = one.flatMap { checks[$0.id]?.nowShort }
+            nowShort = [one.flatMap { checks[$0.id]?.nowShort }].compactMap(\.self)
             return
         }
 
@@ -92,9 +92,10 @@ public struct BuildAnswer: Hashable, Sendable {
         placement = Set(order.best.map { $0.placement?.chip }).count == 1 ? first.placement : nil
         targets = words.targetsOfFirst()
         details = first.placement == nil && !isWithheld ? [words.text(.noBuildsKnown, about: first)].compactMap(\.self) : []
-        firstNow = order.isTie ? nil : checks[first.id]?.nowShort
         // Of a tie, those that the headline names.
         let named = order.isTie ? order.tops.prefix(2).compactMap { ivs in order.best.first { $0.copy.ivs == ivs } } : [first]
+        let now = named.map { checks[$0.id]?.nowShort }
+        nowShort = now.contains(nil) ? [] : now.compactMap(\.self)
         rows = words.results(ofFirst: first) + words.now(named) + (order.isTie ? [] : words.effort(first)) + words.others(first)
     }
 
@@ -125,7 +126,7 @@ public struct BuildAnswer: Hashable, Sendable {
     /// - Parameter missing: Why there are no wins.
     public func row(_ recommendation: BuildRecommendation, missing: MissingWins?) -> String {
         guard recommendation.isFirstSure(missing) else { return "\(recommendation.usableCount) copies. Open the page to order them." }
-        let now = firstNow.map { " Now \($0)." } ?? ""
+        let now = nowShort.isEmpty ? "" : " Now \(nowShort.joined(separator: " and "))."
         guard let placement, placement.tier.isBuild else { return headline + now }
         return "\(headline.dropLast()) (\(placement.chip)).\(now)"
     }
@@ -260,6 +261,6 @@ extension BuildRecommendation {
         guard isFirstSure(missing), before.isFirstSure(missing), mode == before.mode, let now = tops.first, let old = before.tops.first,
               !before.tops.contains(now) else { return nil }
         let what = switch mode { case .score: "top score"; case .wins: "most wins"; case .ivRank: "first by IV rank" }
-        return "New \(what): \(now.text)\(answer?.firstNow.map { " (\($0) now)" } ?? ""). It was \(old.text)."
+        return "New \(what): \(now.text)\(answer?.nowShort.first.map { " (\($0) now)" } ?? ""). It was \(old.text)."
     }
 }

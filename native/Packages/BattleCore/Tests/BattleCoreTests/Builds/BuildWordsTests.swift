@@ -236,6 +236,8 @@ import Testing
         // What each of a tie is now, of those that the headline names.
         let shown = try make("azumarill", dive: azumarill, copies: [same[0] + "@20", same[1] + "@20"]).answer!
         #expect([first, second].map { "\($0): \(cp("Azumarill", $0, 20)) CP, level 20" }.joined(separator: ". ") == shown[.now]!.value)
+        let order = try make("azumarill", dive: azumarill, copies: [same[0] + "@20", same[1] + "@20"]).recommendation
+        #expect(shown.row(order, missing: nil).hasSuffix(" Now \(cp("Azumarill", first, 20)) CP and \(cp("Azumarill", second, 20)) CP."))
     }
 
     @Test func strictFloors() throws {

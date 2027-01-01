@@ -161,7 +161,8 @@ import Testing
     @Test func costs() throws {
         let facts = try Self.azumarill().facts()
         #expect(facts["0/15/15.cost"]!.sentence == "From level 20 to 45.5 it takes \(PowerUpCost(from: 20, to: 45.5)!.text).")
-        #expect(facts["least"]!.sentence.hasPrefix("Of the 6 copies whose cost is known, 12/10/9 takes the least stardust to its level for Great League: "))
+        let now = try #require(Self.azumarill().checks.values.first { $0.ivText == "12/10/9" }).copy.pokemon.cp
+        #expect(facts["least"]!.sentence.hasPrefix("Of the 6 copies whose cost is known, 12/10/9 (\(now) CP now) takes the least stardust to its level for Great League: "))
         #expect(facts["0/15/15.cost"]!.caveats == ["caveat.cost"])
         let marill = try Self.page("azumarill", copies: ["Marill 0/15/15@20"]).facts()
         #expect(marill["0/15/15.cost"]!.caveats.contains("caveat.evolving.Marill"))

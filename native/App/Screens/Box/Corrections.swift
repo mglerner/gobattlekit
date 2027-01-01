@@ -28,6 +28,8 @@ struct CorrectionButton: View {
     @Environment(AppModel.self) private var model
     let copy: OwnedCopy
     @Environment(\.dynamicTypeSize) private var type
+    /// Corrected, a copy leaves the page, and the next one can open with its button under the same finger.
+    @State private var shownSince = ContinuousClock.now
 
     var body: some View {
         if let species = model.opposite(of: copy) {
@@ -35,7 +37,10 @@ struct CorrectionButton: View {
             let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.s))
             layout {
                 Text("Not right?").typeRole(.detail).foregroundStyle(.inkSoft).accessibilityHidden(true)
-                Button(offer) { Task { await model.correctShadow(copy, to: species) } }
+                Button(offer) {
+                    guard shownSince.duration(to: .now) > .seconds(0.7) else { return }
+                    Task { await model.correctShadow(copy, to: species) }
+                }
                     .buttonStyle(.inline)
                     .accessibilityLabel("Not right? \(offer)")
                     .accessibilityHint("Counts it as \(species.name) from now on")

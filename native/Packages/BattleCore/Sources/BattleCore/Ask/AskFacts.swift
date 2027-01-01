@@ -231,8 +231,9 @@ private final class Maker {
         if costs.count > 1, let least = costs.min(by: { $0.cost.stardust < $1.cost.stardust }) {
             let which = costs.count == all.count ? "Of your \(all.count) copies" : "Of the \(costs.count) copies whose cost is known"
             cheapest = least.verdict.id
+            let shown = input.checks[least.verdict.id].flatMap { $0.nowShort == nil ? nil : " (\($0.copy.pokemon.cpText) now)" } ?? ""
             let same = costs.count { $0.cost.stardust == least.cost.stardust }
-            add("least", .cost, "\(which), \(names[least.verdict.id]!) takes the least stardust to its level for \(league.label) League: "
+            add("least", .cost, "\(which), \(names[least.verdict.id]!)\(shown) takes the least stardust to its level for \(league.label) League: "
                 + "\(PowerUpCost.grouped(least.cost.stardust))\(same > 1 ? ", as \(same - 1 == 1 ? "does one other" : "do \(same - 1) others")" : "").",
                 costNotes(least.verdict) + costs.map { luckyNote($0.verdict) })
         }
