@@ -1,6 +1,11 @@
 import BattleCore
 import Foundation
 
+extension BundledBuilds {
+    /// Read once, by whoever needs it first.
+    static let inApp = BundledBuilds()
+}
+
 /// Verdicts for one state of the data and the settings, with the game data that they are from.
 ///
 /// What a screen says about the age of the game data, and what it hides because of it, comes from here too. So the screens go

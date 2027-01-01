@@ -86,9 +86,9 @@ import Testing
 
     /// What PvPoke did in September 2026: other default IVs for Mimikyu in Great League.
     @Test func mimikyusIVsInOneLeagueWithholdNothingInTheOther() throws {
-        let line = try #require(String(decoding: snapshot, as: UTF8.self).split(separator: "\n").first { $0.contains(#""speciesId":"mimikyu""#) })
+        let line = String(try #require(String(decoding: snapshot, as: UTF8.self).split(separator: "\n").first { $0.contains(#""speciesId":"mimikyu""#) }))
         let old = try #require(line.firstMatch(of: /"cp1500":\[[^\]]*\]/)).output
-        let data = try data(String(line), line.replacing(old, with: #""cp1500":[25.5,0,15,14]"#))
+        let data = try data(line, line.replacing(old, with: #""cp1500":[25.5,0,15,14]"#))
         let dives = try dives()
         #expect(dives.allSatisfy { $0.league == .great || !withheld($0, data) })
         #expect(dives.contains { $0.league == .great && withheld($0, data) })
