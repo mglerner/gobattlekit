@@ -11,12 +11,12 @@ struct SimulatedData: Sendable {
     /// `-gameDataChanged` in the harness.
     var isAllChanged = false
 
-    /// Whether results simulated with the game data of `hash` may no longer be true of this species with this moveset.
+    /// Whether results simulated with the game data of `hash` may no longer be true of this species with this moveset in this league.
     /// What cannot be compared counts as changed.
-    func affects(_ id: SpeciesID?, _ moveset: DiveMoveset, simulatedWith hash: String) -> Bool {
+    func affects(_ id: SpeciesID?, _ moveset: DiveMoveset, in league: League, simulatedWith hash: String) -> Bool {
         if isAllChanged { return true }
         if hash == currentHash { return false }
         guard let id, hash == snapshotHash, let changes else { return true }
-        return changes.affects(id, moveset)
+        return changes.affects(id, moveset, in: league)
     }
 }

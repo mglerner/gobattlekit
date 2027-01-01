@@ -168,8 +168,15 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
     /// The matchups are from other simulations than the builds.
     case notWithBuilds
 
-    /// A full sentence or two for the page.
-    public func sentence(species: String, league: League) -> String {
+    /// - Parameters:
+    ///   - names: What changed.
+    ///   - date: When the battles were simulated, for the eye.
+    public static func changedText(_ names: String, since date: String?) -> String {
+        "PvPoke's data for \(names.isEmpty ? "this Pokemon or an opponent" : names) changed since \(date ?? "the simulations"), so old battle results are not shown."
+    }
+
+    /// A full sentence or two for the page. `names` and `date` as for `changedText`.
+    public func sentence(species: String, league: League, changed names: String = "", since date: String? = nil) -> String {
         switch self {
         case .downloading:
             "The simulated matchups are being downloaded from pogodives.com. Until they are here, copies are ordered by IV rank."
@@ -178,8 +185,7 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
         case .notOnPhone:
             "The simulated matchups for \(species) in \(league.label) League are not on this phone. Copies are ordered by IV rank."
         case .unreadable: "The simulated matchups could not be read. Copies are ordered by IV rank."
-        case .gameDataChanged:
-            "The game changed this Pokemon or an opponent since the simulations, so builds and wins are not shown. Copies are ordered by IV rank."
+        case .gameDataChanged: Self.changedText(names, since: date) + " Copies are ordered by IV rank."
         case .notWithBuilds:
             "The matchups on this phone are from other simulations than the builds, so wins are not shown. Copies are ordered by IV rank."
         }
@@ -198,7 +204,7 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
         case .notPublished: Self.notPublishedText(species, league) + " So what changes between these copies cannot be shown."
         case .notOnPhone: "The simulated matchups of \(species) in \(league.label) League could not be downloaded. So what changes between these copies cannot be shown."
         case .unreadable: "The simulated matchups of \(species) could not be read. So what changes between these copies cannot be shown."
-        case .gameDataChanged: "The game changed this Pokemon or an opponent since the matchups were simulated, so they are not shown."
+        case .gameDataChanged: Self.changedText("", since: nil)
         case .notWithBuilds: "The matchups on this phone are from other simulations than the builds, so they are not shown."
         }
     }
@@ -214,7 +220,7 @@ public enum MissingWins: Hashable, Sendable, CaseIterable {
         case .notPublished: "No simulated matchups"
         case .notOnPhone: "Wins not on this phone"
         case .unreadable: "Wins could not be read"
-        case .gameDataChanged: "Wins not shown: the game changed"
+        case .gameDataChanged: "Wins not shown: PvPoke's data changed"
         case .notWithBuilds: "Wins not shown: other simulations"
         }
     }

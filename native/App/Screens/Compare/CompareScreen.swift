@@ -79,9 +79,10 @@ struct CompareScreen: View {
             case .missing(let reason): problem = (reason.comparison(species: species, league: question.league), reason.canRetry)
             case .ready(let dive):
                 facts = await BuildDesk.shared.compare(request, question, dive, play: model.data.preferences.play)
-                if let changed = facts?.changed, !changed.isEmpty {
+                if let old = facts, !old.changed.isEmpty {
                     facts = nil
-                    problem = ("The game changed \(namesText(changed)) since these battles were simulated, so they are not shown.", false)
+                    let date = old.vintage == nil ? nil : old.builds?.simulatedDate.map(dateText)
+                    problem = (MissingWins.changedText(namesText(old.changed), since: date), false)
                 } else if facts == nil { problem = ("These copies cannot be compared: one is gone, or the matchups could not be read.", false) }
             }
             let copies = problem == nil ? [] : await model.verdict(for: request.species)?.copies ?? []

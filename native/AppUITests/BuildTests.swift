@@ -300,10 +300,10 @@ final class BuildTests: XCTestCase {
         XCTAssertFalse(element("pokemon.wins.missing", in: app).exists)
 
         app = launch("-fixture", "box", "-route", "pokemon:medicham", "-network", "newer")
-        expect("pokemon.wins.missing", contains: "Changed: Medicham.", in: app)
+        expect("pokemon.wins.missing", contains: "PvPoke's data for Medicham changed since ", in: app)
         XCTAssertFalse(element("pokemon.compare", in: app).exists)
         app = launch("-fixture", "box", "-route", "compare:medicham:7/15/13,9/15/10", "-network", "newer")
-        expect("compare.problem", contains: "The game changed Medicham since", in: app)
+        expect("compare.problem", contains: "PvPoke's data for Medicham changed since ", in: app)
         // The row of the Box, and with newer data why it has no score. Master League has none to hide.
         for arguments in [["-network", "newer"], ["-league", "master"]] {
             app = launch("-fixture", "box", "-route", "box", arguments[0], arguments[1])

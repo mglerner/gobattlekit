@@ -4,7 +4,7 @@ import Foundation
 /// and another. For telling whether results still hold for one species.
 ///
 /// Anything that differs counts, also a field this code does not know. Left out are only the fields that gopvpsim's
-/// simulator does not read, and moves in a movepool that the simulated moveset does not use.
+/// simulator does not read, the default IVs of other leagues, and moves in a movepool that the simulated moveset does not use.
 public struct SimulationChanges: Sendable {
     // gopvpsim's NON_SIM_POKEMON_FIELDS and NON_SIM_MOVE_FIELDS in scripts/sweep_cache.py. If they change there,
     // hashes made with these stop agreeing with its own, and results look older than the game data when they are not.
@@ -33,16 +33,16 @@ public struct SimulationChanges: Sendable {
         (self.before, self.after) = (before, after)
     }
 
-    /// Whether anything that a simulation of this species with this moveset read is different now.
-    public func affects(_ id: SpeciesID, _ moveset: DiveMoveset) -> Bool {
+    /// Whether anything that a simulation of this species with this moveset in this league read is different now.
+    public func affects(_ id: SpeciesID, _ moveset: DiveMoveset, in league: League) -> Bool {
         let ids = [id.rawValue] + (forms[id.rawValue] ?? [])
-        return ids.contains { isChanged($0, moveset) }
+        return ids.contains { isChanged($0, moveset, league) }
     }
 
-    private func isChanged(_ id: String, _ moveset: DiveMoveset) -> Bool {
+    private func isChanged(_ id: String, _ moveset: DiveMoveset, _ league: League) -> Bool {
         var used = Set([moveset.fast] + moveset.charged)
         if let old = before.species[id], let new = after.species[id] {
-            guard Self.withoutMovepools(old) == Self.withoutMovepools(new),
+            guard Self.compared(old, league) == Self.compared(new, league),
                   Self.pool(old).intersection(used) == Self.pool(new).intersection(used) else { return true }
         } else if before.species[id] != nil || after.species[id] != nil {
             return true
@@ -51,7 +51,13 @@ public struct SimulationChanges: Sendable {
         return used.contains { before.moves[$0] != after.moves[$0] }
     }
 
-    private static func withoutMovepools(_ fields: [String: RawJSON]) -> [String: RawJSON] { fields.filter { !movepools.contains($0.key) } }
+    /// Without the movepools, and of the IVs that PvPoke gives an opponent only those of the league. (gopvpsim reads the ones for level 40
+    /// only in battles that end there.)
+    private static func compared(_ fields: [String: RawJSON], _ league: League) -> [String: RawJSON] {
+        var fields = fields.filter { !movepools.contains($0.key) }
+        fields["defaultIVs"] = fields["defaultIVs"]?["cp\(league.maxCP)"]
+        return fields
+    }
 
     private static func pool(_ fields: [String: RawJSON]) -> Set<String> {
         Set(movepools.flatMap { name -> [String] in

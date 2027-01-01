@@ -34,7 +34,7 @@ struct AskSource: Sendable {
         let focus = request.copies.compactMap { name in page.verdict.copies.first { $0.id.uuidString == name || $0.ivText == name }?.id.uuidString }
         guard !page.verdict.copies.isEmpty,
               let input = AskInput(page.verdict, page.recommendations, preset: preset, advice: page.advice, missing: page.missing,
-                                   changedNames: namesText(page.changed), basis: basis, typedIn: typedIn, focus: focus) else { return nil }
+                                   changedNames: namesText(page.changed), simulatedOn: page.simulatedOn, basis: basis, typedIn: typedIn, focus: focus) else { return nil }
         (self.page, self.question, self.dive, self.input, self.play) = (page, question, page.missing == nil ? dive : nil, input, play)
     }
 

@@ -5,7 +5,7 @@ import Testing
 @Suite struct SimulationChangesTests {
     private static let gamemaster = """
         {"pokemon":[
-        {"speciesId":"medicham","dex":308,"baseStats":{"atk":121,"def":152,"hp":155},"types":["fighting","psychic"],"fastMoves":["COUNTER","PSYCHO_CUT"],"chargedMoves":["ICE_PUNCH","PSYCHIC"],"eliteMoves":[],"released":true},
+        {"speciesId":"medicham","dex":308,"defaultIVs":{"cp1500":[49,7,15,14],"cp2500":[50,15,15,15],"cp2500l40":[40,15,15,15]},"baseStats":{"atk":121,"def":152,"hp":155},"types":["fighting","psychic"],"fastMoves":["COUNTER","PSYCHO_CUT"],"chargedMoves":["ICE_PUNCH","PSYCHIC"],"eliteMoves":[],"released":true},
         {"speciesId":"cramorant","baseStats":{"atk":1,"def":2,"hp":3},"fastMoves":["PECK"],"chargedMoves":["SURF"],"formChange":{"alternativeFormId":"variable"}},
         {"speciesId":"cramorant_gorging","baseStats":{"atk":1,"def":2,"hp":3},"fastMoves":["PECK"],"chargedMoves":["SURF"],"formChange":{"moveId":"GULP","alternativeFormId":"cramorant"}}],
         "moves":[
@@ -17,11 +17,11 @@ import Testing
     private let used = DiveMoveset(label: "COUNTER / ICE_PUNCH, PSYCHIC")
 
     private func affects(_ id: String = "medicham", _ moves: String = "COUNTER / ICE_PUNCH, PSYCHIC",
-                         replacing old: String, with new: String) throws -> Bool {
+                         in league: League = .great, replacing old: String, with new: String) throws -> Bool {
         let after = Self.gamemaster.replacing(old, with: new)
         #expect(after != Self.gamemaster)
         return try #require(SimulationChanges(from: Data(Self.gamemaster.utf8), to: Data(after.utf8)))
-            .affects(SpeciesID(rawValue: id), DiveMoveset(label: moves))
+            .affects(SpeciesID(rawValue: id), DiveMoveset(label: moves), in: league)
     }
 
     @Test func whatCounts() throws {
@@ -50,6 +50,15 @@ import Testing
                              with: #""chargedMoves":["ICE_PUNCH"],"eliteMoves":["PSYCHIC"]"#))
     }
 
+    /// As when PvPoke gave Mimikyu other IVs in Great League alone: an opponent has those of the league.
+    @Test func defaultIVsOfTheLeagueAlone() throws {
+        for (old, new, changed) in [("[49,7,15,14]", "[49.5,6,15,14]", League.great), (#""cp2500":[50,15,15,15]"#, #""cp2500":[50,14,15,15]"#, .ultra)] {
+            for league in [League.great, .ultra] { #expect(try affects(in: league, replacing: old, with: new) == (league == changed)) }
+        }
+        for league in [League.great, .ultra] { #expect(try !affects(in: league, replacing: "[40,15,15,15]", with: "[40,14,15,15]")) }
+        #expect(try affects(replacing: #""cp1500":[49,7,15,14],"#, with: ""))
+    }
+
     /// What it turns into in battle, and the move that this brings.
     @Test func forms() throws {
         #expect(try affects("cramorant", "PECK / SURF", replacing: #""power":80"#, with: #""power":81"#))
@@ -61,6 +70,6 @@ import Testing
     @Test func notAGamemaster() {
         #expect(SimulationChanges(from: Data(Self.gamemaster.utf8), to: Data("[]".utf8)) == nil)
         let same = SimulationChanges(from: Data(Self.gamemaster.utf8), to: Data(Self.gamemaster.utf8))
-        #expect(same?.affects(medicham, used) == false)
+        #expect(same?.affects(medicham, used, in: .great) == false)
     }
 }

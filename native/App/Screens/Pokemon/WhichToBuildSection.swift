@@ -78,8 +78,7 @@ struct WhichToBuildSection: View {
         if let missing = facts.missing, !(missing == .notPublished && facts.builds == nil && league != .master) {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 HatchBand()
-                Text(missing.sentence(species: species.name, league: league)
-                    + (facts.changed.isEmpty ? "" : " Changed: \(namesText(facts.changed)).")).typeRole(.detail).foregroundStyle(.ink)
+                Text(missing.sentence(species: species.name, league: league, changed: namesText(facts.changed), since: facts.simulatedOn)).typeRole(.detail).foregroundStyle(.ink)
             }
             .card(padding: Spacing.m)
             .accessibilityElement(children: .combine)

@@ -31,7 +31,7 @@ import Testing
 
     private func withheld(_ core: DiveCore, _ data: SimulatedData) -> Bool {
         ([(core.species, core.isShadow, core.moveset)] + core.opponents.map { ($0.species, $0.isShadow, $0.moveset) }).contains {
-            data.affects(species.id(species: $0.0, shadow: $0.1), $0.2, simulatedWith: core.stamps.gamemasterHash)
+            data.affects(species.id(species: $0.0, shadow: $0.1), $0.2, in: core.league, simulatedWith: core.stamps.gamemasterHash)
         }
     }
 
@@ -67,7 +67,7 @@ import Testing
         for core in dives { #expect(!withheld(core, data), "\(core.species)") }
         for league in League.allCases {
             for id in builds.species(in: league) {
-                #expect(!data.affects(id, builds.builds(for: id, in: league)!.moveset, simulatedWith: hash), "\(id)")
+                #expect(!data.affects(id, builds.builds(for: id, in: league)!.moveset, in: league, simulatedWith: hash), "\(id)")
             }
         }
     }
@@ -82,6 +82,16 @@ import Testing
             let hasShadow = core.opponents.contains { $0.species == "Medicham" }
             #expect(withheld(core, data) == (hasMedicham || hasShadow), "\(core.species)")
         }
+    }
+
+    /// What PvPoke did in September 2026: other default IVs for Mimikyu in Great League.
+    @Test func mimikyusIVsInOneLeagueWithholdNothingInTheOther() throws {
+        let line = try #require(String(decoding: snapshot, as: UTF8.self).split(separator: "\n").first { $0.contains(#""speciesId":"mimikyu""#) })
+        let old = try #require(line.firstMatch(of: /"cp1500":\[[^\]]*\]/)).output
+        let data = try data(String(line), line.replacing(old, with: #""cp1500":[25.5,0,15,14]"#))
+        let dives = try dives()
+        #expect(dives.allSatisfy { $0.league == .great || !withheld($0, data) })
+        #expect(dives.contains { $0.league == .great && withheld($0, data) })
     }
 
     /// The verdicts, what hides a build and the note about outdated targets are all of the game data that these results are from.
@@ -104,7 +114,7 @@ import Testing
         for (results, isNewer) in [(before, false), (after, true)] {
             #expect(results.box[id]?.species.base == results.game.species[id]?.base)
             #expect((results.game.outdatedTargets(in: .great) != nil) == isNewer)
-            #expect(results.game.simulated.affects(id, builds.builds(for: id, in: .great)!.moveset, simulatedWith: hash) == isNewer)
+            #expect(results.game.simulated.affects(id, builds.builds(for: id, in: .great)!.moveset, in: .great, simulatedWith: hash) == isNewer)
         }
         #expect(before.box[id]?.species.base != after.box[id]?.species.base)
     }
@@ -112,9 +122,9 @@ import Testing
     @Test func whatCannotBeComparedCounts() {
         let id = SpeciesID(rawValue: "medicham"), moveset = builds.builds(for: id, in: .great)!.moveset
         let unknown = SimulatedData(snapshotHash: hash, currentHash: "newer", changes: nil)
-        #expect(unknown.affects(id, moveset, simulatedWith: hash))
-        #expect(!unknown.affects(id, moveset, simulatedWith: "newer"))
+        #expect(unknown.affects(id, moveset, in: .great, simulatedWith: hash))
+        #expect(!unknown.affects(id, moveset, in: .great, simulatedWith: "newer"))
         let same = SimulatedData(snapshotHash: hash, currentHash: hash, changes: nil)
-        #expect(!same.affects(id, moveset, simulatedWith: hash) && same.affects(id, moveset, simulatedWith: "other"))
+        #expect(!same.affects(id, moveset, in: .great, simulatedWith: hash) && same.affects(id, moveset, in: .great, simulatedWith: "other"))
     }
 }

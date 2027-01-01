@@ -45,6 +45,7 @@ public struct AskInput: Sendable {
     let advice: [String: PowerUpAdvice]
     let missing: MissingWins?
     let changedNames: String
+    let simulatedOn: String?
     let basis: String?
     let typedIn: Set<String>
     /// Copies that the question is about unless it names others, by id.
@@ -55,15 +56,15 @@ public struct AskInput: Sendable {
     ///
     /// - Parameters:
     ///   - missing: Why there are no wins. Nil if they are counted.
-    ///   - changedNames: The species whose game data changed, if builds and wins are withheld for that.
+    ///   - changedNames: The species whose data changed, if builds and wins are withheld for that, and the day of the simulations.
     ///   - basis: What builds and wins rest on: opponents, date and level. Nil without builds.
     ///   - typedIn: The copies that were typed in, by id. Whether those are lucky is not known.
     public init?(_ verdict: SpeciesVerdict, _ recommendations: [BuildPreset: BuildRecommendation], preset: BuildPreset,
-                 advice: [String: PowerUpAdvice], missing: MissingWins?, changedNames: String = "", basis: String?,
+                 advice: [String: PowerUpAdvice], missing: MissingWins?, changedNames: String = "", simulatedOn: String? = nil, basis: String?,
                  typedIn: Set<String> = [], focus: [String] = []) {
         guard let recommendation = recommendations[preset] else { return nil }
         (self.verdict, self.recommendations, self.recommendation, self.advice) = (verdict, recommendations, recommendation, advice)
-        (self.missing, self.changedNames, self.basis, self.typedIn, self.focus) = (missing, changedNames, basis, typedIn, focus)
+        (self.missing, self.changedNames, self.simulatedOn, self.basis, self.typedIn, self.focus) = (missing, changedNames, simulatedOn, basis, typedIn, focus)
         checks = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) })
     }
 
@@ -193,8 +194,7 @@ private final class Maker {
     /// Why there are no wins, or nil.
     private var missingNote: String? {
         input.missing.map { missing in
-            caveat("caveat.missing", missing.sentence(species: species.name, league: league)
-                + (input.changedNames.isEmpty ? "" : " Changed: \(input.changedNames)."))
+            caveat("caveat.missing", missing.sentence(species: species.name, league: league, changed: input.changedNames, since: input.simulatedOn))
         }
     }
 

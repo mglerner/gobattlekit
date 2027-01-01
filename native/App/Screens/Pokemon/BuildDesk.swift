@@ -28,6 +28,8 @@ struct PokemonFacts: Sendable {
     let forms: [Species]
     /// The species whose game data changed since the simulations, if builds and wins are withheld for that.
     let changed: [String]
+    /// The day of the simulations that the builds are from, for the eye.
+    let simulatedOn: String?
     /// The app works with newer game data than the simulations did, though nothing here changed as far as is known.
     let isOlder: Bool
 
@@ -128,7 +130,7 @@ actor BuildDesk {
         guard let verdict = question.engine.verdict(for: id, copies: owned) else { return nil }
         let known = bundled?.builds(for: id, in: league)
         let hash = bundled?.vintage.stamps.gamemasterHash ?? ""
-        var changed = known.map { question.simulated.affects(id, $0.moveset, simulatedWith: hash) } == true ? [verdict.species.name] : []
+        var changed = known.map { question.simulated.affects(id, $0.moveset, in: league, simulatedWith: hash) } == true ? [verdict.species.name] : []
         // In the order of `verdict`, which is by rank, so that ties are listed the same way every time.
         let copies = verdict.copies.map(\.diveCopy), checks = Dictionary(uniqueKeysWithValues: verdict.copies.map { ($0.id.uuidString, $0) })
         let advice = checks.mapValues { question.engine.powerUpAdvice(for: $0.copy.pokemon, as: id, hasBuilds: known != nil) }
@@ -157,7 +159,7 @@ actor BuildDesk {
             }
             // The builds rest on the battles against all of the opponents.
             if let core {
-                changed = Self.changed(core.opponents, question.species, question.simulated, simulatedWith: core.stamps.gamemasterHash)
+                changed = Self.changed(core.opponents, question, simulatedWith: core.stamps.gamemasterHash)
                 if !changed.isEmpty { missing = .gameDataChanged }
             }
             if !changed.isEmpty { core = nil }
@@ -184,7 +186,7 @@ actor BuildDesk {
             evolvesInto: bundled?.buildable(from: id, in: league, species: question.species)
                 .filter { $0 != id }.compactMap { question.species[$0] } ?? [],
             forms: question.engine.temporaryForms(of: id).filter { bundled?.builds(for: $0.id, in: league) != nil },
-            changed: answer.changed, isOlder: question.simulated.currentHash != hash)
+            changed: answer.changed, simulatedOn: known?.simulatedDate.map(dateText), isOlder: question.simulated.currentHash != hash)
     }
 
     /// How many copies the box has of the whole line of a species.
@@ -240,8 +242,8 @@ actor BuildDesk {
         guard let core = try? await dive.load() else { return nil }
         let hash = core.stamps.gamemasterHash, simulated = question.simulated
         // The species is often one of its own opponents.
-        let changed = (simulated.affects(question.id, core.moveset, simulatedWith: hash) ? [species.name] : [])
-            + Self.changed(core.opponents, question.species, question.simulated, simulatedWith: hash).filter { $0 != species.name }
+        let changed = (simulated.affects(question.id, core.moveset, in: question.league, simulatedWith: hash) ? [species.name] : [])
+            + Self.changed(core.opponents, question, simulatedWith: hash).filter { $0 != species.name }
         guard let comparison = DiveComparison(chosen.map(\.diveCopy), in: core, play: play) else { return nil }
         return CompareFacts(species: species, league: question.league, play: play, comparison: comparison, copies: chosen,
                             builds: bundled?.builds(for: question.id, in: question.league),
@@ -250,9 +252,9 @@ actor BuildDesk {
                             isOlder: simulated.currentHash != hash)
     }
 
-    private static func changed(_ opponents: [DiveOpponent], _ species: SpeciesTable, _ simulated: SimulatedData, simulatedWith hash: String) -> [String] {
+    private static func changed(_ opponents: [DiveOpponent], _ question: Question, simulatedWith hash: String) -> [String] {
         opponents.filter { opponent in
-            simulated.affects(species.id(species: opponent.species, shadow: opponent.isShadow), opponent.moveset,
+            question.simulated.affects(question.species.id(species: opponent.species, shadow: opponent.isShadow), opponent.moveset, in: question.league,
                                        simulatedWith: hash)
         }.map(\.name)
     }

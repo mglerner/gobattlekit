@@ -78,7 +78,7 @@ private struct PokemonPage: View {
                     PageSection("Builds") {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             HatchBand()
-                            Text("Not shown, because the game changed since they were simulated.").typeRole(.body).foregroundStyle(.ink)
+                            Text("Not shown, because PvPoke's data changed since they were simulated.").typeRole(.body).foregroundStyle(.ink)
                         }
                         .card()
                     }
