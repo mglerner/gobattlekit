@@ -35,15 +35,16 @@ def test_runs_and_run_term():
 
 def _pogo_eval(string, a, d, s):
     """Evaluate a search string against one mon's (atk, def, sta) IVs under
-    Pokemon GO's REAL grammar: '&' (AND) binds tighter than ',' (OR), no
-    parentheses -> the string is an OR of comma-groups, each an AND of
-    &-terms. Non-bar terms (species '+name'/dex, 'shadow') are treated as
-    matching (we test a single same-species mon). Returns (matched, groups)
-    where groups is the list of top-level OR-group term-lists.
+    Pokemon GO's REAL grammar: ',' (OR) is read before '&' (AND), no
+    parentheses -> the string is an AND of &-groups, each an OR of
+    comma-terms (confirmed in the game 2026-12-31). Non-bar terms (species
+    '+name'/dex, 'shadow') are treated as matching (we test a single
+    same-species mon). Returns (matched, groups) where groups is the list
+    of AND-groups, each a list of alternatives.
     """
     buckets = {'attack': BAR_BUCKET[a], 'defense': BAR_BUCKET[d],
                'hp': BAR_BUCKET[s]}
-    groups = [g.split('&') for g in string.split(',')]
+    groups = [g.split(',') for g in string.split('&')]
 
     def term_ok(term):
         m = re.fullmatch(r'(\d)(?:-(\d))?(attack|defense|hp)', term)
@@ -53,7 +54,7 @@ def _pogo_eval(string, a, d, s):
         hi = int(m.group(2) or lo)
         return lo <= buckets[m.group(3)] <= hi
 
-    matched = any(all(term_ok(t) for t in g) for g in groups)
+    matched = all(any(term_ok(t) for t in g) for g in groups)
     return matched, groups
 
 
@@ -66,12 +67,10 @@ class TestBuildSearchString:
         assert result['string'].startswith('+azumarill&')
 
         _, groups = _pogo_eval(result['string'], 0, 0, 0)
-        # SPECIES-LEAK GUARD: under the real comma-lowest grammar, every
-        # top-level OR group MUST carry the species term, or the string
-        # leaks unrelated species (the 2026-07-17 blocker). This fails on
-        # the old '+name&A&B&C,D' rectangle form.
-        for g in groups:
-            assert '+azumarill' in g, result['string']
+        # SPECIES-LEAK GUARD: the species term must be an AND-group of its
+        # own. If it shared a group with anything ('+azumarill,4hp') the
+        # string would list other species.
+        assert groups[0] == ['+azumarill'], result['string']
 
         # Recall on the EMITTED string, parsed with the real grammar.
         quals = qualifying_set('Azumarill', 'great', targets)
@@ -81,7 +80,7 @@ class TestBuildSearchString:
             matched, _ = _pogo_eval(result['string'], a, d, s)
             assert matched, (a, d, s)
 
-        # matched_count is the union of the DNF clauses' rectangles = the
+        # matched_count is the AND of the per-axis OR-groups = the
         # full bucket rectangle. Recompute it independently from the axis
         # sizes so a _BUCKET_SIZES off-by-one cannot survive.
         sizes = {0: 1, 1: 5, 2: 5, 3: 4, 4: 1}
@@ -94,22 +93,18 @@ class TestBuildSearchString:
 
     def test_noncontiguous_axis_distributes_without_leak(self):
         # Craft a non-contiguous HP axis (buckets 0 and 4, no 1-3) via an
-        # explicit-IV target — the exact shape that broke under the naive
-        # rectangle ('...&0hp,4hp' would parse as '(...&0hp) OR 4hp', the
-        # bare '4hp' matching every 15-HP mon in storage). Assert DNF
-        # distribution: a comma appears AND every OR-group is scoped.
+        # explicit-IV target. Under the game's grammar it is one OR-group,
+        # '0hp,4hp', inside the AND; the species term stays alone in its
+        # group, and the buckets between are not found.
         targets = {'T': {'ivs': [[15, 15, 0], [15, 15, 15]]}}
         result = build_search_string('Azumarill', 'great', targets)
         assert result is not None
         assert result['buckets'][2] == {0, 4}, "HP axis must be split"
-        assert ',' in result['string'], "should distribute a split axis"
-        _, groups = _pogo_eval(result['string'], 0, 0, 0)
-        for g in groups:
-            assert '+azumarill' in g, result['string']
-        # And the bare-'4hp' leak specifically: no OR-group is a lone stat
-        # term.
-        for g in groups:
-            assert any(t.startswith('+azumarill') for t in g)
+        assert result['string'] == '+azumarill&4attack&4defense&0hp,4hp'
+        matched, groups = _pogo_eval(result['string'], 15, 15, 15)
+        assert matched and groups[0] == ['+azumarill']
+        assert _pogo_eval(result['string'], 15, 15, 0)[0]
+        assert not _pogo_eval(result['string'], 15, 15, 7)[0]
 
     # Shadow attack floor only reachable WITH the x1.2 shadow bonus:
     # Azumarill's non-shadow Great-league attack tops out well below 95,

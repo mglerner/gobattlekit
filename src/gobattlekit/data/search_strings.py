@@ -170,16 +170,15 @@ def build_search_string(species, league, targets, max_level=51):
     Recall is 100% by construction: every qualifying combo's buckets are
     included. Precision = qualifying/matched; callers must show it.
 
-    Pokemon GO's '&' (AND) binds tighter than ',' (OR) and there are no
-    parentheses, so 'A&B,C' means '(A AND B) OR C'. A stat axis whose
-    qualifying buckets are non-contiguous (e.g. HP buckets {1,2,4}) can't
-    be a single term without a comma, and a naive 'name&atk&def&1-2hp,4hp'
-    would parse as '(name & ... & 1-2hp) OR (4hp)' — the trailing group
-    drops the species term and matches EVERY 15-HP mon in storage. So we
-    emit the rectangle in disjunctive normal form: one fully-scoped
-    conjunction per (atk-run x def-run x hp-run), each repeating the
-    species/shadow term, joined by commas (cf. pogocleanup's
-    'shiny&3*,shiny&4*'). Every top-level OR group is species-scoped.
+    Pokemon GO reads ',' (OR) before '&' (AND) and has no parentheses,
+    so 'A&B,C' means 'A AND (B OR C)': a string is an AND of OR-groups.
+    Confirmed in the game on 2026-12-31: '957&cp10-500,cp501-5000' listed
+    only Tinkatink. (Until then this module assumed the reverse and wrote
+    one full clause per run, joined by commas; read the game's way, such a
+    string finds too little, usually nothing.) A stat axis whose buckets
+    are not contiguous (e.g. HP buckets {1,2,4}) is one OR-group,
+    '1-2hp,4hp', and the species term is its own group, so nothing leaks
+    to other species.
     """
     quals = qualifying_set(species, league, targets, max_level=max_level)
     if not quals:
@@ -202,25 +201,17 @@ def build_search_string(species, league, targets, max_level=51):
         prefix = str(dex)
 
     suffix = ['shadow'] if _is_shadow_species(species) else []
-    clauses = []
-    for a_run in _runs(aset):
-        for d_run in _runs(dset):
-            for s_run in _runs(sset):
-                clauses.append('&'.join([
-                    prefix,
-                    _run_term(a_run, 'attack'),
-                    _run_term(d_run, 'defense'),
-                    _run_term(s_run, 'hp'),
-                    *suffix,
-                ]))
+    groups = [prefix]
+    for bset, stat in ((aset, 'attack'), (dset, 'defense'), (sset, 'hp')):
+        groups.append(','.join(_run_term(run, stat) for run in _runs(bset)))
+    groups += suffix
 
     def _axis_size(bset):
         return sum(_BUCKET_SIZES[b] for b in bset)
 
     return {
-        # DNF clauses partition the rectangle disjointly, so their OR is
-        # exactly the rectangle — matched_count is still its cell count.
-        'string': ','.join(clauses),
+        # An AND of one OR-group per axis is exactly the rectangle.
+        'string': '&'.join(groups),
         'qualifying_count': len(quals),
         'matched_count': _axis_size(aset) * _axis_size(dset) * _axis_size(sset),
         'buckets': (aset, dset, sset),

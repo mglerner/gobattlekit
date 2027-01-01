@@ -7,8 +7,9 @@ extension DexNumbers {
                                  species: SpeciesTable(gamemaster: Data(#"{"pokemon": []}"#.utf8))!)!
 }
 
-/// Whether Pokemon GO would list a Pokemon with these IVs: "," separates alternatives and "&" binds tighter.
-/// Each alternative must name the species, or it would list every other species too.
+/// Whether Pokemon GO would list a Pokemon with these IVs: "&" joins groups that must all hold, and each group is
+/// alternatives separated by ",", which the game reads first (confirmed in the game on 2026-12-31).
+/// The species must be a group of its own, or the string would list other species too.
 func inGameSearch(_ text: String, finds ivs: IVs, name: String) -> Bool {
     let bars = ["attack": ivs.attack, "defense": ivs.defense, "hp": ivs.stamina].mapValues { iv in
         switch iv {
@@ -20,10 +21,10 @@ func inGameSearch(_ text: String, finds ivs: IVs, name: String) -> Bool {
         }
     }
     let base = name.prefix { $0 != "(" && $0 != " " }.lowercased()
-    return text.split(separator: ",").contains { clause in
-        let terms = clause.split(separator: "&")
-        #expect(terms.first == "+\(base)", "\(text)")
-        return terms.dropFirst().allSatisfy { term in
+    let groups = text.split(separator: "&").map { $0.split(separator: ",") }
+    #expect(groups.first == ["+\(base)"], "\(text)")
+    return groups.dropFirst().allSatisfy { group in
+        group.contains { term in
             guard let match = term.wholeMatch(of: /(\d)(?:-(\d))?(attack|defense|hp)/) else { return term == "shadow" }
             let low = Int(match.1)!, high = match.2.flatMap { Int($0) } ?? low
             return (low...high).contains(bars[String(match.3)]!)

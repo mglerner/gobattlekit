@@ -27,18 +27,12 @@ public struct SearchString: Hashable, Sendable {
         let name = species.baseName
         guard let prefix = name.isAlphabetic ? "+\(name.lowercased())" : dex.map(String.init) else { return nil }
 
-        // "&" binds tighter than "," and there are no parentheses: "+x&0attack,2attack" would also find every
-        // other species with 2attack. So bars that are not adjacent get a complete clause each.
-        var clauses: [String] = []
-        for attack in Self.terms(attackBars, "attack") {
-            for defense in Self.terms(defenseBars, "defense") {
-                for stamina in Self.terms(staminaBars, "hp") {
-                    clauses.append(([prefix, attack, defense, stamina] + (species.isShadow ? ["shadow"] : []))
-                        .joined(separator: "&"))
-                }
-            }
-        }
-        text = clauses.joined(separator: ",")
+        // The game reads "," (or) before "&" (and) and has no parentheses: a string is an AND of groups of
+        // alternatives. Confirmed in the game on 2026-12-31: "957&cp10-500,cp501-5000" listed only Tinkatink.
+        // So bars that are not adjacent are one group, "0attack,2attack", and the species is a group of its own.
+        let groups = [prefix] + [(attackBars, "attack"), (defenseBars, "defense"), (staminaBars, "hp")]
+            .map { bars, stat in Self.terms(bars, stat).joined(separator: ",") }
+        text = (groups + (species.isShadow ? ["shadow"] : [])).joined(separator: "&")
         qualifyingCount = qualifying.count
         matchedCount = [attackBars, defenseBars, staminaBars]
             .map { bars in Self.bars.count(where: bars.contains) }
