@@ -27,14 +27,14 @@ import Testing
         }
     }
 
-    /// Only the first answers to Read and Count raise. The others are in the round for practice.
+    /// The first answers to Read, Count and the first Call it raise. The others are in the round for practice.
     @Test func whatRaises() throws {
         let moves = try Shipped.moves.get()
         var data = UserData(), round = try round()
         play(&round)
         data.record(round, in: .great, moves: moves, on: today)
         let mastery = try #require(data.mastery)
-        #expect(Set(mastery.items) == Set([0, 1, 2, 3, 5, 6].flatMap { round.slots[$0].question.items }) && mastery.items.count == 6)
+        #expect(Set(mastery.items) == Set([0, 1, 2, 3, 5, 6, 8].flatMap { round.slots[$0].question.items }) && mastery.items.count == 7)
         #expect(mastery.items.allSatisfy { mastery[$0]?.step == 1 && mastery.hasMet($0, moves: moves) } && mastery.streak == 10 && mastery.bestStreak == 10)
         #expect(data.flawlessLeagues == [.great])
 
@@ -57,8 +57,11 @@ import Testing
                 }
                 data.record(round, in: .great, moves: moves, on: today)
                 let missed = data.mastery!.items.filter { data.mastery![$0]!.isMissed }
-                let question = round.slots[slot].question, expected = question.misjudged(by: shows ? nil : wrong(question))
-                #expect(Set(missed) == Set(expected) && !missed.isEmpty, "\(slot)")
+                let question = round.slots[slot].question, expected = Set(question.misjudged(by: shows ? nil : wrong(question)))
+                // What is called right after its miss in What can it throw is not missed any more, as after a right count on that day.
+                let called = slot == 7 ? Set(round.slots[8].question.items) : []
+                #expect(Set(missed) == expected.subtracting(called) && !expected.isEmpty, "\(slot)")
+                #expect(slot == 7 || data.mastery!.items.filter { data.mastery![$0]!.step == 0 }.count == expected.count)
                 #expect(data.flawlessLeagues.isEmpty)
             }
         }
@@ -112,7 +115,7 @@ import Testing
 
         // The same again is neither new nor a record, and a shorter run is none either.
         let (two, afterTwo) = report(first, afterOne, on: today.adding(1))
-        #expect(two.wallText?.contains("new") == false && two.wallText?.hasPrefix("You have met ") == true && two.records.isEmpty)
+        #expect(two.wallText == "1 tile filled. 1 of the top 100 known." && two.records.isEmpty)  // the third one: a count and a call
         #expect(afterTwo.flawlessLeagues == [.great])
 
         var early = try round()

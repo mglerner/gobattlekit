@@ -134,7 +134,7 @@ import Testing
         try await store.update { fill(&$0) }
         let data = try await store.load()
         #expect(data.skippedRows == 3)
-        #expect(data.mastery?.items.count == 6 && data.mastery?.streak == 10 && data.flawlessLeagues == [.ultra])
+        #expect(data.mastery?.items.count == 7 && data.mastery?.streak == 10 && data.flawlessLeagues == [.ultra])
         #expect(data.imported[1].isCorrected && data.imported[1].pokemon.isShadow && data.shadowCorrections.count == 1)
         #expect(data.imported[1].pokemon.level.isNaN && data.imported[2].pokemon.level == -.infinity)
         #expect(data.targets[0].spec.text == #"{"attack":0.0,"defense":143,"ivs":[[0,15,15]]}"#)

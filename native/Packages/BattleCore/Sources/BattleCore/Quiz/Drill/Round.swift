@@ -153,26 +153,22 @@ public struct Round: Sendable {
         return choices.filter { news($0.items) == most }.min { places($0.items).lexicographicallyPrecedes(places($1.items)) }?.moves
     }
 
-    /// Which move of each to count, in every way that repeats no fact and has the answer 5 at most once: it is the most common one.
+    /// Which move of each to count, in every way that repeats no fact.
     static func moveChoices(_ team: [Opponent]) -> [[ChargedMove]] {
         team.reduce([[]]) { choices, one in choices.flatMap { chosen in one.charged.map { chosen + [$0] } } }.filter { moves in
-            let asked = Array(zip(team, moves))
-            return Set(asked.map { $0.item($1) }).count == team.count && asked.count { $0.charge($1).moves == 5 } <= 1
+            Set(zip(team, moves).map { $0.item($1) }).count == team.count
         }
     }
 
-    /// Ten counts of different Pokemon, the most due first drawn, at most one with the answer 5. Nil if there are too few.
+    /// Ten counts of different Pokemon, the most due first drawn. Nil if there are too few.
     public static func counts(_ roster: Roster, streak: Int = 0, byDue: DueOrder = { $0 }, using random: inout some QuizRandomness) -> Round? {
         let all = random.shuffled(roster.opponents.flatMap { one in one.charged.map { (one, $0) } })
         let byItem = Dictionary(grouping: all) { $0.0.item($0.1) }
         var seen: Set<MasteryItem> = []
         let items = all.map { $0.0.item($0.1) }.filter { seen.insert($0).inserted }
-        var chosen: [(Opponent, ChargedMove)] = [], fives = 0
+        var chosen: [(Opponent, ChargedMove)] = []
         for item in byDue(items) where chosen.count < drillLength {
             guard let pair = byItem[item]?.first(where: { pair in !chosen.contains { $0.0.id == pair.0.id } }) else { continue }
-            let isFive = pair.0.charge(pair.1).moves == 5
-            if isFive, fives == 1 { continue }
-            fives += isFive ? 1 : 0
             chosen.append(pair)
         }
         guard chosen.count == drillLength else { return nil }

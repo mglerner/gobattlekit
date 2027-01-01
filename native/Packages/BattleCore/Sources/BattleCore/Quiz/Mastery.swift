@@ -6,10 +6,14 @@ public enum AnswerContext: Hashable, CaseIterable, Sendable {
     case comeback
     /// Any question in a rematch.
     case rematch
-    case nextThrow, whatCanItThrow, callIt
+    case nextThrow, whatCanItThrow
+    /// The first call of a pair. It asks for another move than the one just counted, from 0 energy, and shows nothing, so a right one is a count.
+    case callIt
+    /// The second, which starts with the energy that was left over.
+    case callAgain
 
     /// Whether a right answer counts. A miss always does.
-    public var canRaise: Bool { self == .firstAsk }
+    public var canRaise: Bool { self == .firstAsk || self == .callIt }
 }
 
 /// What the user knows, and when to ask it again.
@@ -170,7 +174,7 @@ extension Round {
         case .read, .count, .timing: .firstAsk
         case .nextThrow: .nextThrow
         case .canThrow: .whatCanItThrow
-        case .call: .callIt
+        case .call(let call): call.isAgain ? .callAgain : .callIt
         }
     }
 }

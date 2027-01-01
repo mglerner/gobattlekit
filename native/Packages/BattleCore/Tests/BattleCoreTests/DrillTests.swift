@@ -487,7 +487,6 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
         }
         for round in rounds {
             let asked = round.slots.compactMap { if case .count(let count) = $0.question { count } else { nil } }
-            #expect(asked.count { $0.charge.moves == 5 } <= 1)
             #expect(Set([0, 1, 2, 3, 5, 6].map { round.slots[$0].question.items }).count == 6)
         }
         // One fewer or as many, about half the time each.
@@ -630,9 +629,8 @@ private func numbers(_ text: String) -> [Int] { text.split { !$0.isNumber }.comp
             let counts = round.slots.compactMap { if case .count(let count) = $0.question { count } else { nil } }
             #expect(round.kind == .drill(.counts) && round.team.isEmpty && round.streak == 2 && counts.count == 10)
             #expect(Set(counts.map(\.opponent.id)).count == 10 && Set(round.slots.flatMap(\.question.items)).count == 10)
-            #expect(counts.count { $0.charge.moves == 5 } <= 1)
         }
-        let due = roster.opponents.suffix(9).map { one in one.item(one.charged.first { one.charge($0).moves != 5 } ?? one.charged[0]) }
+        let due = roster.opponents.suffix(9).map { one in one.item(one.charged[0]) }
         let round = try #require(Round.counts(roster, byDue: { items in items.filter(due.contains) + items.filter { !due.contains($0) } }, using: &random))
         #expect(round.slots.flatMap(\.question.items).count(where: due.contains) >= 6)
     }

@@ -145,10 +145,10 @@ private func day(_ text: String) -> PracticeDay { PracticeDay(text)! }
         #expect(mastery[item]?.step == 1 && mastery.isKnown(item, moves: moves))
     }
 
-    @Test func onlyAFirstAskRaises() throws {
+    @Test func onlyAFirstAskAndAFirstCallRaise() throws {
         let moves = try moves(), learned = mastery([(0, true), (1, true)], moves)
-        #expect(AnswerContext.allCases.filter(\.canRaise) == [.firstAsk])
-        for context in AnswerContext.allCases where context != .firstAsk {
+        #expect(AnswerContext.allCases.filter(\.canRaise) == [.firstAsk, .callIt])
+        for context in AnswerContext.allCases where !context.canRaise {
             var mastery = learned
             mastery.record(item, isRight: true, as: context, moves: moves, on: start.adding(20))
             #expect(mastery == learned)

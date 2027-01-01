@@ -56,10 +56,9 @@ import Testing
         #expect(try team([("a_shadow", "F2 C45 C60"), ("a", "F2 C45 C70")] + rest) == ["a_shadow", "a", "b"])
     }
 
-    /// The round asks no count twice and at most one whose answer is 5.
+    /// The round asks no count twice.
     @Test func theCountsOfATeamDiffer() throws {
         #expect(try team([("a", "S2 C40"), ("b", "S2 C40"), ("c", "S2 C35 C60"), ("d", "T2 C45 C60")]) == ["a", "c", "d"])
-        #expect(try team([("a", "F2 C45"), ("b", "F3 C45"), ("c", "S2 C40 C60"), ("d", "T2 C35 C60")]) == ["a", "c", "d"])
     }
 
     @Test func theMostDueComeFirst() throws {
@@ -181,16 +180,17 @@ import Testing
         #expect(wall(mastery, moves).countText == "1 of the top 7 known.")
     }
 
-    /// Calling it right on two days makes nothing known, and one late call takes away what was: so the short lines say "only" and "missed".
-    @Test func onlyTheCountQuestionFills() throws {
+    /// A first call counts like the question. One late call takes away what was.
+    @Test func countsAndFirstCallsFill() throws {
         let moves = try moves(), rankings = try rankings([["F", "A"]]), item = MasteryItem.count(fast: "F", charged: "A")
         func known(_ answers: [(AnswerContext, Bool)]) -> Int {
             var mastery = Mastery()
             for (day, answer) in answers.enumerated() { mastery.record(item, isRight: answer.1, as: answer.0, moves: moves, on: today.adding(day)) }
             return WallState(rankings: rankings, mastery: mastery, moves: moves).knownCount
         }
-        for context in AnswerContext.allCases where context != .firstAsk {
-            #expect(known([(context, true), (context, true)]) == 0 && known([(.firstAsk, true), (.firstAsk, true)]) == 1)
+        #expect(known([(.firstAsk, true), (.callIt, true)]) == 1 && known([(.callIt, true), (.callIt, true)]) == 1 && known([(.callIt, true), (.callAgain, true)]) == 0)
+        for context in AnswerContext.allCases {
+            #expect(known([(context, true), (context, true)]) == (context.canRaise ? 1 : 0) && known([(.firstAsk, true), (.firstAsk, true)]) == 1)
             #expect(known([(.firstAsk, true), (.firstAsk, true), (context, false)]) == 0)
         }
         // A miss in between starts the two days over.

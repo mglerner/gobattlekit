@@ -79,12 +79,10 @@ public struct TeamPicker: Sendable {
         return nil
     }
 
-    /// There is a count to ask of each, no two the same, and at most one with the answer 5, which is the most common.
+    /// There is a count to ask of each, no two the same.
     private static func haveDifferentCounts(_ team: [Candidate]) -> Bool {
-        let choices = team.reduce([[]]) { (choices: [[(MasteryItem, Int)]], one) in
-            choices.flatMap { chosen in zip(one.moves.items, one.moves.charged).map { chosen + [($0, one.uses($1))] } }
-        }
-        return choices.contains { choice in Set(choice.map(\.0)).count == team.count && choice.count { $0.1 == 5 } <= 1 }
+        let choices = team.reduce([[]]) { (choices: [[MasteryItem]], one) in choices.flatMap { chosen in one.moves.items.map { chosen + [$0] } } }
+        return choices.contains { Set($0).count == team.count }
     }
 }
 
